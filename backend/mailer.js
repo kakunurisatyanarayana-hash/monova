@@ -106,7 +106,7 @@ function createTwilioEmail({ accountSid, authToken, from, useSample = false, fet
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Basic ${auth}` },
         body: JSON.stringify({
-          from: { address: from, name: 'Monova' },
+          from: { address: from, name: useSample ? 'Trial with Twilio' : 'Monova' },
           to: [{ address: to }],
           content: {
             subject: useSample ? TWILIO_SAMPLE.subject : `Monova: ${template}`,
