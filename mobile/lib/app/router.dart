@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/test_backend.dart';
 import '../core/api_client.dart';
 import '../core/page_width.dart';
 import '../features/accounts/accounts_screen.dart';
@@ -68,7 +69,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Public pages opened from a QR code or a status link: no app setup, no sign-in.
       if (loc == complaintFormRoute || loc == trackRoute) return null;
       // Deep links (for example a reload on /groups in the browser) keep their page while the session restores.
-      if (ApiConfig.offline && loc == '/auth') return '/tools';
+      if (ApiConfig.offline && loc == '/auth')
+        return testBackendEnabled ? '/sign-up' : '/tools';
       // First open with no profile yet: ask for the name before anything else.
       final profile = ref.read(profileProvider);
       if (ApiConfig.offline &&
