@@ -4,8 +4,17 @@ import 'monova_database.dart';
 
 MonovaDatabase? _db;
 
-/// The one database for the phone, opened on first use. The file is kept in the app's private storage.
-/// Not used on the web build (the web keeps its current storage until its database files are added).
+/// The one database for the app, opened on first use.
+/// Phone: a SQLite file in the app's private storage.
+/// Web: SQLite in the browser. The engine files (sqlite3.wasm and drift_worker.js) are in the web folder.
 MonovaDatabase openMonovaDatabase() {
-  return _db ??= MonovaDatabase(driftDatabase(name: 'monova'));
+  return _db ??= MonovaDatabase(
+    driftDatabase(
+      name: 'monova',
+      web: DriftWebOptions(
+        sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+        driftWorker: Uri.parse('drift_worker.js'),
+      ),
+    ),
+  );
 }

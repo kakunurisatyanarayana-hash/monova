@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../data/db/drift_ledger_repository.dart';
 import '../data/db/open_db.dart';
 import 'entry_store.dart';
@@ -549,11 +547,10 @@ String _isoDate(DateTime d) =>
 class CreditLedgerStore {
   CreditLedgerStore._();
 
-  /// Phone: the SQLite database. Web: the current key-value storage (until the web database is added).
+  /// The customer book, read from the SQLite database on every platform (phone and web).
   static Future<List<CreditAccount>> load() async {
-    final accounts = kIsWeb
-        ? await _legacyLoad()
-        : await DriftLedgerRepository(openMonovaDatabase()).loadAll();
+    final accounts = await DriftLedgerRepository(openMonovaDatabase())
+        .loadAll();
     accounts.sort(
       (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
     );
@@ -561,20 +558,8 @@ class CreditLedgerStore {
   }
 
   static Future<void> save(List<CreditAccount> accounts) async {
-    if (kIsWeb) {
-      final store = await LocalStore.open();
-      await store.writeList(ledgerKey, [for (final a in accounts) a.toJson()]);
-    } else {
-      await DriftLedgerRepository(openMonovaDatabase()).saveAll(accounts);
-    }
+    await DriftLedgerRepository(openMonovaDatabase()).saveAll(accounts);
     await syncCreditInterest(accounts);
-  }
-
-  static Future<List<CreditAccount>> _legacyLoad() async {
-    final store = await LocalStore.open();
-    return [
-      for (final m in store.readList(ledgerKey)) CreditAccount.fromJson(m),
-    ];
   }
 }
 
