@@ -12,6 +12,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createMessageStore } = require('./messages.js');
+const { createMailer } = require('./mailer.js');
 
 const PORT = Number(process.env.PORT || 8080);
 const TOKEN = process.env.TEST_TOKEN || '';
@@ -29,6 +30,7 @@ const CORS = {
 };
 
 const messageStore = createMessageStore({ salt: SALT });
+const mailer = createMailer({ token: process.env.MAILTRAP_TOKEN || '', inboxId: process.env.MAILTRAP_INBOX_ID || '' });
 
 function loadQueue() {
   try {
@@ -114,6 +116,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/messages') {
       const body = await readJson(req);
       const item = messageStore.record(body.channel, body.template, body.target);
+      if (item.channel === 'email' && mailer.enabled) {
+        try {
+          await mailer.send(item.template);
+          item.status = 'sent to the Mailtrap sandbox inbox (not delivered to anyone)';
+        } catch (e) {
+          item.status = 'the email sandbox refused it: ' + e.message;
+        }
+      }
       return send(res, 201, { accepted: true, id: item.id, status: item.status });
     }
 
