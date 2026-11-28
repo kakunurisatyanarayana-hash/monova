@@ -74,7 +74,17 @@ function createOtpDelivery({ env, fetchFn = globalThis.fetch }) {
       headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
     });
-    if (!res.ok) throw new Error(`Twilio answered ${res.status}`);
+    if (!res.ok) {
+      // Twilio explains the refusal in its reply (for example an unverified number or a wrong sender). Pass that reason on.
+      let reason = '';
+      try {
+        const data = await res.json();
+        reason = data && data.message ? ` (${data.code ? 'code ' + data.code + ': ' : ''}${data.message})` : '';
+      } catch {
+        reason = '';
+      }
+      throw new Error(`Twilio answered ${res.status}${reason}`);
+    }
   }
 
   return { sendEmailCode, sendSmsCode };
