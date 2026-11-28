@@ -17,6 +17,7 @@ import '../features/property/rent_due_screen.dart';
 import '../features/ledger/ledger_screens.dart';
 import '../features/credit/personal_credit_screen.dart';
 import '../features/ledger/ledger_activity_screen.dart';
+import '../features/signup/signup_screen.dart';
 import '../features/groups/group_screens.dart';
 import '../features/groups_local/local_groups_screen.dart';
 import '../features/home/home_screen.dart';
@@ -195,6 +196,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/ledger-activity',
             builder: (_, __) => const LedgerActivityScreen(),
           ),
+          GoRoute(path: '/sign-up', builder: (_, __) => const SignUpScreen()),
           GoRoute(
             path: '/credit-manager',
             builder: (_, __) => const PersonalCreditScreen(),

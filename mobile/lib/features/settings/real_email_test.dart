@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/message_service.dart';
 import '../../core/test_backend.dart';
@@ -68,6 +69,15 @@ class _RealEmailTestState extends State<RealEmailTest> {
         Text(
           'Real delivery only if the server has real email switched on. Otherwise it goes to the sandbox inbox.',
           style: TextStyle(color: c.muted, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+          ),
+          onPressed: () => context.push('/sign-up'),
+          icon: const Icon(Icons.person_add_alt_1_rounded),
+          label: const Text('Create an account with a code (test)'),
         ),
       ],
     );
