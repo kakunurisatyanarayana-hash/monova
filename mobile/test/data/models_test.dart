@@ -46,10 +46,23 @@ void main() {
         'groupYouOwe': 0,
         'netWorth': 153150,
         'upcoming': [
-          {'kind': 'Card bill', 'title': 'Regalia', 'amount': 13400, 'dueOn': '2026-12-05', 'isIncoming': false},
+          {
+            'kind': 'Card bill',
+            'title': 'Regalia',
+            'amount': 13400,
+            'dueOn': '2026-12-05',
+            'isIncoming': false,
+          },
         ],
         'recentTransactions': [
-          {'id': 'x', 'title': 'Lunch', 'type': 'Expense', 'amount': 450, 'date': '2026-11-25', 'categoryName': 'Food'},
+          {
+            'id': 'x',
+            'title': 'Lunch',
+            'type': 'Expense',
+            'amount': 450,
+            'date': '2026-11-25',
+            'categoryName': 'Food',
+          },
         ],
         'spendingTrend': [
           {'year': 2026, 'month': 11, 'expenses': 18850, 'income': 120000},

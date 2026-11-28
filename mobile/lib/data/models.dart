@@ -11,17 +11,27 @@ DateTime _dt(Object? v) => DateTime.parse(v as String);
 DateTime? _dtn(Object? v) => v == null ? null : DateTime.parse(v as String);
 
 class PagedResult<T> {
-  const PagedResult({required this.items, required this.page, required this.totalCount, required this.totalPages});
+  const PagedResult({
+    required this.items,
+    required this.page,
+    required this.totalCount,
+    required this.totalPages,
+  });
 
   final List<T> items;
   final int page;
   final int totalCount;
   final int totalPages;
 
-  static PagedResult<T> parse<T>(Object? json, T Function(Map<String, dynamic>) item) {
+  static PagedResult<T> parse<T>(
+    Object? json,
+    T Function(Map<String, dynamic>) item,
+  ) {
     final m = json as Map<String, dynamic>;
     return PagedResult<T>(
-      items: (m['items'] as List<dynamic>).map((e) => item(e as Map<String, dynamic>)).toList(),
+      items: (m['items'] as List<dynamic>)
+          .map((e) => item(e as Map<String, dynamic>))
+          .toList(),
       page: _i(m['page']),
       totalCount: _i(m['totalCount']),
       totalPages: _i(m['totalPages']),
@@ -31,13 +41,18 @@ class PagedResult<T> {
 
 /// Result of asking the server to send a one-time code. devCode is only present on development servers.
 class OtpChallengeResult {
-  const OtpChallengeResult({required this.phoneNumber, required this.expiresAt, this.devCode});
+  const OtpChallengeResult({
+    required this.phoneNumber,
+    required this.expiresAt,
+    this.devCode,
+  });
 
   final String phoneNumber;
   final DateTime expiresAt;
   final String? devCode;
 
-  factory OtpChallengeResult.fromJson(Map<String, dynamic> j) => OtpChallengeResult(
+  factory OtpChallengeResult.fromJson(Map<String, dynamic> j) =>
+      OtpChallengeResult(
         phoneNumber: _s(j['phoneNumber']),
         expiresAt: _dt(j['expiresAtUtc']),
         devCode: _sn(j['devCode']),
@@ -45,7 +60,13 @@ class OtpChallengeResult {
 }
 
 class UserProfile {
-  const UserProfile({required this.id, required this.email, required this.phoneNumber, required this.displayName, required this.baseCurrency});
+  const UserProfile({
+    required this.id,
+    required this.email,
+    required this.phoneNumber,
+    required this.displayName,
+    required this.baseCurrency,
+  });
 
   final String id;
   final String? email;
@@ -54,26 +75,30 @@ class UserProfile {
   final String baseCurrency;
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
-        id: _s(j['id']),
-        email: _sn(j['email']),
-        phoneNumber: _sn(j['phoneNumber']),
-        displayName: _s(j['displayName']),
-        baseCurrency: _s(j['baseCurrency']),
-      );
+    id: _s(j['id']),
+    email: _sn(j['email']),
+    phoneNumber: _sn(j['phoneNumber']),
+    displayName: _s(j['displayName']),
+    baseCurrency: _s(j['baseCurrency']),
+  );
 }
 
 class AuthSession {
-  const AuthSession({required this.accessToken, required this.refreshToken, required this.user});
+  const AuthSession({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.user,
+  });
 
   final String accessToken;
   final String refreshToken;
   final UserProfile user;
 
   factory AuthSession.fromJson(Map<String, dynamic> j) => AuthSession(
-        accessToken: _s(j['accessToken']),
-        refreshToken: _s(j['refreshToken']),
-        user: UserProfile.fromJson(j['user'] as Map<String, dynamic>),
-      );
+    accessToken: _s(j['accessToken']),
+    refreshToken: _s(j['refreshToken']),
+    user: UserProfile.fromJson(j['user'] as Map<String, dynamic>),
+  );
 }
 
 class AccountItem {
@@ -98,18 +123,23 @@ class AccountItem {
   bool get isBank => type == 'Bank' || type == 'Savings';
 
   factory AccountItem.fromJson(Map<String, dynamic> j) => AccountItem(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        bankName: _s(j['bankName']),
-        type: _s(j['type']),
-        openingBalance: _d(j['openingBalance']),
-        currentBalance: _d(j['currentBalance']),
-        isActive: _b(j['isActive']),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    bankName: _s(j['bankName']),
+    type: _s(j['type']),
+    openingBalance: _d(j['openingBalance']),
+    currentBalance: _d(j['currentBalance']),
+    isActive: _b(j['isActive']),
+  );
 }
 
 class AccountMovement {
-  const AccountMovement({required this.date, required this.kind, required this.title, required this.amount});
+  const AccountMovement({
+    required this.date,
+    required this.kind,
+    required this.title,
+    required this.amount,
+  });
 
   final DateTime date;
   final String kind;
@@ -117,11 +147,11 @@ class AccountMovement {
   final double amount;
 
   factory AccountMovement.fromJson(Map<String, dynamic> j) => AccountMovement(
-        date: _dt(j['date']),
-        kind: _s(j['kind']),
-        title: _s(j['title']),
-        amount: _d(j['amount']),
-      );
+    date: _dt(j['date']),
+    kind: _s(j['kind']),
+    title: _s(j['title']),
+    amount: _d(j['amount']),
+  );
 }
 
 /// A repeating entry (rent, subscription, salary). The server creates the actual entries when they fall due.
@@ -145,18 +175,23 @@ class RecurringItem {
   final bool isActive;
 
   factory RecurringItem.fromJson(Map<String, dynamic> j) => RecurringItem(
-        id: _s(j['id']),
-        type: _s(j['type']),
-        amount: _d(j['amount']),
-        title: _s(j['title']),
-        frequency: _s(j['frequency']),
-        nextRunOn: _dt(j['nextRunOn']),
-        isActive: _b(j['isActive']),
-      );
+    id: _s(j['id']),
+    type: _s(j['type']),
+    amount: _d(j['amount']),
+    title: _s(j['title']),
+    frequency: _s(j['frequency']),
+    nextRunOn: _dt(j['nextRunOn']),
+    isActive: _b(j['isActive']),
+  );
 }
 
 class CategoryItem {
-  const CategoryItem({required this.id, required this.name, required this.kind, required this.colorHex});
+  const CategoryItem({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.colorHex,
+  });
 
   final String id;
   final String name;
@@ -164,11 +199,11 @@ class CategoryItem {
   final String colorHex;
 
   factory CategoryItem.fromJson(Map<String, dynamic> j) => CategoryItem(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        kind: _s(j['kind']),
-        colorHex: _s(j['colorHex']),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    kind: _s(j['kind']),
+    colorHex: _s(j['colorHex']),
+  );
 }
 
 class TransactionItem {
@@ -209,21 +244,21 @@ class TransactionItem {
   bool get isRefund => type == 'Refund';
 
   factory TransactionItem.fromJson(Map<String, dynamic> j) => TransactionItem(
-        id: _s(j['id']),
-        type: _s(j['type']),
-        amount: _d(j['amount']),
-        occurredOn: _dt(j['occurredOn']),
-        title: _s(j['title']),
-        note: _sn(j['note']),
-        categoryName: _sn(j['categoryName']),
-        accountName: _sn(j['accountName']),
-        creditCardName: _sn(j['creditCardName']),
-        refundOfTransactionId: _sn(j['refundOfTransactionId']),
-        refundedTotal: _d(j['refundedTotal']),
-        accountId: _sn(j['accountId']),
-        creditCardId: _sn(j['creditCardId']),
-        categoryId: _sn(j['categoryId']),
-      );
+    id: _s(j['id']),
+    type: _s(j['type']),
+    amount: _d(j['amount']),
+    occurredOn: _dt(j['occurredOn']),
+    title: _s(j['title']),
+    note: _sn(j['note']),
+    categoryName: _sn(j['categoryName']),
+    accountName: _sn(j['accountName']),
+    creditCardName: _sn(j['creditCardName']),
+    refundOfTransactionId: _sn(j['refundOfTransactionId']),
+    refundedTotal: _d(j['refundedTotal']),
+    accountId: _sn(j['accountId']),
+    creditCardId: _sn(j['creditCardId']),
+    categoryId: _sn(j['categoryId']),
+  );
 }
 
 class CardItem {
@@ -258,20 +293,20 @@ class CardItem {
   final double cycleSpend;
 
   factory CardItem.fromJson(Map<String, dynamic> j) => CardItem(
-        id: _s(j['id']),
-        issuer: _s(j['issuer']),
-        name: _s(j['name']),
-        last4: _s(j['last4']),
-        creditLimit: _d(j['creditLimit']),
-        statementDay: _i(j['statementDay']),
-        dueDay: _i(j['dueDay']),
-        isActive: _b(j['isActive']),
-        outstanding: _d(j['outstanding']),
-        availableCredit: _d(j['availableCredit']),
-        utilizationPercent: _d(j['utilizationPercent']),
-        nextDueDate: _dt(j['nextDueDate']),
-        cycleSpend: _d(j['cycleSpend']),
-      );
+    id: _s(j['id']),
+    issuer: _s(j['issuer']),
+    name: _s(j['name']),
+    last4: _s(j['last4']),
+    creditLimit: _d(j['creditLimit']),
+    statementDay: _i(j['statementDay']),
+    dueDay: _i(j['dueDay']),
+    isActive: _b(j['isActive']),
+    outstanding: _d(j['outstanding']),
+    availableCredit: _d(j['availableCredit']),
+    utilizationPercent: _d(j['utilizationPercent']),
+    nextDueDate: _dt(j['nextDueDate']),
+    cycleSpend: _d(j['cycleSpend']),
+  );
 }
 
 class DebtItem {
@@ -298,16 +333,16 @@ class DebtItem {
   final bool isClosed;
 
   factory DebtItem.fromJson(Map<String, dynamic> j) => DebtItem(
-        id: _s(j['id']),
-        counterparty: _s(j['counterparty']),
-        principal: _d(j['principal']),
-        annualRate: _d(j['annualInterestRatePercent']),
-        borrowedOn: _dt(j['borrowedOn']),
-        dueOn: _dtn(j['dueOn']),
-        accountId: _s(j['accountId']),
-        totalOutstanding: _d(j['totalOutstanding']),
-        isClosed: _b(j['isClosed']),
-      );
+    id: _s(j['id']),
+    counterparty: _s(j['counterparty']),
+    principal: _d(j['principal']),
+    annualRate: _d(j['annualInterestRatePercent']),
+    borrowedOn: _dt(j['borrowedOn']),
+    dueOn: _dtn(j['dueOn']),
+    accountId: _s(j['accountId']),
+    totalOutstanding: _d(j['totalOutstanding']),
+    isClosed: _b(j['isClosed']),
+  );
 }
 
 class ReceivableItem {
@@ -332,15 +367,15 @@ class ReceivableItem {
   final bool isClosed;
 
   factory ReceivableItem.fromJson(Map<String, dynamic> j) => ReceivableItem(
-        id: _s(j['id']),
-        counterparty: _s(j['counterparty']),
-        principal: _d(j['principal']),
-        lentOn: _dt(j['lentOn']),
-        expectedOn: _dtn(j['expectedOn']),
-        accountId: _s(j['accountId']),
-        remaining: _d(j['remaining']),
-        isClosed: _b(j['isClosed']),
-      );
+    id: _s(j['id']),
+    counterparty: _s(j['counterparty']),
+    principal: _d(j['principal']),
+    lentOn: _dt(j['lentOn']),
+    expectedOn: _dtn(j['expectedOn']),
+    accountId: _s(j['accountId']),
+    remaining: _d(j['remaining']),
+    isClosed: _b(j['isClosed']),
+  );
 }
 
 class InstallmentItem {
@@ -363,14 +398,14 @@ class InstallmentItem {
   final DateTime? paidOn;
 
   factory InstallmentItem.fromJson(Map<String, dynamic> j) => InstallmentItem(
-        number: _i(j['number']),
-        dueOn: _dt(j['dueOn']),
-        amount: _d(j['amount']),
-        principalComponent: _d(j['principalComponent']),
-        interestComponent: _d(j['interestComponent']),
-        isPaid: _b(j['isPaid']),
-        paidOn: _dtn(j['paidOn']),
-      );
+    number: _i(j['number']),
+    dueOn: _dt(j['dueOn']),
+    amount: _d(j['amount']),
+    principalComponent: _d(j['principalComponent']),
+    interestComponent: _d(j['interestComponent']),
+    isPaid: _b(j['isPaid']),
+    paidOn: _dtn(j['paidOn']),
+  );
 }
 
 class LoanItem {
@@ -409,28 +444,35 @@ class LoanItem {
   final List<InstallmentItem> schedule;
 
   factory LoanItem.fromJson(Map<String, dynamic> j) => LoanItem(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        lender: _s(j['lender']),
-        principal: _d(j['principal']),
-        annualRate: _d(j['annualInterestRatePercent']),
-        termMonths: _i(j['termMonths']),
-        emiAmount: _d(j['emiAmount']),
-        accountId: _s(j['accountId']),
-        outstanding: _d(j['outstanding']),
-        paidInstallments: _i(j['paidInstallments']),
-        nextDueOn: _dtn(j['nextDueOn']),
-        nextAmount: _dn(j['nextAmount']),
-        totalInterest: _d(j['totalInterest']),
-        isClosed: _s(j['status']) == 'Closed',
-        schedule: (j['schedule'] as List<dynamic>? ?? const [])
-            .map((e) => InstallmentItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    lender: _s(j['lender']),
+    principal: _d(j['principal']),
+    annualRate: _d(j['annualInterestRatePercent']),
+    termMonths: _i(j['termMonths']),
+    emiAmount: _d(j['emiAmount']),
+    accountId: _s(j['accountId']),
+    outstanding: _d(j['outstanding']),
+    paidInstallments: _i(j['paidInstallments']),
+    nextDueOn: _dtn(j['nextDueOn']),
+    nextAmount: _dn(j['nextAmount']),
+    totalInterest: _d(j['totalInterest']),
+    isClosed: _s(j['status']) == 'Closed',
+    schedule: (j['schedule'] as List<dynamic>? ?? const [])
+        .map((e) => InstallmentItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class BudgetLine {
-  const BudgetLine({required this.categoryId, required this.name, required this.budget, required this.spent, required this.percentUsed, required this.status});
+  const BudgetLine({
+    required this.categoryId,
+    required this.name,
+    required this.budget,
+    required this.spent,
+    required this.percentUsed,
+    required this.status,
+  });
 
   final String? categoryId;
   final String name;
@@ -440,13 +482,13 @@ class BudgetLine {
   final String status;
 
   factory BudgetLine.fromJson(Map<String, dynamic> j) => BudgetLine(
-        categoryId: _sn(j['categoryId']),
-        name: _s(j['name']),
-        budget: _d(j['budget']),
-        spent: _d(j['spent']),
-        percentUsed: _d(j['percentUsed']),
-        status: _s(j['status']),
-      );
+    categoryId: _sn(j['categoryId']),
+    name: _s(j['name']),
+    budget: _d(j['budget']),
+    spent: _d(j['spent']),
+    percentUsed: _d(j['percentUsed']),
+    status: _s(j['status']),
+  );
 }
 
 class BudgetSummary {
@@ -471,15 +513,19 @@ class BudgetSummary {
   final List<String> warnings;
 
   factory BudgetSummary.fromJson(Map<String, dynamic> j) => BudgetSummary(
-        year: _i(j['year']),
-        month: _i(j['month']),
-        overallBudget: _d(j['overallBudget']),
-        overallSpent: _d(j['overallSpent']),
-        overallPercentUsed: _d(j['overallPercentUsed']),
-        overallStatus: _s(j['overallStatus']),
-        lines: (j['lines'] as List<dynamic>? ?? const []).map((e) => BudgetLine.fromJson(e as Map<String, dynamic>)).toList(),
-        warnings: (j['warnings'] as List<dynamic>? ?? const []).map((e) => e as String).toList(),
-      );
+    year: _i(j['year']),
+    month: _i(j['month']),
+    overallBudget: _d(j['overallBudget']),
+    overallSpent: _d(j['overallSpent']),
+    overallPercentUsed: _d(j['overallPercentUsed']),
+    overallStatus: _s(j['overallStatus']),
+    lines: (j['lines'] as List<dynamic>? ?? const [])
+        .map((e) => BudgetLine.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    warnings: (j['warnings'] as List<dynamic>? ?? const [])
+        .map((e) => e as String)
+        .toList(),
+  );
 }
 
 class GoalItem {
@@ -504,19 +550,25 @@ class GoalItem {
   final double? monthlyNeeded;
 
   factory GoalItem.fromJson(Map<String, dynamic> j) => GoalItem(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        target: _d(j['targetAmount']),
-        targetDate: _dtn(j['targetDate']),
-        saved: _d(j['saved']),
-        remaining: _d(j['remaining']),
-        percentComplete: _d(j['percentComplete']),
-        monthlyNeeded: _dn(j['monthlyNeeded']),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    target: _d(j['targetAmount']),
+    targetDate: _dtn(j['targetDate']),
+    saved: _d(j['saved']),
+    remaining: _d(j['remaining']),
+    percentComplete: _d(j['percentComplete']),
+    monthlyNeeded: _dn(j['monthlyNeeded']),
+  );
 }
 
 class GroupSummary {
-  const GroupSummary({required this.id, required this.name, required this.emoji, required this.memberCount, required this.yourNet});
+  const GroupSummary({
+    required this.id,
+    required this.name,
+    required this.emoji,
+    required this.memberCount,
+    required this.yourNet,
+  });
 
   final String id;
   final String name;
@@ -525,30 +577,39 @@ class GroupSummary {
   final double yourNet;
 
   factory GroupSummary.fromJson(Map<String, dynamic> j) => GroupSummary(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        emoji: _sn(j['emoji']),
-        memberCount: _i(j['memberCount']),
-        yourNet: _d(j['yourNet']),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    emoji: _sn(j['emoji']),
+    memberCount: _i(j['memberCount']),
+    yourNet: _d(j['yourNet']),
+  );
 }
 
 class GroupMemberItem {
-  const GroupMemberItem({required this.id, required this.name, required this.isSelf});
+  const GroupMemberItem({
+    required this.id,
+    required this.name,
+    required this.isSelf,
+  });
 
   final String id;
   final String name;
   final bool isSelf;
 
   factory GroupMemberItem.fromJson(Map<String, dynamic> j) => GroupMemberItem(
-        id: _s(j['id'] ?? j['memberId']),
-        name: _s(j['displayName'] ?? j['name']),
-        isSelf: _b(j['isSelf']),
-      );
+    id: _s(j['id'] ?? j['memberId']),
+    name: _s(j['displayName'] ?? j['name']),
+    isSelf: _b(j['isSelf']),
+  );
 }
 
 class GroupDetail {
-  const GroupDetail({required this.id, required this.name, required this.emoji, required this.members});
+  const GroupDetail({
+    required this.id,
+    required this.name,
+    required this.emoji,
+    required this.members,
+  });
 
   final String id;
   final String name;
@@ -556,17 +617,25 @@ class GroupDetail {
   final List<GroupMemberItem> members;
 
   factory GroupDetail.fromJson(Map<String, dynamic> j) => GroupDetail(
-        id: _s(j['id']),
-        name: _s(j['name']),
-        emoji: _sn(j['emoji']),
-        members: (j['members'] as List<dynamic>? ?? const [])
-            .map((e) => GroupMemberItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: _s(j['id']),
+    name: _s(j['name']),
+    emoji: _sn(j['emoji']),
+    members: (j['members'] as List<dynamic>? ?? const [])
+        .map((e) => GroupMemberItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class GroupExpenseItem {
-  const GroupExpenseItem({required this.id, required this.description, required this.amount, required this.occurredOn, required this.yourShare, required this.categoryName, required this.payerNames});
+  const GroupExpenseItem({
+    required this.id,
+    required this.description,
+    required this.amount,
+    required this.occurredOn,
+    required this.yourShare,
+    required this.categoryName,
+    required this.payerNames,
+  });
 
   final String id;
   final String description;
@@ -577,18 +646,26 @@ class GroupExpenseItem {
   final List<String> payerNames;
 
   factory GroupExpenseItem.fromJson(Map<String, dynamic> j) => GroupExpenseItem(
-        id: _s(j['id']),
-        description: _s(j['description']),
-        amount: _d(j['amount']),
-        occurredOn: _dt(j['occurredOn']),
-        yourShare: _d(j['yourShare']),
-        categoryName: _sn(j['categoryName']),
-        payerNames: (j['payers'] as List<dynamic>? ?? const []).map((p) => _s((p as Map)['memberName'])).toList(),
-      );
+    id: _s(j['id']),
+    description: _s(j['description']),
+    amount: _d(j['amount']),
+    occurredOn: _dt(j['occurredOn']),
+    yourShare: _d(j['yourShare']),
+    categoryName: _sn(j['categoryName']),
+    payerNames: (j['payers'] as List<dynamic>? ?? const [])
+        .map((p) => _s((p as Map)['memberName']))
+        .toList(),
+  );
 }
 
 class SuggestedPayment {
-  const SuggestedPayment({required this.fromMemberId, required this.fromName, required this.toMemberId, required this.toName, required this.amount});
+  const SuggestedPayment({
+    required this.fromMemberId,
+    required this.fromName,
+    required this.toMemberId,
+    required this.toName,
+    required this.amount,
+  });
 
   final String fromMemberId;
   final String fromName;
@@ -597,16 +674,22 @@ class SuggestedPayment {
   final double amount;
 
   factory SuggestedPayment.fromJson(Map<String, dynamic> j) => SuggestedPayment(
-        fromMemberId: _s(j['fromMemberId']),
-        fromName: _s(j['fromName']),
-        toMemberId: _s(j['toMemberId']),
-        toName: _s(j['toName']),
-        amount: _d(j['amount']),
-      );
+    fromMemberId: _s(j['fromMemberId']),
+    fromName: _s(j['fromName']),
+    toMemberId: _s(j['toMemberId']),
+    toName: _s(j['toName']),
+    amount: _d(j['amount']),
+  );
 }
 
 class GroupBalances {
-  const GroupBalances({required this.members, required this.suggestions, required this.youAreOwed, required this.youOwe, required this.yourNet});
+  const GroupBalances({
+    required this.members,
+    required this.suggestions,
+    required this.youAreOwed,
+    required this.youOwe,
+    required this.yourNet,
+  });
 
   final List<GroupMemberItem> members;
   final List<SuggestedPayment> suggestions;
@@ -615,16 +698,26 @@ class GroupBalances {
   final double yourNet;
 
   factory GroupBalances.fromJson(Map<String, dynamic> j) => GroupBalances(
-        members: (j['members'] as List<dynamic>? ?? const []).map((e) => GroupMemberItem.fromJson(e as Map<String, dynamic>)).toList(),
-        suggestions: (j['suggestions'] as List<dynamic>? ?? const []).map((e) => SuggestedPayment.fromJson(e as Map<String, dynamic>)).toList(),
-        youAreOwed: _d(j['youAreOwed']),
-        youOwe: _d(j['youOwe']),
-        yourNet: _d(j['yourNet']),
-      );
+    members: (j['members'] as List<dynamic>? ?? const [])
+        .map((e) => GroupMemberItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    suggestions: (j['suggestions'] as List<dynamic>? ?? const [])
+        .map((e) => SuggestedPayment.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    youAreOwed: _d(j['youAreOwed']),
+    youOwe: _d(j['youOwe']),
+    yourNet: _d(j['yourNet']),
+  );
 }
 
 class UpcomingItem {
-  const UpcomingItem({required this.kind, required this.title, required this.amount, required this.dueOn, required this.isIncoming});
+  const UpcomingItem({
+    required this.kind,
+    required this.title,
+    required this.amount,
+    required this.dueOn,
+    required this.isIncoming,
+  });
 
   final String kind;
   final String title;
@@ -633,16 +726,22 @@ class UpcomingItem {
   final bool isIncoming;
 
   factory UpcomingItem.fromJson(Map<String, dynamic> j) => UpcomingItem(
-        kind: _s(j['kind']),
-        title: _s(j['title']),
-        amount: _d(j['amount']),
-        dueOn: _dt(j['dueOn']),
-        isIncoming: _b(j['isIncoming']),
-      );
+    kind: _s(j['kind']),
+    title: _s(j['title']),
+    amount: _d(j['amount']),
+    dueOn: _dt(j['dueOn']),
+    isIncoming: _b(j['isIncoming']),
+  );
 }
 
 class RecentItem {
-  const RecentItem({required this.title, required this.type, required this.amount, required this.date, required this.categoryName});
+  const RecentItem({
+    required this.title,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.categoryName,
+  });
 
   final String title;
   final String type;
@@ -651,16 +750,21 @@ class RecentItem {
   final String? categoryName;
 
   factory RecentItem.fromJson(Map<String, dynamic> j) => RecentItem(
-        title: _s(j['title']),
-        type: _s(j['type']),
-        amount: _d(j['amount']),
-        date: _dt(j['date']),
-        categoryName: _sn(j['categoryName']),
-      );
+    title: _s(j['title']),
+    type: _s(j['type']),
+    amount: _d(j['amount']),
+    date: _dt(j['date']),
+    categoryName: _sn(j['categoryName']),
+  );
 }
 
 class MonthPoint {
-  const MonthPoint({required this.year, required this.month, required this.expenses, required this.income});
+  const MonthPoint({
+    required this.year,
+    required this.month,
+    required this.expenses,
+    required this.income,
+  });
 
   final int year;
   final int month;
@@ -668,25 +772,29 @@ class MonthPoint {
   final double income;
 
   factory MonthPoint.fromJson(Map<String, dynamic> j) => MonthPoint(
-        year: _i(j['year']),
-        month: _i(j['month']),
-        expenses: _d(j['expenses']),
-        income: _d(j['income']),
-      );
+    year: _i(j['year']),
+    month: _i(j['month']),
+    expenses: _d(j['expenses']),
+    income: _d(j['income']),
+  );
 }
 
 class CategoryTotal {
-  const CategoryTotal({required this.name, required this.amount, required this.percent});
+  const CategoryTotal({
+    required this.name,
+    required this.amount,
+    required this.percent,
+  });
 
   final String name;
   final double amount;
   final double percent;
 
   factory CategoryTotal.fromJson(Map<String, dynamic> j) => CategoryTotal(
-        name: _s(j['name']),
-        amount: _d(j['amount']),
-        percent: _d(j['percent']),
-      );
+    name: _s(j['name']),
+    amount: _d(j['amount']),
+    percent: _d(j['percent']),
+  );
 }
 
 class Dashboard {
@@ -737,28 +845,36 @@ class Dashboard {
   final double savingsSaved;
 
   factory Dashboard.fromJson(Map<String, dynamic> j) => Dashboard(
-        bankBalance: _d(j['bankBalance']),
-        cashBalance: _d(j['cashBalance']),
-        totalLiquid: _d(j['totalLiquid']),
-        monthIncome: _d(j['monthIncome']),
-        monthExpenses: _d(j['monthExpenses']),
-        monthNet: _d(j['monthNet']),
-        cardOutstanding: _d(j['cardOutstanding']),
-        cardLimit: _d(j['cardLimit']),
-        cardAvailable: _d(j['cardAvailable']),
-        debtsOutstanding: _d(j['debtsOutstanding']),
-        loansOutstanding: _d(j['loansOutstanding']),
-        receivablesOutstanding: _d(j['receivablesOutstanding']),
-        groupOwedToYou: _d(j['groupOwedToYou']),
-        groupYouOwe: _d(j['groupYouOwe']),
-        netWorth: _d(j['netWorth']),
-        upcoming: (j['upcoming'] as List<dynamic>? ?? const []).map((e) => UpcomingItem.fromJson(e as Map<String, dynamic>)).toList(),
-        recent: (j['recentTransactions'] as List<dynamic>? ?? const []).map((e) => RecentItem.fromJson(e as Map<String, dynamic>)).toList(),
-        trend: (j['spendingTrend'] as List<dynamic>? ?? const []).map((e) => MonthPoint.fromJson(e as Map<String, dynamic>)).toList(),
-        categories: (j['categorySpending'] as List<dynamic>? ?? const []).map((e) => CategoryTotal.fromJson(e as Map<String, dynamic>)).toList(),
-        budget: BudgetSummary.fromJson(j['budget'] as Map<String, dynamic>),
-        savingsSaved: _d(j['savingsSaved']),
-      );
+    bankBalance: _d(j['bankBalance']),
+    cashBalance: _d(j['cashBalance']),
+    totalLiquid: _d(j['totalLiquid']),
+    monthIncome: _d(j['monthIncome']),
+    monthExpenses: _d(j['monthExpenses']),
+    monthNet: _d(j['monthNet']),
+    cardOutstanding: _d(j['cardOutstanding']),
+    cardLimit: _d(j['cardLimit']),
+    cardAvailable: _d(j['cardAvailable']),
+    debtsOutstanding: _d(j['debtsOutstanding']),
+    loansOutstanding: _d(j['loansOutstanding']),
+    receivablesOutstanding: _d(j['receivablesOutstanding']),
+    groupOwedToYou: _d(j['groupOwedToYou']),
+    groupYouOwe: _d(j['groupYouOwe']),
+    netWorth: _d(j['netWorth']),
+    upcoming: (j['upcoming'] as List<dynamic>? ?? const [])
+        .map((e) => UpcomingItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    recent: (j['recentTransactions'] as List<dynamic>? ?? const [])
+        .map((e) => RecentItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    trend: (j['spendingTrend'] as List<dynamic>? ?? const [])
+        .map((e) => MonthPoint.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    categories: (j['categorySpending'] as List<dynamic>? ?? const [])
+        .map((e) => CategoryTotal.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    budget: BudgetSummary.fromJson(j['budget'] as Map<String, dynamic>),
+    savingsSaved: _d(j['savingsSaved']),
+  );
 }
 
 class NetWorthPoint {
@@ -767,11 +883,20 @@ class NetWorthPoint {
   final DateTime asOf;
   final double netWorth;
 
-  factory NetWorthPoint.fromJson(Map<String, dynamic> j) => NetWorthPoint(asOf: _dt(j['asOf']), netWorth: _d(j['netWorth']));
+  factory NetWorthPoint.fromJson(Map<String, dynamic> j) =>
+      NetWorthPoint(asOf: _dt(j['asOf']), netWorth: _d(j['netWorth']));
 }
 
 class MonthlyReport {
-  const MonthlyReport({required this.income, required this.expenses, required this.net, required this.savingsRate, required this.categories, required this.groupShare, required this.interest});
+  const MonthlyReport({
+    required this.income,
+    required this.expenses,
+    required this.net,
+    required this.savingsRate,
+    required this.categories,
+    required this.groupShare,
+    required this.interest,
+  });
 
   final double income;
   final double expenses;
@@ -782,12 +907,14 @@ class MonthlyReport {
   final double interest;
 
   factory MonthlyReport.fromJson(Map<String, dynamic> j) => MonthlyReport(
-        income: _d(j['income']),
-        expenses: _d(j['expenses']),
-        net: _d(j['net']),
-        savingsRate: _d(j['savingsRatePercent']),
-        categories: (j['categories'] as List<dynamic>? ?? const []).map((e) => CategoryTotal.fromJson(e as Map<String, dynamic>)).toList(),
-        groupShare: _d(j['groupShareExpenses']),
-        interest: _d(j['interestExpenses']),
-      );
+    income: _d(j['income']),
+    expenses: _d(j['expenses']),
+    net: _d(j['net']),
+    savingsRate: _d(j['savingsRatePercent']),
+    categories: (j['categories'] as List<dynamic>? ?? const [])
+        .map((e) => CategoryTotal.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    groupShare: _d(j['groupShareExpenses']),
+    interest: _d(j['interestExpenses']),
+  );
 }
