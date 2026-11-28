@@ -27,3 +27,32 @@ function createMailer({ token, inboxId, fetchFn = globalThis.fetch }) {
 }
 
 module.exports = { createMailer, SANDBOX_TO };
+
+// Real email through Mailtrap Sending. Used only when MAILTRAP_MODE=sending is set on the host.
+// The recipient address is used to send the email and is never stored or logged; only a hash is kept.
+// The sender address must be on a domain verified in the Mailtrap account (MAILTRAP_FROM).
+function createRealMailer({ token, from, fetchFn = globalThis.fetch }) {
+  const enabled = Boolean(token && from);
+  return {
+    enabled,
+    async sendTo(to, template) {
+      if (!enabled) throw new Error('real email is not set up on this server');
+      if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('recipient address is not valid');
+      const res = await fetchFn('https://send.api.mailtrap.io/api/send', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: { email: from, name: 'Monova' },
+          to: [{ email: to }],
+          subject: `Monova: ${template}`,
+          text: `This is a message from Monova (${template}).`,
+          category: 'monova',
+        }),
+      });
+      if (!res.ok) throw new Error(`Mailtrap answered ${res.status}`);
+      return true;
+    },
+  };
+}
+
+module.exports.createRealMailer = createRealMailer;
