@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createMessageStore } = require('./messages.js');
 const { createMailer } = require('./mailer.js');
+const { createSms } = require('./sms.js');
 
 const PORT = Number(process.env.PORT || 8080);
 const TOKEN = process.env.TEST_TOKEN || '';
@@ -30,6 +31,7 @@ const CORS = {
 };
 
 const messageStore = createMessageStore({ salt: SALT });
+const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '' });
 const mailer = createMailer({ token: process.env.MAILTRAP_TOKEN || '', inboxId: process.env.MAILTRAP_INBOX_ID || '' });
 
 function loadQueue() {
@@ -116,6 +118,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/messages') {
       const body = await readJson(req);
       const item = messageStore.record(body.channel, body.template, body.target);
+      if (item.channel === 'sms' && sms.enabled) {
+        try {
+          await sms.send(item.template);
+          item.status = 'sent by the Twilio trial to the one test number (trial only)';
+        } catch (e) {
+          item.status = 'the SMS trial refused it: ' + e.message;
+        }
+      }
       if (item.channel === 'email' && mailer.enabled) {
         try {
           await mailer.send(item.template);
