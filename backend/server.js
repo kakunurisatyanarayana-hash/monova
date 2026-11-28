@@ -32,6 +32,7 @@ const CORS = {
 
 const messageStore = createMessageStore({ salt: SALT });
 const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '' });
+const whatsapp = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_WA_FROM || '', to: process.env.TWILIO_WA_TO || '', whatsapp: true });
 const mailer = createMailer({ token: process.env.MAILTRAP_TOKEN || '', inboxId: process.env.MAILTRAP_INBOX_ID || '' });
 
 function loadQueue() {
@@ -118,6 +119,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/messages') {
       const body = await readJson(req);
       const item = messageStore.record(body.channel, body.template, body.target);
+      if (item.channel === 'whatsapp' && whatsapp.enabled) {
+        try {
+          await whatsapp.send(item.template);
+          item.status = 'sent by the WhatsApp sandbox to the one test number (sandbox only)';
+        } catch (e) {
+          item.status = 'the WhatsApp sandbox refused it: ' + e.message;
+        }
+      }
       if (item.channel === 'sms' && sms.enabled) {
         try {
           await sms.send(item.template);
