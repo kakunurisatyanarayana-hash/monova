@@ -25,7 +25,18 @@ function createOtpDelivery({ env, fetchFn = globalThis.fetch }) {
           content: { subject: 'Your Monova sign-up code', html: `<p>${text(code)}</p>` },
         }),
       });
-      if (!res.ok) throw new Error(`Twilio Email answered ${res.status}`);
+      if (!res.ok) {
+        // Pass Twilio's own reason on, so the cause is visible on the screen.
+        let reason = '';
+        try {
+          const data = await res.json();
+          const detail = data && (data.message || (data.errors && data.errors[0] && data.errors[0].message));
+          reason = detail ? ` (${detail})` : '';
+        } catch {
+          reason = '';
+        }
+        throw new Error(`Twilio Email answered ${res.status}${reason}`);
+      }
       return;
     }
     if (provider === 'sendgrid') {
