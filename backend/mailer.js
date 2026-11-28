@@ -56,3 +56,30 @@ function createRealMailer({ token, from, fetchFn = globalThis.fetch }) {
 }
 
 module.exports.createRealMailer = createRealMailer;
+
+// Real email through Twilio SendGrid. Used only when MAIL_PROVIDER=sendgrid is set on the host.
+// The API key comes from SENDGRID_API_KEY, the verified sender from SENDGRID_FROM. The address is used once and not stored.
+function createSendgrid({ apiKey, from, fetchFn = globalThis.fetch }) {
+  const enabled = Boolean(apiKey && from);
+  return {
+    enabled,
+    async sendTo(to, template) {
+      if (!enabled) throw new Error('SendGrid is not set up on this server');
+      if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('recipient address is not valid');
+      const res = await fetchFn('https://api.sendgrid.com/v3/mail/send', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          personalizations: [{ to: [{ email: to }] }],
+          from: { email: from, name: 'Monova' },
+          subject: `Monova: ${template}`,
+          content: [{ type: 'text/plain', value: `This is a message from Monova (${template}).` }],
+        }),
+      });
+      if (res.status !== 202 && !res.ok) throw new Error(`SendGrid answered ${res.status}`);
+      return true;
+    },
+  };
+}
+
+module.exports.createSendgrid = createSendgrid;

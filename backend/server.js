@@ -12,7 +12,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createMessageStore } = require('./messages.js');
-const { createMailer, createRealMailer } = require('./mailer.js');
+const { createMailer, createRealMailer, createSendgrid } = require('./mailer.js');
 const { createSms } = require('./sms.js');
 
 const PORT = Number(process.env.PORT || 8080);
@@ -34,6 +34,7 @@ const messageStore = createMessageStore({ salt: SALT });
 const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '' });
 const whatsapp = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_WA_FROM || '', to: process.env.TWILIO_WA_TO || '', whatsapp: true });
 const realMailer = createRealMailer({ token: process.env.MAILTRAP_TOKEN || '', from: process.env.MAILTRAP_FROM || '' });
+const sendgrid = createSendgrid({ apiKey: process.env.SENDGRID_API_KEY || '', from: process.env.SENDGRID_FROM || '' });
 const mailer = createMailer({ token: process.env.MAILTRAP_TOKEN || '', inboxId: process.env.MAILTRAP_INBOX_ID || '' });
 
 function loadQueue() {
@@ -137,6 +138,15 @@ const server = http.createServer(async (req, res) => {
         }
       }
       let realEmailSent = false;
+      if (item.channel === 'email' && process.env.MAIL_PROVIDER === 'sendgrid' && sendgrid.enabled && typeof body.target === 'string') {
+        try {
+          await sendgrid.sendTo(body.target, item.template);
+          item.status = 'sent by Twilio SendGrid to the address given (address not stored)';
+        } catch (e) {
+          item.status = 'SendGrid refused it: ' + e.message;
+        }
+        realEmailSent = true;
+      }
       if (item.channel === 'email' && realMailer.enabled && process.env.MAILTRAP_MODE === 'sending' && typeof body.target === 'string') {
         // Real delivery to the address the app gives. The address is used once and never stored (only its hash is kept).
         try {
