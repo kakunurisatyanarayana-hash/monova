@@ -83,3 +83,34 @@ function createSendgrid({ apiKey, from, fetchFn = globalThis.fetch }) {
 }
 
 module.exports.createSendgrid = createSendgrid;
+
+// Real email through Twilio Email (comms API). Used only when MAIL_PROVIDER=twilio is set on the host.
+// It uses the same Account SID and Auth Token as SMS. The sender is your Twilio email address (TWILIO_EMAIL_FROM).
+// The recipient address is used once and not stored.
+function createTwilioEmail({ accountSid, authToken, from, fetchFn = globalThis.fetch }) {
+  const enabled = Boolean(accountSid && authToken && from);
+  return {
+    enabled,
+    async sendTo(to, template) {
+      if (!enabled) throw new Error('Twilio Email is not set up on this server');
+      if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('recipient address is not valid');
+      const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+      const res = await fetchFn('https://comms.twilio.com/v1/Emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Basic ${auth}` },
+        body: JSON.stringify({
+          from: { address: from, name: 'Monova' },
+          to: [{ address: to }],
+          content: {
+            subject: `Monova: ${template}`,
+            html: `<p>This is a message from Monova (${template}).</p>`,
+          },
+        }),
+      });
+      if (!res.ok) throw new Error(`Twilio Email answered ${res.status}`);
+      return true;
+    },
+  };
+}
+
+module.exports.createTwilioEmail = createTwilioEmail;
