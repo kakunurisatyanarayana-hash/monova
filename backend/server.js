@@ -15,6 +15,7 @@ const { createMessageStore } = require('./messages.js');
 const { createMailer, createRealMailer, createSendgrid, createTwilioEmail } = require('./mailer.js');
 const { createSms } = require('./sms.js');
 const { createOtpDelivery } = require('./otp_delivery.js');
+const { createWhatsAppCode } = require('./otp_whatsapp.js');
 
 const PORT = Number(process.env.PORT || 8080);
 const TOKEN = process.env.TEST_TOKEN || '';
@@ -33,7 +34,8 @@ const CORS = {
 
 const messageStore = createMessageStore({ salt: SALT });
 const otpDelivery = createOtpDelivery({ env: process.env });
-const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '' });
+const whatsappCode = createWhatsAppCode({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_WA_FROM || '' });
+const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '', useSample: process.env.TWILIO_SMS_TEMPLATE === 'sample' });
 const whatsapp = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_WA_FROM || '', to: process.env.TWILIO_WA_TO || '', whatsapp: true });
 const realMailer = createRealMailer({ token: process.env.MAILTRAP_TOKEN || '', from: process.env.MAILTRAP_FROM || '' });
 const twilioEmail = createTwilioEmail({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_EMAIL_FROM || '', useSample: process.env.TWILIO_EMAIL_TEMPLATE === 'sample' });
@@ -191,6 +193,7 @@ const server = http.createServer(async (req, res) => {
       // The code really goes to the person by email or SMS, using the configured provider.
       try {
         if (body.channel === 'email') await otpDelivery.sendEmailCode(body.target, code);
+        else if (body.channel === 'whatsapp') await whatsappCode.sendCode(body.target, code);
         else await otpDelivery.sendSmsCode(body.target, code);
       } catch (e) {
         return send(res, 502, { error: 'the code could not be sent: ' + e.message });

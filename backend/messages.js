@@ -39,7 +39,7 @@ function createMessageStore({ salt, clock = () => Date.now() }) {
   }
 
   function requestCode(channel, target) {
-    if (!CHANNELS.includes(channel) || channel === 'whatsapp') throw new Error('codes go by email or sms');
+    if (!CHANNELS.includes(channel)) throw new Error('codes go by email, sms or whatsapp');
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
     codes.set(`${channel}|${hashTarget(target, salt)}`, { code, expires: clock() + OTP_MINUTES * 60000, used: false });
     return code;

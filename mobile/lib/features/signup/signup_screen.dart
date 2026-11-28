@@ -24,6 +24,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _target = TextEditingController();
   final _code = TextEditingController();
   bool _byEmail = true;
+  bool _byWhatsApp = false;
   bool _codeSent = false;
   bool _busy = false;
   String? _message;
@@ -36,7 +37,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  String get _channel => _byEmail ? 'email' : 'sms';
+  String get _channel =>
+      _byEmail ? 'email' : (_byWhatsApp ? 'whatsapp' : 'sms');
 
   String? _validateTarget(String t) {
     if (_byEmail) {
@@ -148,10 +150,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       }),
                     ),
                     ChoiceChip(
-                      label: const Text('Mobile number'),
-                      selected: !_byEmail,
+                      label: const Text('Mobile SMS'),
+                      selected: !_byEmail && !_byWhatsApp,
                       onSelected: (_) => setState(() {
                         _byEmail = false;
+                        _byWhatsApp = false;
+                        _codeSent = false;
+                      }),
+                    ),
+                    ChoiceChip(
+                      label: const Text('WhatsApp'),
+                      selected: _byWhatsApp,
+                      onSelected: (_) => setState(() {
+                        _byEmail = false;
+                        _byWhatsApp = true;
                         _codeSent = false;
                       }),
                     ),
