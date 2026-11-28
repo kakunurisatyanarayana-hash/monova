@@ -38,7 +38,7 @@ class MessageService {
       return 'Saved on this phone. It will be recorded when the test server is connected.';
     }
     try {
-      await _dio.post<dynamic>(
+      final r = await _dio.post<Map<String, dynamic>>(
         '$testBackendUrl/messages',
         data: {
           'channel': channel.name,
@@ -48,7 +48,9 @@ class MessageService {
         },
         options: Options(headers: {'x-test-token': testBackendToken}),
       );
-      return 'Recorded by the test sender (${channel.name}). Nothing was really sent.';
+      // Show what the server really did (sent, or the reason it was refused), not a fixed line.
+      final status = r.data?['status']?.toString() ?? 'no status returned';
+      return '${channel.name}: $status';
     } on DioException catch (e) {
       final code = e.response?.statusCode;
       return code == 401
