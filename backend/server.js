@@ -14,6 +14,7 @@ const path = require('node:path');
 const { createMessageStore } = require('./messages.js');
 const { createMailer, createRealMailer, createSendgrid, createTwilioEmail } = require('./mailer.js');
 const { createSms } = require('./sms.js');
+const { createOtpDelivery } = require('./otp_delivery.js');
 
 const PORT = Number(process.env.PORT || 8080);
 const TOKEN = process.env.TEST_TOKEN || '';
@@ -31,6 +32,7 @@ const CORS = {
 };
 
 const messageStore = createMessageStore({ salt: SALT });
+const otpDelivery = createOtpDelivery({ env: process.env });
 const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '' });
 const whatsapp = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_WA_FROM || '', to: process.env.TWILIO_WA_TO || '', whatsapp: true });
 const realMailer = createRealMailer({ token: process.env.MAILTRAP_TOKEN || '', from: process.env.MAILTRAP_FROM || '' });
@@ -186,8 +188,16 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/otp/request') {
       const body = await readJson(req);
       const code = messageStore.requestCode(body.channel, body.target);
-      // Test server only: the code is returned so testers can finish sign-up without a real message.
-      return send(res, 200, { sent: true, testCode: code, note: 'test server: no message was really sent' });
+      // The code really goes to the person by email or SMS, using the configured provider.
+      try {
+        if (body.channel === 'email') await otpDelivery.sendEmailCode(body.target, code);
+        else await otpDelivery.sendSmsCode(body.target, code);
+      } catch (e) {
+        return send(res, 502, { error: 'the code could not be sent: ' + e.message });
+      }
+      // With OTP_TEST_MODE=on the code is also returned, so testers can finish sign-up without checking a message.
+      const testMode = process.env.OTP_TEST_MODE === 'on';
+      return send(res, 200, testMode ? { sent: true, testCode: code } : { sent: true });
     }
 
     if (req.method === 'POST' && url.pathname === '/otp/verify') {
