@@ -36,7 +36,7 @@ const otpDelivery = createOtpDelivery({ env: process.env });
 const sms = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_FROM || '', to: process.env.TWILIO_TO || '' });
 const whatsapp = createSms({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_WA_FROM || '', to: process.env.TWILIO_WA_TO || '', whatsapp: true });
 const realMailer = createRealMailer({ token: process.env.MAILTRAP_TOKEN || '', from: process.env.MAILTRAP_FROM || '' });
-const twilioEmail = createTwilioEmail({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_EMAIL_FROM || '' });
+const twilioEmail = createTwilioEmail({ accountSid: process.env.TWILIO_ACCOUNT_SID || '', authToken: process.env.TWILIO_AUTH_TOKEN || '', from: process.env.TWILIO_EMAIL_FROM || '', useSample: process.env.TWILIO_EMAIL_TEMPLATE === 'sample' });
 const sendgrid = createSendgrid({ apiKey: process.env.SENDGRID_API_KEY || '', from: process.env.SENDGRID_FROM || '' });
 const mailer = createMailer({ token: process.env.MAILTRAP_TOKEN || '', inboxId: process.env.MAILTRAP_INBOX_ID || '' });
 

@@ -87,7 +87,14 @@ module.exports.createSendgrid = createSendgrid;
 // Real email through Twilio Email (comms API). Used only when MAIL_PROVIDER=twilio is set on the host.
 // It uses the same Account SID and Auth Token as SMS. The sender is your Twilio email address (TWILIO_EMAIL_FROM).
 // The recipient address is used once and not stored.
-function createTwilioEmail({ accountSid, authToken, from, fetchFn = globalThis.fetch }) {
+// Twilio's trial only accepts content that matches one of its approved templates. This is the approved sample.
+// Used only for testing the app-to-Twilio path, when TWILIO_EMAIL_TEMPLATE=sample is set on the host.
+const TWILIO_SAMPLE = {
+  subject: 'Your Order Has Been Confirmed!',
+  html: '<p><b>This is a test email from Twilio.</b></p><h2>Thank you for your order!</h2><p>We are excited to let you know that your order has been confirmed and is being processed.</p><p>You will receive a shipping confirmation email once your items are on their way.</p><p>Order Number: #12345</p><p>Thank you for shopping with us!</p><p>Best regards,<br/>The Team</p>',
+};
+
+function createTwilioEmail({ accountSid, authToken, from, useSample = false, fetchFn = globalThis.fetch }) {
   const enabled = Boolean(accountSid && authToken && from);
   return {
     enabled,
@@ -102,8 +109,8 @@ function createTwilioEmail({ accountSid, authToken, from, fetchFn = globalThis.f
           from: { address: from, name: 'Monova' },
           to: [{ address: to }],
           content: {
-            subject: `Monova: ${template}`,
-            html: `<p>This is a message from Monova (${template}).</p>`,
+            subject: useSample ? TWILIO_SAMPLE.subject : `Monova: ${template}`,
+            html: useSample ? TWILIO_SAMPLE.html : `<p>This is a message from Monova (${template}).</p>`,
           },
         }),
       });
