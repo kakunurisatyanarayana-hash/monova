@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import 'cloud.dart';
 import 'local_store.dart';
@@ -83,5 +85,27 @@ class HostelPublish {
       'updatedAt': DateTime.now().toIso8601String(),
     });
     return true;
+  }
+
+  /// The room list last sent for each property, as JSON, so an unchanged list is not sent again.
+  static final Map<String, String> _lastSent = {};
+
+  /// Sends each published hostel's room list when it has changed since the last send. Called after every save of
+  /// the property book, so rooms added, renamed or removed show up in the complaint form at once.
+  /// Hostels that are not published, and a signed-out owner, are skipped without an error for the owner.
+  static Future<void> syncChangedRooms(
+    Map<String, List<HostelRoom>> roomsByProperty,
+  ) async {
+    if (!cloudReady) return;
+    for (final entry in roomsByProperty.entries) {
+      final key = jsonEncode(hostelRoomsToStore(entry.value));
+      if (_lastSent[entry.key] == key) continue;
+      try {
+        final sent = await syncRooms(propertyId: entry.key, rooms: entry.value);
+        if (sent) _lastSent[entry.key] = key;
+      } catch (e) {
+        debugPrint('Room list not sent yet: $e');
+      }
+    }
   }
 }

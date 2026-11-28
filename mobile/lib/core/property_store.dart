@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'hostel_publish.dart';
 import 'local_store.dart';
 
 const propertiesKey = 'monova.properties';
@@ -953,6 +956,13 @@ class PropertyStore {
     await store.writeList(tenanciesKey, [for (final t in book.tenancies) t.toJson()]);
     await store.writeList(personsKey, [for (final p in book.persons) p.toJson()]);
     await store.writeList(paymentsKey, [for (final p in book.payments) p.toJson()]);
+    // Keep each published hostel's room list current for the complaint form. Runs in the background.
+    unawaited(HostelPublish.syncChangedRooms({
+      for (final p in book.properties)
+        p.id: [
+          for (final r in book.roomsOf(p.id)) (number: r.number, floor: r.floor),
+        ]..sort((a, b) => a.floor != b.floor ? a.floor.compareTo(b.floor) : a.number.compareTo(b.number)),
+    }));
   }
 
   static String newId() => _id();
