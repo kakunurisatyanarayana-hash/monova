@@ -1,16 +1,22 @@
 // Monova test backend. Plain Node.js, no packages, so it runs on any free host.
-// Endpoints:
-//   GET  /health            -> status, no secret needed
-//   POST /events            -> queue one event (JSON), needs the test token
-//   GET  /events?limit=50   -> newest queued events, needs the test token
-// The queue is kept in memory and in a JSON file. Free hosts can wipe the disk on restart, so this is for testing only.
+// Endpoints (all but /health need the test token in the x-test-token header):
+//   GET  /health                 -> status, no secret needed
+//   POST /events                 -> queue one event (JSON)
+//   GET  /events?limit=50        -> newest queued events
+//   POST /messages               -> record one message with the test sender (email, sms or whatsapp)
+//   GET  /messages?limit=50      -> newest messages and their status
+//   POST /otp/request            -> make a one-time code (test: the code is returned)
+//   POST /otp/verify             -> check a one-time code
+// Nothing is really sent. Free hosts can wipe the disk on restart, so this is for testing only.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createMessageStore } = require('./messages.js');
 
 const PORT = Number(process.env.PORT || 8080);
 const TOKEN = process.env.TEST_TOKEN || '';
 const FILE = process.env.QUEUE_FILE || path.join(__dirname, 'queue.json');
+const SALT = process.env.MESSAGE_SALT || 'monova-test-salt';
 const MAX_EVENTS = 5000;
 const MAX_BODY = 64 * 1024;
 
@@ -21,6 +27,8 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, x-test-token',
 };
+
+const messageStore = createMessageStore({ salt: SALT });
 
 function loadQueue() {
   try {
@@ -67,6 +75,12 @@ function readBody(req) {
   });
 }
 
+async function readJson(req) {
+  const text = await readBody(req);
+  if (!text) return {};
+  return JSON.parse(text);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'OPTIONS') {
@@ -74,30 +88,53 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
   if (req.method === 'GET' && url.pathname === '/health') {
-    return send(res, 200, { ok: true, queued: queue.length, time: new Date().toISOString() });
+    return send(res, 200, { ok: true, queued: queue.length, messages: messageStore.list(1).length, time: new Date().toISOString() });
   }
   if (!authorised(req)) return send(res, 401, { error: 'missing or wrong test token' });
 
-  if (req.method === 'POST' && url.pathname === '/events') {
-    let event;
-    try {
-      event = JSON.parse(await readBody(req));
-    } catch (e) {
-      return send(res, 400, { error: 'send a JSON body: ' + e.message });
-    }
-    if (!event || typeof event !== 'object' || typeof event.type !== 'string') {
-      return send(res, 400, { error: 'each event needs a "type" text field' });
-    }
-    const item = { id: queue.length + 1, receivedAt: new Date().toISOString(), event };
-    queue.push(item);
-    if (queue.length > MAX_EVENTS) queue = queue.slice(queue.length - MAX_EVENTS);
-    save();
-    return send(res, 201, { accepted: true, id: item.id });
-  }
+  const limit = () => Math.min(Number(url.searchParams.get('limit') || 50), 500);
 
-  if (req.method === 'GET' && url.pathname === '/events') {
-    const limit = Math.min(Number(url.searchParams.get('limit') || 50), 500);
-    return send(res, 200, { events: queue.slice(-limit).reverse() });
+  try {
+    if (req.method === 'POST' && url.pathname === '/events') {
+      const event = await readJson(req);
+      if (!event || typeof event !== 'object' || typeof event.type !== 'string') {
+        return send(res, 400, { error: 'each event needs a "type" text field' });
+      }
+      const item = { id: queue.length + 1, receivedAt: new Date().toISOString(), event };
+      queue.push(item);
+      if (queue.length > MAX_EVENTS) queue = queue.slice(queue.length - MAX_EVENTS);
+      save();
+      return send(res, 201, { accepted: true, id: item.id });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/events') {
+      return send(res, 200, { events: queue.slice(-limit()).reverse() });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/messages') {
+      const body = await readJson(req);
+      const item = messageStore.record(body.channel, body.template, body.target);
+      return send(res, 201, { accepted: true, id: item.id, status: item.status });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/messages') {
+      return send(res, 200, { messages: messageStore.list(limit()) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/otp/request') {
+      const body = await readJson(req);
+      const code = messageStore.requestCode(body.channel, body.target);
+      // Test server only: the code is returned so testers can finish sign-up without a real message.
+      return send(res, 200, { sent: true, testCode: code, note: 'test server: no message was really sent' });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/otp/verify') {
+      const body = await readJson(req);
+      const ok = messageStore.checkCode(body.channel, body.target, body.code);
+      return send(res, 200, { verified: ok });
+    }
+  } catch (e) {
+    return send(res, 400, { error: e.message });
   }
 
   return send(res, 404, { error: 'not found' });
