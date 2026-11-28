@@ -1636,6 +1636,8 @@ class HostelQrSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     final online = hostelCode != null;
+    // A code with neither a hostel code nor a WhatsApp number would open "incomplete", so it is not shown.
+    final canPrint = online || property.phone.trim().isNotEmpty;
     final link = complaintFormLink(
       CloudConfig.hostingBase,
       code: hostelCode ?? '',
@@ -1661,17 +1663,23 @@ class HostelQrSheet extends StatelessWidget {
           style: TextStyle(color: c.muted, height: 1.45),
         ),
         const SizedBox(height: 14),
-        Center(
-          child: Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(12),
-            child: QrImageView(
-              data: link,
-              size: 220,
-              errorCorrectionLevel: QrErrorCorrectLevel.M,
+        if (canPrint)
+          Center(
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(12),
+              child: QrImageView(
+                data: link,
+                size: 220,
+                errorCorrectionLevel: QrErrorCorrectLevel.M,
+              ),
             ),
+          )
+        else
+          Text(
+            'No code yet. Add the hostel WhatsApp number in the hostel details, or turn on direct complaints below. Then this code appears.',
+            style: TextStyle(color: c.muted, height: 1.45),
           ),
-        ),
         const SizedBox(height: 12),
         Text(roomText, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
         const SizedBox(height: 12),
@@ -1688,6 +1696,7 @@ class HostelQrSheet extends StatelessWidget {
             label: const Text('Update the room list online'),
           ),
         const SizedBox(height: 8),
+        if (canPrint)
         FilledButton.icon(
           onPressed: () => shareText(
             'Complaint form for ${property.name}: $link',
