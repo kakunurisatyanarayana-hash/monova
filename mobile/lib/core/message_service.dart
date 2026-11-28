@@ -15,20 +15,37 @@ class MessageService {
   MessageService._();
 
   static final _dio = Dio(
-    BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 30)),
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+    ),
   );
 
   /// Records one message. Returns a short message for the screen.
-  static Future<String> send(MessageChannel channel, String template) async {
-    if (!_template.hasMatch(template)) return 'That message template name is not valid.';
+  static Future<String> send(
+    MessageChannel channel,
+    String template, {
+    String? target,
+  }) async {
+    if (!_template.hasMatch(template))
+      return 'That message template name is not valid.';
     if (!testBackendEnabled) {
-      await AppEvents.add('message.requested', {'module': 'messages', 'kind': channel.name, 'status': template});
+      await AppEvents.add('message.requested', {
+        'module': 'messages',
+        'kind': channel.name,
+        'status': template,
+      });
       return 'Saved on this phone. It will be recorded when the test server is connected.';
     }
     try {
       await _dio.post<dynamic>(
         '$testBackendUrl/messages',
-        data: {'channel': channel.name, 'template': template},
+        data: {
+          'channel': channel.name,
+          'template': template,
+          if (target != null && target.trim().isNotEmpty)
+            'target': target.trim(),
+        },
         options: Options(headers: {'x-test-token': testBackendToken}),
       );
       return 'Recorded by the test sender (${channel.name}). Nothing was really sent.';
