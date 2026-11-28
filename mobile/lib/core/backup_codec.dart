@@ -1,3 +1,4 @@
+import 'customer_book_backup.dart';
 import 'record_backup.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -5,6 +6,7 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 
 import 'card_store.dart';
+import 'credit_ledger.dart';
 import 'vault_store.dart';
 
 const _backupPrefix = 'MONOVA-BACKUP-1:';
@@ -26,6 +28,7 @@ class BackupContents {
     this.calcHistory = const [],
     this.cards = const [],
     this.records = const {},
+    this.customerBook = const [],
   });
 
   final List<VaultEntry> vault;
@@ -35,18 +38,22 @@ class BackupContents {
   /// Card details only. Card photos are left out so the backup text stays small enough to copy.
   final List<CardRecord> cards;
 
-  /// Records kept as plain lists on this device (finance, purchases, groups, bills, credit book, property, reminders), keyed by storage key.
+  /// Records kept as plain lists on this device (finance, purchases, groups, bills, credit manager, property, reminders, complaints), keyed by storage key.
   final Map<String, List<Map<String, dynamic>>> records;
+
+  /// The customer book (customers with their bills, payments and edit history), as plain maps. Kept in SQLite on this device.
+  final List<Map<String, dynamic>> customerBook;
 
   Map<String, dynamic> toJson() => {
         'format': 'monova-backup',
-        'version': 3,
+        'version': 4,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         'vault': vault.map((e) => e.toJson()).toList(),
         'loanScenarios': loanScenarios,
         'calcHistory': calcHistory,
         'cards': cards.map((c) => c.toJsonWithoutPhoto()).toList(),
         'records': records,
+        'customerBook': customerBook,
       };
 
   factory BackupContents.fromJson(Map<String, dynamic> j) {
@@ -63,6 +70,8 @@ class BackupContents {
         for (final e in ((j['records'] as Map?) ?? const {}).entries)
           '${e.key}': [for (final m in (e.value as List<dynamic>)) Map<String, dynamic>.from(m as Map)],
       },
+      // Older backups (version 3 and before) have no customer book; they restore with none.
+      customerBook: maps('customerBook'),
     );
   }
 }
@@ -75,6 +84,7 @@ class MergeResult {
     required this.historyAdded,
     required this.cardsAdded,
     this.recordsAdded = 0,
+    this.customersAdded = 0,
   });
 
   final BackupContents merged;
@@ -83,6 +93,9 @@ class MergeResult {
   final int historyAdded;
   final int cardsAdded;
   final int recordsAdded;
+
+  /// Customers, bills and payments added to the customer book.
+  final int customersAdded;
 }
 
 /// Adds what the backup has and this device lacks. Nothing on this device is removed.
@@ -132,14 +145,26 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
   final cards = cardById.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   final (records, recordsAdded) = mergeRecordLists(current.records, incoming.records);
+  final (customers, customersAdded) = mergeCustomerBooks(
+    [for (final m in current.customerBook) CreditAccount.fromJson(m)],
+    [for (final m in incoming.customerBook) CreditAccount.fromJson(m)],
+  );
   final vault = byId.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   return MergeResult(
-    merged: BackupContents(vault: vault, loanScenarios: scenarios, calcHistory: history, cards: cards, records: records),
+    merged: BackupContents(
+      vault: vault,
+      loanScenarios: scenarios,
+      calcHistory: history,
+      cards: cards,
+      records: records,
+      customerBook: [for (final a in customers) a.toJson()],
+    ),
     vaultAdded: vaultAdded,
     scenariosAdded: counts[0],
     historyAdded: counts[1],
     cardsAdded: cardsAdded,
     recordsAdded: recordsAdded,
+    customersAdded: customersAdded,
   );
 }
 

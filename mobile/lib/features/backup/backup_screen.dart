@@ -49,6 +49,7 @@ class _BackupScreenState extends State<BackupScreen> {
       calcHistory: store.readList(calcHistoryKey),
       cards: await CardStore.load(),
       records: await readRecords(),
+      customerBook: await readCustomerBook(),
     );
   }
 
@@ -107,8 +108,9 @@ class _BackupScreenState extends State<BackupScreen> {
       await store.writeList(calcHistoryKey, result.merged.calcHistory);
       await CardStore.save(result.merged.cards);
       await writeRecords(result.merged.records);
+      await writeCustomerBook(result.merged.customerBook);
       if (!mounted) return;
-      final nothingNew = result.vaultAdded == 0 && result.scenariosAdded == 0 && result.historyAdded == 0 && result.cardsAdded == 0 && result.recordsAdded == 0;
+      final nothingNew = result.vaultAdded == 0 && result.scenariosAdded == 0 && result.historyAdded == 0 && result.cardsAdded == 0 && result.recordsAdded == 0 && result.customersAdded == 0;
       setState(() {
         _restoreOk = true;
         _restoreMessage = nothingNew

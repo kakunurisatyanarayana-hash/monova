@@ -11,10 +11,12 @@ import 'local_store.dart';
 
 /// Uploads complaints to the shared Firestore store, only when Firebase is set up and the owner has a verified account.
 /// Anything not uploaded stays on the phone, marked pending, and is retried the next time sync runs.
+const cloudPendingKey = 'monova.cloud.pendingComplaints';
+
 class CloudSync {
   CloudSync._();
 
-  static const _pendingKey = 'monova.cloud.pendingComplaints';
+  static const _pendingKey = cloudPendingKey;
 
   /// Why nothing can be synced right now, or null when sync can run.
   static String? blockedReason() {

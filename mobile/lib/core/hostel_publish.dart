@@ -12,10 +12,12 @@ import 'public_complaints.dart';
 /// Turns on QR complaints for a hostel. The owner's phone makes a random hostel code, and publishes
 /// the hostel's name and owner in the shared store, so the complaint form knows where to send reports.
 /// The code is kept on this phone, so the owner can print the room QR codes with it.
+const hostelCodesKey = 'monova.hostelCodes';
+
 class HostelPublish {
   HostelPublish._();
 
-  static const _codesKey = 'monova.hostelCodes';
+  static const _codesKey = hostelCodesKey;
 
   /// The code already made for [propertyId] on this phone, or null.
   static Future<String?> codeFor(String propertyId) async {
