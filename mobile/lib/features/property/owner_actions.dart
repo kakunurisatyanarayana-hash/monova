@@ -202,16 +202,14 @@ class OwnerActions extends StatelessWidget {
     );
   }
 
-  /// The complaint link for this room. It carries the hostel code once direct complaints are on.
-  Future<String> _complaintLink(Property? property, Room room) async {
+  /// The complaint link for the hostel. It is the same for every room: the resident picks their room on the form.
+  Future<String> _complaintLink(Property? property) async {
     final code = property == null
         ? null
         : await HostelPublish.codeFor(property.id);
     return complaintFormLink(
       CloudConfig.hostingBase,
       code: code ?? '',
-      room: room.number,
-      floor: room.floor,
       phone: property?.phone ?? '',
       hostelName: property?.name ?? '',
     );
@@ -223,11 +221,11 @@ class OwnerActions extends StatelessWidget {
     Property? property,
     Room room,
   ) async {
-    final link = await _complaintLink(property, room);
+    final link = await _complaintLink(property);
     if (!context.mounted) return;
     await FormSheet.show<void>(
       context,
-      title: 'Complaint QR for Room ${room.number}',
+      title: 'Complaint QR for ${property?.name ?? 'the hostel'}',
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -239,7 +237,7 @@ class OwnerActions extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Scan to open the complaint form for this room. No message is sent.',
+            'Scan to open the complaint form. The resident picks their room. No message is sent.',
             textAlign: TextAlign.center,
             style: TextStyle(color: context.monova.muted, fontSize: 12),
           ),
@@ -254,7 +252,7 @@ class OwnerActions extends StatelessWidget {
     Room room,
   ) async {
     final hostelName = property?.name ?? '';
-    final link = await _complaintLink(property, room);
+    final link = await _complaintLink(property);
     if (!context.mounted) return;
     await openWhatsAppDraft(
       context,

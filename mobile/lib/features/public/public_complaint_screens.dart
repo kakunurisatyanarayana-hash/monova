@@ -26,8 +26,10 @@ class ComplaintFormPage extends StatefulWidget {
 
   /// Empty until QR complaints are turned on for the hostel. Then only the WhatsApp option is offered.
   final String code;
+
+  /// Preselected room, only from codes printed before the one-code-per-hostel change. Empty otherwise.
   final String room;
-  final int floor;
+  final int? floor;
 
   /// The hostel's WhatsApp number, digits only, from the QR link.
   final String phone;
@@ -42,6 +44,10 @@ enum _Route { whatsapp, direct }
 class _ComplaintFormPageState extends State<ComplaintFormPage> {
   String? _hostelName;
   String? _ownerUid;
+  List<HostelRoom> _rooms = const [];
+  late String _room = widget.room;
+  late int _floor = widget.floor ?? 0;
+  final _roomText = TextEditingController();
   bool _loading = true;
   bool _sending = false;
   _Route? _route;
@@ -61,11 +67,24 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
     _loadHostel();
   }
 
+  /// The room the resident chose, or the typed room when the hostel has no list.
+  String get _chosenRoom => _rooms.isEmpty ? _roomText.text.trim() : _room;
+
+  /// Floor of the chosen room from the list; 0 for a typed room.
+  int get _chosenFloor {
+    if (_rooms.isEmpty) return 0;
+    for (final r in _rooms) {
+      if (r.number == _room) return r.floor;
+    }
+    return _floor;
+  }
+
   @override
   void dispose() {
     _description.dispose();
     _name.dispose();
     _contact.dispose();
+    _roomText.dispose();
     super.dispose();
   }
 
@@ -76,7 +95,10 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
       return;
     }
     try {
-      final snap = await FirebaseFirestore.instance.collection('hostels').doc(widget.code).get();
+      final snap = await FirebaseFirestore.instance
+          .collection('hostels')
+          .doc(widget.code)
+          .get();
       final data = snap.data();
       if (!mounted) return;
       setState(() {
@@ -84,6 +106,8 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
         if (data != null) {
           _hostelName = '${data['name'] ?? _hostelName ?? 'Hostel'}';
           _ownerUid = '${data['ownerUid'] ?? ''}';
+          _rooms = hostelRoomsFromStore(data['rooms']);
+          if (_room.isEmpty && _rooms.isNotEmpty) _room = _rooms.first.number;
         }
       });
     } catch (e) {
@@ -92,20 +116,25 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
     }
   }
 
-  bool get _directAvailable => widget.code.isNotEmpty && _ownerUid != null && _ownerUid!.isNotEmpty;
+  bool get _directAvailable =>
+      widget.code.isNotEmpty && _ownerUid != null && _ownerUid!.isNotEmpty;
 
   String get _hostel => _hostelName ?? 'the hostel';
 
   Future<void> _sendWhatsApp() async {
-    final problem = publicComplaintProblem(room: widget.room, category: _category, description: _description.text);
+    final problem = publicComplaintProblem(
+      room: _chosenRoom,
+      category: _category,
+      description: _description.text,
+    );
     if (problem != null) {
       setState(() => _error = problem);
       return;
     }
     final message = complaintMessage(
       hostel: _hostel,
-      room: widget.room,
-      floorText: floorLabel(widget.floor),
+      room: _chosenRoom,
+      floorText: floorLabel(_chosenFloor),
       category: _category,
       description: _description.text.trim(),
       resident: _name.text.trim(),
@@ -114,24 +143,35 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
     final text = contact.isEmpty ? message : '$message\nContact: $contact';
     final link = whatsappLink(widget.phone, text);
     if (link == null) {
-      setState(() => _error = 'The hostel\'s WhatsApp number is not set. Use the direct option, or tell the hostel in person.');
+      setState(
+        () => _error = 'The hostel\'s WhatsApp number is not set. Use the direct option, or tell the hostel in person.',
+      );
       return;
     }
     setState(() => _error = null);
-    final opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    final opened = await launchUrl(
+      Uri.parse(link),
+      mode: LaunchMode.externalApplication,
+    );
     if (!mounted) return;
     setState(() => _whatsAppOpened = opened);
   }
 
   Future<void> _sendDirect() async {
-    final problem = publicComplaintProblem(room: widget.room, category: _category, description: _description.text);
+    final problem = publicComplaintProblem(
+      room: _chosenRoom,
+      category: _category,
+      description: _description.text,
+    );
     if (problem != null) {
       setState(() => _error = problem);
       return;
     }
     final owner = _ownerUid ?? '';
     if (owner.isEmpty) {
-      setState(() => _error = 'This hostel is not set up for direct complaints yet. Use WhatsApp instead.');
+      setState(
+        () => _error = 'This hostel is not set up for direct complaints yet. Use WhatsApp instead.',
+      );
       return;
     }
     setState(() {
@@ -147,8 +187,8 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
       await FirebaseFirestore.instance.collection('complaints').doc(token).set({
         'hostel': widget.code,
         'ticket': ticket,
-        'room': widget.room,
-        'floor': widget.floor,
+        'room': _chosenRoom,
+        'floor': _chosenFloor,
         'category': _category,
         'description': _description.text.trim(),
         'status': ComplaintStatus.open.name,
@@ -183,31 +223,69 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          Text(_hostel, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 17)),
+          Text(
+            _hostel,
+            style: TextStyle(
+              color: c.ink,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text('Room ${widget.room} · ${floorLabel(widget.floor)}', style: TextStyle(color: c.muted)),
+          if (_rooms.isNotEmpty)
+            Text('Choose your room below', style: TextStyle(color: c.muted)),
           const SizedBox(height: 16),
           if (_loading)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: Center(child: CircularProgressIndicator()))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 30),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else if (_ticket != null) ...[
-            Text('Thank you. Your complaint was sent.', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(
+              'Thank you. Your complaint was sent.',
+              style: TextStyle(
+                color: c.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
             const SizedBox(height: 10),
-            Text('Reference: $_ticket', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+            Text(
+              'Reference: $_ticket',
+              style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              'Room $_chosenRoom · ${floorLabel(_chosenFloor)}',
+              style: TextStyle(color: c.muted),
+            ),
             const SizedBox(height: 6),
-            Text('Keep this link to check the status later:', style: TextStyle(color: c.muted, height: 1.4)),
+            Text(
+              'Keep this link to check the status later:',
+              style: TextStyle(color: c.muted, height: 1.4),
+            ),
             const SizedBox(height: 6),
-            SelectableText(_trackUrl ?? '', style: TextStyle(color: c.accentStart, fontSize: 13)),
+            SelectableText(
+              _trackUrl ?? '',
+              style: TextStyle(color: c.accentStart, fontSize: 13),
+            ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () async {
-                if (_trackUrl != null) await Clipboard.setData(ClipboardData(text: _trackUrl!));
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status link copied')));
+                if (_trackUrl != null)
+                  await Clipboard.setData(ClipboardData(text: _trackUrl!));
+                if (context.mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Status link copied')),
+                  );
               },
               icon: const Icon(Icons.copy_rounded, size: 18),
               label: const Text('Copy status link'),
             ),
           ] else if (_route == null) ...[
-            Text('How would you like to send it?', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+            Text(
+              'How would you like to send it?',
+              style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 12),
             _RouteTile(
               icon: Icons.chat_rounded,
@@ -218,9 +296,9 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
               onTap: widget.phone.isEmpty
                   ? null
                   : () => setState(() {
-                        _route = _Route.whatsapp;
-                        _error = null;
-                      }),
+                      _route = _Route.whatsapp;
+                      _error = null;
+                    }),
             ),
             const SizedBox(height: 10),
             _RouteTile(
@@ -229,9 +307,9 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
               text: 'The complaint goes to the hostel\'s list at once. Your name and phone are not sent.',
               onTap: _directAvailable
                   ? () => setState(() {
-                        _route = _Route.direct;
-                        _error = null;
-                      })
+                      _route = _Route.direct;
+                      _error = null;
+                    })
                   : null,
             ),
           ] else ...[
@@ -247,35 +325,81 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                   label: const Text('Change'),
                 ),
                 const SizedBox(width: 4),
-                Text(_route == _Route.whatsapp ? 'Via WhatsApp' : 'Directly to Monova', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
+                Text(
+                  _route == _Route.whatsapp
+                      ? 'Via WhatsApp'
+                      : 'Directly to Monova',
+                  style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
+                ),
               ],
             ),
             const SizedBox(height: 22),
+            if (_rooms.isNotEmpty)
+              DropdownButtonFormField<String>(
+                key: ValueKey('room-$_room'),
+                initialValue: _room.isEmpty ? null : _room,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Your room'),
+                items: [
+                  for (final r in _rooms)
+                    DropdownMenuItem(
+                      value: r.number,
+                      child: Text('Room ${r.number} · ${floorLabel(r.floor)}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() {
+                  _room = v ?? _room;
+                  _error = null;
+                }),
+              )
+            else
+              TextField(
+                controller: _roomText,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'Your room number',
+                  helperText: 'Type the room number written on the door',
+                ),
+              ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'What is the problem about?'),
-              items: [for (final cat in complaintCategories) DropdownMenuItem(value: cat, child: Text(cat))],
+              decoration: const InputDecoration(
+                labelText: 'What is the problem about?',
+              ),
+              items: [
+                for (final cat in complaintCategories)
+                  DropdownMenuItem(value: cat, child: Text(cat)),
+              ],
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _description,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Describe the problem', hintText: 'For example: water leaking under the bathroom tap'),
+              decoration: const InputDecoration(
+                labelText: 'Describe the problem',
+                hintText: 'For example: water leaking under the bathroom tap',
+              ),
             ),
             if (_route == _Route.whatsapp) ...[
               const SizedBox(height: 12),
               TextField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Your name (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Your name (optional)',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _contact,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Your phone (optional)', helperText: 'Included only in the WhatsApp message'),
+                decoration: const InputDecoration(
+                  labelText: 'Your phone (optional)',
+                  helperText: 'Included only in the WhatsApp message',
+                ),
               ),
             ] else ...[
               const SizedBox(height: 8),
@@ -290,12 +414,21 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             ],
             if (_route == _Route.whatsapp && _whatsAppOpened) ...[
               const SizedBox(height: 10),
-              Text('WhatsApp is open with your message. Press Send there to finish. Nothing is sent until you do.', style: TextStyle(color: c.ink, height: 1.4)),
+              Text(
+                'WhatsApp is open with your message. Press Send there to finish. Nothing is sent until you do.',
+                style: TextStyle(color: c.ink, height: 1.4),
+              ),
             ],
             const SizedBox(height: 14),
             FilledButton(
-              onPressed: _sending ? null : (_route == _Route.whatsapp ? _sendWhatsApp : _sendDirect),
-              child: Text(_route == _Route.whatsapp ? 'Open WhatsApp' : (_sending ? 'Sending…' : 'Send to Monova')),
+              onPressed: _sending
+                  ? null
+                  : (_route == _Route.whatsapp ? _sendWhatsApp : _sendDirect),
+              child: Text(
+                _route == _Route.whatsapp
+                    ? 'Open WhatsApp'
+                    : (_sending ? 'Sending…' : 'Send to Monova'),
+              ),
             ),
           ],
         ],
@@ -305,7 +438,12 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
 }
 
 class _RouteTile extends StatelessWidget {
-  const _RouteTile({required this.icon, required this.title, required this.text, required this.onTap});
+  const _RouteTile({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String title;
@@ -318,7 +456,10 @@ class _RouteTile extends StatelessWidget {
     final enabled = onTap != null;
     return Material(
       color: c.glassFill,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: c.border)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: c.border),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -333,9 +474,22 @@ class _RouteTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: TextStyle(color: enabled ? c.ink : c.muted, fontWeight: FontWeight.w800)),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: enabled ? c.ink : c.muted,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(text, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
+                    Text(
+                      text,
+                      style: TextStyle(
+                        color: c.muted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -377,7 +531,10 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
       return;
     }
     try {
-      final snap = await FirebaseFirestore.instance.collection('complaints').doc(widget.token).get();
+      final snap = await FirebaseFirestore.instance
+          .collection('complaints')
+          .doc(widget.token)
+          .get();
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -404,22 +561,47 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           if (_loading)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: CircularProgressIndicator()))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else if (_error != null)
             Text(_error!, style: TextStyle(color: c.ink, height: 1.45))
           else if (d != null) ...[
-            Text('Reference ${d['ticket'] ?? ''}', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 17)),
+            Text(
+              'Reference ${d['ticket'] ?? ''}',
+              style: TextStyle(
+                color: c.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Status: ${_statusText('${d['status'] ?? ''}')}', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+            Text(
+              'Status: ${_statusText('${d['status'] ?? ''}')}',
+              style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 8),
-            Text('Room ${d['room'] ?? ''} · ${d['category'] ?? ''}', style: TextStyle(color: c.muted)),
+            Text(
+              'Room ${d['room'] ?? ''} · ${d['category'] ?? ''}',
+              style: TextStyle(color: c.muted),
+            ),
             const SizedBox(height: 4),
-            Text('Reported ${_shortDate('${d['createdAt'] ?? ''}')} · Last update ${_shortDate('${d['updatedAt'] ?? ''}')}', style: TextStyle(color: c.muted, fontSize: 12)),
+            Text(
+              'Reported ${_shortDate('${d['createdAt'] ?? ''}')} · Last update ${_shortDate('${d['updatedAt'] ?? ''}')}',
+              style: TextStyle(color: c.muted, fontSize: 12),
+            ),
             if ('${d['resolution'] ?? ''}'.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('What was done', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+              Text(
+                'What was done',
+                style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 4),
-              Text('${d['resolution']}', style: TextStyle(color: c.ink, height: 1.45)),
+              Text(
+                '${d['resolution']}',
+                style: TextStyle(color: c.ink, height: 1.45),
+              ),
             ],
             const SizedBox(height: 16),
             OutlinedButton(
@@ -439,13 +621,13 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
   }
 
   static String _statusText(String s) => switch (s) {
-        'open' => 'Received',
-        'acknowledged' => 'Acknowledged by the hostel',
-        'inProgress' => 'Being worked on',
-        'resolved' => 'Resolved',
-        'closed' => 'Closed',
-        _ => s,
-      };
+    'open' => 'Received',
+    'acknowledged' => 'Acknowledged by the hostel',
+    'inProgress' => 'Being worked on',
+    'resolved' => 'Resolved',
+    'closed' => 'Closed',
+    _ => s,
+  };
 
   static String _shortDate(String iso) {
     final t = DateTime.tryParse(iso);

@@ -9,16 +9,26 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
-    // A hostel is published by its owner. Its code is random; the record holds only the name and owner.
+    // A hostel is published by its owner. Its code is random; the record holds the name, owner and the room
+    // numbers with their floors (no residents). The owner can update the room list; nothing else changes.
     match /hostels/{code} {
       allow get: if true;
       allow create: if verifiedOwner()
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'createdAt', 'rooms', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
-        && request.resource.data.name.size() <= 120;
-      allow update, delete, list: if false;
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.rooms is list
+        && request.resource.data.rooms.size() <= 300;
+      allow update: if verifiedOwner()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'createdAt', 'rooms', 'updatedAt'])
+        && request.resource.data.rooms is list
+        && request.resource.data.rooms.size() <= 300;
+      allow delete, list: if false;
     }
 
     // Complaints. Owner-made complaints have short references as IDs; complaints from the QR form have a long

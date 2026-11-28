@@ -61,20 +61,18 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     }
   }
 
-  /// Lists the rooms, sorted by floor, and opens the QR code for the one chosen.
-  /// Turns on QR complaints for this hostel. Needs a verified owner account, so the form can route complaints to it.
-  Future<void> _publishQr(Property property) async {
+  /// Turns on QR complaints for this hostel, with the current room list. Needs a verified owner account.
+  Future<void> _publishQr(Property property, List<HostelRoom> rooms) async {
     try {
       final code = await HostelPublish.publish(
         propertyId: property.id,
         name: property.name,
+        rooms: rooms,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'QR complaints are on for this hostel. Print the room codes now.',
-            ),
+          const SnackBar(
+            content: Text('QR complaints are on. Print the one hostel code.'),
           ),
         );
       }
@@ -86,44 +84,44 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     }
   }
 
-  Future<void> _pickRoomQr(Property property, List<Room> rooms) async {
-    final code = await HostelPublish.codeFor(property.id);
-    final sorted = [...rooms]
-      ..sort(
-        (a, b) => a.floor != b.floor
-            ? a.floor.compareTo(b.floor)
-            : a.number.compareTo(b.number),
+  /// Sends the current room list online, so the complaint form shows the rooms as they are now.
+  Future<void> _syncRooms(Property property, List<HostelRoom> rooms) async {
+    try {
+      final updated = await HostelPublish.syncRooms(
+        propertyId: property.id,
+        rooms: rooms,
       );
-    if (sorted.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Add a room first.')));
-      return;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(updated
+            ? 'Room list updated. The printed code does not change.'
+            : 'Turn on QR complaints first.'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
+  }
+
+  /// Shows the one QR code for the whole hostel. Residents choose their room on the form, so it serves every room.
+  Future<void> _showHostelQr(Property property, List<Room> rooms) async {
+    final code = await HostelPublish.codeFor(property.id);
+    final list = [
+      for (final r in [...rooms]
+        ..sort((a, b) => a.floor != b.floor
+            ? a.floor.compareTo(b.floor)
+            : a.number.compareTo(b.number)))
+        (number: r.number, floor: r.floor),
+    ];
+    if (!mounted) return;
     await FormSheet.show<void>(
       context,
-      title: 'Room QR codes',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final r in sorted)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.qr_code_2_rounded),
-              title: Text('Room ${r.number}'),
-              subtitle: Text(floorLabel(r.floor)),
-              onTap: () => FormSheet.show<void>(
-                context,
-                title: 'Room ${r.number} code',
-                child: RoomQrSheet(
-                  property: property,
-                  room: r,
-                  hostelCode: code,
-                  onTurnOn: () => _publishQr(property),
-                ),
-              ),
-            ),
-        ],
+      title: 'Complaint QR code',
+      child: HostelQrSheet(
+        property: property,
+        rooms: list,
+        hostelCode: code,
+        onTurnOn: () => _publishQr(property, list),
+        onUpdateRooms: () => _syncRooms(property, list),
       ),
     );
   }
@@ -235,8 +233,8 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
               ),
               _Action(
                 icon: Icons.qr_code_2_rounded,
-                label: ht('Room QR codes'),
-                onTap: () => _pickRoomQr(property, rooms),
+                label: ht('Complaint QR code'),
+                onTap: () => _showHostelQr(property, rooms),
               ),
             ],
           ),
@@ -1608,96 +1606,96 @@ class _ReplyFormState extends State<_ReplyForm> {
   }
 }
 
-// ---------------------------------------------------------------- Room QR code
+// ---------------------------------------------------------------- Hostel complaint QR code
 
-/// A QR code for one room. Scanning it with any phone's camera opens WhatsApp to the hostel number,
-/// with the room already filled in. The resident does not need Monova.
-class RoomQrSheet extends StatelessWidget {
-  const RoomQrSheet({
+/// One QR code for the whole hostel. Scanning it opens the complaint form, where the resident chooses their room
+/// from the list. The code never changes, so it is printed once and stays valid when rooms are added or changed.
+class HostelQrSheet extends StatelessWidget {
+  const HostelQrSheet({
     super.key,
     required this.property,
-    required this.room,
+    required this.rooms,
     this.hostelCode,
     this.onTurnOn,
+    this.onUpdateRooms,
   });
 
   final Property property;
-  final Room room;
+  final List<HostelRoom> rooms;
 
   /// Set once QR complaints are turned on. Until then the form offers WhatsApp only.
   final String? hostelCode;
 
-  /// Turns on direct complaints to Monova for this hostel.
+  /// Turns on QR complaints (direct to Monova, as well as WhatsApp) with the current room list.
   final VoidCallback? onTurnOn;
+
+  /// Sends the current room list online. The printed code stays the same.
+  final VoidCallback? onUpdateRooms;
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    // One code per room. It opens the form, where the resident chooses WhatsApp or a direct complaint to Monova.
-    // The hostel code is added once QR complaints are on; the WhatsApp number and name are always included.
-    final formLink = complaintFormLink(
+    final online = hostelCode != null;
+    final link = complaintFormLink(
       CloudConfig.hostingBase,
       code: hostelCode ?? '',
-      room: room.number,
-      floor: room.floor,
       phone: property.phone,
       hostelName: property.name,
     );
-    final String? link = formLink;
+    final roomText = rooms.isEmpty
+        ? 'No rooms yet. Add rooms first.'
+        : '${rooms.length} rooms: ${rooms.map((r) => r.number).join(', ')}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Room ${room.number} · ${floorLabel(room.floor)}',
+          property.name,
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
         ),
         const SizedBox(height: 6),
         Text(
-          link == null
-              ? 'Turn on QR complaints for this hostel first. Then this code opens the complaint form.'
-              : formLink != null
-              ? 'Print this and put it in the room. A resident scans it with any phone camera and fills in a short form. No app or WhatsApp needed.'
-              : 'Print this and put it in the room. A resident scans it with any phone camera; WhatsApp opens with the room filled in, and they only type the problem.',
+          online
+              ? 'Print this one code and put it up in the building. A resident scans it, chooses their room from the list and sends the complaint. The code stays the same when rooms change.'
+              : 'Residents can already send by WhatsApp with this code. Turn on direct complaints to Monova too, so they can choose either. The code stays the same afterwards.',
           style: TextStyle(color: c.muted, height: 1.45),
         ),
         const SizedBox(height: 14),
-        if (link != null)
-          Center(
-            child: Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(12),
-              child: QrImageView(
-                data: link,
-                size: 220,
-                errorCorrectionLevel: QrErrorCorrectLevel.M,
-              ),
+        Center(
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(12),
+            child: QrImageView(
+              data: link,
+              size: 220,
+              errorCorrectionLevel: QrErrorCorrectLevel.M,
             ),
           ),
-        const SizedBox(height: 14),
-        if (hostelCode == null && onTurnOn != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            'Right now residents can send by WhatsApp only. Turn on direct complaints to Monova too, so they can choose either. Then reprint this room\'s code, because the new code is different.',
-            style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
-          ),
-          const SizedBox(height: 8),
+        ),
+        const SizedBox(height: 12),
+        Text(roomText, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
+        const SizedBox(height: 12),
+        if (!online && onTurnOn != null)
           OutlinedButton.icon(
             onPressed: onTurnOn,
             icon: const Icon(Icons.cloud_done_rounded, size: 18),
             label: const Text('Turn on direct complaints'),
           ),
-          const SizedBox(height: 12),
-        ],
-        if (link != null)
-          FilledButton.icon(
-            onPressed: () => shareText(
-              'Complaint for ${property.name}, Room ${room.number}: $link',
-              subject: 'Room ${room.number} complaint code',
-            ),
-            icon: const Icon(Icons.share_rounded, size: 18),
-            label: const Text('Share code link'),
+        if (online && onUpdateRooms != null)
+          OutlinedButton.icon(
+            onPressed: onUpdateRooms,
+            icon: const Icon(Icons.sync_rounded, size: 18),
+            label: const Text('Update the room list online'),
           ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: () => shareText(
+            'Complaint form for ${property.name}: $link',
+            subject: '${property.name} complaint code',
+          ),
+          icon: const Icon(Icons.share_rounded, size: 18),
+          label: const Text('Share code link'),
+        ),
       ],
     );
   }

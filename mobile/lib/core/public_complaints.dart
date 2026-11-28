@@ -16,59 +16,108 @@ const trackRoute = '/track';
 const _alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /// Random token of 24 characters: the document ID and the tracking link. Long enough that it cannot be guessed.
-String newTrackToken(math.Random random) => String.fromCharCodes([for (var i = 0; i < 24; i++) _alphabet.codeUnitAt(random.nextInt(_alphabet.length))]);
+String newTrackToken(math.Random random) => String.fromCharCodes([
+  for (var i = 0; i < 24; i++)
+    _alphabet.codeUnitAt(random.nextInt(_alphabet.length)),
+]);
 
 /// Short code for a hostel, used in the QR link. Random, so the link does not reveal the owner.
-String newHostelCode(math.Random random) => String.fromCharCodes([for (var i = 0; i < 8; i++) _alphabet.codeUnitAt(random.nextInt(_alphabet.length))]);
+String newHostelCode(math.Random random) => String.fromCharCodes([
+  for (var i = 0; i < 8; i++)
+    _alphabet.codeUnitAt(random.nextInt(_alphabet.length)),
+]);
 
 /// The problem with what the resident typed, or null when it can be sent. Same limits as the shared-store rules.
-String? publicComplaintProblem({required String room, required String category, required String description}) {
-  if (room.trim().isEmpty || room.trim().length > 12) return 'The room number is missing.';
+String? publicComplaintProblem({
+  required String room,
+  required String category,
+  required String description,
+}) {
+  if (room.trim().isEmpty || room.trim().length > 12)
+    return 'The room number is missing.';
   if (!complaintCategories.contains(category)) return 'Choose a category.';
   final d = description.trim();
   if (d.length < 5) return 'Describe the problem in a few words.';
   if (d.length > 1000) return 'Keep the description under 1000 characters.';
-  if (RegExp(r'(.)\1{7,}').hasMatch(d)) return 'That text looks like a mistake. Please write it again.';
+  if (RegExp(r'(.)\1{7,}').hasMatch(d))
+    return 'That text looks like a mistake. Please write it again.';
   return null;
 }
 
-/// The one link printed on each room's QR code. It opens the form, which offers two ways to send the complaint:
-/// by WhatsApp to the hostel, or directly to Monova. [code] is empty until QR complaints are turned on for the hostel.
-/// [phone] and [hostelName] let the WhatsApp option work even before that.
+/// The one link printed for a hostel. It opens the form, where the resident chooses their room from the
+/// hostel's room list and then WhatsApp or a direct complaint to Monova. [code] is empty until QR complaints
+/// are turned on for the hostel. [phone] and [hostelName] let the WhatsApp option work even before that.
+/// The link holds no room, so one printed code serves every room and never needs reprinting.
+/// [room] and [floor] are only for codes printed before this change: they preselect that room.
 String complaintFormLink(
   String base, {
-  required String room,
-  required int floor,
   String code = '',
   String phone = '',
   String hostelName = '',
+  String room = '',
+  int? floor,
 }) {
   final digits = phone.replaceAll(RegExp(r'\D'), '');
   final parts = <String>[
     if (code.isNotEmpty) 'h=$code',
-    'r=${Uri.encodeComponent(room)}',
-    'f=$floor',
+    if (room.isNotEmpty) 'r=${Uri.encodeComponent(room)}',
+    if (room.isNotEmpty && floor != null) 'f=$floor',
     if (digits.isNotEmpty) 'w=$digits',
-    if (hostelName.trim().isNotEmpty) 'n=${Uri.encodeComponent(hostelName.trim())}',
+    if (hostelName.trim().isNotEmpty)
+      'n=${Uri.encodeComponent(hostelName.trim())}',
   ];
   return '${_trim(base)}/#$complaintFormRoute?${parts.join('&')}';
 }
 
+/// One room on a hostel's list, as the complaint form shows it.
+typedef HostelRoom = ({String number, int floor});
+
+/// The room list as stored in the shared hostel record: a list of {n, f} maps. Floors are whole numbers.
+List<Map<String, Object>> hostelRoomsToStore(List<HostelRoom> rooms) => [
+  for (final r in rooms) {'n': r.number, 'f': r.floor},
+];
+
+/// Reads the room list from the shared hostel record. Entries that do not match are skipped.
+List<HostelRoom> hostelRoomsFromStore(Object? raw) {
+  if (raw is! List) return const [];
+  final out = <HostelRoom>[];
+  for (final e in raw) {
+    if (e is! Map) continue;
+    final n = '${e['n'] ?? ''}'.trim();
+    final f = e['f'];
+    if (n.isEmpty || f is! int) continue;
+    out.add((number: n, floor: f));
+  }
+  return out;
+}
+
 /// The status link given to the resident after they send a complaint.
-String trackLink(String base, String token) => '${_trim(base)}/#$trackRoute?t=$token';
+String trackLink(String base, String token) =>
+    '${_trim(base)}/#$trackRoute?t=$token';
 
-String _trim(String base) => base.endsWith('/') ? base.substring(0, base.length - 1) : base;
+String _trim(String base) =>
+    base.endsWith('/') ? base.substring(0, base.length - 1) : base;
 
-/// Reads the form link's query. Null for a link without a room or floor.
+/// Reads the form link's query. Null when the link names no hostel at all (no code, no WhatsApp number, no room).
 /// [code] is empty when QR complaints are not on yet, and then only the WhatsApp option is offered.
-({String code, String room, int floor, String phone, String hostelName})? readFormQuery(Map<String, String> query) {
+/// [room] is empty for the hostel code; the resident then chooses the room on the form.
+({String code, String room, int? floor, String phone, String hostelName})?
+readFormQuery(Map<String, String> query) {
   final code = query['h'] ?? '';
   final room = query['r'] ?? '';
   final floor = int.tryParse(query['f'] ?? '');
-  if (room.isEmpty || floor == null) return null;
+  final phone = (query['w'] ?? '').replaceAll(RegExp(r'\D'), '');
+  if (code.isEmpty && phone.isEmpty && room.isEmpty) return null;
   if (code.isNotEmpty && code.length != 8) return null;
-  return (code: code, room: room, floor: floor, phone: query['w'] ?? '', hostelName: query['n'] ?? '');
+  return (
+    code: code,
+    room: room,
+    floor: floor,
+    phone: phone,
+    hostelName: query['n'] ?? '',
+  );
 }
 
 /// A short reference for the resident to quote, such as MN-7K3Q.
-String publicTicket(math.Random random) => 'MN-${String.fromCharCodes([for (var i = 0; i < 4; i++) _alphabet.codeUnitAt(random.nextInt(_alphabet.length))]).toUpperCase()}';
+String publicTicket(math.Random random) =>
+    'MN-${String.fromCharCodes([for (var i = 0; i < 4; i++) _alphabet.codeUnitAt(random.nextInt(_alphabet.length))]).toUpperCase()}';

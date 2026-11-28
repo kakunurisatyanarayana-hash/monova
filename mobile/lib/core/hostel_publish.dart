@@ -27,23 +27,35 @@ class HostelPublish {
   /// Every code on this phone, mapped to its property ID. Used to match shared complaints back to a property.
   static Future<Map<String, String>> propertyByCode() async {
     final store = await LocalStore.open();
-    return {for (final m in store.readList(_codesKey)) '${m['code']}': '${m['property']}'};
+    return {
+      for (final m in store.readList(_codesKey))
+        '${m['code']}': '${m['property']}',
+    };
   }
 
-  /// Publishes the hostel and returns its code. Throws a plain message when it cannot be done.
-  static Future<String> publish({required String propertyId, required String name}) async {
+  /// Publishes the hostel and returns its code. The code never changes after this, so the printed QR stays valid.
+  /// Throws a plain message when it cannot be done.
+  static Future<String> publish({
+    required String propertyId,
+    required String name,
+    List<HostelRoom> rooms = const [],
+  }) async {
     if (!cloudReady) throw 'Cloud sync is not set up in this build.';
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw 'Sign in with your owner account first.';
-    if (!user.emailVerified) throw 'Verify your email first, then turn on QR complaints.';
+    if (!user.emailVerified)
+      throw 'Verify your email first, then turn on QR complaints.';
     final existing = await codeFor(propertyId);
     if (existing != null) return existing;
     await user.getIdToken(true);
     final code = newHostelCode(math.Random.secure());
+    final now = DateTime.now().toIso8601String();
     await FirebaseFirestore.instance.collection('hostels').doc(code).set({
       'name': name.trim(),
       'ownerUid': user.uid,
-      'createdAt': DateTime.now().toIso8601String(),
+      'createdAt': now,
+      'rooms': hostelRoomsToStore(rooms),
+      'updatedAt': now,
     });
     final store = await LocalStore.open();
     final list = store.readList(_codesKey);
@@ -52,5 +64,24 @@ class HostelPublish {
       {'code': code, 'property': propertyId},
     ]);
     return code;
+  }
+
+  /// Sends the current room list to the shared hostel record, so the complaint form shows the rooms.
+  /// Returns false when QR complaints are not on for this property yet (nothing to update).
+  static Future<bool> syncRooms({
+    required String propertyId,
+    required List<HostelRoom> rooms,
+  }) async {
+    if (!cloudReady) throw 'Cloud sync is not set up in this build.';
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw 'Sign in with your owner account first.';
+    if (!user.emailVerified) throw 'Verify your email first.';
+    final code = await codeFor(propertyId);
+    if (code == null) return false;
+    await FirebaseFirestore.instance.collection('hostels').doc(code).update({
+      'rooms': hostelRoomsToStore(rooms),
+      'updatedAt': DateTime.now().toIso8601String(),
+    });
+    return true;
   }
 }
