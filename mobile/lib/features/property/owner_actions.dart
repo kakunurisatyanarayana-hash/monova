@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/cloud.dart';
@@ -184,14 +183,6 @@ class OwnerActions extends StatelessWidget {
               ),
             ],
           ],
-          if (room != null) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _showQr(context, property, room),
-              icon: const Icon(Icons.qr_code_2_rounded),
-              label: const Text('Show complaint QR'),
-            ),
-          ],
           const SizedBox(height: 8),
           Text(
             'WhatsApp opens with the message ready. Monova cannot confirm it was sent; tap Send in WhatsApp.',
@@ -212,37 +203,6 @@ class OwnerActions extends StatelessWidget {
       code: code ?? '',
       phone: property?.phone ?? '',
       hostelName: property?.name ?? '',
-    );
-  }
-
-  /// Shows the complaint link as a QR code, so it can be scanned in person without sending anything.
-  Future<void> _showQr(
-    BuildContext context,
-    Property? property,
-    Room room,
-  ) async {
-    final link = await _complaintLink(property);
-    if (!context.mounted) return;
-    await FormSheet.show<void>(
-      context,
-      title: 'Complaint QR for ${property?.name ?? 'the hostel'}',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          QrImageView(
-            data: link,
-            size: 220,
-            errorCorrectionLevel: QrErrorCorrectLevel.M,
-            backgroundColor: Colors.white,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Scan to open the complaint form. The resident picks their room. No message is sent.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: context.monova.muted, fontSize: 12),
-          ),
-        ],
-      ),
     );
   }
 
