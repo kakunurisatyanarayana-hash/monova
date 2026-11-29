@@ -97,17 +97,38 @@ class ActivityEntries extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Customers, Bills, Payments, Edits, ActivityEntries])
+/// Changes waiting to be sent to the server. A row is removed (or marked sent) only after the server confirms it.
+/// [status]: pending, sent, conflict or rejected. Conflicts and rejections stay until the owner acts on them.
+@DataClassName('OutboxRow')
+class Outbox extends Table {
+  TextColumn get eventId => text()();
+  TextColumn get entity => text()(); // customer, bill, payment or edit
+  TextColumn get recordId => text()();
+  IntColumn get baseVersion => integer().withDefault(const Constant(0))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  TextColumn get payload => text()(); // the fields, as JSON
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+  TextColumn get message => text().withDefault(const Constant(''))();
+  TextColumn get createdAt => text()();
+
+  @override
+  Set<Column> get primaryKey => {eventId};
+}
+
+@DriftDatabase(tables: [Customers, Bills, Payments, Edits, ActivityEntries, Outbox])
 class MonovaDatabase extends _$MonovaDatabase {
   MonovaDatabase(super.e);
 
-  /// Version 1: the customer book. Add a new version and a migration step for every later change.
+  /// Version 1: the customer book. Version 2: the outbox for sync. Add a new version and a migration step for every later change.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(outbox);
+    },
     beforeOpen: (details) async {
       // Enforce foreign keys on every connection.
       await customStatement('PRAGMA foreign_keys = ON');
