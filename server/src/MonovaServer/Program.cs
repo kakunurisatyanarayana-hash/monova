@@ -30,7 +30,18 @@ builder.Services
         o.TokenValidationParameters.ValidAudience = firebaseProject;
     });
 
+// Development only: the local web app (on this laptop) may call the local server from the browser.
+// Only localhost origins are allowed, and only when the development owner header is enabled.
+if (allowDevOwnerHeader)
+{
+    builder.Services.AddCors(o => o.AddPolicy("DevLocalWeb", p => p
+        .WithOrigins("http://localhost:3041", "http://127.0.0.1:3041", "http://localhost:5000", "http://localhost:8080")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+}
+
 var app = builder.Build();
+if (allowDevOwnerHeader) app.UseCors("DevLocalWeb");
 app.UseAuthentication();
 
 // The owner of the data is the signed-in Firebase user. No token means no access.

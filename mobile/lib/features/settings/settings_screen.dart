@@ -8,6 +8,7 @@ import '../../core/cloud_sync.dart';
 import '../../core/build_info.dart';
 import '../../core/i18n.dart';
 import '../../core/profile_store.dart';
+import '../../core/sync/sync_config.dart';
 import '../../core/app_events.dart';
 import '../../core/message_service.dart';
 import 'real_email_test.dart';
@@ -63,6 +64,25 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: 'Every feature, grouped by what it is for.',
             onTap: () => context.push('/services'),
           ),
+          if (syncEnabled) ...[
+            const SizedBox(height: 22),
+            const SectionTitle('Customer book sync'),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              onPressed: () async {
+                final msg = await syncNow();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(msg)));
+                }
+              },
+              icon: const Icon(Icons.sync_rounded),
+              label: const Text('Sync now'),
+            ),
+          ],
           if (testBackendEnabled) ...[
             const SizedBox(height: 22),
             const SectionTitle('Test server'),

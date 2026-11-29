@@ -1,4 +1,5 @@
 import '../data/db/drift_ledger_repository.dart';
+import 'sync/sync_config.dart';
 import '../data/db/open_db.dart';
 import 'entry_store.dart';
 import 'local_store.dart';
@@ -560,6 +561,8 @@ class CreditLedgerStore {
   static Future<void> save(List<CreditAccount> accounts) async {
     await DriftLedgerRepository(openMonovaDatabase()).saveAll(accounts);
     await syncCreditInterest(accounts);
+    // Send the change to the server a few seconds later, without the owner pressing anything.
+    scheduleSync();
   }
 }
 
