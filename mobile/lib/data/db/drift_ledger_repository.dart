@@ -2,7 +2,9 @@ import 'package:drift/drift.dart';
 
 import '../../core/credit_ledger.dart';
 import '../ledger_repository.dart';
+import 'customer_book_changes.dart';
 import 'monova_database.dart';
+import 'outbox_repository.dart';
 
 /// The customer book stored in the SQLite tables. Same behaviour as the key-value version, but relational.
 /// Save replaces each row by id (upsert) and removes rows that are no longer present, in one transaction.
@@ -109,6 +111,22 @@ class DriftLedgerRepository implements LedgerRepository {
   @override
   Future<void> saveAll(List<CreditAccount> accounts) async {
     await db.transaction(() async {
+      // Work out what changed before writing, so every change is queued for the server in the same transaction.
+      final before = await loadAll();
+      final versions = <String, int>{
+        for (final c in await db.select(db.customers).get()) 'customer|${c.id}': c.version,
+        for (final b in await db.select(db.bills).get()) 'bill|${b.id}': b.version,
+        for (final p in await db.select(db.payments).get()) 'payment|${p.id}': p.version,
+      };
+      final editIds = <String, String>{};
+      final changes = diffCustomerBook(
+        before: before,
+        after: accounts,
+        versions: versions,
+        newId: () => newEventId(),
+        editIds: editIds,
+      );
+
       final customerIds = <String>{};
       final billIds = <String>{};
       final paymentIds = <String>{};
@@ -156,7 +174,7 @@ class DriftLedgerRepository implements LedgerRepository {
                 .into(db.edits)
                 .insertOnConflictUpdate(
                   EditsCompanion(
-                    id: Value('${b.id}#$i'),
+                    id: Value(editIds['bill|${b.id}|$i'] ?? '${b.id}#$i'),
                     targetKind: const Value('bill'),
                     targetId: Value(b.id),
                     at: Value(e.at.toIso8601String()),
@@ -188,7 +206,7 @@ class DriftLedgerRepository implements LedgerRepository {
                 .into(db.edits)
                 .insertOnConflictUpdate(
                   EditsCompanion(
-                    id: Value('${p.id}#$i'),
+                    id: Value(editIds['payment|${p.id}|$i'] ?? '${p.id}#$i'),
                     targetKind: const Value('payment'),
                     targetId: Value(p.id),
                     at: Value(e.at.toIso8601String()),
@@ -211,6 +229,18 @@ class DriftLedgerRepository implements LedgerRepository {
       await (db.delete(
         db.customers,
       )..where((c) => c.id.isNotIn(customerIds.toList()))).go();
+
+      // Queue the changes for the server. They go in the same transaction, so nothing is saved without being queued.
+      final outbox = OutboxRepository(db);
+      for (final c in changes) {
+        await outbox.add(
+          entity: c.entity,
+          recordId: c.recordId,
+          baseVersion: c.baseVersion,
+          payload: c.payload,
+          deleted: c.deleted,
+        );
+      }
     });
   }
 }
