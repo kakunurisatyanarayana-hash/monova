@@ -30,8 +30,8 @@ void main() {
     await _open(tester, const IncomeTaxScreen());
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextField).first, '1500000');
-    await tester.scrollUntilVisible(find.text('Calculate tax'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Calculate tax'));
+    await tester.scrollUntilVisible(find.textContaining('Calculate tax'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.textContaining('Calculate tax'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(find.text('Your estimated tax'), 300, scrollable: find.byType(Scrollable).first);

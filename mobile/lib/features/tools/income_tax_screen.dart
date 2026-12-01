@@ -6,7 +6,7 @@ import '../../core/income_tax.dart';
 import '../../core/theme.dart';
 
 /// Income tax for a salaried person, in the same layout as the other calculators:
-/// pick the regime, enter the main amounts, open "More options" for deductions, then Calculate.
+/// pick the assessment year and regime, enter the main amounts, open "More options" for deductions, then Calculate.
 /// The tax rules are in core/income_tax.dart. This screen only collects the figures and shows the result.
 class IncomeTaxScreen extends StatefulWidget {
   const IncomeTaxScreen({super.key});
@@ -20,6 +20,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
   bool _metro = false;
   bool _newRegime = true;
   bool _calculated = false;
+  TaxYear _year = taxYears.first;
 
   @override
   void dispose() {
@@ -55,8 +56,8 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final inputs = _inputs;
-    final newR = newRegimeResult(inputs);
-    final oldR = oldRegimeResult(inputs);
+    final newR = newRegimeResult(inputs, year: _year);
+    final oldR = oldRegimeResult(inputs, year: _year);
     final chosen = _newRegime ? newR : oldR;
     final other = _newRegime ? oldR : newR;
     final hasIncome = inputs.salary + inputs.otherIncome > 0;
@@ -67,14 +68,17 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
         _header(c),
         CalcCard(
           title: 'Assessment year',
-          child: InputDecorator(
+          child: DropdownButtonFormField<TaxYear>(
+            initialValue: _year,
+            isExpanded: true,
+            menuMaxHeight: 260,
             decoration: InputDecoration(
               isDense: true,
               prefixIcon: Icon(Icons.calendar_month_rounded, color: c.accentStart),
-              suffixIcon: Icon(Icons.keyboard_arrow_down_rounded, color: c.muted),
               border: const OutlineInputBorder(),
             ),
-            child: Text(taxRulesYear, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+            items: [for (final y in taxYears) DropdownMenuItem(value: y, child: Text(y.label))],
+            onChanged: (y) => setState(() => _year = y ?? _year),
           ),
         ),
         CalcCard(
@@ -95,7 +99,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
                 child: _regimeTile(
                   c,
                   title: 'New regime',
-                  subtitle: 'Without exemptions',
+                  subtitle: 'Without exemptions (default)',
                   selected: _newRegime,
                   onTap: () => setState(() => _newRegime = true),
                 ),
@@ -141,7 +145,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
           ),
         ),
         CalcButton(
-          label: 'Calculate tax',
+          label: 'Calculate tax for ${_year.assessmentYear}',
           onTap: () => setState(() => _calculated = true),
         ),
         const SizedBox(height: 14),
@@ -168,7 +172,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
         ],
         const SizedBox(height: 4),
         Text(
-          'An estimate, not advice. It leaves out other allowances (LTA, meal and telephone), capital gains at special rates, '
+          'An estimate for ${_year.label}, not advice. It leaves out other allowances (LTA, meal and telephone), capital gains at special rates, '
           'senior-citizen slabs and surcharge marginal relief. Check your figures on incometax.gov.in or with a tax adviser before you file.',
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
         ),
@@ -264,7 +268,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
         ),
       );
 
-  /// The estimate for the chosen regime: the total large, and the breakdown beside it.
+  /// The estimate for the chosen regime: the total large, then the breakdown underneath.
   Widget _resultCard(MonovaColors c, RegimeResult r) {
     final b = r.breakdown;
     return Container(
@@ -292,13 +296,13 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
             child: Text(money(r.total.toDouble()), style: TextStyle(color: c.ink, fontSize: 34, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 2),
-          Text('per year, about ' + money(r.total / 12) + ' a month', style: TextStyle(color: c.muted, fontSize: 13)),
+          Text('per year, about ${money(r.total / 12)} a month, ${_year.assessmentYear}', style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 14),
           Text('Tax breakdown', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           _line(c, 'Taxable income', money(b.taxableIncome.toDouble())),
           _line(c, 'Tax on slabs', money(b.slabTax.toDouble())),
-          _line(c, 'Rebate (section 156)', '- ' + money(b.rebate.toDouble())),
+          _line(c, 'Rebate (section 156)', '- ${money(b.rebate.toDouble())}'),
           _line(c, 'Surcharge', money(b.surcharge.toDouble())),
           _line(c, 'Cess (4%)', money(b.cess.toDouble())),
           const Divider(height: 14),
