@@ -18,7 +18,7 @@ class IncomeTaxScreen extends StatefulWidget {
 class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
   final Map<String, TextEditingController> _fields = {};
   bool _metro = false;
-  bool _newRegime = false;
+  bool _newRegime = true;
   bool _calculated = false;
 
   @override
@@ -48,6 +48,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
         section80d: _rupees('d80'),
         homeLoanInterest: _rupees('home'),
         npsSelf: _rupees('npsSelf'),
+        housePropertyIncome: _rupees('house'),
       );
 
   @override
@@ -117,7 +118,8 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
                 childrenPadding: const EdgeInsets.only(bottom: 6),
                 children: [
                   _amount(c, 'basic', 'Basic salary per year', helper: 'Used for the HRA and NPS limits'),
-                  _amount(c, 'other', 'Other income per year', helper: 'Rent received, freelance, business profit'),
+                  _amount(c, 'house', 'Income from house property (net)', helper: 'Let-out rent less the 30% standard deduction and municipal tax'),
+                  _amount(c, 'other', 'Other income per year', helper: 'Freelance, business profit, dividends, other sources'),
                   _amount(c, 'savings', 'Savings account interest', helper: 'Taxable; up to 10,000 deductible in the old regime (80TTA)'),
                   _amount(c, 'pt', 'Professional tax paid per year', helper: 'Up to 2,500, old regime only'),
                   _amount(c, 'c80', '80C: PF, life insurance, ELSS', helper: 'Limit 1,50,000, old regime only'),
@@ -246,7 +248,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
                   ),
                 ),
               ),
-              Text('â‚¹', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
+              Text('₹', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
             ],
           ),
         ),
@@ -258,7 +260,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
           controller: _ctl(key),
           onChanged: (_) => setState(() {}),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: label, prefixText: 'â‚¹ ', helperText: helper, helperMaxLines: 2, isDense: true),
+          decoration: InputDecoration(labelText: label, prefixText: '₹ ', helperText: helper, helperMaxLines: 2, isDense: true),
         ),
       );
 
@@ -290,13 +292,13 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
             child: Text(money(r.total.toDouble()), style: TextStyle(color: c.ink, fontSize: 34, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 2),
-          Text('per year, about  a month', style: TextStyle(color: c.muted, fontSize: 13)),
+          Text('per year, about ' + money(r.total / 12) + ' a month', style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 14),
           Text('Tax breakdown', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           _line(c, 'Taxable income', money(b.taxableIncome.toDouble())),
           _line(c, 'Tax on slabs', money(b.slabTax.toDouble())),
-          _line(c, 'Rebate (87A)', '- '),
+          _line(c, 'Rebate (section 156)', '- ' + money(b.rebate.toDouble())),
           _line(c, 'Surcharge', money(b.surcharge.toDouble())),
           _line(c, 'Cess (4%)', money(b.cess.toDouble())),
           const Divider(height: 14),
@@ -376,7 +378,7 @@ class _CompareTable extends StatelessWidget {
         row('Deductions', m(newR.income - newR.taxable), m(oldR.income - oldR.taxable)),
         row('Taxable income', m(newR.taxable), m(oldR.taxable)),
         row('Tax on slabs', m(newR.breakdown.slabTax), m(oldR.breakdown.slabTax)),
-        row('Rebate (87A)', m(-newR.breakdown.rebate), m(-oldR.breakdown.rebate)),
+        row('Rebate (section 156)', m(-newR.breakdown.rebate), m(-oldR.breakdown.rebate)),
         row('Surcharge', m(newR.breakdown.surcharge), m(oldR.breakdown.surcharge)),
         row('Cess (4%)', m(newR.breakdown.cess), m(oldR.breakdown.cess)),
         const Divider(height: 12),
