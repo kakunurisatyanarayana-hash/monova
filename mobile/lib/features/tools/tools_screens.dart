@@ -55,6 +55,12 @@ class ToolsScreen extends ConsumerWidget {
             onTap: () => context.push('/tools/age'),
           ),
           _ToolTile(
+            icon: Icons.favorite_rounded,
+            title: 'Health check',
+            subtitle: 'BMI, healthy weight range, body measures, an energy check, and a personal summary. Stays on this phone.',
+            onTap: () => context.push('/tools/health'),
+          ),
+          _ToolTile(
             icon: Icons.house_rounded,
             title: 'Rent calculator',
             subtitle: 'Total rent over a lease with a yearly increase, lease end date and deposit.',

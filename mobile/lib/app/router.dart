@@ -39,6 +39,7 @@ import '../features/recurring/recurring_screen.dart';
 import '../features/services/services_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/main_shell.dart';
+import '../features/health/health_screen.dart';
 import '../features/tools/age_and_rent_screens.dart';
 import '../features/tools/calculator_screen.dart';
 import '../features/market/live_market_screen.dart';
@@ -336,6 +337,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/tools/split',
             builder: (_, __) => _form(const SplitCalculatorScreen()),
+          ),
+          GoRoute(
+            path: '/tools/health',
+            builder: (_, __) => _form(const HealthScreen()),
           ),
           GoRoute(
             path: '/tools/age',

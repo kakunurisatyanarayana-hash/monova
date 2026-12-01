@@ -23,7 +23,7 @@ BmiCategory categoryOf(double bmi) {
 String categoryLabel(BmiCategory c) => switch (c) {
       BmiCategory.underWeight => 'Under weight',
       BmiCategory.normal => 'Healthy weight',
-      BmiCategory.overWeight => 'Over weight',
+      BmiCategory.overWeight => 'Overweight',
       BmiCategory.obeseI => 'Obese (class I)',
       BmiCategory.obeseII => 'Obese (class II and above)',
     };
