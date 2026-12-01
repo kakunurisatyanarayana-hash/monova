@@ -234,7 +234,10 @@ class CalcStatGrid extends StatelessWidget {
 
 /// A ring split into coloured parts, with a total in the middle and a legend under it.
 class CalcDonut extends StatelessWidget {
-  const CalcDonut({super.key, required this.parts, required this.centerLabel, required this.centerValue});
+  const CalcDonut({super.key, required this.parts, required this.centerLabel, required this.centerValue, this.size = 220, this.showLegend = true});
+
+  final double size;
+  final bool showLegend;
 
   /// (value, colour, label). Parts with zero value are left out of the ring.
   final List<(double, Color, String)> parts;
@@ -248,24 +251,25 @@ class CalcDonut extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
-          width: 220,
-          height: 220,
+          width: size,
+          height: size,
           child: CustomPaint(
             painter: _DonutPainter(parts: parts, track: c.border),
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(centerLabel, style: TextStyle(color: c.muted, fontSize: 13)),
+                  Text(centerLabel, style: TextStyle(color: c.muted, fontSize: size < 180 ? 11 : 13)),
                   const SizedBox(height: 2),
-                  Text(centerValue, style: TextStyle(color: c.ink, fontSize: 22, fontWeight: FontWeight.w800)),
+                  Text(centerValue, style: TextStyle(color: c.ink, fontSize: size < 180 ? 15 : 22, fontWeight: FontWeight.w800)),
                 ],
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Wrap(
+        if (showLegend) ...[
+          const SizedBox(height: 12),
+          Wrap(
           alignment: WrapAlignment.center,
           spacing: 16,
           runSpacing: 8,
@@ -284,6 +288,7 @@ class CalcDonut extends StatelessWidget {
               ),
           ],
         ),
+        ],
       ],
     );
   }
