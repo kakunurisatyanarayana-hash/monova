@@ -1,0 +1,61 @@
+﻿import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monova_app/core/agri/agri_store.dart';
+import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/features/tools/gst_calculator_screen.dart';
+import 'package:monova_app/features/tools/income_tax_screen.dart';
+import 'package:monova_app/features/tools/loan_calculator_screen.dart';
+import 'package:monova_app/features/tools/rent_calculator_screen.dart';
+
+/// Opens each calculator at phone size and uses the controls that were not used before (expanded sections,
+/// switches). Any layout or Material error fails the test.
+Future<void> _open(WidgetTester tester, Widget page) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(ProviderScope(child: MaterialApp(theme: MonovaTheme.build(Brightness.light), home: page)));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+void main() {
+  setUp(() {
+    AgriStore.testStorage = MemoryAgriStorage();
+  });
+
+  testWidgets('income tax opens and its metro switch can be turned on', (tester) async {
+    await _open(tester, const IncomeTaxScreen());
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(SwitchListTile).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the loan Charges section opens with its GST switch', (tester) async {
+    await _open(tester, const LoanCalculatorScreen());
+    await tester.tap(find.text('Charges (optional)'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('18% GST on service fees'), findsOneWidget);
+  });
+
+  testWidgets('rent with values entered renders its totals and year list', (tester) async {
+    await _open(tester, const RentCalculatorScreen());
+    await tester.enterText(find.byType(TextField).first, '15000');
+    await tester.enterText(find.byType(TextField).at(1), '12');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Year by year'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Year by year'), findsOneWidget);
+  });
+
+  testWidgets('GST renders with the remove-GST mode', (tester) async {
+    await _open(tester, const GstCalculatorScreen());
+    await tester.tap(find.text('Remove GST'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

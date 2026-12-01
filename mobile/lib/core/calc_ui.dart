@@ -65,16 +65,20 @@ class CalcCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (title != null) ...[
-            Text(title!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
-            const SizedBox(height: 10),
+      // The Material layer sits inside the decoration, so switches and list tiles in the card paint correctly.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title != null) ...[
+              Text(title!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
+              const SizedBox(height: 10),
+            ],
+            child,
           ],
-          child,
-        ],
+        ),
       ),
     );
   }
