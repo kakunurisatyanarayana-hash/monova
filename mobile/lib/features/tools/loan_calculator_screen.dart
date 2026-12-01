@@ -436,13 +436,16 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   Widget _section(MonovaColors c, String title, Widget child) => Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.border)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.ink)),
-            const SizedBox(height: 8),
-            child,
-          ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.ink)),
+              const SizedBox(height: 8),
+              child,
+            ],
+          ),
         ),
       );
 
