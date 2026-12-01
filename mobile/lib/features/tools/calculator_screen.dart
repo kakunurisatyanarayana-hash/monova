@@ -1,10 +1,10 @@
-import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/ambient.dart';
 import '../../core/calculator_engine.dart';
 import '../../core/local_store.dart';
 import '../../core/theme.dart';
-import '../../core/widgets.dart';
+export 'gst_calculator_screen.dart';
 
 const calcHistoryKey = 'monova.calcHistory';
 
@@ -159,7 +159,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           IconButton(tooltip: 'History', icon: const Icon(Icons.history_rounded), onPressed: _showHistory),
         ],
       ),
-      body: SafeArea(
+      body: Stack(
+        children: [
+          Positioned.fill(child: AmbientBackground(colors: c)),
+          SafeArea(
         child: Column(
           children: [
             Expanded(
@@ -239,6 +242,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           ],
         ),
       ),
+        ],
+      ),
     );
   }
 
@@ -317,9 +322,9 @@ class _Key extends StatelessWidget {
     final bg = switch (kind) {
       _KeyKind.primary => null,
       _KeyKind.operator => colors.border,
-      _KeyKind.function => colors.raised,
-      _KeyKind.danger => colors.raised,
-      _KeyKind.number => colors.raised,
+      _KeyKind.function => colors.glassFill,
+      _KeyKind.danger => colors.glassFill,
+      _KeyKind.number => colors.glassFill,
     };
     final fg = switch (kind) {
       _KeyKind.primary => colors.onAccent,
@@ -332,7 +337,7 @@ class _Key extends StatelessWidget {
       child: Ink(
         height: 52,
         decoration: BoxDecoration(
-          gradient: kind == _KeyKind.primary ? colors.aurora : null,
+          gradient: kind == _KeyKind.primary ? colors.hero : null,
           color: bg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: kind == _KeyKind.primary ? Colors.transparent : colors.border),
@@ -350,98 +355,5 @@ class _Key extends StatelessWidget {
       ),
     );
   }
-}
-
-/// GST calculator: add GST to a base price, or pull GST out of a GST-inclusive price, with CGST/SGST split.
-class GstCalculatorScreen extends StatefulWidget {
-  const GstCalculatorScreen({super.key});
-
-  @override
-  State<GstCalculatorScreen> createState() => _GstCalculatorScreenState();
-}
-
-class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
-  final _amount = TextEditingController(text: '10000');
-  double _rate = 18;
-  bool _addGst = true;
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final value = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
-    final gst = _addGst ? value * _rate / 100 : value - value / (1 + _rate / 100);
-    final base = _addGst ? value : value - gst;
-    final total = _addGst ? value + gst : value;
-    return Scaffold(
-      appBar: AppBar(title: const Text('GST calculator')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: true, label: Text('Add GST')), ButtonSegment(value: false, label: Text('Remove GST'))],
-            selected: {_addGst},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _addGst = s.first),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-            decoration: InputDecoration(labelText: _addGst ? 'Price before GST' : 'Price including GST', prefixText: '₹ '),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 14),
-          Text('GST rate', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final r in [5, 12, 18, 28])
-                ChoiceChip(label: Text('$r%'), selected: _rate == r, onSelected: (_) => setState(() => _rate = r.toDouble())),
-            ],
-          ),
-          const SizedBox(height: 18),
-          MonovaCard(
-            gradient: c.hero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_addGst ? 'Total with GST' : 'Price before GST', style: TextStyle(color: c.onAccent.withValues(alpha: 0.85))),
-                Text('₹ ${(_addGst ? total : base).toStringAsFixed(2)}', style: TextStyle(color: c.onAccent, fontSize: 30, fontWeight: FontWeight.w800)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          MonovaCard(
-            child: Column(children: [
-              _row('Base amount', base, c),
-              _row('GST (${_rate.toStringAsFixed(0)}%)', gst, c),
-              _row('CGST (${(_rate / 2).toStringAsFixed(1)}%)', gst / 2, c),
-              _row('SGST (${(_rate / 2).toStringAsFixed(1)}%)', gst / 2, c),
-              const Divider(),
-              _row('Total', total, c, bold: true),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Text('CGST and SGST split applies to intra-state supply. Inter-state supply pays IGST at the full rate.',
-              style: TextStyle(color: c.muted, fontSize: 12)),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, double value, MonovaColors c, {bool bold = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(children: [
-          Expanded(child: Text(label, style: TextStyle(color: c.muted, fontWeight: bold ? FontWeight.w800 : FontWeight.w500))),
-          Text('₹ ${value.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-        ]),
-      );
 }
 

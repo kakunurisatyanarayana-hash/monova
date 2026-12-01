@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'ambient.dart';
 import 'theme.dart';
 
 /// Shared look for every calculator: a plain page with a centred title and back arrow, big numbers,
@@ -22,7 +23,7 @@ class CalcPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: c.base,
       appBar: AppBar(
-        backgroundColor: c.base,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -32,9 +33,123 @@ class CalcPage extends StatelessWidget {
       bottomNavigationBar: bottom == null
           ? null
           : SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12), child: bottom)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        children: children,
+      body: Stack(
+        children: [
+          Positioned.fill(child: AmbientBackground(colors: c)),
+          ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: children,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A card with frosted glass fill, a soft border and rounded corners. Every calculator section uses it.
+class CalcCard extends StatelessWidget {
+  const CalcCard({super.key, required this.child, this.title, this.padding = const EdgeInsets.all(16)});
+
+  final Widget child;
+  final String? title;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: c.glassFill,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (title != null) ...[
+            Text(title!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
+            const SizedBox(height: 10),
+          ],
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// A tappable box that shows a date. Tapping opens the date picker, so no Day / Month / Year dropdowns are needed.
+class CalcDateField extends StatelessWidget {
+  const CalcDateField({super.key, required this.label, required this.value, required this.onChanged, this.firstYear = 1900, this.clearable = false});
+
+  final String label;
+  final DateTime? value;
+  final ValueChanged<DateTime?> onChanged;
+  final int firstYear;
+  final bool clearable;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    final text = value == null ? 'Tap to choose' : '${value!.day.toString().padLeft(2, '0')}/${value!.month.toString().padLeft(2, '0')}/${value!.year}';
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: value ?? DateTime.now(),
+          firstDate: DateTime(firstYear),
+          lastDate: DateTime.now().add(const Duration(days: 365 * 80)),
+        );
+        if (picked != null) onChanged(DateTime(picked.year, picked.month, picked.day));
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          suffixIcon: clearable && value != null
+              ? IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => onChanged(null))
+              : Icon(Icons.calendar_month_rounded, color: c.accentStart),
+        ),
+        child: Text(text, style: TextStyle(color: value == null ? c.muted : c.ink, fontSize: 16, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+}
+
+/// Two or three options as a pill switch, for a unit or a mode (for example months or years).
+class CalcSwitch<T> extends StatelessWidget {
+  const CalcSwitch({super.key, required this.value, required this.options, required this.onChanged});
+
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.base, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.border)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final o in options)
+            GestureDetector(
+              onTap: () => onChanged(o.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: o.$1 == value ? c.accentStart : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(o.$2, style: TextStyle(color: o.$1 == value ? c.onAccent : c.ink, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
+        ],
       ),
     );
   }
