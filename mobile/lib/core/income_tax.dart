@@ -51,7 +51,12 @@ class TaxInputs {
     this.section80d = 0,
     this.homeLoanInterest = 0,
     this.npsSelf = 0,
+    this.housePropertyIncome = 0,
   });
+
+  /// Net rent from let-out property: rent received less the 30% standard deduction and municipal tax.
+  /// Added to income in both regimes. A loss is not set off here; enter zero for a loss.
+  final int housePropertyIncome;
 
   /// Gross salary for the year, including basic and HRA, before any deduction.
   final int salary;
@@ -233,7 +238,7 @@ RegimeResult newRegimeResult(TaxInputs i) {
   final nps = _least(i.employerNps, _employerNpsLimit(i.basic, newRegime: true));
   if (nps > 0) items.add(LineItem('Employer NPS, 80CCD(2)', nps));
   // Savings interest is income too; the 80TTA deduction (old regime only) takes it back off.
-  return _finish(isNew: true, income: i.salary + i.otherIncome + i.savingsInterest, items: items);
+  return _finish(isNew: true, income: i.salary + i.otherIncome + i.savingsInterest + i.housePropertyIncome, items: items);
 }
 
 /// Old regime: standard deduction of 50,000, HRA exemption, professional tax and the chapter VI-A deductions.
@@ -256,7 +261,7 @@ RegimeResult oldRegimeResult(TaxInputs i) {
   if (npsEmployer > 0) items.add(LineItem('80CCD(2): employer NPS', npsEmployer));
   final savings = _least(i.savingsInterest, 10000);
   if (savings > 0) items.add(LineItem('80TTA: savings interest', savings));
-  return _finish(isNew: false, income: i.salary + i.otherIncome + i.savingsInterest, items: items);
+  return _finish(isNew: false, income: i.salary + i.otherIncome + i.savingsInterest + i.housePropertyIncome, items: items);
 }
 
 /// The smaller of two amounts.
