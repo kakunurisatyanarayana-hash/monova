@@ -13,6 +13,7 @@ import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../tools/tools_screens.dart';
 import 'quick_add_sheet.dart';
+import '../voice/voice_sheet.dart';
 
 /// Phones get a bottom bar: Home | Activity | Add | Groups | Insights.
 /// Wide screens (web and desktop) get a left sidebar with grouped sections and a slim top bar,
@@ -403,6 +404,7 @@ class _PhoneTopBar extends ConsumerWidget {
             const SizedBox(width: 8),
             Text('MONOVA', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
             const Spacer(),
+            IconButton(tooltip: 'Speak or type an entry', icon: const Icon(Icons.mic_rounded), onPressed: () => showVoiceSheet(context)),
             const LanguageMenuButton(),
             const ThemeMenuButton(),
             IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_rounded), onPressed: () => context.push('/settings')),
@@ -446,6 +448,8 @@ class _TopBar extends StatelessWidget {
           Text('MONOVA${page == null ? '' : ' / ${page!.section} / $title'}', style: TextStyle(color: c.muted, fontSize: 13)),
           const Spacer(),
           // Language and theme are one tap away on every page, like a web app's header controls.
+          IconButton(tooltip: 'Speak or type an entry', icon: const Icon(Icons.mic_rounded), onPressed: () => showVoiceSheet(context)),
+          const SizedBox(width: 4),
           const LanguageMenuButton(),
           const SizedBox(width: 8),
           const ThemeMenuButton(),

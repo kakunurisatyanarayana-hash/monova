@@ -1,0 +1,323 @@
+import '../agri/farm_hierarchy.dart';
+import '../agri/farm_store_json.dart';
+import '../agri/quick_entry.dart';
+import '../format.dart';
+import '../property_store.dart';
+import '../rent_status.dart';
+import 'voice_parser.dart';
+
+/// What the assistant does with a command, before anything is saved.
+/// Either it asks something ([followUps]), refuses ([problem]), answers a question ([answer]),
+/// or shows a [preview] that is saved only when the user confirms through [commit].
+class VoicePlan {
+  const VoicePlan({
+    this.problem,
+    this.followUps = const [],
+    this.preview = const [],
+    this.answer,
+    this.commit,
+  });
+
+  final String? problem;
+  final List<String> followUps;
+  final List<String> preview;
+  final String? answer;
+
+  /// Saves the previewed change. Returns null on success, or a message for the user.
+  final Future<String?> Function()? commit;
+
+  bool get canConfirm => commit != null && problem == null && followUps.isEmpty;
+}
+
+const _followUpText = {
+  'customer': 'Which customer?',
+  'field': 'Which field?',
+  'crop': 'Which crop: paddy, cotton, maize, chilli, groundnut, turmeric or sugarcane?',
+  'bags': 'How many bags?',
+  'day': 'Is it today or yesterday?',
+  'amount': 'How much money?',
+};
+
+int _idSeq = 0;
+String _newId() => 'v${DateTime.now().microsecondsSinceEpoch}${_idSeq++}';
+
+/// Customers whose names match what was said: exact match first, otherwise any saved name containing it.
+List<Customer> matchCustomers(List<Customer> customers, String said) {
+  final wanted = said.trim().toLowerCase();
+  final active = [for (final c in customers) if (c.active) c];
+  final exact = [for (final c in active) if (c.name.trim().toLowerCase() == wanted) c];
+  if (exact.isNotEmpty) return exact;
+  return [for (final c in active) if (c.name.toLowerCase().contains(wanted)) c];
+}
+
+String _rupees(int paise) => money(paise / 100);
+
+/// Plans [c] against the saved farm and property data on [today]. Nothing is written here.
+Future<VoicePlan> planVoice(
+  VoiceCommand c, {
+  required FarmStore farm,
+  required PropertyBook book,
+  required DateTime today,
+}) async {
+  final missing = c.missing;
+  if (c.action == VoiceAction.unknown) {
+    return const VoicePlan(problem: 'Sorry, I did not understand. Try again, or type the entry.');
+  }
+  if (missing.isNotEmpty) {
+    return VoicePlan(followUps: [for (final m in missing) _followUpText[m] ?? 'Please add $m.']);
+  }
+  switch (c.action) {
+    case VoiceAction.addBags:
+      return _planBags(c, farm);
+    case VoiceAction.advance:
+      return _planAdvance(c, farm);
+    case VoiceAction.rentPayment:
+      return _planRent(c, book, today);
+    case VoiceAction.pendingQuery:
+      return _planPending(c, farm, book, today);
+    case VoiceAction.vacancyQuery:
+      return _planVacancy(c, book, today);
+    case VoiceAction.harvestQuery:
+      return _planHarvest(c, farm, today);
+    case VoiceAction.unknown:
+      return const VoicePlan(problem: 'Sorry, I did not understand.');
+  }
+}
+
+Future<Customer?> _oneCustomer(FarmStore farm, String said, List<String> problems) async {
+  final matches = matchCustomers(await farm.customers(), said);
+  if (matches.isEmpty) {
+    problems.add('No customer called "$said" is saved. Check the spelling, or add the customer first.');
+    return null;
+  }
+  if (matches.length > 1) {
+    problems.add('More than one customer matches "$said": ${matches.map((m) => m.name).join(', ')}. Say the full name.');
+    return null;
+  }
+  return matches.single;
+}
+
+Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm) async {
+  final problems = <String>[];
+  final customer = await _oneCustomer(farm, c.customerText!, problems);
+  if (customer == null) return VoicePlan(problem: problems.join(' '));
+
+  final periods = [...await farm.periods()];
+  final ownPeriods = periods.where((p) => p.customerId == customer.id).toList();
+  final fields = await farm.fields();
+  final field = fields.where((f) => f.customerId == customer.id && f.name.toLowerCase() == c.fieldText!.toLowerCase()).firstOrNull;
+  final crop = c.cropText!;
+  final period = field == null
+      ? null
+      : ownPeriods.where((p) => p.fieldId == field.id && p.crop.toLowerCase() == crop.toLowerCase()).firstOrNull;
+
+  // The next free lot number for this crop, so the user can see it before confirming.
+  var lotNumber = '1';
+  if (period != null) {
+    var highest = 0;
+    for (final l in period.lots) {
+      final n = int.tryParse(l.lotNumber.trim());
+      if (n != null && n > highest) highest = n;
+    }
+    lotNumber = '${highest + 1}';
+  }
+  final day = c.day!;
+  final bags = c.bags!;
+  final entry = QuickEntry(
+    customerName: customer.name,
+    fieldName: c.fieldText!,
+    crop: crop,
+    lotNumber: lotNumber,
+    lotDate: day,
+    bagWeights: List<double?>.filled(bags, null),
+  );
+  return VoicePlan(
+    preview: [
+      'Customer: ${customer.name}',
+      'Field: ${c.fieldText}${field == null ? ' (new field)' : ''}',
+      'Crop: $crop${period == null ? ' (new crop period)' : ''}',
+      'Lot: $lotNumber, dated ${dayShort(day)}',
+      'Bags: $bags (weights can be added later)',
+    ],
+    commit: () async {
+      final problem = await saveQuickEntry(farm, entry, newId: _newId);
+      return problem;
+    },
+  );
+}
+
+Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
+  final problems = <String>[];
+  final customer = await _oneCustomer(farm, c.customerText!, problems);
+  if (customer == null) return VoicePlan(problem: problems.join(' '));
+
+  final periods = [...await farm.periods()];
+  final ownPeriods = periods.where((p) => p.customerId == customer.id).toList();
+  CropPeriod? latestPeriod;
+  Lot? latestLot;
+  for (final p in ownPeriods) {
+    for (final l in p.lots) {
+      if (latestLot == null || l.lotDate.isAfter(latestLot.lotDate)) {
+        latestLot = l;
+        latestPeriod = p;
+      }
+    }
+  }
+  if (latestPeriod == null || latestLot == null) {
+    return VoicePlan(problem: '${customer.name} has no harvest lot yet, so the advance has nowhere to go. Record the harvest first.');
+  }
+  final paise = c.amountPaise!;
+  final before = customerTotals(ownPeriods).duePaise;
+  final after = before - paise;
+  final lotNo = latestLot.lotNumber;
+  final day = c.day!;
+  return VoicePlan(
+    preview: [
+      'Customer: ${customer.name}',
+      'Payment: ${_rupees(paise)} advance, dated ${dayShort(day)}',
+      'Goes to: lot $lotNo of ${latestPeriod.crop}',
+      'Due before: ${_rupees(before)}',
+      'Due after: ${_rupees(after < 0 ? 0 : after)}${after < 0 ? ' (more than is due: will be refused)' : ''}',
+    ],
+    commit: () async {
+      try {
+        final updated = [
+          for (final p in periods)
+            if (p.id == latestPeriod!.id)
+              CropPeriod(
+                id: p.id,
+                customerId: p.customerId,
+                fieldId: p.fieldId,
+                crop: p.crop,
+                variety: p.variety,
+                startDate: p.startDate,
+                endDate: p.endDate,
+                harvestDate: p.harvestDate,
+                notes: p.notes,
+                lots: [
+                  for (final l in p.lots)
+                    if (l.id == latestLot!.id)
+                      addLotPayment(l, LotAmount(paise: paise, date: day, label: 'Advance (voice)'))
+                    else
+                      l,
+                ],
+              )
+            else
+              p,
+        ];
+        await farm.savePeriods(updated);
+        return null;
+      } on ArgumentError catch (err) {
+        return '${err.message}';
+      }
+    },
+  );
+}
+
+Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today) async {
+  final said = c.customerText!.toLowerCase();
+  final people = [for (final p in book.persons) if (p.name.toLowerCase().contains(said)) p];
+  if (people.isEmpty) {
+    return VoicePlan(problem: 'No tenant called "${c.customerText}" is saved. Check the spelling.');
+  }
+  if (people.length > 1) {
+    return VoicePlan(problem: 'More than one tenant matches "${c.customerText}": ${people.map((p) => p.name).join(', ')}. Say the full name.');
+  }
+  final person = people.single;
+  final stays = [for (final t in book.staysOf(person.id)) if (t.isActiveOn(today) && t.rentCents > 0) t];
+  if (stays.isEmpty) {
+    return VoicePlan(problem: '${person.name} has no active stay with rent.');
+  }
+  final stay = stays.first;
+  final room = book.roomById(stay.roomId);
+  final status = rentStatusFor(book, stay, today);
+  final paise = c.amountPaise!;
+  final day = c.day!;
+  return VoicePlan(
+    preview: [
+      'Tenant: ${person.name}${room == null ? '' : ', room ${room.number}'}',
+      'Rent payment: ${_rupees(paise)}, dated ${dayShort(day)}',
+      if (status != null) 'Rent still due before this payment: ${_rupees(status.owedCents)}',
+    ],
+    commit: () async {
+      if (room == null) return 'The room for this stay was not found.';
+      final payment = Payment(
+        id: PropertyStore.newId(),
+        propertyId: room.propertyId,
+        kind: 'rent',
+        amountCents: paise,
+        date: day,
+        roomId: room.id,
+        tenancyId: stay.id,
+        personId: person.id,
+        note: 'Recorded by voice',
+      );
+      await PropertyStore.save(PropertyBook(
+        properties: book.properties,
+        rooms: book.rooms,
+        tenancies: book.tenancies,
+        persons: book.persons,
+        payments: [...book.payments, payment],
+      ));
+      return null;
+    },
+  );
+}
+
+Future<VoicePlan> _planPending(VoiceCommand c, FarmStore farm, PropertyBook book, DateTime today) async {
+  final problems = <String>[];
+  final customers = matchCustomers(await farm.customers(), c.customerText!);
+  if (customers.length == 1) {
+    final periods = [...await farm.periods()];
+    final mine = periods.where((p) => p.customerId == customers.single.id).toList();
+    final due = customerTotals(mine).duePaise;
+    return VoicePlan(answer: '${customers.single.name} has ${_rupees(due)} pending.');
+  }
+  if (customers.length > 1) {
+    return VoicePlan(problem: 'More than one customer matches "${c.customerText}": ${customers.map((m) => m.name).join(', ')}.');
+  }
+  final tenants = [for (final p in book.persons) if (p.name.toLowerCase().contains(c.customerText!.toLowerCase())) p];
+  if (tenants.length == 1) {
+    var owed = 0;
+    for (final t in book.staysOf(tenants.single.id)) {
+      final s = rentStatusFor(book, t, today);
+      if (s != null) owed += s.owedCents;
+    }
+    return VoicePlan(answer: '${tenants.single.name} has ${_rupees(owed)} rent due.');
+  }
+  problems.add('No customer or tenant called "${c.customerText}" is saved.');
+  return VoicePlan(problem: problems.join(' '));
+}
+
+VoicePlan _planVacancy(VoiceCommand c, PropertyBook book, DateTime today) {
+  final lines = <String>[];
+  final want = c.sharing;
+  for (final room in book.rooms) {
+    if (room.archived) continue;
+    if (want != null && room.beds != want) continue;
+    final free = snapshotRoom(room, book.tenancies, today).availableBeds;
+    if (free <= 0) continue;
+    final property = book.properties.where((p) => p.id == room.propertyId).firstOrNull;
+    lines.add('${property?.name ?? 'Property'}, room ${room.number}: $free ${free == 1 ? 'bed' : 'beds'} free');
+  }
+  final label = want == null ? 'Rooms with vacancy' : 'Vacancy in $want-sharing rooms';
+  if (lines.isEmpty) {
+    return VoicePlan(answer: want == null ? 'No rooms have a free bed right now.' : 'No $want-sharing room has a free bed right now.');
+  }
+  return VoicePlan(answer: '$label:\n${lines.join('\n')}');
+}
+
+Future<VoicePlan> _planHarvest(VoiceCommand c, FarmStore farm, DateTime today) async {
+  final day = c.day!;
+  final customers = {for (final cu in await farm.customers()) cu.id: cu.name};
+  final lines = <String>[];
+  for (final p in await farm.periods()) {
+    for (final l in p.lots) {
+      if (l.lotDate.year == day.year && l.lotDate.month == day.month && l.lotDate.day == day.day) {
+        lines.add('${customers[p.customerId] ?? 'Customer'}, ${p.crop}, lot ${l.lotNumber}, ${l.bagCount} bags');
+      }
+    }
+  }
+  if (lines.isEmpty) return VoicePlan(answer: 'No harvest lots dated ${dayShort(day)}.');
+  return VoicePlan(answer: 'Lots dated ${dayShort(day)}:\n${lines.join('\n')}');
+}
