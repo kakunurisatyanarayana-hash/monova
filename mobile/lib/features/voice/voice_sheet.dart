@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/agri/farm_store_json.dart';
 import '../../core/property_store.dart';
+import '../../core/voice/assistant_model.dart';
 import '../../core/voice/voice_actions.dart';
 import '../../core/voice/voice_input.dart';
 import '../../core/voice/voice_parser.dart';
@@ -18,9 +20,12 @@ Future<void> showVoiceSheet(BuildContext context, {VoiceInput? input}) {
 }
 
 class VoiceSheet extends StatefulWidget {
-  const VoiceSheet({super.key, required this.input, this.farm, this.today});
+  const VoiceSheet({super.key, required this.input, this.farm, this.today, this.model = const NoAssistantModel()});
 
   final VoiceInput input;
+
+  /// The language model that reads sentences, when one is attached. The rules are used otherwise.
+  final AssistantModel model;
 
   /// Injected in tests. Null means the saved data on this phone.
   final FarmStore? farm;
@@ -88,12 +93,20 @@ class _VoiceSheetState extends State<VoiceSheet> {
       _busy = true;
       _notice = null;
     });
+    final router = GoRouter.maybeOf(context);
+    final navigator = Navigator.of(context);
     final farm = widget.farm ?? FarmStore();
     final book = (await PropertyStore.loadWithRetention(widget.today ?? DateTime.now())).$1;
     final today = widget.today ?? DateTime.now();
-    final command = parseVoice(said, today: today);
+    final command = await understandVoice(said, today: today, model: widget.model);
     final plan = await planVoice(command, farm: farm, book: book, today: today);
     if (!mounted) return;
+    if (plan.route != null) {
+      // Opening a screen saves nothing: close the sheet and go there.
+      navigator.pop();
+      router?.push(plan.route!);
+      return;
+    }
     setState(() {
       _busy = false;
       _plan = plan;

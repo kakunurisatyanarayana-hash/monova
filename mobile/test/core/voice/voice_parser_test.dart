@@ -91,6 +91,35 @@ void main() {
     expect(c.sharing, isNull);
   });
 
+  test('open a screen: English, a bare screen name, and Telugu "kholo"', () {
+    final open = parseVoice('open rooms', today: today);
+    expect(open.action, VoiceAction.openScreen);
+    expect(open.route, '/property');
+    expect(open.screenLabel, 'Properties and rooms');
+
+    final bare = parseVoice('labour', today: today);
+    expect(bare.action, VoiceAction.openScreen);
+    expect(bare.route, '/farm/labour');
+
+    final telugu = parseVoice('settings kholo', today: today);
+    expect(telugu.route, '/settings');
+
+    final hindi = parseVoice('लोन खोलो', today: today);
+    expect(hindi.route, '/loans');
+  });
+
+  test('"show available rooms" is still a vacancy question, not a screen', () {
+    final c = parseVoice('show available rooms', today: today);
+    expect(c.action, VoiceAction.vacancyQuery);
+  });
+
+  test('lakh: two lakh rupees advance', () {
+    final c = parseVoice('Ravi ki two lakh advance ichanu', today: today);
+    expect(c.action, VoiceAction.advance);
+    expect(c.amountPaise, 20000000);
+    expect(readNumber(['two', 'lakh']), 200000);
+  });
+
   test('an unclear sentence is unknown, not guessed', () {
     expect(parseVoice('hello there', today: today).action, VoiceAction.unknown);
   });
