@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/fatigue_assessment.dart';
 import '../../core/health_assessment.dart';
+import '../../core/health_assessment.dart';
 import '../../core/health_history.dart';
 import '../../core/health_summary.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import 'bmi_gauge.dart';
 import '../../data/db/outbox_repository.dart' show newEventId;
 
 /// The personal summary for one assessment. Its own page, so it always opens at the top.
@@ -67,8 +69,41 @@ class HealthResultScreen extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           MonovaCard(
-            padding: const EdgeInsets.all(16),
-            child: Text(summary.headline, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, height: 1.4)),
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Your BMI', textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(
+                  summary.bmi == null ? '-' : summary.bmi!.toStringAsFixed(1),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.ink, fontSize: 48, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: categoryColor(categoryOf(summary.bmi ?? 0)).withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(summary.whoLabel, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                BmiGauge(bmi: summary.bmi ?? 0),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (final t in ['15', '18.5', '25', '30', '40']) Text(t, style: TextStyle(color: c.muted, fontSize: 11)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(summary.headline, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, height: 1.4)),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           for (final l in lines) ...[

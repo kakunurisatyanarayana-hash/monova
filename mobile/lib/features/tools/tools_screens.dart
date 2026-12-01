@@ -56,7 +56,7 @@ class ToolsScreen extends ConsumerWidget {
           ),
           _ToolTile(
             icon: Icons.favorite_rounded,
-            title: 'Health check',
+            title: 'BMI and health check',
             subtitle: 'BMI, healthy weight range, body measures, an energy check, and a personal summary. Stays on this phone.',
             onTap: () => context.push('/tools/health'),
           ),
