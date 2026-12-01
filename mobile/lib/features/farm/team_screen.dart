@@ -22,8 +22,8 @@ String _rupees(int? paise) {
   return paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
 }
 
-/// Team and wages for one field: who is on the team, each person's usual wage and head count,
-/// groups, and the team leader (mestri) with commission. Daily attendance is entered on the Labour page.
+/// Team and wages for one field. Three short sections: the field, the team, and the leader.
+/// Daily attendance is entered on the Labour page.
 class TeamScreen extends StatefulWidget {
   const TeamScreen({super.key, this.customerName = '', this.fieldName = ''});
 
@@ -188,12 +188,35 @@ class _TeamScreenState extends State<TeamScreen> {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Team saved on this phone.')));
   }
 
+  /// Asks for a name, then saves everyone on the team as a group for one-tap adding next time.
+  Future<void> _saveGroupDialog() async {
+    if (_members.isEmpty) return;
+    _groupName.clear();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save as group'),
+        content: TextField(
+          controller: _groupName,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Group name', hintText: 'For example: Ravi team'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, _groupName.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    await _saveGroup();
+  }
+
   Future<void> _saveGroup() async {
-    final name = _groupName.text.trim();
     final team = [for (final m in _members) m.worker];
     final problem = await saveTeamAsGroup(
       _store,
-      name: name,
+      name: _groupName.text.trim(),
       team: team,
       customerId: '',
       newId: () => '${DateTime.now().microsecondsSinceEpoch}${_idCounter++}',
@@ -218,7 +241,7 @@ class _TeamScreenState extends State<TeamScreen> {
       appBar: AppBar(title: const Text('Team and wages')),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: _pagePadding(context).copyWith(top: 8, bottom: 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -227,144 +250,169 @@ class _TeamScreenState extends State<TeamScreen> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(_error!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
                 ),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Saving...' : 'Save team and wages', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                ),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                child: Text(_saving ? 'Saving...' : 'Save team and wages', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ],
           ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: _pagePadding(context),
         children: [
-          _card(
-            c,
-            '1  Where',
-            [
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final farm = await showFarmPicker(context);
-                  if (farm == null) return;
-                  _customer.text = farm.customer;
-                  _field.text = farm.field;
-                  _loadTeam();
-                },
-                icon: const Icon(Icons.search),
-                label: const Text('Choose a saved farm'),
-              ),
-              const SizedBox(height: 10),
-              TextField(controller: _customer, decoration: const InputDecoration(labelText: 'Customer name'), onChanged: (_) => _loadTeam()),
-              const SizedBox(height: 10),
-              TextField(controller: _field, decoration: const InputDecoration(labelText: 'Field name'), onChanged: (_) => _loadTeam()),
-            ],
-          ),
-          _card(
-            c,
-            '2  People on the team',
-            [
-              if (_members.isEmpty) Text('No one on the team yet. Add people below.', style: TextStyle(color: c.muted)),
-              for (final m in _members) _memberRow(c, m),
-            ],
-          ),
-          _card(
-            c,
-            '3  Add people',
-            [
-              if (_groups.isNotEmpty) ...[
-                Text('Add a whole group', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+              _card(c, 'Field', [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(controller: _customer, decoration: const InputDecoration(labelText: 'Customer'), onChanged: (_) => _loadTeam()),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(controller: _field, decoration: const InputDecoration(labelText: 'Field'), onChanged: (_) => _loadTeam()),
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final farm = await showFarmPicker(context);
+                      if (farm == null) return;
+                      _customer.text = farm.customer;
+                      _field.text = farm.field;
+                      _loadTeam();
+                    },
+                    icon: const Icon(Icons.search, size: 18),
+                    label: const Text('Choose a saved farm'),
+                  ),
+                ),
+              ]),
+              _card(c, 'Team', [
+                if (_members.isEmpty) Text('No one on the team yet.', style: TextStyle(color: c.muted)),
+                for (final m in _members) _memberRow(c, m),
+                const SizedBox(height: 12),
+                Text('Add people', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: [for (final g in _groups) ActionChip(label: Text('+ ${g.name} (${g.employeeIds.length})'), onPressed: () => _addGroup(g))],
+                  children: [
+                    for (final g in _groups) ActionChip(label: Text('+ ${g.name} (${g.employeeIds.length})'), onPressed: () => _addGroup(g)),
+                    for (final p in notOnTeam) ActionChip(label: Text('+ ${p.name}'), onPressed: () => _addPerson(p)),
+                  ],
                 ),
                 const SizedBox(height: 12),
-              ],
-              if (notOnTeam.isNotEmpty) ...[
-                Text('Saved people', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: TextField(controller: _newName, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'New person')),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _newWage,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Wage ₹'),
+                      ),
+                    ),
+                    IconButton.filled(tooltip: 'Add person', onPressed: _addNewPerson, icon: const Icon(Icons.add)),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _members.isEmpty ? null : _saveGroupDialog,
+                    icon: const Icon(Icons.group_add_outlined, size: 18),
+                    label: const Text('Save this team as a group'),
+                  ),
+                ),
+              ]),
+              _card(c, 'Team leader (mestri)', [
+                if (_members.isEmpty) Text('Add the team first.', style: TextStyle(color: c.muted)),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: [for (final p in notOnTeam) ActionChip(label: Text('+ ${p.name}'), onPressed: () => _addPerson(p))],
+                  children: [
+                    for (final m in _members)
+                      ChoiceChip(
+                        label: Text(m.worker.name),
+                        selected: _leaderName == m.worker.name,
+                        onSelected: (_) => setState(() => _leaderName = _leaderName == m.worker.name ? null : m.worker.name),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-              ],
-              Text('Someone new', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(flex: 3, child: TextField(controller: _newName, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name'))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(controller: _newWage, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Usual wage ₹')),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(onPressed: _addNewPerson, icon: const Icon(Icons.add)),
-                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _pct,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Commission', suffixText: '%'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _perPerson,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Or per person', prefixText: '₹ '),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text('The leader earns this on the others\' work. It is added to the leader\'s total on Settle bills.', style: TextStyle(color: c.muted, fontSize: 12)),
+              ]),
+        ],
+      ),
+    );
+  }
+
+  /// Side space that keeps the content at most [_maxWidth] wide, centred on tablets and web.
+  EdgeInsets _pagePadding(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final side = width > _maxWidth ? (width - _maxWidth) / 2 : 16.0;
+    return EdgeInsets.fromLTRB(side, 8, side, 24);
+  }
+
+  /// One person: name, how many people the entry covers, the usual wage, and remove. Rows are separated by lines, not boxes.
+  Widget _memberRow(MonovaColors c, _Member m) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(m.worker.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink))),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close, size: 20),
+                tooltip: 'Remove from this field',
+                onPressed: () => _removeMember(m),
               ),
             ],
           ),
-          _card(
-            c,
-            '4  Team leader (mestri) and commission',
-            [
-              if (_members.isEmpty) Text('Add the team first.', style: TextStyle(color: c.muted)),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final m in _members)
-                    ChoiceChip(
-                      label: Text(m.worker.name),
-                      selected: _leaderName == m.worker.name,
-                      onSelected: (_) => setState(() => _leaderName = _leaderName == m.worker.name ? null : m.worker.name),
-                    ),
-                ],
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: m.wage,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Usual wage a day ₹', isDense: true),
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _pct,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Commission on wages', suffixText: '%'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _perPerson,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Or per person per day', prefixText: '₹ '),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text('The leader earns this on the others\' work, and it is added to the leader\'s total on the Settle bills page.', style: TextStyle(color: c.muted, fontSize: 13)),
-            ],
-          ),
-          _card(
-            c,
-            '5  Groups',
-            [
-              Text('Save everyone on the team as a group, so next time it is added with one tap.', style: TextStyle(color: c.muted)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: _groupName, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Group name', hintText: 'For example: Ravi team'))),
-                  const SizedBox(width: 8),
-                  FilledButton(onPressed: _members.isEmpty ? null : _saveGroup, child: const Text('Save group')),
-                ],
-              ),
+              const SizedBox(width: 12),
+              IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads > 1 ? () => setState(() => m.heads--) : null, icon: const Icon(Icons.remove, size: 18)),
+              SizedBox(width: 30, child: Text('${m.heads}', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink))),
+              IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads < 20 ? () => setState(() => m.heads++) : null, icon: const Icon(Icons.add, size: 18)),
             ],
           ),
         ],
@@ -372,66 +420,26 @@ class _TeamScreenState extends State<TeamScreen> {
     );
   }
 
-  Widget _memberRow(MonovaColors c, _Member m) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      color: c.base,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: c.border)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(m.worker.name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink))),
-                IconButton(tooltip: 'Remove from this field', onPressed: () => _removeMember(m), icon: Icon(Icons.person_remove_outlined, color: c.expense)),
-              ],
-            ),
-            TextField(
-              controller: m.wage,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Usual wage for a full day ₹', hintText: 'Leave empty to enter it each day'),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Text('People in this entry', style: TextStyle(fontWeight: FontWeight.w600)),
-                const Spacer(),
-                IconButton.outlined(onPressed: m.heads > 1 ? () => setState(() => m.heads--) : null, icon: const Icon(Icons.remove)),
-                SizedBox(width: 44, child: Text('${m.heads}', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink))),
-                IconButton.outlined(onPressed: m.heads < 20 ? () => setState(() => m.heads++) : null, icon: const Icon(Icons.add)),
-              ],
-            ),
-            if (m.heads > 1)
-              Text('A family or group of ${m.heads}. The wage is paid for each person.', style: TextStyle(color: c.muted, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _card(MonovaColors c, String title, List<Widget> children) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      child: Material(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
         color: c.raised,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: c.border)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
-              const SizedBox(height: 12),
-              ...children,
-            ],
-          ),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink)),
+          const SizedBox(height: 10),
+          ...children,
+        ],
       ),
     );
   }
 }
+
+/// The widest the team page gets. On tablets and web the controls stay at phone width instead of stretching.
+const _maxWidth = 560.0;
