@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/fatigue_assessment.dart';
 import '../../core/health_history.dart';
 import '../../core/health_measures.dart';
+import '../../core/health_plan.dart';
 import '../../core/health_summary.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import 'health_result_screen.dart';
+import 'health_result_page.dart';
+import 'health_visuals.dart';
 import 'weight_chart.dart';
 
-/// Body areas the user can mark as where they notice extra fat. Self-reported only; never measured.
-const bodyAreas = <String>['Abdomen / belly', 'Waist', 'Hips', 'Thighs', 'Arms', 'Overall body'];
-
-const _stepTitles = ['About you', 'Height and weight', 'Activity and measures', 'Energy check'];
-
-/// Personal health check, in short steps. One question group on screen at a time. Stays on this phone.
+/// One screen, all choices visible. Tap to choose, slide to set, and open the optional parts only if you want them.
+/// Everything stays on this phone.
 class HealthScreen extends StatefulWidget {
   const HealthScreen({super.key, this.editing});
 
@@ -27,29 +24,27 @@ class HealthScreen extends StatefulWidget {
 }
 
 class _HealthScreenState extends State<HealthScreen> {
-  final _age = TextEditingController();
-  final _height = TextEditingController();
-  final _heightIn = TextEditingController();
-  final _weight = TextEditingController();
-  final _waist = TextEditingController();
-  final _hip = TextEditingController();
-  final _sleep = TextEditingController(text: '7');
-  final _weeks = TextEditingController(text: '0');
-
-  int _step = 0;
   bool? _male;
+  double _age = 25;
   bool _feetInches = false;
+  double _heightCm = 165;
+  int _feet = 5;
+  int _inches = 6;
   bool _pounds = false;
+  double _weightKg = 65;
   ActivityLevel _activity = ActivityLevel.light;
-  int _energy = 0;
-  int _wake = 0;
-  int _exerciseDays = 3;
-  int _dailyActivity = 1;
-  bool _skipEnergy = false;
-  final _warningSigns = <String>{};
+
+  bool _useWaist = false;
+  double _waistCm = 85;
+  bool _useHip = false;
+  double _hipCm = 95;
   final _areas = <String>{};
 
-  String? _error;
+  int? _mood; // 0 great, 1 okay, 2 tired, 3 very tired. Null when skipped.
+  double _sleep = 7;
+  double _weeks = 0;
+  final _signs = <String>{};
+
   List<HealthEntry> _history = const [];
 
   @override
@@ -58,22 +53,20 @@ class _HealthScreenState extends State<HealthScreen> {
     final e = widget.editing;
     if (e != null) {
       _male = e.male;
-      _age.text = '${e.age}';
-      _height.text = e.heightCm.toStringAsFixed(0);
-      _weight.text = e.weightKg.toStringAsFixed(1);
-      if (e.waistCm != null) _waist.text = e.waistCm!.toStringAsFixed(0);
-      if (e.hipCm != null) _hip.text = e.hipCm!.toStringAsFixed(0);
+      _age = e.age.toDouble().clamp(5, 90);
+      _heightCm = e.heightCm.clamp(120, 220);
+      _weightKg = e.weightKg.clamp(30, 150);
       _activity = ActivityLevel.values.firstWhere((a) => a.name == e.activity, orElse: () => ActivityLevel.light);
+      if (e.waistCm != null) {
+        _useWaist = true;
+        _waistCm = e.waistCm!.clamp(50, 140);
+      }
+      if (e.hipCm != null) {
+        _useHip = true;
+        _hipCm = e.hipCm!.clamp(60, 150);
+      }
     }
     _loadHistory();
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_age, _height, _heightIn, _weight, _waist, _hip, _sleep, _weeks]) {
-      c.dispose();
-    }
-    super.dispose();
   }
 
   Future<void> _loadHistory() async {
@@ -81,127 +74,57 @@ class _HealthScreenState extends State<HealthScreen> {
     if (mounted) setState(() => _history = list);
   }
 
-  double? _num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
+  double get _heightValue => _feetInches ? feetInchesToCm(feet: _feet, inches: _inches.toDouble()) : _heightCm;
 
-  /// The message for the first wrong input on this step, or null when the step can be left.
-  String? _stepError(int step) {
-    if (step == 0) {
-      final age = int.tryParse(_age.text.trim());
-      if (age == null) return 'Enter your age in years.';
-      return checkAge(age);
-    }
-    if (step == 1) {
-      double heightCm;
-      if (_feetInches) {
-        final ft = int.tryParse(_height.text.trim());
-        final inch = double.tryParse(_heightIn.text.trim()) ?? 0;
-        if (ft == null || inch < 0 || inch >= 12) return 'Enter feet (0 to 8) and inches (0 to 11.9).';
-        heightCm = feetInchesToCm(feet: ft, inches: inch);
-      } else {
-        final cm = _num(_height);
-        if (cm == null) return 'Enter your height in centimetres.';
-        heightCm = cm;
-      }
-      final heightError = checkHeightCm(heightCm);
-      if (heightError != null) return heightError;
-      final w = _num(_weight);
-      if (w == null) return 'Enter your weight.';
-      return checkWeightKg(_pounds ? poundsToKg(w) : w);
-    }
-    return null;
-  }
+  double get _weightDisplay => _pounds ? kgToPounds(_weightKg) : _weightKg;
 
-  /// Works out the metric values from whatever units the user picked, and returns a message if an input is wrong.
-  ({HealthInput? input, String? error}) _readInput() {
-    for (var s = 0; s < 2; s++) {
-      final e = _stepError(s);
-      if (e != null) return (input: null, error: e);
-    }
-    final age = int.parse(_age.text.trim());
-    final heightCm = _feetInches
-        ? feetInchesToCm(feet: int.parse(_height.text.trim()), inches: double.tryParse(_heightIn.text.trim()) ?? 0)
-        : _num(_height)!;
-    final w = _num(_weight)!;
-    final weightKg = _pounds ? poundsToKg(w) : w;
+  int get _exerciseDays => switch (_activity) {
+        ActivityLevel.low => 0,
+        ActivityLevel.light => 1,
+        ActivityLevel.moderate => 3,
+        ActivityLevel.high => 5,
+      };
 
-    double? waistCm;
-    if (_waist.text.trim().isNotEmpty) {
-      waistCm = _num(_waist);
-      if (waistCm == null) return (input: null, error: 'Waist must be a number, in centimetres.');
-      final e = checkWaistCm(waistCm);
-      if (e != null) return (input: null, error: e);
-    }
-    double? hipCm;
-    if (_hip.text.trim().isNotEmpty) {
-      hipCm = _num(_hip);
-      if (hipCm == null) return (input: null, error: 'Hip must be a number, in centimetres.');
-      final e = checkHipCm(hipCm);
-      if (e != null) return (input: null, error: e);
-    }
+  int get _dailyActivity => switch (_activity) {
+        ActivityLevel.low => 2,
+        ActivityLevel.light => 1,
+        _ => 0,
+      };
 
+  HealthInput _input() {
     FatigueResult? fatigue;
-    if (!_skipEnergy) {
-      final sleep = _num(_sleep);
-      if (sleep == null || sleep < 0 || sleep > 24) return (input: null, error: 'Sleep hours should be between 0 and 24.');
-      final weeks = int.tryParse(_weeks.text.trim());
-      if (weeks == null || weeks < 0 || weeks > 520) return (input: null, error: 'Weeks with tiredness should be between 0 and 520.');
+    final mood = _mood;
+    if (mood != null) {
       fatigue = assessFatigue(FatigueAnswers(
-        energyThroughDay: _energy,
-        tiredOnWaking: _wake,
-        tiredInNormalActivity: 0,
-        sleepHours: sleep,
+        energyThroughDay: mood,
+        tiredOnWaking: mood,
+        tiredInNormalActivity: mood,
+        sleepHours: _sleep,
         exerciseDaysPerWeek: _exerciseDays,
         dailyActivity: _dailyActivity,
-        weeksWithFatigue: weeks,
+        weeksWithFatigue: _weeks.round(),
       ));
     }
-
-    return (
-      input: HealthInput(
-        age: age,
-        male: _male,
-        heightCm: heightCm,
-        weightKg: weightKg,
-        activity: _activity,
-        waistCm: waistCm,
-        hipCm: hipCm,
-        fatigue: fatigue,
-      ),
-      error: null,
+    return HealthInput(
+      age: _age.round(),
+      male: _male,
+      heightCm: _heightValue,
+      weightKg: _weightKg,
+      activity: _activity,
+      waistCm: _useWaist ? _waistCm : null,
+      hipCm: _useHip ? _hipCm : null,
+      fatigue: fatigue,
     );
   }
 
-  void _next() {
-    final e = _stepError(_step);
-    if (e != null) {
-      setState(() => _error = e);
-      return;
-    }
-    setState(() {
-      _error = null;
-      _step++;
-    });
-  }
-
-  void _back() => setState(() {
-        _error = null;
-        if (_step > 0) _step--;
-      });
-
   Future<void> _showResult() async {
-    final read = _readInput();
-    if (read.input == null) {
-      setState(() => _error = read.error);
-      return;
-    }
-    final input = read.input!;
-    setState(() => _error = null);
+    final input = _input();
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => HealthResultScreen(
         input: input,
         summary: buildHealthSummary(input),
         fatigue: input.fatigue,
-        warningSigns: _warningSigns,
+        warningSigns: _signs,
         areas: _areas,
         editingId: widget.editing?.id,
       ),
@@ -229,318 +152,219 @@ class _HealthScreenState extends State<HealthScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final last = _step == _stepTitles.length - 1;
-    final optional = _step >= 2;
     return Scaffold(
       appBar: AppBar(title: Text(widget.editing == null ? 'Health check' : 'Edit health check')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Row(
-            children: [
-              if (_step > 0)
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(96, 50)),
-                  onPressed: _back,
-                  child: const Text('Back'),
-                )
-              else
-                const SizedBox(width: 96),
-              const SizedBox(width: 10),
-              Expanded(
-                child: last && !_skipEnergy
-                    ? FilledButton.icon(
-                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                        onPressed: _showResult,
-                        icon: const Icon(Icons.insights_rounded),
-                        label: const Text('See my summary'),
-                      )
-                    : FilledButton(
-                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                        onPressed: last ? _showResult : _next,
-                        child: Text(last ? 'See my summary' : 'Next'),
-                      ),
-              ),
-              if (optional && !last) ...[
-                const SizedBox(width: 10),
-                TextButton(onPressed: _next, child: const Text('Skip')),
-              ],
-            ],
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+            onPressed: _showResult,
+            icon: const Icon(Icons.insights_rounded),
+            label: const Text('Show my result', style: TextStyle(fontSize: 16)),
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        children: [
-          _progress(c),
-          const SizedBox(height: 14),
-          if (_error != null) ...[
-            MonovaCard(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Icon(Icons.error_outline_rounded, color: c.expense),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(_error!, style: TextStyle(color: c.expense, height: 1.4))),
-                ],
-              ),
-            ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+          _hero(c),
+          const SizedBox(height: 12),
+          _sexCard(c),
+          const SizedBox(height: 12),
+          _ageCard(c),
+          const SizedBox(height: 12),
+          _heightCard(c),
+          const SizedBox(height: 12),
+          _weightCard(c),
+          const SizedBox(height: 12),
+          _activityCard(c),
+          const SizedBox(height: 12),
+          _optionalMeasures(c),
+          const SizedBox(height: 12),
+          _optionalEnergy(c),
+          if (_history.isNotEmpty) ...[
             const SizedBox(height: 12),
+            _historyCard(c),
           ],
-          ..._stepChildren(c),
-          if (_step == 0 && _history.isNotEmpty) ..._historyChildren(c),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _progress(MonovaColors c) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Step ${_step + 1} of ${_stepTitles.length}', style: TextStyle(color: c.muted, fontSize: 12)),
-          const SizedBox(height: 6),
+  Widget _hero(MonovaColors c) => MonovaCard(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(Icons.favorite_rounded, color: c.accentStart, size: 34),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'Tap to choose and slide to set. Takes about a minute. Only you see it.',
+                style: TextStyle(color: c.ink, fontSize: 15, height: 1.35),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _sexCard(MonovaColors c) => _card(c, 'Sex', Icons.person_outline_rounded, [
+        Row(
+          children: [
+            Expanded(child: _bigChoice(c, 'Male', Icons.male_rounded, _male == true, () => setState(() => _male = true))),
+            const SizedBox(width: 10),
+            Expanded(child: _bigChoice(c, 'Female', Icons.female_rounded, _male == false, () => setState(() => _male = false))),
+          ],
+        ),
+      ]);
+
+  Widget _ageCard(MonovaColors c) => _card(c, 'Age', Icons.cake_outlined, [
+        _sliderRow(c, '${_age.round()}', 'years', _age, 5, 90, (v) => setState(() => _age = v)),
+      ]);
+
+  Widget _heightCard(MonovaColors c) => _card(c, 'Height', Icons.height_rounded, [
+        SegmentedButton<bool>(
+          segments: const [ButtonSegment(value: false, label: Text('cm')), ButtonSegment(value: true, label: Text('ft / in'))],
+          selected: {_feetInches},
+          onSelectionChanged: (s) => setState(() => _feetInches = s.first),
+        ),
+        const SizedBox(height: 10),
+        if (_feetInches)
           Row(
             children: [
-              for (var i = 0; i < _stepTitles.length; i++)
-                Expanded(
-                  child: Container(
-                    height: 6,
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      color: i <= _step ? c.accentStart : c.border,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
+              Expanded(
+                child: _dropdown<int>(c, 'Feet', _feet, [for (var f = 4; f <= 7; f++) f], (v) => setState(() => _feet = v), suffix: 'ft'),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _dropdown<int>(c, 'Inches', _inches, [for (var i = 0; i <= 11; i++) i], (v) => setState(() => _inches = v), suffix: 'in'),
+              ),
             ],
+          )
+        else
+          _sliderRow(c, _heightCm.round().toString(), 'cm', _heightCm, 120, 220, (v) => setState(() => _heightCm = v)),
+      ]);
+
+  Widget _weightCard(MonovaColors c) => _card(c, 'Weight', Icons.monitor_weight_outlined, [
+        SegmentedButton<bool>(
+          segments: const [ButtonSegment(value: false, label: Text('kg')), ButtonSegment(value: true, label: Text('lb'))],
+          selected: {_pounds},
+          onSelectionChanged: (s) => setState(() => _pounds = s.first),
+        ),
+        const SizedBox(height: 10),
+        _sliderRow(
+          c,
+          _weightDisplay.round().toString(),
+          _pounds ? 'lb' : 'kg',
+          _weightDisplay,
+          _pounds ? 66 : 30,
+          _pounds ? 330 : 150,
+          (v) => setState(() => _weightKg = _pounds ? poundsToKg(v) : v),
+        ),
+      ]);
+
+  Widget _activityCard(MonovaColors c) => _card(c, 'How active are you?', Icons.directions_walk_rounded, [
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final a in ActivityLevel.values)
+              SizedBox(
+                width: (MediaQuery.sizeOf(context).width - 32 - 32 - 10) / 2,
+                child: _bigChoice(c, _activityShort(a), _activityIcon(a), _activity == a, () => setState(() => _activity = a)),
+              ),
+          ],
+        ),
+      ]);
+
+  Widget _optionalMeasures(MonovaColors c) => _optional(
+        c,
+        'Waist, hips and where you notice fat',
+        Icons.accessibility_new_rounded,
+        [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('I know my waist'),
+            value: _useWaist,
+            onChanged: (v) => setState(() => _useWaist = v),
           ),
-          const SizedBox(height: 12),
-          Text(_stepTitles[_step], style: TextStyle(color: c.ink, fontSize: 22, fontWeight: FontWeight.w800)),
+          if (_useWaist) _sliderRow(c, _waistCm.round().toString(), 'cm', _waistCm, 50, 140, (v) => setState(() => _waistCm = v)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('I know my hips'),
+            value: _useHip,
+            onChanged: (v) => setState(() => _useHip = v),
+          ),
+          if (_useHip) _sliderRow(c, _hipCm.round().toString(), 'cm', _hipCm, 60, 150, (v) => setState(() => _hipCm = v)),
+          const SizedBox(height: 8),
+          Text('Tap where you notice extra fat (your own notes):', style: TextStyle(color: c.muted, fontSize: 13)),
+          const SizedBox(height: 10),
+          BodyMapPicker(
+            selected: _areas,
+            onToggle: (a) => setState(() => _areas.contains(a) ? _areas.remove(a) : _areas.add(a)),
+          ),
         ],
       );
 
-  List<Widget> _stepChildren(MonovaColors c) => switch (_step) {
-        0 => _aboutStep(c),
-        1 => _bodyStep(c),
-        2 => _measuresStep(c),
-        _ => _energyStep(c),
-      };
-
-  List<Widget> _aboutStep(MonovaColors c) => [
-        _introCard(c),
-        const SizedBox(height: 14),
-        _card(c, [
-          Text('Sex', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, label: Text('Male'), icon: Icon(Icons.male_rounded)),
-              ButtonSegment(value: 1, label: Text('Female'), icon: Icon(Icons.female_rounded)),
-              ButtonSegment(value: 2, label: Text('Skip')),
-            ],
-            selected: {_male == true ? 0 : (_male == false ? 1 : 2)},
-            onSelectionChanged: (s) => setState(() => _male = s.first == 0 ? true : (s.first == 1 ? false : null)),
-          ),
-          const SizedBox(height: 6),
-          Text('Used only for the waist limits.', style: _hint(c)),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _age,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: const TextStyle(fontSize: 20),
-            decoration: const InputDecoration(labelText: 'Age (years)', suffixText: 'years', prefixIcon: Icon(Icons.cake_outlined)),
-          ),
-        ]),
-      ];
-
-  List<Widget> _bodyStep(MonovaColors c) => [
-        _card(c, [
-          Text('Height', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('cm')),
-              ButtonSegment(value: true, label: Text('ft / in')),
-            ],
-            selected: {_feetInches},
-            onSelectionChanged: (s) => setState(() => _feetInches = s.first),
-          ),
-          const SizedBox(height: 12),
-          if (_feetInches)
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _height,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(fontSize: 20),
-                    decoration: const InputDecoration(labelText: 'Feet', suffixText: 'ft'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _heightIn,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: const TextStyle(fontSize: 20),
-                    decoration: const InputDecoration(labelText: 'Inches', suffixText: 'in'),
-                  ),
-                ),
-              ],
-            )
-          else
-            TextField(
-              controller: _height,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(fontSize: 20),
-              decoration: const InputDecoration(labelText: 'Height (cm)', suffixText: 'cm', prefixIcon: Icon(Icons.height_rounded)),
-            ),
-        ]),
-        const SizedBox(height: 12),
-        _card(c, [
-          Text('Weight', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('kg')),
-              ButtonSegment(value: true, label: Text('lb')),
-            ],
-            selected: {_pounds},
-            onSelectionChanged: (s) => setState(() => _pounds = s.first),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _weight,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontSize: 20),
-            decoration: InputDecoration(
-              labelText: 'Weight (${_pounds ? 'lb' : 'kg'})',
-              suffixText: _pounds ? 'lb' : 'kg',
-              prefixIcon: const Icon(Icons.monitor_weight_outlined),
-            ),
-          ),
-        ]),
-      ];
-
-  List<Widget> _measuresStep(MonovaColors c) => [
-        _card(c, [
-          Text('How active are you?', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<ActivityLevel>(
-            initialValue: _activity,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Activity level'),
-            items: [for (final a in ActivityLevel.values) DropdownMenuItem(value: a, child: Text(activityLabel(a)))],
-            onChanged: (v) => setState(() => _activity = v ?? _activity),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        _card(c, [
-          Text('Body measures (optional)', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text('A soft tape: waist at the navel, hips at the widest point.', style: _hint(c)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _waist,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Waist (cm)', suffixText: 'cm', prefixIcon: Icon(Icons.straighten_outlined)),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _hip,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Hip (cm)', suffixText: 'cm', prefixIcon: Icon(Icons.straighten_outlined)),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        _card(c, [
-          Text('Where do you notice extra fat? (optional)', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text('Your own notes, not a measurement.', style: _hint(c)),
+  Widget _optionalEnergy(MonovaColors c) => _optional(
+        c,
+        'How are you feeling? (energy)',
+        Icons.bolt_rounded,
+        [
+          Text('Pick the one that fits best, or leave it closed.', style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: [
-              for (final a in bodyAreas)
-                FilterChip(
-                  label: Text(a),
-                  selected: _areas.contains(a),
-                  onSelected: (on) => setState(() => on ? _areas.add(a) : _areas.remove(a)),
+              for (final (i, label, icon) in const [
+                (0, 'Great', Icons.sentiment_very_satisfied_rounded),
+                (1, 'Okay', Icons.sentiment_satisfied_rounded),
+                (2, 'Tired', Icons.sentiment_neutral_rounded),
+                (3, 'Very tired', Icons.sentiment_very_dissatisfied_rounded),
+              ])
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _bigChoice(c, label, icon, _mood == i, () => setState(() => _mood = _mood == i ? null : i), compact: true),
+                  ),
                 ),
             ],
           ),
-        ]),
-      ];
-
-  List<Widget> _energyStep(MonovaColors c) => [
-        _card(c, [
-          Text('A few quick questions about how you feel. This is optional.', style: _hint(c)),
           const SizedBox(height: 12),
-          _choice('How is your energy through the day?', _energy, const ['Good all day', 'Dips in the afternoon', 'Low most of the day', 'Very low all day'], (v) => _energy = v),
-          _choice('Do you feel tired when you wake up?', _wake, const ['Wake up refreshed', 'A little tired', 'Tired for much of the morning', 'Hard to get up at all'], (v) => _wake = v),
-          TextField(
-            controller: _sleep,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Hours of sleep on a typical night', suffixText: 'hours'),
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            initialValue: _exerciseDays,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Days of exercise in a week (walking counts)'),
-            items: [for (var d = 0; d <= 7; d++) DropdownMenuItem(value: d, child: Text('$d'))],
-            onChanged: (v) => setState(() => _exerciseDays = v ?? _exerciseDays),
-          ),
-          const SizedBox(height: 10),
-          _choice('Your daily activity', _dailyActivity, const ['Active job or regular movement', 'Mostly standing or light work', 'Mostly sitting'], (v) => _dailyActivity = v),
-          TextField(
-            controller: _weeks,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'Weeks you have felt like this', suffixText: 'weeks'),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        _card(c, [
-          Text('Do any of these apply to you right now?', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+          _sliderRow(c, _sleep.toStringAsFixed(1), 'hours sleep', _sleep, 3, 12, (v) => setState(() => _sleep = v)),
+          _sliderRow(c, _weeks.round().toString(), 'weeks like this', _weeks, 0, 52, (v) => setState(() => _weeks = v)),
+          const SizedBox(height: 6),
+          Text('Anything of these right now? Tap to tell us.', style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
           for (final s in urgentWarningSigns)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(s, style: const TextStyle(fontSize: 14)),
-              value: _warningSigns.contains(s),
-              onChanged: (on) => setState(() => on == true ? _warningSigns.add(s) : _warningSigns.remove(s)),
+              dense: true,
+              title: Text(s, style: const TextStyle(fontSize: 13)),
+              value: _signs.contains(s),
+              onChanged: (on) => setState(() => on == true ? _signs.add(s) : _signs.remove(s)),
             ),
-        ]),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () => setState(() {
-            _skipEnergy = true;
-            _showResult();
-          }),
-          icon: const Icon(Icons.skip_next_rounded),
-          label: const Text('Skip this and see my summary'),
-        ),
-      ];
+        ],
+      );
 
-  List<Widget> _historyChildren(MonovaColors c) => [
-        const SizedBox(height: 22),
-        Text('Your saved checks', style: TextStyle(color: c.ink, fontSize: 18, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        MonovaCard(padding: const EdgeInsets.all(14), child: Text(progressMessage(_history), style: TextStyle(color: c.ink, height: 1.4))),
-        const SizedBox(height: 8),
-        MonovaCard(padding: const EdgeInsets.all(14), child: WeightChart(entries: _history)),
-        const SizedBox(height: 8),
-        for (final e in _history)
-          MonovaCard(
-            padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
-            child: Row(
+  Widget _historyCard(MonovaColors c) => _optional(
+        c,
+        'Saved checks (${_history.length})',
+        Icons.history_rounded,
+        [
+          Text(progressMessage(_history), style: TextStyle(color: c.ink, height: 1.4)),
+          const SizedBox(height: 10),
+          WeightChart(entries: _history),
+          const SizedBox(height: 8),
+          for (final e in _history)
+            Row(
               children: [
                 Expanded(
                   child: Text(
-                    '${e.savedAt.day}/${e.savedAt.month}/${e.savedAt.year} · BMI ${e.bmi.toStringAsFixed(1)} · ${e.weightKg.toStringAsFixed(1)} kg',
+                    '${e.savedAt.day}/${e.savedAt.month}/${e.savedAt.year}  ·  BMI ${e.bmi.toStringAsFixed(1)}  ·  ${e.weightKg.toStringAsFixed(1)} kg',
                     style: TextStyle(color: c.ink),
                   ),
                 ),
@@ -552,40 +376,114 @@ class _HealthScreenState extends State<HealthScreen> {
                 IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(e)),
               ],
             ),
-          ),
-      ];
+        ],
+        openByDefault: false,
+      );
 
-  Widget _introCard(MonovaColors c) => MonovaCard(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+  // ---- small building blocks ----
+
+  Widget _card(MonovaColors c, String title, IconData icon, List<Widget> children) => MonovaCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.lock_outline_rounded, color: c.accentStart),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Your answers stay on this phone. This is general information, not a medical diagnosis.',
-                style: TextStyle(color: c.ink, height: 1.4),
-              ),
+            Row(
+              children: [
+                Icon(icon, color: c.accentStart, size: 20),
+                const SizedBox(width: 8),
+                Text(title, style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w800)),
+              ],
             ),
+            const SizedBox(height: 12),
+            ...children,
           ],
         ),
       );
 
-  Widget _card(MonovaColors c, List<Widget> children) => MonovaCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-      );
-
-  TextStyle _hint(MonovaColors c) => TextStyle(color: c.muted, fontSize: 12, height: 1.4);
-
-  Widget _choice(String question, int value, List<String> options, void Function(int) set) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: DropdownButtonFormField<int>(
-          initialValue: value,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: question),
-          items: [for (var i = 0; i < options.length; i++) DropdownMenuItem(value: i, child: Text(options[i]))],
-          onChanged: (v) => setState(() => set(v ?? value)),
+  Widget _optional(MonovaColors c, String title, IconData icon, List<Widget> children, {bool openByDefault = false}) => MonovaCard(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: openByDefault,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+            childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 14),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            leading: Icon(icon, color: c.accentStart),
+            title: Text(title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+            subtitle: Text('Optional', style: TextStyle(color: c.muted, fontSize: 12)),
+            children: children,
+          ),
         ),
       );
+
+  Widget _bigChoice(MonovaColors c, String label, IconData icon, bool selected, VoidCallback onTap, {bool compact = false}) {
+    const highlight = Color(0xFF2EB872);
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14, horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? highlight.withValues(alpha: 0.16) : c.glassFill,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? highlight : c.border, width: selected ? 2 : 1),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: selected ? highlight : c.muted, size: compact ? 24 : 28),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.ink, fontSize: compact ? 12 : 14, fontWeight: selected ? FontWeight.w800 : FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sliderRow(MonovaColors c, String value, String unit, double current, double min, double max, void Function(double) onChanged) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(value, style: TextStyle(color: c.ink, fontSize: 26, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 6),
+              Text(unit, style: TextStyle(color: c.muted, fontSize: 14)),
+            ],
+          ),
+          Slider(value: current.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged),
+        ],
+      );
+
+  Widget _dropdown<T>(MonovaColors c, String label, T value, List<T> options, void Function(T) onChanged, {String? suffix}) =>
+      DropdownButtonFormField<T>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label, suffixText: suffix),
+        items: [for (final o in options) DropdownMenuItem<T>(value: o, child: Text('$o', style: TextStyle(color: c.ink)))],
+        onChanged: (v) {
+          if (v != null) onChanged(v);
+        },
+      );
+
+  String _activityShort(ActivityLevel a) => switch (a) {
+        ActivityLevel.low => 'Mostly sitting',
+        ActivityLevel.light => 'On my feet',
+        ActivityLevel.moderate => 'Exercise 3 to 4 days',
+        ActivityLevel.high => 'Active most days',
+      };
+
+  IconData _activityIcon(ActivityLevel a) => switch (a) {
+        ActivityLevel.low => Icons.chair_alt_rounded,
+        ActivityLevel.light => Icons.directions_walk_rounded,
+        ActivityLevel.moderate => Icons.directions_bike_rounded,
+        ActivityLevel.high => Icons.fitness_center_rounded,
+      };
 }

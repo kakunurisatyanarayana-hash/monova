@@ -12,18 +12,17 @@ Future<void> pumpHealth(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Only the current step is on screen, so each field is found on its own step.
-Future<void> enter(WidgetTester tester, String label, String value) async {
-  final field = find.widgetWithText(TextField, label);
-  await tester.ensureVisible(field);
-  await tester.enterText(field, value);
+/// Scrolls the page to the text, then taps it.
+Future<void> seeText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).first);
   await tester.pumpAndSettle();
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {
-  final target = find.text(text);
-  await tester.scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).last);
-  await tester.tap(target);
+  final target = find.text(text).first;
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target, warnIfMissed: false);
   await tester.pumpAndSettle();
 }
 
@@ -32,70 +31,65 @@ void main() {
     HealthHistory.testStorage = MemoryHealthStorage();
   });
 
-  testWidgets('the first step shows the sex choice, age and the privacy note', (tester) async {
+  testWidgets('the whole check is on one page: sex, age, height, weight and activity are visible', (tester) async {
     await pumpHealth(tester);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Age (years)'), findsOneWidget);
-    expect(find.textContaining('not a medical diagnosis'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Height (cm)'), findsNothing);
+    expect(find.text('Sex'), findsOneWidget);
+    expect(find.text('Age'), findsOneWidget);
+    expect(find.text('Height'), findsOneWidget);
+    await seeText(tester, 'Weight');
+    expect(find.text('Weight'), findsOneWidget);
+    await seeText(tester, 'How active are you?');
+    expect(find.text('How active are you?'), findsOneWidget);
+    expect(find.text('Show my result'), findsOneWidget);
+    expect(find.textContaining('Step '), findsNothing);
   });
 
-  testWidgets('a wrong age is refused on the first step with a clear message', (tester) async {
+  testWidgets('the default values give a BMI and the result page shows it', (tester) async {
     await pumpHealth(tester);
-    await enter(tester, 'Age (years)', '150');
-    await tapText(tester, 'Next');
-    expect(find.text('Age should be between 1 and 120.'), findsOneWidget);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    await tapText(tester, 'Show my result');
+    // 65 kg at 165 cm is a BMI of 23.9.
+    expect(find.text('23.9'), findsOneWidget);
+    expect(find.text('Healthy weight'), findsWidgets);
   });
 
-  testWidgets('the spec example goes through the steps and shows the BMI, overweight and the abdominal focus', (tester) async {
+  testWidgets('feet and inches replace the height slider with two pick lists', (tester) async {
     await pumpHealth(tester);
-    await enter(tester, 'Age (years)', '28');
-    await tapText(tester, 'Next');
-    await enter(tester, 'Height (cm)', '160');
-    await enter(tester, 'Weight (kg)', '72');
-    await tapText(tester, 'Next');
-    await enter(tester, 'Waist (cm)', '95');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'See my summary');
-
-    expect(find.textContaining('Your BMI is 28.1'), findsOneWidget);
-    expect(find.textContaining('overweight range'), findsOneWidget);
-    await tapText(tester, 'See the details: focus areas, actions and targets');
-    expect(find.textContaining('Abdominal health'), findsOneWidget);
-  });
-
-  testWidgets('feet, inches and pounds give the same BMI as metric', (tester) async {
-    await pumpHealth(tester);
-    await enter(tester, 'Age (years)', '30');
-    await tapText(tester, 'Next');
     await tapText(tester, 'ft / in');
-    await enter(tester, 'Feet', '5');
-    await enter(tester, 'Inches', '7');
-    await tapText(tester, 'lb');
-    await enter(tester, 'Weight (lb)', '154.3');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'See my summary');
-    // 5 ft 7 in and 154.3 lb is about 70 kg, a BMI of about 24.2.
-    expect(find.textContaining('Your BMI is 24.2'), findsOneWidget);
+    await seeText(tester, 'Feet');
+    expect(find.text('Feet'), findsOneWidget);
+    expect(find.text('Inches'), findsOneWidget);
   });
 
-  testWidgets('saving a check shows the confirmation', (tester) async {
+  testWidgets('a marked area shows on the body map and gets its own tip on the result', (tester) async {
     await pumpHealth(tester);
-    await enter(tester, 'Age (years)', '28');
-    await tapText(tester, 'Next');
-    await enter(tester, 'Height (cm)', '160');
-    await enter(tester, 'Weight (kg)', '72');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'Next');
-    await tapText(tester, 'See my summary');
-    await tester.scrollUntilVisible(find.text('Save this check on this phone'), 300, scrollable: find.byType(Scrollable).last);
-    await tester.ensureVisible(find.text('Save this check on this phone'));
+    await tapText(tester, 'Waist, hips and where you notice fat');
+    await tapText(tester, 'Belly');
+    await tapText(tester, 'Show my result');
+    expect(find.textContaining('Belly fat responds'), findsOneWidget);
+    expect(find.text('Where you notice extra fat'), findsOneWidget);
+  });
+
+  testWidgets('a tired energy answer shows the energy ring on the result', (tester) async {
+    await pumpHealth(tester);
+    await tapText(tester, 'How are you feeling? (energy)');
+    await tapText(tester, 'Tired');
+    await tapText(tester, 'Show my result');
+    expect(find.text('Moderate fatigue'), findsOneWidget);
+  });
+
+  testWidgets('a ticked urgent sign shows the emergency message first', (tester) async {
+    await pumpHealth(tester);
+    await tapText(tester, 'How are you feeling? (energy)');
+    await tapText(tester, 'Chest pain or pressure');
+    await tapText(tester, 'Show my result');
+    expect(find.textContaining('112'), findsOneWidget);
+  });
+
+  testWidgets('saving from the result returns to the page', (tester) async {
+    await pumpHealth(tester);
+    await tapText(tester, 'Show my result');
+    await tester.tap(find.text('Save on this phone'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save this check on this phone'));
-    await tester.pumpAndSettle();
-    expect(find.text('Save this check on this phone'), findsNothing, reason: 'the summary closes after saving');
-    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(find.text('Show my result'), findsOneWidget);
   });
 }
