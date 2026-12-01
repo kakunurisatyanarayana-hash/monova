@@ -115,7 +115,24 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final offline = ApiConfig.offline;
     final sections = _matching;
     return Scaffold(
-      appBar: AppBar(title: const Text('All services')),
+      appBar: AppBar(
+        title: const Text('All services'),
+        // Search stays at the top of the screen, always visible while the list scrolls.
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              decoration: const InputDecoration(
+                labelText: 'Search services',
+                prefixIcon: Icon(Icons.search_rounded),
+                isDense: true,
+              ),
+            ),
+          ),
+        ),
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return ListView(
@@ -126,11 +143,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     ? 'Everything here works on this phone. Tiles marked "Needs online" are part of the full version with sign-in.'
                     : 'Tap a service to open it. Tiles marked "Soon" are planned.',
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                onChanged: (v) => setState(() => _query = v),
-                decoration: const InputDecoration(labelText: 'Search services', prefixIcon: Icon(Icons.search_rounded)),
               ),
               if (sections.isEmpty) ...[
                 const SizedBox(height: 40),

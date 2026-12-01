@@ -812,16 +812,6 @@ class _GuestHome extends StatelessWidget {
           const _HomeHero(),
           const SizedBox(height: 16),
           const AttentionCard(),
-          if (testBackendEnabled) ...[
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () => context.push('/sign-up'),
-              icon: const Icon(Icons.login_rounded),
-              label: const Text(
-                'Sign in or create an account with a code (test)',
-              ),
-            ),
-          ],
           const SizedBox(height: 14),
           const _QuickActions(),
           const SizedBox(height: 20),
