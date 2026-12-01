@@ -19,40 +19,32 @@ void main() {
     AgriStore.testStorage = MemoryAgriStorage();
   });
 
-  testWidgets('the loan calculator starts with Choose your loan, and shows the quick and long-term groups', (tester) async {
+  testWidgets('the loan calculator is one page: loan types, inputs and the comparison are all visible at once', (tester) async {
     await _pump(tester, const LoanCalculatorScreen());
-    expect(find.text('Choose your loan'), findsOneWidget);
-    expect(find.text('Quick loans'), findsOneWidget);
-    expect(find.text('Long-term loans'), findsOneWidget);
-    expect(find.text('Compare all loan types'), findsOneWidget);
+    expect(find.text('Loan type'), findsOneWidget);
+    expect(find.text('Loan details'), findsOneWidget);
+    expect(find.text('Type the loan amount to see the EMI and the comparison.'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Personal loan'), findsOneWidget);
   });
 
-  testWidgets('a loan walks from type, to inputs with a live estimate, to the breakdown, to the amortization', (tester) async {
+  testWidgets('typing an amount shows the EMI, the comparison and the schedule on the same page', (tester) async {
     await _pump(tester, const LoanCalculatorScreen());
-    await tester.tap(find.text('Quick loans'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Personal loan'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Loan term'), findsOneWidget);
-    expect(find.text('Interest rate'), findsOneWidget);
-    expect(find.text('Type the loan amount to see the estimate.'), findsOneWidget);
-
     await tester.enterText(find.byType(TextField).first, '500000');
     await tester.pumpAndSettle();
-    expect(find.text('Estimate'), findsOneWidget);
     expect(find.text('Monthly EMI'), findsOneWidget);
+    expect(find.text('Total you pay back'), findsOneWidget);
+    expect(find.textContaining('Compare all loan types at'), findsOneWidget);
+    expect(find.text('Repayment schedule'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('Calculate'));
+  testWidgets('choosing a loan type on the row changes the loan on the same page', (tester) async {
+    await _pump(tester, const LoanCalculatorScreen());
+    await tester.enterText(find.byType(TextField).first, '500000');
     await tester.pumpAndSettle();
-    expect(find.text('Breakdown'), findsOneWidget);
-    expect(find.text('Total payable'), findsOneWidget);
-    expect(find.text('EMI result'), findsOneWidget);
-
-    await tester.tap(find.text('View amortization'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Car loan'));
     await tester.pumpAndSettle();
-    expect(find.text('Amortization'), findsOneWidget);
-    expect(find.text('Yearly'), findsOneWidget);
+    expect(find.text('Monthly EMI'), findsOneWidget);
+    expect(find.textContaining('8.5%'), findsWidgets, reason: 'Car loan default rate is 8.5%');
   });
 
   testWidgets('the EMI calculator shows the EMI result with the default loan', (tester) async {
