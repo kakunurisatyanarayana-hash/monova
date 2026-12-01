@@ -1,4 +1,8 @@
-import 'local_store.dart';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const healthHistoryKey = 'monova.health.history';
 
@@ -57,50 +61,84 @@ class HealthEntry {
         hipCm: (j['hipCm'] as num?)?.toDouble(),
         fatigueScore: (j['fatigueScore'] as num?)?.toInt(),
       );
+}
 
-  HealthEntry copyWith({DateTime? savedAt, int? age, bool? male, double? heightCm, double? weightKg, String? activity, double? bmi, double? waistCm, double? hipCm, int? fatigueScore}) =>
-      HealthEntry(
-        id: id,
-        savedAt: savedAt ?? this.savedAt,
-        age: age ?? this.age,
-        male: male ?? this.male,
-        heightCm: heightCm ?? this.heightCm,
-        weightKg: weightKg ?? this.weightKg,
-        activity: activity ?? this.activity,
-        bmi: bmi ?? this.bmi,
-        waistCm: waistCm ?? this.waistCm,
-        hipCm: hipCm ?? this.hipCm,
-        fatigueScore: fatigueScore ?? this.fatigueScore,
-      );
+/// Where the history text is kept. Phones use the platform's secure storage (encrypted by the operating system),
+/// the same as the vault. Web has no secure storage, so it uses the browser's local storage.
+abstract class HealthStorage {
+  Future<String?> read();
+  Future<void> write(String value);
+}
+
+class SecureHealthStorage implements HealthStorage {
+  static const _secure = FlutterSecureStorage();
+
+  @override
+  Future<String?> read() => _secure.read(key: healthHistoryKey);
+
+  @override
+  Future<void> write(String value) => _secure.write(key: healthHistoryKey, value: value);
+}
+
+class PrefsHealthStorage implements HealthStorage {
+  @override
+  Future<String?> read() async => (await SharedPreferences.getInstance()).getString(healthHistoryKey);
+
+  @override
+  Future<void> write(String value) async => (await SharedPreferences.getInstance()).setString(healthHistoryKey, value);
+}
+
+/// In-memory storage for tests.
+class MemoryHealthStorage implements HealthStorage {
+  String? _value;
+
+  @override
+  Future<String?> read() async => _value;
+
+  @override
+  Future<void> write(String value) async => _value = value;
 }
 
 /// Loads, adds, edits and deletes the saved checks. The list is kept newest first.
 class HealthHistory {
-  HealthHistory([LocalStore? store]) : _store = store;
+  HealthHistory([HealthStorage? storage]) : _storage = storage;
 
-  final LocalStore? _store;
+  /// Tests set this so no real device storage is used.
+  static HealthStorage? testStorage;
 
-  Future<LocalStore> get _open async => _store ?? await LocalStore.open();
+  final HealthStorage? _storage;
+
+  HealthStorage get _store => _storage ?? testStorage ?? (kIsWeb ? PrefsHealthStorage() : SecureHealthStorage());
+
+  Future<List<HealthEntry>> _read() async {
+    final raw = await _store.read();
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = [for (final m in jsonDecode(raw) as List<dynamic>) HealthEntry.fromJson(Map<String, dynamic>.from(m as Map))];
+      return list;
+    } catch (_) {
+      // A damaged record is ignored rather than crashing the health screen.
+      return [];
+    }
+  }
+
+  Future<void> _write(List<HealthEntry> entries) => _store.write(jsonEncode([for (final e in entries) e.toJson()]));
 
   Future<List<HealthEntry>> load() async {
-    final store = await _open;
-    final list = [for (final m in store.readList(healthHistoryKey)) HealthEntry.fromJson(m)];
+    final list = await _read();
     list.sort((a, b) => b.savedAt.compareTo(a.savedAt));
     return list;
   }
 
   /// Adds a new check, or replaces the one with the same id (that is how an edit is saved).
   Future<void> save(HealthEntry entry) async {
-    final store = await _open;
-    final current = [for (final m in store.readList(healthHistoryKey)) HealthEntry.fromJson(m)];
-    final next = [for (final e in current) if (e.id != entry.id) e, entry];
-    await store.writeList(healthHistoryKey, [for (final e in next) e.toJson()]);
+    final current = await _read();
+    await _write([for (final e in current) if (e.id != entry.id) e, entry]);
   }
 
   Future<void> delete(String id) async {
-    final store = await _open;
-    final current = [for (final m in store.readList(healthHistoryKey)) HealthEntry.fromJson(m)];
-    await store.writeList(healthHistoryKey, [for (final e in current) if (e.id != id) e.toJson()]);
+    final current = await _read();
+    await _write([for (final e in current) if (e.id != id) e]);
   }
 }
 

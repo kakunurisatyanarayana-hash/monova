@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/health/health_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:monova_app/core/health_history.dart';
 
 Future<void> pumpHealth(WidgetTester tester) async {
   await tester.pumpWidget(MaterialApp(
@@ -31,7 +31,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    HealthHistory.testStorage = MemoryHealthStorage();
   });
 
   testWidgets('the form opens with the main fields and the body-area notes', (tester) async {

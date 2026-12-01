@@ -51,3 +51,7 @@ String asianBandLabel(AsianBmiBand b) => switch (b) {
       AsianBmiBand.overweight => 'Above the Asian healthy range',
       AsianBmiBand.obese => 'Obese for Asian populations',
     };
+
+/// Abdominal obesity limits from the 2009 Indian expert consensus (Asian Indians): waist 90 cm or more for men,
+/// 80 cm or more for women. Shown separately from the WHO limits above.
+bool highWaistIndian({required bool male, required double waistCm}) => male ? waistCm >= 90 : waistCm >= 80;

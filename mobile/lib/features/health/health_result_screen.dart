@@ -91,6 +91,7 @@ class HealthResultScreen extends StatelessWidget {
                 if (summary.waistToHipText != null) _line(c, 'Hip', summary.waistToHipText!),
                 _line(c, 'Activity level', activityLabel(input.activity)),
                 if (fatigue != null) _line(c, 'Energy', '${fatigueLevelLabel(fatigue!.level)} (score ${fatigue!.score} of 15)'),
+                if (fatigue != null) _line(c, 'Energy score', 'A simple self-check written for this app, not a validated medical test.'),
                 if (areas.isNotEmpty) _line(c, 'Areas you noticed (your notes, not measured)', areas.join(', ')),
               ],
             ),

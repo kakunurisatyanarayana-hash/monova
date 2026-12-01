@@ -120,6 +120,9 @@ HealthSummary buildHealthSummary(HealthInput input) {
   if (waist != null && input.male != null && highWaist(male: input.male!, waistCm: waist)) {
     focus.add('Abdominal health: the waist measurement is above the usual limit for your sex.');
   }
+  if (waist != null && input.male != null && highWaistIndian(male: input.male!, waistCm: waist)) {
+    focus.add('Abdominal health (Indian limits): your waist is at or above 90 cm for men or 80 cm for women, the 2009 Indian consensus limit.');
+  }
   if (waistHip != null && input.male != null && highWaistToHip(male: input.male!, ratio: waistHip)) {
     focus.add('Fat distribution: the waist-to-hip ratio is above the usual limit.');
   }

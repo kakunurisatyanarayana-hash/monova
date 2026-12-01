@@ -6,6 +6,7 @@ import '../../core/health_history.dart';
 import '../../core/health_measures.dart';
 import '../../core/health_summary.dart';
 import 'health_result_screen.dart';
+import 'weight_chart.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
@@ -212,6 +213,8 @@ class _HealthScreenState extends State<HealthScreen> {
               padding: const EdgeInsets.all(14),
               child: Text(progressMessage(_history), style: TextStyle(color: c.ink, height: 1.4)),
             ),
+            const SizedBox(height: 8),
+            MonovaCard(padding: const EdgeInsets.all(14), child: WeightChart(entries: _history)),
             const SizedBox(height: 8),
             for (final e in _history)
               MonovaCard(

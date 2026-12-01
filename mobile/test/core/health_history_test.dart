@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/health_history.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 
 HealthEntry entry(String id, DateTime when, {double weight = 72, double? waist}) => HealthEntry(
       id: id,
@@ -17,7 +17,7 @@ HealthEntry entry(String id, DateTime when, {double weight = 72, double? waist})
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    HealthHistory.testStorage = MemoryHealthStorage();
   });
 
   test('a saved check is kept on this phone and comes back with every field', () async {

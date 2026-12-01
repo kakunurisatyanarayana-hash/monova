@@ -187,6 +187,22 @@ void main() {
     });
   });
 
+  group('Indian waist limits (2009 consensus)', () {
+    test('men at 90 cm or more and women at 80 cm or more are above the limit', () {
+      expect(highWaistIndian(male: true, waistCm: 89.9), isFalse);
+      expect(highWaistIndian(male: true, waistCm: 90), isTrue);
+      expect(highWaistIndian(male: false, waistCm: 79.9), isFalse);
+      expect(highWaistIndian(male: false, waistCm: 80), isTrue);
+    });
+
+    test('a waist can be above the Indian limit and below the WHO limit', () {
+      expect(highWaist(male: true, waistCm: 95), isFalse);
+      expect(highWaistIndian(male: true, waistCm: 95), isTrue);
+      final s = buildHealthSummary(input(waistCm: 95));
+      expect(s.focusAreas.any((f) => f.contains('Indian limits')), isTrue);
+    });
+  });
+
   group('personal summary', () {
     test('the spec example (28, 160 cm, 72 kg, waist 95 cm, low activity) gives the overweight headline and abdominal focus', () {
       final s = buildHealthSummary(input(waistCm: 95));
