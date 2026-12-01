@@ -488,300 +488,286 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
         if (!t.checkIn.isAfter(today)) t,
     ]..sort((a, b) => b.checkIn.compareTo(a.checkIn));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(property.name),
-        actions: [
-          IconButton(
-            tooltip: 'Hostel summary, complaints and reviews',
-            icon: const Icon(Icons.dashboard_customize_outlined),
-            onPressed: () => context.push('/property/${property.id}/hub'),
-          ),
-          IconButton(
-            tooltip: 'Edit property',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _editProperty(property),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'More',
-            onSelected: (v) {
-              if (v == 'delete') _deleteProperty(property);
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'delete', child: Text('Delete property')),
+    Widget heroFigure(String label, String value) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  color: c.onAccent,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: c.onAccent.withValues(alpha: 0.9),
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addRoom(property),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add room'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        children: [
-          MonovaCard(
-            gradient: c.hero,
-            padding: const EdgeInsets.all(16),
-            child: EqualTileGrid(
-              minTileWidth: 118,
-              tileHeight: 92,
-              gap: 10,
-              children: [
-                _Stat(
-                  label: 'Total rooms',
-                  value: '${summary.totalRooms}',
-                  onHero: true,
-                  selected: _quick == null,
-                  onTap: () => _applyTile('Total rooms'),
-                ),
-                _Stat(
-                  label: 'Available rooms',
-                  value: '${summary.availableRooms}',
-                  onHero: true,
-                  selected: _quick == 'Available rooms',
-                  onTap: () => _applyTile('Available rooms'),
-                ),
-                _Stat(
-                  label: 'Occupied rooms',
-                  value: '${summary.occupiedRooms}',
-                  onHero: true,
-                  selected: _quick == 'Occupied rooms',
-                  onTap: () => _applyTile('Occupied rooms'),
-                ),
-                _Stat(
-                  label: 'Partially occupied',
-                  value: '${summary.partiallyOccupiedRooms}',
-                  onHero: true,
-                  selected: _quick == 'Partially occupied',
-                  onTap: () => _applyTile('Partially occupied'),
-                ),
-                _Stat(
-                  label: 'Reserved rooms',
-                  value: '${summary.reservedRooms}',
-                  onHero: true,
-                  selected: _quick == 'Reserved rooms',
-                  onTap: () => _applyTile('Reserved rooms'),
-                ),
-                _Stat(
-                  label: 'Under maintenance',
-                  value: '${summary.maintenanceRooms}',
-                  onHero: true,
-                  selected: _quick == 'Under maintenance',
-                  onTap: () => _applyTile('Under maintenance'),
-                ),
-                _Stat(
-                  label: 'Available beds',
-                  value: '${summary.availableBeds}',
-                  onHero: true,
-                  selected: _quick == 'Available beds',
-                  onTap: () => _applyTile('Available beds'),
-                ),
-                _Stat(
-                  label: 'Total beds',
-                  value: '${summary.totalBeds}',
-                  onHero: true,
-                  onTap: () => _applyTile('Total beds'),
-                ),
-                _Stat(
-                  label: 'Living here now',
-                  value: '${summary.activeTenants}',
-                  onHero: true,
-                ),
-                _Stat(
-                  label: 'Upcoming vacancies',
-                  value: '${summary.upcomingVacancies.length}',
-                  onHero: true,
-                ),
-                _Stat(
-                  label: 'Open complaints',
-                  value: '$openComplaintCount',
-                  onHero: true,
-                  alert: openComplaintCount > 0,
-                  onTap: () =>
-                      context.push('/property/${property.id}/complaints'),
-                ),
-              ],
-            ),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => showBillSplit(context, _book, property),
-            icon: const Icon(Icons.call_split_rounded),
-            label: const Text('Split a bill among tenants'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => _editProperty(property),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit property details'),
-          ),
-          const SizedBox(height: 12),
-          if (property.retainsGuestData) ...[
-            const SizedBox(height: 12),
+        );
+
+    Widget filterChip(String label, int count, String tile) => FilterChip(
+          label: Text('$label · $count'),
+          selected: _quick == tile,
+          onSelected: (_) => _applyTile(tile),
+        );
+
+    Widget roomsTab() => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          children: [
             MonovaCard(
-              padding: const EdgeInsets.all(12),
+              gradient: c.hero,
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(Icons.shield_outlined, color: c.accentStart),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Guest details at this hotel are erased $guestRetentionDays days after each guest checks out.',
-                      style: TextStyle(
-                        color: c.muted,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
+                  heroFigure('Rooms', '${summary.totalRooms}'),
+                  heroFigure('Beds free', '${summary.availableBeds} of ${summary.totalBeds}'),
+                  heroFigure('Living here', '${summary.activeTenants}'),
                 ],
               ),
             ),
-          ],
-          const SizedBox(height: 18),
-          const SectionTitle('Vacancy'),
-          const SizedBox(height: 8),
-          if (summary.rooms.isEmpty)
-            EmptyState(
-              icon: Icons.meeting_room_outlined,
-              title: 'No rooms yet',
-              message: 'Add the rooms in this property. Choose how many people share each room, up to any number.',
-              actionLabel: 'Add a room',
-              onAction: () => _addRoom(property),
-            )
-          else
-            // Sharing and vacancy filters at the top, then one tile per room. Tap a tile to open the room.
-            _VacancyBoard(
-              rooms: summary.rooms,
-              openByRoom: openByRoom,
-              onOpen: (room) => _openRoom(room),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                filterChip('Available', summary.availableRooms, 'Available rooms'),
+                filterChip('Occupied', summary.occupiedRooms, 'Occupied rooms'),
+                filterChip('Partly', summary.partiallyOccupiedRooms, 'Partially occupied'),
+                filterChip('Reserved', summary.reservedRooms, 'Reserved rooms'),
+                filterChip('Maintenance', summary.maintenanceRooms, 'Under maintenance'),
+                filterChip('Beds free', summary.availableBeds, 'Available beds'),
+                if (_quick != null)
+                  ActionChip(label: const Text('Show all rooms'), onPressed: () => _applyTile('Total rooms')),
+              ],
             ),
-          const SizedBox(height: 18),
-          if (property.hasLocation) ...[
-            PropertyLocationRow(property: property),
-            const SizedBox(height: 14),
-          ],
-          if (!property.hasLocation && property.address.isNotEmpty) ...[
-            Text(
-              property.address,
-              style: TextStyle(color: c.muted, fontSize: 12),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _addRoom(property),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add room'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.push('/property/${property.id}/complaints'),
+                    icon: const Icon(Icons.report_outlined),
+                    label: Text(openComplaintCount > 0 ? 'Complaints ($openComplaintCount)' : 'Complaints'),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
-          ],
-          MoneyThisMonth(book: _book, propertyId: property.id),
-          const SizedBox(height: 14),
-          PaymentsSection(
-            book: _book,
-            payments: paymentsOf(_book, property.id),
-            onChanged: _apply,
-            propertyId: property.id,
-            title: 'Transactions and expenses',
-          ),
-          const SizedBox(height: 18),
-          SectionTitle(
-            'People',
-            action: 'Add person',
-            onAction: () => _addPerson(property),
-          ),
-          const SizedBox(height: 8),
-          if (people.isEmpty)
-            MonovaCard(
-              child: Text(
-                'No people added yet. Add a guest, tenant or family member from contacts or type their details.',
-                style: TextStyle(color: c.muted),
+            if (summary.rooms.isEmpty)
+              EmptyState(
+                icon: Icons.meeting_room_outlined,
+                title: 'No rooms yet',
+                message: 'Add the rooms in this property. Choose how many people share each room.',
+                actionLabel: 'Add a room',
+                onAction: () => _addRoom(property),
+              )
+            else
+              _VacancyBoard(
+                rooms: summary.rooms,
+                openByRoom: openByRoom,
+                onOpen: (room) => _openRoom(room),
               ),
-            )
-          else
-            for (final p in people) ...[
+            const SizedBox(height: 14),
+            if (property.hasLocation) ...[
+              PropertyLocationRow(property: property),
+              const SizedBox(height: 10),
+            ],
+            if (!property.hasLocation && property.address.isNotEmpty)
+              Text(property.address, style: TextStyle(color: c.muted, fontSize: 12)),
+          ],
+        );
+
+    Widget peopleTab() => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          children: [
+            SectionTitle(
+              'People',
+              action: 'Add person',
+              onAction: () => _addPerson(property),
+            ),
+            const SizedBox(height: 8),
+            if (people.isEmpty)
+              MonovaCard(
+                child: Text(
+                  'No people added yet. Add a guest, tenant or family member from contacts or type their details.',
+                  style: TextStyle(color: c.muted),
+                ),
+              )
+            else
+              for (final p in people) ...[
+                MonovaCard(
+                  padding: const EdgeInsets.all(12),
+                  onTap: () => context.push('/person/${p.id}'),
+                  child: Row(
+                    children: [
+                      Icon(Icons.person_outline_rounded, color: c.accentStart),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text('${p.role} · ${p.phone}', style: TextStyle(color: c.muted, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: c.muted),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            const SizedBox(height: 18),
+            const SectionTitle('Upcoming vacancies'),
+            const SizedBox(height: 8),
+            if (summary.upcomingVacancies.isEmpty)
+              MonovaCard(
+                child: Text(
+                  'Nobody is due to leave in the next $vacancyWindowDays days.',
+                  style: TextStyle(color: c.muted),
+                ),
+              )
+            else
+              for (final t in summary.upcomingVacancies) ...[
+                _StayTile(
+                  stay: t,
+                  room: _book.roomById(t.roomId),
+                  line: t.expectedCheckout == null
+                      ? 'No expected checkout date'
+                      : 'Expected to leave ${dayLabel(t.expectedCheckout!)}',
+                ),
+                const SizedBox(height: 8),
+              ],
+          ],
+        );
+
+    Widget moneyTab() => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          children: [
+            MoneyThisMonth(book: _book, propertyId: property.id),
+            const SizedBox(height: 14),
+            PaymentsSection(
+              book: _book,
+              payments: paymentsOf(_book, property.id),
+              onChanged: _apply,
+              propertyId: property.id,
+              title: 'Transactions and expenses',
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () => showBillSplit(context, _book, property),
+              icon: const Icon(Icons.call_split_rounded),
+              label: const Text('Split a bill among tenants'),
+            ),
+          ],
+        );
+
+    Widget historyTab() => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          children: [
+            if (property.retainsGuestData) ...[
               MonovaCard(
                 padding: const EdgeInsets.all(12),
-                onTap: () => context.push('/person/${p.id}'),
                 child: Row(
                   children: [
-                    Icon(Icons.person_outline_rounded, color: c.accentStart),
-                    const SizedBox(width: 12),
+                    Icon(Icons.shield_outlined, color: c.accentStart),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.name,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            '${p.role} · ${p.phone}',
-                            style: TextStyle(color: c.muted, fontSize: 12),
-                          ),
-                        ],
+                      child: Text(
+                        'Guest details at this hotel are erased $guestRetentionDays days after each guest checks out.',
+                        style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: c.muted),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
             ],
-          const SizedBox(height: 18),
-          const SectionTitle('Upcoming vacancies'),
-          const SizedBox(height: 8),
-          if (summary.upcomingVacancies.isEmpty)
-            MonovaCard(
-              child: Text(
-                'Nobody is due to leave in the next $vacancyWindowDays days.',
-                style: TextStyle(color: c.muted),
-              ),
-            )
-          else
-            for (final t in summary.upcomingVacancies) ...[
-              _StayTile(
-                stay: t,
-                room: _book.roomById(t.roomId),
-                line: t.expectedCheckout == null
-                    ? 'No expected checkout date'
-                    : 'Expected to leave ${dayLabel(t.expectedCheckout!)}',
-              ),
-              const SizedBox(height: 8),
+            const SectionTitle('Recently vacated'),
+            const SizedBox(height: 8),
+            if (vacated.isEmpty)
+              MonovaCard(child: Text('No checkouts yet.', style: TextStyle(color: c.muted)))
+            else
+              for (final t in vacated.take(5)) ...[
+                _StayTile(
+                  stay: t,
+                  room: _book.roomById(t.roomId),
+                  line: 'Left ${dayLabel(t.actualCheckout!)}',
+                ),
+                const SizedBox(height: 8),
+              ],
+            const SizedBox(height: 18),
+            const SectionTitle('Recent check-ins'),
+            const SizedBox(height: 8),
+            if (arrivals.isEmpty)
+              MonovaCard(child: Text('No check-ins yet.', style: TextStyle(color: c.muted)))
+            else
+              for (final t in arrivals.take(5)) ...[
+                _StayTile(
+                  stay: t,
+                  room: _book.roomById(t.roomId),
+                  line: 'Checked in ${dayLabel(t.checkIn)}',
+                ),
+                const SizedBox(height: 8),
+              ],
+          ],
+        );
+
+    return DefaultTabController(
+      length: 4,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(property.name),
+          actions: [
+            IconButton(
+              tooltip: 'Hostel summary, complaints and reviews',
+              icon: const Icon(Icons.dashboard_customize_outlined),
+              onPressed: () => context.push('/property/${property.id}/hub'),
+            ),
+            IconButton(
+              tooltip: 'Edit property',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _editProperty(property),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              onSelected: (v) {
+                if (v == 'delete') _deleteProperty(property);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'delete', child: Text('Delete property')),
+              ],
+            ),
+          ],
+          bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: 'Rooms'),
+              Tab(text: 'People'),
+              Tab(text: 'Money'),
+              Tab(text: 'History'),
             ],
-          const SizedBox(height: 18),
-          const SectionTitle('Recently vacated'),
-          const SizedBox(height: 8),
-          if (vacated.isEmpty)
-            MonovaCard(
-              child: Text(
-                'No checkouts yet.',
-                style: TextStyle(color: c.muted),
-              ),
-            )
-          else
-            for (final t in vacated.take(5)) ...[
-              _StayTile(
-                stay: t,
-                room: _book.roomById(t.roomId),
-                line: 'Left ${dayLabel(t.actualCheckout!)}',
-              ),
-              const SizedBox(height: 8),
-            ],
-          const SizedBox(height: 18),
-          const SectionTitle('Recent check-ins'),
-          const SizedBox(height: 8),
-          if (arrivals.isEmpty)
-            MonovaCard(
-              child: Text(
-                'No check-ins yet.',
-                style: TextStyle(color: c.muted),
-              ),
-            )
-          else
-            for (final t in arrivals.take(5)) ...[
-              _StayTile(
-                stay: t,
-                room: _book.roomById(t.roomId),
-                line: 'Checked in ${dayLabel(t.checkIn)}',
-              ),
-              const SizedBox(height: 8),
-            ],
-        ],
+          ),
+        ),
+        body: TabBarView(
+          children: [roomsTab(), peopleTab(), moneyTab(), historyTab()],
+        ),
       ),
     );
   }
