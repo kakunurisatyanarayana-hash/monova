@@ -179,9 +179,12 @@ TaxBreakdown computeTax({required int taxable, required bool newRegime}) {
   if (taxable <= rebateLimit) {
     // Section 87A: no tax up to the limit.
     afterRebate = _floorZero(tax - maxRebate);
-  } else {
-    // Marginal relief: just above the limit, tax cannot be more than the income above it.
+  } else if (newRegime) {
+    // New regime marginal relief: just above 12 lakh, tax cannot be more than the income above 12 lakh.
     afterRebate = _least(tax, taxable - rebateLimit);
+  } else {
+    // Old regime: no marginal relief. Above 5 lakh the 87A rebate is lost, so the full slab tax applies.
+    afterRebate = tax;
   }
   final surcharge = (afterRebate * surchargePercent(taxable, newRegime: newRegime) / 100).round();
   final cess = ((afterRebate + surcharge) * 4 / 100).round();
@@ -229,7 +232,8 @@ RegimeResult newRegimeResult(TaxInputs i) {
   ];
   final nps = _least(i.employerNps, _employerNpsLimit(i.basic, newRegime: true));
   if (nps > 0) items.add(LineItem('Employer NPS, 80CCD(2)', nps));
-  return _finish(isNew: true, income: i.salary + i.otherIncome, items: items);
+  // Savings interest is income too; the 80TTA deduction (old regime only) takes it back off.
+  return _finish(isNew: true, income: i.salary + i.otherIncome + i.savingsInterest, items: items);
 }
 
 /// Old regime: standard deduction of 50,000, HRA exemption, professional tax and the chapter VI-A deductions.
@@ -252,7 +256,7 @@ RegimeResult oldRegimeResult(TaxInputs i) {
   if (npsEmployer > 0) items.add(LineItem('80CCD(2): employer NPS', npsEmployer));
   final savings = _least(i.savingsInterest, 10000);
   if (savings > 0) items.add(LineItem('80TTA: savings interest', savings));
-  return _finish(isNew: false, income: i.salary + i.otherIncome, items: items);
+  return _finish(isNew: false, income: i.salary + i.otherIncome + i.savingsInterest, items: items);
 }
 
 /// The smaller of two amounts.

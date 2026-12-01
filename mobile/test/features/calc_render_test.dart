@@ -29,6 +29,16 @@ void main() {
   testWidgets('income tax opens and its metro switch can be turned on', (tester) async {
     await _open(tester, const IncomeTaxScreen());
     expect(tester.takeException(), isNull);
+    await tester.enterText(find.byType(TextField).first, '1500000');
+    await tester.scrollUntilVisible(find.text('Calculate tax'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Calculate tax'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Your estimated tax'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Your estimated tax'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('More options (deductions, etc.)'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('More options (deductions, etc.)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile).first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
