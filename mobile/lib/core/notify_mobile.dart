@@ -34,9 +34,12 @@ Future<bool> requestReminderAlertPermission() async {
 
 int _notificationId(String reminderId) => reminderId.hashCode & 0x7fffffff;
 
-Future<void> cancelReminderAlert(Reminder r) async {
+Future<void> cancelReminderAlert(Reminder r) => cancelReminderAlertById(r.id);
+
+/// Cancels the alert with this reminder id, whether or not the reminder is still saved.
+Future<void> cancelReminderAlertById(String id) async {
   await initReminderAlerts();
-  await _plugin.cancel(id: _notificationId(r.id));
+  await _plugin.cancel(id: _notificationId(id));
 }
 
 /// Schedules the reminder for its due time. Safe to call again after any change: the old alert is replaced.

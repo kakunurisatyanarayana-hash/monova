@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/auto_alerts.dart';
 import 'core/cloud.dart';
 import 'core/cloud_sync.dart';
 
@@ -11,6 +14,8 @@ Future<void> main() async {
   await startCloud();
   // Sync once at start, without waiting for a button press. It does nothing unless the owner is signed in.
   AutoSync.atStart();
+  // Rent and EMI alerts are set up from the saved dates, with no manual step. Refreshed again on resume.
+  unawaited(syncAutoAlerts());
   WidgetsBinding.instance.addObserver(_SyncOnResume());
   runApp(const ProviderScope(child: MonovaApp()));
 }
@@ -19,6 +24,9 @@ Future<void> main() async {
 class _SyncOnResume extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) AutoSync.run();
+    if (state == AppLifecycleState.resumed) {
+      AutoSync.run();
+      unawaited(syncAutoAlerts());
+    }
   }
 }

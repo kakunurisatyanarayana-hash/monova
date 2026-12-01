@@ -13,3 +13,5 @@ bool get reminderAlertsSupported => false;
 Future<void> scheduleReminderAlert(Reminder r) async {}
 
 Future<void> cancelReminderAlert(Reminder r) async {}
+
+Future<void> cancelReminderAlertById(String id) async {}
