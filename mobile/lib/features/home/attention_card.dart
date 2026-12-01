@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/attention.dart';
+import '../../core/auto_alerts.dart';
 import '../../core/complaint_store.dart';
 import '../../core/entry_store.dart';
 import '../../core/rent_status.dart';
@@ -40,11 +41,12 @@ class _AttentionCardState extends State<AttentionCard> {
       final now = DateTime.now();
       await PlansStore.runRecurring(now);
       final reminders = await ReminderStore.load();
-      // Keep phone alerts in step with the saved reminders each time Home opens. Safe to repeat.
+      // Keep phone alerts in step with the saved reminders and the rent and loan dates each time Home opens.
       if (reminderAlertsSupported) {
         for (final r in reminders) {
           await scheduleReminderAlert(r);
         }
+        await syncAutoAlerts(now: now);
       }
       final complaints = await ComplaintStore.loadComplaints();
       final items = [
