@@ -103,6 +103,18 @@ void main() {
     expect(plan.answer, isNot(contains('103')));
   });
 
+  test('open a screen: returns the route and saves nothing', () async {
+    final plan = await planVoice(
+      parseVoice('open rooms', today: today),
+      farm: FarmStore(MemoryAgriStorage()),
+      book: const PropertyBook(),
+      today: today,
+    );
+    expect(plan.route, '/property');
+    expect(plan.commit, isNull);
+    expect(plan.problem, isNull);
+  });
+
   test('unknown sentence gives a plain message and no commit', () async {
     final plan = await planVoice(
       parseVoice('hello there', today: today),

@@ -5,7 +5,9 @@
 
 library;
 
-enum VoiceAction { addBags, advance, rentPayment, pendingQuery, vacancyQuery, harvestQuery, unknown }
+import 'app_screens.dart';
+
+enum VoiceAction { addBags, advance, rentPayment, pendingQuery, vacancyQuery, harvestQuery, openScreen, unknown }
 
 class VoiceCommand {
   const VoiceCommand({
@@ -17,9 +19,17 @@ class VoiceCommand {
     this.amountPaise,
     this.day,
     this.sharing,
+    this.route,
+    this.screenLabel,
   });
 
   final VoiceAction action;
+
+  /// For [VoiceAction.openScreen]: the app route to open, for example /property.
+  final String? route;
+
+  /// For [VoiceAction.openScreen]: the name of the screen, for the reply.
+  final String? screenLabel;
 
   /// The name as said, before matching against saved customers or tenants.
   final String? customerText;
@@ -53,6 +63,7 @@ class VoiceCommand {
         if (customerText == null) out.add('customer');
       case VoiceAction.harvestQuery:
       case VoiceAction.vacancyQuery:
+      case VoiceAction.openScreen:
       case VoiceAction.unknown:
         break;
     }
@@ -66,7 +77,8 @@ const _numberWords = <String, int>{
   'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12, 'thirteen': 13, 'fourteen': 14, 'fifteen': 15,
   'sixteen': 16, 'seventeen': 17, 'eighteen': 18, 'nineteen': 19, 'twenty': 20, 'thirty': 30,
   'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90,
-  'hundred': 100, 'thousand': 1000,
+  'hundred': 100, 'thousand': 1000, 'lakh': 100000, 'lakhs': 100000,
+  'లక్ష': 100000, 'లక్షలు': 100000, 'लाख': 100000,
   // Hindi (romanised)
   'ek': 1, 'do': 2, 'teen': 3, 'char': 4, 'paanch': 5, 'panch': 5, 'chhe': 6, 'che': 6, 'saat': 7,
   'aath': 8, 'nau': 9, 'das': 10, 'bees': 20, 'pachas': 50, 'sau': 100, 'hazaar': 1000, 'hazar': 1000,
@@ -146,8 +158,8 @@ int? readNumber(List<String> words) {
     seen = true;
     if (v == 100) {
       current = (current == 0 ? 1 : current) * 100;
-    } else if (v == 1000) {
-      total += (current == 0 ? 1 : current) * 1000;
+    } else if (v == 1000 || v == 100000) {
+      total += (current == 0 ? 1 : current) * v;
       current = 0;
     } else {
       current += v;
@@ -200,6 +212,13 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   }
   final name = leftover.isEmpty ? null : _titleCase(leftover.first);
 
+  // "Open rooms", "kholo rooms", or a bare screen name such as "rooms": go to that screen.
+  final screen = findAppScreen(words);
+  final hasOtherAction = hasVacancy || hasBags || hasAdvance || hasRent || hasPending || hasHarvest;
+  if (screen != null && !hasOtherAction && (words.any(_openWords.contains) || words.length <= 2)) {
+    return VoiceCommand(action: VoiceAction.openScreen, route: screen.$2, screenLabel: screen.$1);
+  }
+
   if (hasVacancy) {
     int? beds;
     if (hasTriple) beds = 3;
@@ -230,6 +249,12 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   }
   return const VoiceCommand(action: VoiceAction.unknown);
 }
+
+/// Words that ask to open something: English, Hindi and Telugu.
+const _openWords = {
+  'open', 'kholo', 'khol', 'kholu', 'kholi', 'goto', 'go', 'take', 'chupu', 'chupinchu',
+  'తెరువు', 'తెరవు', 'తెరు', 'खोलो', 'खोल', 'दिखाओ', 'जाओ',
+};
 
 bool _isKeyword(String w) =>
     _bagWords.contains(w) ||

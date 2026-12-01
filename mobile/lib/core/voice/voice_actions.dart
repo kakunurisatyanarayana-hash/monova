@@ -16,12 +16,16 @@ class VoicePlan {
     this.preview = const [],
     this.answer,
     this.commit,
+    this.route,
   });
 
   final String? problem;
   final List<String> followUps;
   final List<String> preview;
   final String? answer;
+
+  /// A screen to open, for example /property. Opening it saves nothing.
+  final String? route;
 
   /// Saves the previewed change. Returns null on success, or a message for the user.
   final Future<String?> Function()? commit;
@@ -79,6 +83,8 @@ Future<VoicePlan> planVoice(
       return _planVacancy(c, book, today);
     case VoiceAction.harvestQuery:
       return _planHarvest(c, farm, today);
+    case VoiceAction.openScreen:
+      return VoicePlan(route: c.route, answer: 'Opening ${c.screenLabel}.');
     case VoiceAction.unknown:
       return const VoicePlan(problem: 'Sorry, I did not understand.');
   }
