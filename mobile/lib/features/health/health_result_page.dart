@@ -11,6 +11,9 @@ import '../../core/widgets.dart';
 import '../../data/db/outbox_repository.dart' show newEventId;
 import 'bmi_gauge.dart';
 import 'health_visuals.dart';
+import 'body_figure.dart';
+import '../../core/health_report.dart';
+import 'package:printing/printing.dart';
 
 /// The visual result: BMI, body map, bars, exercise cards and goals. Returns true to the caller when a check is saved.
 class HealthResultScreen extends StatelessWidget {
@@ -32,6 +35,11 @@ class HealthResultScreen extends StatelessWidget {
 
   /// The id of the saved check being edited, or null for a new check.
   final String? editingId;
+
+  Future<void> _downloadReport(BuildContext context) async {
+    final bytes = await buildHealthReport(input: input, summary: summary, fatigue: fatigue, areas: areas, date: DateTime.now());
+    await Printing.sharePdf(bytes: bytes, filename: 'monova-health-report.pdf');
+  }
 
   Future<void> _save(BuildContext context) async {
     final entry = HealthEntry(
@@ -72,11 +80,27 @@ class HealthResultScreen extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => _save(context),
-            icon: const Icon(Icons.save_alt_rounded),
-            label: Text(editingId == null ? 'Save on this phone' : 'Save changes'),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: () => _downloadReport(context),
+                  icon: const Icon(Icons.picture_as_pdf_rounded),
+                  label: const Text('Report'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: () => _save(context),
+                  icon: const Icon(Icons.save_alt_rounded),
+                  label: Text(editingId == null ? 'Save on this phone' : 'Save changes'),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -137,7 +161,7 @@ class HealthResultScreen extends StatelessWidget {
                 if (areas.isEmpty)
                   Text('You did not mark any areas. That is fine.', style: TextStyle(color: c.muted))
                 else ...[
-                  BodyMapPicker(selected: areas, onToggle: (_) {}),
+                  BodyFigure(selected: areas, height: 260),
                   const SizedBox(height: 12),
                   for (final a in areas)
                     _tip(c, Icons.lightbulb_outline_rounded, a, areaTip(a)),
@@ -147,7 +171,7 @@ class HealthResultScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _section(c, 'Exercise for you'),
-          for (final e in ideas) _exerciseCard(c, e),
+          _PlanChecklist(ideas: ideas),
           const SizedBox(height: 14),
           _section(c, 'Eat well'),
           MonovaCard(
@@ -286,33 +310,69 @@ class HealthResultScreen extends StatelessWidget {
         ),
       );
 
-  Widget _exerciseCard(MonovaColors c, ExerciseIdea e) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: MonovaCard(
+}
+
+class _PlanChecklist extends StatefulWidget {
+  const _PlanChecklist({required this.ideas});
+
+  final List<ExerciseIdea> ideas;
+
+  @override
+  State<_PlanChecklist> createState() => _PlanChecklistState();
+}
+
+class _PlanChecklistState extends State<_PlanChecklist> {
+  final _done = <int>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    final total = widget.ideas.length;
+    final fraction = total == 0 ? 0.0 : _done.length / total;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MonovaCard(
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: c.accentStart.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
-                child: Icon(e.icon, color: c.accentStart),
-              ),
-              const SizedBox(width: 12),
+              ScoreRing(fraction: fraction, center: '${_done.length}/$total', label: 'Done today', color: c.accentStart),
+              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(e.name, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text(e.how, style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w600, fontSize: 13)),
-                    const SizedBox(height: 2),
-                    Text(e.why, style: TextStyle(color: c.muted, fontSize: 12, height: 1.35)),
-                  ],
-                ),
+                child: Text('Tick each one when you finish it. Small steps every day add up.', style: TextStyle(color: c.ink, height: 1.4)),
               ),
             ],
           ),
         ),
-      );
+        const SizedBox(height: 10),
+        for (var i = 0; i < total; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: MonovaCard(
+              padding: const EdgeInsets.fromLTRB(4, 10, 14, 10),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _done.contains(i),
+                    onChanged: (v) => setState(() => v == true ? _done.add(i) : _done.remove(i)),
+                  ),
+                  Icon(widget.ideas[i].icon, color: c.accentStart),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.ideas[i].name, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, decoration: _done.contains(i) ? TextDecoration.lineThrough : null)),
+                        Text(widget.ideas[i].how, style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w600, fontSize: 13)),
+                        Text(widget.ideas[i].why, style: TextStyle(color: c.muted, fontSize: 12, height: 1.35)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'health_result_page.dart';
 import 'health_visuals.dart';
+import 'body_figure.dart';
 import 'weight_chart.dart';
 
 /// One screen, all choices visible. Tap to choose, slide to set, and open the optional parts only if you want them.
@@ -27,7 +28,7 @@ class _HealthScreenState extends State<HealthScreen> {
   bool? _male;
   double _age = 25;
   bool _feetInches = false;
-  double _heightCm = 165;
+  double _heightCm = 168;
   int _feet = 5;
   int _inches = 6;
   bool _pounds = false;
@@ -196,15 +197,16 @@ class _HealthScreenState extends State<HealthScreen> {
   }
 
   Widget _hero(MonovaColors c) => MonovaCard(
+        gradient: c.hero,
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(Icons.favorite_rounded, color: c.accentStart, size: 34),
+            Icon(Icons.favorite_rounded, color: c.onAccent, size: 34),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 'Tap to choose and slide to set. Takes about a minute. Only you see it.',
-                style: TextStyle(color: c.ink, fontSize: 15, height: 1.35),
+                style: TextStyle(color: c.onAccent, fontSize: 15, height: 1.35, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -245,7 +247,7 @@ class _HealthScreenState extends State<HealthScreen> {
             ],
           )
         else
-          _sliderRow(c, _heightCm.round().toString(), 'cm', _heightCm, 120, 220, (v) => setState(() => _heightCm = v)),
+          _sliderRow(c, _heightCm.round().toString(), 'cm', _heightCm, 130, 210, (v) => setState(() => _heightCm = v)),
       ]);
 
   Widget _weightCard(MonovaColors c) => _card(c, 'Weight', Icons.monitor_weight_outlined, [
@@ -302,7 +304,7 @@ class _HealthScreenState extends State<HealthScreen> {
           const SizedBox(height: 8),
           Text('Tap where you notice extra fat (your own notes):', style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 10),
-          BodyMapPicker(
+          BodyFigure(
             selected: _areas,
             onToggle: (a) => setState(() => _areas.contains(a) ? _areas.remove(a) : _areas.add(a)),
           ),

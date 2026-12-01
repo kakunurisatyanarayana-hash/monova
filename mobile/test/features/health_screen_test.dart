@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/health_history.dart';
 import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/features/health/body_figure.dart';
 import 'package:monova_app/features/health/health_screen.dart';
 
 Future<void> pumpHealth(WidgetTester tester) async {
@@ -26,6 +27,24 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// Where each area sits on the figure's own 200 by 420 drawing.
+const _centres = {
+  'Chest': Offset(100, 121),
+  'Arms': Offset(40, 160),
+  'Belly': Offset(100, 183),
+  'Hips': Offset(100, 238),
+  'Thighs': Offset(82, 304),
+};
+
+/// Taps the figure at the given area.
+Future<void> tapFigure(WidgetTester tester, String area) async {
+  final detector = find.descendant(of: find.byType(BodyFigure), matching: find.byType(GestureDetector));
+  await tester.ensureVisible(detector);
+  await tester.pumpAndSettle();
+  await tester.tapAt(tester.getTopLeft(detector) + _centres[area]! * (300 / 420));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     HealthHistory.testStorage = MemoryHealthStorage();
@@ -47,8 +66,8 @@ void main() {
   testWidgets('the default values give a BMI and the result page shows it', (tester) async {
     await pumpHealth(tester);
     await tapText(tester, 'Show my result');
-    // 65 kg at 165 cm is a BMI of 23.9.
-    expect(find.text('23.9'), findsOneWidget);
+    // 65 kg at 168 cm is a BMI of 23.0.
+    expect(find.text('23.0'), findsOneWidget);
     expect(find.text('Healthy weight'), findsWidgets);
   });
 
@@ -63,7 +82,7 @@ void main() {
   testWidgets('a marked area shows on the body map and gets its own tip on the result', (tester) async {
     await pumpHealth(tester);
     await tapText(tester, 'Waist, hips and where you notice fat');
-    await tapText(tester, 'Belly');
+    await tapFigure(tester, 'Belly');
     await tapText(tester, 'Show my result');
     expect(find.textContaining('Belly fat responds'), findsOneWidget);
     expect(find.text('Where you notice extra fat'), findsOneWidget);
