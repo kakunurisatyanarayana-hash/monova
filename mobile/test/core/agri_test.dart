@@ -171,7 +171,8 @@ void main() {
 
   group('closing and reopening', () {
     test('15. a job closes on the actual end date and refuses further attendance', () {
-      var j = recordAttendance(job(), date: yesterday, workerId: 'w1', today: today);
+      var j = recordAttendance(job(), date: yesterday, workerId: 'w1', today: today, wagePaise: 50000);
+      j = addPayout(j, workerId: 'w1', paise: 50000, date: yesterday, today: today);
       j = closeJob(j, endDate: yesterday, today: today);
       expect(j.closed, isTrue);
       expect(() => recordAttendance(j, date: today, workerId: 'w1', today: today), throwsStateError);
@@ -184,7 +185,9 @@ void main() {
     });
 
     test('15c. a closed job reopens with a reason, and the reopen is in the history', () {
-      var j = closeJob(recordAttendance(job(), date: yesterday, workerId: 'w1', today: today), endDate: yesterday, today: today);
+      var j = recordAttendance(job(), date: yesterday, workerId: 'w1', today: today, wagePaise: 50000);
+      j = addPayout(j, workerId: 'w1', paise: 50000, date: yesterday, today: today);
+      j = closeJob(j, endDate: yesterday, today: today);
       j = reopenJob(j, reason: 'A wage was entered wrongly', at: today);
       expect(j.closed, isFalse);
       expect(j.edits.single.after, 'reopened');

@@ -109,7 +109,7 @@ class Lot {
   /// Sum of the entered bag weights. Null until every bag is weighed.
   double? get grossKg => weightsComplete ? bagWeights.fold<double>(0, (a, w) => a + w!) : null;
 
-  double? get deductionTotalKg => grossKg == null ? null : deductionKg(deduction, grossKg!);
+  double? get deductionTotalKg => grossKg == null ? null : deductionKg(deduction, grossKg!, bagWeights: bagWeights);
   double? get netKg => grossKg == null ? null : grossKg! - deductionTotalKg!;
 
   int? get valuePaise => netKg == null || ratePerKgPaise == null ? null : (netKg! * ratePerKgPaise!).round();
@@ -210,7 +210,7 @@ Lot setLotDeduction(Lot lot, DeductionSetting deduction, {required String reason
   final why = checkEditReason(reason);
   if (why != null) throw ArgumentError(why);
   if (lot.grossKg != null) {
-    final problem = checkDeduction(deduction, lot.grossKg!);
+    final problem = checkDeduction(deduction, lot.grossKg!, bagWeights: lot.bagWeights);
     if (problem != null) throw ArgumentError(problem);
   }
   final before = '${deductionLabel(lot.deduction.method)}';
@@ -235,6 +235,28 @@ Lot addLotPayment(Lot lot, LotAmount p) {
   final owed = lot.balancePaise;
   if (owed != null && p.paise > owed) throw ArgumentError('The payment is more than the balance still due (${owed / 100}).');
   return _lotCopy(lot, payments: [...lot.payments, p]);
+}
+
+/// Removes one lot from its crop period. Needs a reason, which is written into the period's notes so the deletion stays on record.
+CropPeriod withoutLot(CropPeriod p, String lotId, {required String reason, required DateTime at}) {
+  final why = checkEditReason(reason);
+  if (why != null) throw ArgumentError(why);
+  final lot = p.lots.where((l) => l.id == lotId).firstOrNull;
+  if (lot == null) throw ArgumentError('That lot is not in this crop period.');
+  final stamp = dayKey(dayOnly(at));
+  final note = 'Lot ${lot.lotNumber} deleted on $stamp: ${reason.trim()}';
+  return CropPeriod(
+    id: p.id,
+    customerId: p.customerId,
+    fieldId: p.fieldId,
+    crop: p.crop,
+    variety: p.variety,
+    startDate: p.startDate,
+    endDate: p.endDate,
+    harvestDate: p.harvestDate,
+    notes: [p.notes, note].where((s) => s.isNotEmpty).join('\n'),
+    lots: [for (final l in p.lots) if (l.id != lotId) l],
+  );
 }
 
 /// Customer totals across all fields and crop periods.

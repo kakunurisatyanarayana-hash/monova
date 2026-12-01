@@ -53,6 +53,8 @@ Map<String, dynamic> deductionToJson(DeductionSetting d) => {
       'bagWeights': d.bagWeights,
       'kgPer100': d.kgPer100,
       'manualKg': d.manualKg,
+      'limitKg': d.limitKg,
+      'cutKg': d.cutKg,
     };
 
 DeductionSetting deductionFromJson(Map<String, dynamic> j) => DeductionSetting(
@@ -62,6 +64,8 @@ DeductionSetting deductionFromJson(Map<String, dynamic> j) => DeductionSetting(
       bagWeights: [for (final w in (j['bagWeights'] as List<dynamic>? ?? const [])) (w as num).toDouble()],
       kgPer100: (j['kgPer100'] as num?)?.toDouble() ?? 0,
       manualKg: (j['manualKg'] as num?)?.toDouble() ?? 0,
+      limitKg: (j['limitKg'] as num?)?.toDouble() ?? 0,
+      cutKg: (j['cutKg'] as num?)?.toDouble() ?? 0,
     );
 
 Map<String, dynamic> editToJson(AgriEdit e) => {'at': _iso(e.at), 'reason': e.reason, 'before': e.before, 'after': e.after};
@@ -85,14 +89,27 @@ CropLot cropLotFromJson(Map<String, dynamic> j) => CropLot(
       edits: [for (final e in (j['edits'] as List<dynamic>? ?? const [])) editFromJson(Map<String, dynamic>.from(e as Map))],
     );
 
-Map<String, dynamic> workerToJson(Worker w) => {'id': w.id, 'name': w.name, 'defaultWagePaise': w.defaultWagePaise};
-Worker workerFromJson(Map<String, dynamic> j) => Worker(id: '${j['id']}', name: '${j['name']}', defaultWagePaise: (j['defaultWagePaise'] as num?)?.toInt());
+Map<String, dynamic> workerToJson(Worker w) => {'id': w.id, 'name': w.name, 'defaultWagePaise': w.defaultWagePaise, 'headcount': w.headcount};
+Worker workerFromJson(Map<String, dynamic> j) => Worker(
+      id: '${j['id']}',
+      name: '${j['name']}',
+      defaultWagePaise: (j['defaultWagePaise'] as num?)?.toInt(),
+      headcount: (j['headcount'] as num?)?.toInt() ?? 1,
+    );
 
-Map<String, dynamic> _attendanceToJson(Attendance a) => {'present': a.present, 'wagePaise': a.wagePaise, 'additionsPaise': a.additionsPaise};
+Map<String, dynamic> _attendanceToJson(Attendance a) => {
+      'present': a.present,
+      'wagePaise': a.wagePaise,
+      'additionsPaise': a.additionsPaise,
+      'people': a.people,
+      'dayFraction': a.dayFraction,
+    };
 Attendance _attendanceFromJson(Map<String, dynamic> j) => Attendance(
       present: j['present'] == true,
       wagePaise: (j['wagePaise'] as num?)?.toInt(),
       additionsPaise: (j['additionsPaise'] as num?)?.toInt() ?? 0,
+      people: (j['people'] as num?)?.toInt() ?? 1,
+      dayFraction: (j['dayFraction'] as num?)?.toDouble() ?? 1,
     );
 
 Map<String, dynamic> jobToJson(Job j) => {
@@ -105,6 +122,10 @@ Map<String, dynamic> jobToJson(Job j) => {
       'actualEnd': _iso(j.actualEnd),
       'closed': j.closed,
       'workerIds': j.workerIds,
+      'leaderId': j.leaderId,
+      'leaderPercent': j.leaderPercent,
+      'leaderPerPersonPaise': j.leaderPerPersonPaise,
+      'payouts': [for (final p in j.payouts) {'id': p.id, 'workerId': p.workerId, 'paise': p.paise, 'date': _iso(p.date), 'note': p.note}],
       'days': {
         for (final day in j.days.entries) day.key: {for (final w in day.value.entries) w.key: _attendanceToJson(w.value)},
       },
@@ -121,6 +142,19 @@ Job jobFromJson(Map<String, dynamic> j) => Job(
       actualEnd: _date(j['actualEnd']),
       closed: j['closed'] == true,
       workerIds: [for (final w in (j['workerIds'] as List<dynamic>? ?? const [])) '$w'],
+      leaderId: j['leaderId'] == null ? null : '${j['leaderId']}',
+      leaderPercent: (j['leaderPercent'] as num?)?.toDouble() ?? 0,
+      leaderPerPersonPaise: (j['leaderPerPersonPaise'] as num?)?.toInt() ?? 0,
+      payouts: [
+        for (final p in (j['payouts'] as List<dynamic>? ?? const []))
+          Payout(
+            id: '${(p as Map)['id']}',
+            workerId: '${p['workerId']}',
+            paise: (p['paise'] as num).toInt(),
+            date: _date(p['date'])!,
+            note: '${p['note'] ?? ''}',
+          ),
+      ],
       days: {
         for (final day in ((j['days'] as Map?) ?? const {}).entries)
           '${day.key}': {

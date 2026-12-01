@@ -8,7 +8,6 @@ import '../../core/widgets.dart';
 
 String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 String _rs(int paise) => '₹ ${(paise / 100).toStringAsFixed(2)}';
-String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
 /// Replaces one lot inside its crop period and saves the whole hierarchy.
 Future<void> _saveLot(FarmStore store, String periodId, Lot lot) async {
@@ -32,236 +31,6 @@ Future<void> _saveLot(FarmStore store, String periodId, Lot lot) async {
         p,
   ]);
 }
-
-/// One crop period: its dates (editable) and its lots. Tap a lot to open its bag register.
-class PeriodScreen extends StatefulWidget {
-  const PeriodScreen({super.key, required this.periodId});
-
-  final String periodId;
-
-  @override
-  State<PeriodScreen> createState() => _PeriodScreenState();
-}
-
-class _PeriodScreenState extends State<PeriodScreen> {
-  final _store = FarmStore();
-  CropPeriod? _period;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final p = (await _store.periods()).where((x) => x.id == widget.periodId).firstOrNull;
-    if (mounted) setState(() => _period = p);
-  }
-
-  Future<void> _editDates() async {
-    final p = _period;
-    if (p == null) return;
-    DateTime start = p.startDate;
-    DateTime? end = p.endDate;
-    DateTime? harvest = p.harvestDate;
-    String? error;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('Edit dates'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _DateRow(label: 'Start', value: start, onPick: (d) => setD(() => start = d)),
-              _DateRow(label: 'Harvest', value: harvest, onPick: (d) => setD(() => harvest = d)),
-              _DateRow(label: 'End', value: end, onPick: (d) => setD(() => end = d)),
-              if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () {
-                final problem = checkPeriodDates(start: start, end: end, harvest: harvest);
-                if (problem != null) {
-                  setD(() => error = problem);
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: const Text('Save dates'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    final periods = await _store.periods();
-    await _store.savePeriods([
-      for (final x in periods)
-        if (x.id == p.id)
-          CropPeriod(id: x.id, customerId: x.customerId, fieldId: x.fieldId, crop: x.crop, variety: x.variety, startDate: start, endDate: end, harvestDate: harvest, notes: x.notes, lots: x.lots)
-        else
-          x,
-    ]);
-    await _load();
-  }
-
-  Future<void> _newLot() async {
-    final p = _period;
-    if (p == null) return;
-    final number = TextEditingController(text: '${p.lots.length + 1}');
-    final bags = TextEditingController(text: '100');
-    DateTime date = DateTime.now();
-    String? error;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('New lot'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: number, decoration: const InputDecoration(labelText: 'Lot number')),
-              const SizedBox(height: 8),
-              TextField(controller: bags, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Number of bags')),
-              const SizedBox(height: 8),
-              _DateRow(label: 'Lot date', value: date, onPick: (d) => setD(() => date = d)),
-              if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () {
-                final problem = checkLotNumber(p, number.text);
-                if (problem != null) return setD(() => error = problem);
-                final n = int.tryParse(bags.text.trim());
-                if (n == null || n <= 0) return setD(() => error = 'Enter the number of bags (1 or more).');
-                Navigator.pop(ctx, true);
-              },
-              child: const Text('Create lot'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return;
-    final lot = newLot(id: _id(), lotNumber: number.text, lotDate: date, bagCount: int.parse(bags.text.trim()));
-    final periods = await _store.periods();
-    await _store.savePeriods([
-      for (final x in periods)
-        if (x.id == p.id)
-          CropPeriod(id: x.id, customerId: x.customerId, fieldId: x.fieldId, crop: x.crop, variety: x.variety, startDate: x.startDate, endDate: x.endDate, harvestDate: x.harvestDate, notes: x.notes, lots: [...x.lots, lot])
-        else
-          x,
-    ]);
-    await _load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final p = _period;
-    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final totals = customerTotals([p]);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('${p.crop}${p.variety.isEmpty ? '' : ' (${p.variety})'}'),
-        actions: [IconButton(tooltip: 'Edit dates', onPressed: _editDates, icon: const Icon(Icons.edit_calendar_rounded))],
-      ),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _newLot, icon: const Icon(Icons.add), label: const Text('New lot')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        children: [
-          MonovaCard(
-            gradient: c.hero,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${_day(p.startDate)}  to  ${p.endDate == null ? 'open' : _day(p.endDate!)}', style: TextStyle(color: c.onAccent)),
-                if (p.harvestDate != null) Text('Harvest ${_day(p.harvestDate!)}', style: TextStyle(color: c.onAccent.withValues(alpha: 0.85))),
-                const SizedBox(height: 10),
-                Text('${p.lots.length} lot(s)  ·  value ${_rs(totals.valuePaise)}  ·  due ${_rs(totals.duePaise)}', style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (p.lots.isEmpty) Text('No lots yet. Create the first lot for this harvest.', style: TextStyle(color: c.muted)),
-          for (final l in p.lots)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: MonovaCard(
-                padding: const EdgeInsets.all(14),
-                onTap: () async {
-                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LotScreen(periodId: p.id, lotId: l.id)));
-                  await _load();
-                },
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: c.accentStart.withValues(alpha: 0.15),
-                      child: Text(l.lotNumber, style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w800, fontSize: 12)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Lot ${l.lotNumber}  ·  ${l.bagCount} bags  ·  ${_day(l.lotDate)}', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-                          Text(
-                            '${l.bagWeights.where((w) => w != null).length}/${l.bagCount} weighed'
-                            '${l.netKg == null ? '' : '  ·  net ${l.netKg!.toStringAsFixed(1)} kg'}  ·  ${lotStatusLabel(l.status)}',
-                            style: TextStyle(color: c.muted, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: c.muted),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DateRow extends StatelessWidget {
-  const _DateRow({required this.label, required this.value, required this.onPick});
-
-  final String label;
-  final DateTime? value;
-  final void Function(DateTime) onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () async {
-        final d = await showDatePicker(context: context, initialDate: value ?? DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2035));
-        if (d != null) onPick(d);
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: TextStyle(color: c.muted))),
-            Text(value == null ? 'Not set' : _day(value!), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-            const SizedBox(width: 6),
-            Icon(Icons.edit_calendar_outlined, size: 18, color: c.accentStart),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One lot: the bag register (tap a bag to weigh it), the deduction, the rate, expenses and payments.
 class LotScreen extends StatefulWidget {
   const LotScreen({super.key, required this.periodId, required this.lotId});
 
@@ -400,8 +169,9 @@ class _LotScreenState extends State<LotScreen> {
     final bagKg = TextEditingController(text: lot.deduction.bagWeightKg == 0 ? '' : '${lot.deduction.bagWeightKg}');
     final per100 = TextEditingController(text: lot.deduction.kgPer100 == 0 ? '' : '${lot.deduction.kgPer100}');
     final manual = TextEditingController(text: lot.deduction.manualKg == 0 ? '' : '${lot.deduction.manualKg}');
+    final limitKg = TextEditingController(text: lot.deduction.limitKg == 0 ? '' : '${lot.deduction.limitKg}');
+    final cutKg = TextEditingController(text: lot.deduction.cutKg == 0 ? '' : '${lot.deduction.cutKg}');
     final reason = TextEditingController();
-    String? error;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -428,9 +198,12 @@ class _LotScreenState extends State<LotScreen> {
                   TextField(controller: per100, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Deduction for every 100 kg', suffixText: 'kg')),
                 if (method == DeductionMethod.manual)
                   TextField(controller: manual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Total deduction', suffixText: 'kg')),
+                if (method == DeductionMethod.overLimit) ...[
+                  TextField(controller: limitKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'A bag heavier than', suffixText: 'kg')),
+                  TextField(controller: cutKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Cut from that bag', suffixText: 'kg')),
+                ],
                 const SizedBox(height: 8),
                 TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason for this setting (required)')),
-                if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
               ],
             ),
           ),
@@ -451,6 +224,8 @@ class _LotScreenState extends State<LotScreen> {
       bagWeightKg: double.tryParse(bagKg.text.trim()) ?? 0,
       kgPer100: double.tryParse(per100.text.trim()) ?? 0,
       manualKg: double.tryParse(manual.text.trim()) ?? 0,
+      limitKg: double.tryParse(limitKg.text.trim()) ?? 0,
+      cutKg: double.tryParse(cutKg.text.trim()) ?? 0,
     );
     await _try((l) => setLotDeduction(l, setting, reason: reason.text, at: DateTime.now()));
   }

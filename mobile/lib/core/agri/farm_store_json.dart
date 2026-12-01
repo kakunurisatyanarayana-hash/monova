@@ -158,4 +158,8 @@ class FarmStore {
 
   Future<List<LabourJob>> labourJobs() async => [for (final m in await _read('monova.farm.labourjobs')) labourJobFromJson(m)];
   Future<void> saveLabourJobs(List<LabourJob> v) => _write('monova.farm.labourjobs', [for (final j in v) labourJobToJson(j)]);
+
+  /// Deleted items, kept whole so they can be restored: {id, kind, label, at, reason, data}.
+  Future<List<Map<String, dynamic>>> trashItems() => _read('monova.farm.trash');
+  Future<void> saveTrashItems(List<Map<String, dynamic>> v) => _write('monova.farm.trash', v);
 }

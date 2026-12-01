@@ -32,6 +32,7 @@ void main() {
     job = recordAttendance(job, date: DateTime(2026, 11, 30), workerId: 'w1', today: today, wagePaise: 50000);
     job = recordAttendance(job, date: DateTime(2026, 11, 29), workerId: 'w1', today: today);
     job = editAttendance(job, date: DateTime(2026, 11, 29), workerId: 'w1', today: today, reason: 'Wage agreed later', at: today, wagePaise: 45000);
+    job = addPayout(job, workerId: 'w1', paise: 95000, date: today, today: today);
     job = closeJob(job, endDate: DateTime(2026, 11, 30), today: today);
     await store.saveJobs([job]);
 
