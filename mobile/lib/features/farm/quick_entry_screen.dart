@@ -9,6 +9,7 @@ import '../../core/bill_scanner.dart';
 import '../../core/theme.dart';
 import 'farm_picker.dart';
 import 'harvest_history.dart';
+import 'two_column_item.dart';
 
 const _crops = ['Paddy', 'Cotton', 'Maize', 'Groundnut', 'Chilli', 'Sugarcane', 'Other'];
 
@@ -308,8 +309,8 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
         children: [
       SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Wrap(
+          spacing: 12,
           children: [
             _section(1, 'Customer', [
               OutlinedButton.icon(onPressed: _pickFarm, icon: const Icon(Icons.search), label: const Text('Choose a saved farm')),
@@ -638,7 +639,8 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
 
   Widget _section(int n, String title, List<Widget> children) {
     final c = context.monova;
-    return Container(
+    return TwoColumnItem(
+      child: Container(
       margin: const EdgeInsets.only(bottom: 14),
       child: Material(
         color: c.raised,
@@ -662,6 +664,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -681,8 +684,9 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: c.muted, fontSize: 15)),
-        Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: strong ? 20 : 16, color: strong ? c.accentStart : c.ink)),
+        Expanded(child: Text(label, style: TextStyle(color: c.muted, fontSize: 15))),
+        const SizedBox(width: 8),
+        Flexible(child: Text(value, textAlign: TextAlign.end, style: TextStyle(fontWeight: FontWeight.w800, fontSize: strong ? 20 : 16, color: strong ? c.accentStart : c.ink))),
       ],
     );
   }

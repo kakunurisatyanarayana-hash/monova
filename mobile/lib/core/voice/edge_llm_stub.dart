@@ -7,7 +7,7 @@ Future<void> initOnDeviceAssistant() async {}
 
 Future<bool> assistantModelInstalled() async => false;
 
-Future<void> installAssistantModel() async {
+Future<void> installAssistantModel({void Function(int percent)? onProgress}) async {
   throw UnsupportedError('The on-device assistant model is only available in the Android app.');
 }
 
