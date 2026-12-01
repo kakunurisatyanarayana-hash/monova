@@ -1,4 +1,4 @@
-import 'package:monova_app/core/input_rules.dart';
+﻿import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +11,6 @@ import '../../core/profile_store.dart';
 import '../../core/finance_calc.dart';
 import '../../core/format.dart';
 import '../../core/share_text.dart';
-import '../../core/rate_input.dart';
-import '../../core/rate_units.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
@@ -20,6 +18,7 @@ import 'bill_balance_card.dart';
 import 'contact_picker_sheet.dart';
 import '../../core/contacts_picker.dart';
 import 'bill_edit_form.dart';
+export 'emi_interest_screens.dart';
 
 /// Offline calculators. Open to everyone, signed in or not.
 class ToolsScreen extends ConsumerWidget {
@@ -322,192 +321,6 @@ class _Result extends StatelessWidget {
   }
 }
 
-class EmiCalculatorScreen extends StatefulWidget {
-  const EmiCalculatorScreen({super.key});
-
-  @override
-  State<EmiCalculatorScreen> createState() => _EmiCalculatorScreenState();
-}
-
-class _EmiCalculatorScreenState extends State<EmiCalculatorScreen> {
-  final _principal = TextEditingController(text: '1000000');
-  final _rate = TextEditingController(text: '8.5');
-  RateUnit _unit = RateUnit.percentYear;
-  final _months = TextEditingController(text: '240');
-  EmiResult? _result;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _calculate();
-  }
-
-  @override
-  void dispose() {
-    _principal.dispose();
-    _rate.dispose();
-    _months.dispose();
-    super.dispose();
-  }
-
-  void _calculate() {
-    try {
-      final p = double.parse(_principal.text.replaceAll(',', ''));
-      final r = toAnnualPercent(double.parse(_rate.text), _unit);
-      final m = int.parse(_months.text);
-      setState(() {
-        _result = FinanceCalc.emi(principal: p, annualRatePercent: r, months: m);
-        _error = null;
-      });
-    } catch (_) {
-      setState(() {
-        _result = null;
-        _error = 'Enter a positive loan amount, a rate of zero or more, and a term in months.';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final r = _result;
-    return Scaffold(
-      appBar: AppBar(title: const Text('EMI calculator')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          TextField(textInputAction: TextInputAction.next, controller: _principal, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Loan amount', prefixText: '₹ '), onChanged: (_) => _calculate()),
-          const SizedBox(height: 12),
-          RateInput(controller: _rate, unit: _unit, onUnitChanged: (u) => setState(() => _unit = u), onChanged: _calculate),
-          const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, controller: _months, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: const InputDecoration(labelText: 'Term (months)'), onChanged: (_) => _calculate()),
-          const SizedBox(height: 20),
-          if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
-          if (r != null)
-            MonovaCard(
-              gradient: c.hero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Monthly EMI', style: TextStyle(color: c.onAccent.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
-                  Text(money(r.emi), style: TextStyle(color: c.onAccent, fontSize: 32, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 12),
-                  Text('Total interest ${money(r.totalInterest)}', style: TextStyle(color: c.onAccent)),
-                  Text('Total payable ${money(r.totalPayable)}', style: TextStyle(color: c.onAccent)),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
-          Text('Estimate for planning. Your bank\'s schedule may round differently.', style: TextStyle(color: c.muted, fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
-class InterestCalculatorScreen extends StatefulWidget {
-  const InterestCalculatorScreen({super.key});
-
-  @override
-  State<InterestCalculatorScreen> createState() => _InterestCalculatorScreenState();
-}
-
-class _InterestCalculatorScreenState extends State<InterestCalculatorScreen> {
-  final _principal = TextEditingController();
-  final _rate = TextEditingController();
-  RateUnit _unit = RateUnit.percentYear;
-  final _years = TextEditingController();
-  bool _compound = true;
-  String? _error;
-  ({double amount, double interest})? _compoundResult;
-  double? _simpleResult;
-
-  @override
-  void initState() {
-    super.initState();
-    _calculate();
-  }
-
-  @override
-  void dispose() {
-    _principal.dispose();
-    _rate.dispose();
-    _years.dispose();
-    super.dispose();
-  }
-
-  void _calculate() {
-    // Show nothing until the three numbers are typed in.
-    if (_principal.text.trim().isEmpty || _rate.text.trim().isEmpty || _years.text.trim().isEmpty) {
-      setState(() {
-        _compoundResult = null;
-        _simpleResult = null;
-        _error = null;
-      });
-      return;
-    }
-    try {
-      final p = double.parse(_principal.text.replaceAll(',', ''));
-      final r = toAnnualPercent(double.parse(_rate.text), _unit);
-      final y = double.parse(_years.text);
-      if (p <= 0 || r < 0 || y <= 0) throw ArgumentError('invalid');
-      setState(() {
-        _compoundResult = FinanceCalc.compound(principal: p, annualRatePercent: r, years: y);
-        _simpleResult = FinanceCalc.simpleInterest(principal: p, annualRatePercent: r, years: y);
-        _error = null;
-      });
-    } catch (_) {
-      setState(() {
-        _error = 'Enter a positive amount, a rate of zero or more, and a time in years.';
-        _compoundResult = null;
-        _simpleResult = null;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final cr = _compoundResult;
-    final si = _simpleResult;
-    final shown = _compound ? (cr?.interest ?? 0) : (si ?? 0);
-    final total = _compound ? (cr?.amount ?? 0) : (_principalValue + shown);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Interest calculator')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: true, label: Text('Compound (monthly)')), ButtonSegment(value: false, label: Text('Simple'))],
-            selected: {_compound},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _compound = s.first),
-          ),
-          const SizedBox(height: 16),
-          TextField(textInputAction: TextInputAction.next, controller: _principal, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Principal', prefixText: '₹ '), onChanged: (_) => _calculate()),
-          const SizedBox(height: 12),
-          RateInput(controller: _rate, unit: _unit, onUnitChanged: (u) => setState(() => _unit = u), onChanged: _calculate),
-          const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, controller: _years, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Time (years)'), onChanged: (_) => _calculate()),
-          const SizedBox(height: 20),
-          if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
-          if (_error == null)
-            MonovaCard(
-              child: Column(
-                children: [
-                  _Result(label: 'Interest earned or owed', value: money(shown), tone: AmountTone.income),
-                  _Result(label: 'Total amount', value: money(total)),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  double get _principalValue => double.tryParse(_principal.text.replaceAll(',', '')) ?? 0;
-}
 
 /// Splits one bill between people on this device. Nothing is stored; use a group after signing in to keep history.
 class SplitCalculatorScreen extends StatefulWidget {
@@ -807,7 +620,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
           const SizedBox(height: 12),
           TextField(controller: _billNotes, minLines: 2, maxLines: 4, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Notes (optional)', hintText: 'Who had what, anything to remember', alignLabelWithHint: true)),
           const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, controller: _total, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Bill total', prefixText: '₹ ')),
+          TextField(textInputAction: TextInputAction.next, controller: _total, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Bill total', prefixText: 'â‚¹ ')),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: _payer,
@@ -977,7 +790,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                           const SizedBox(height: 2),
                           Text(
                             '${bill.createdAt.day.toString().padLeft(2, '0')}/${bill.createdAt.month.toString().padLeft(2, '0')}/${bill.createdAt.year}'
-                            ' Â· ${bill.people.join(', ')}',
+                            ' Ã‚Â· ${bill.people.join(', ')}',
                             style: TextStyle(color: c.muted, fontSize: 12),
                           ),
                           if (bill.notes.isNotEmpty) ...[
