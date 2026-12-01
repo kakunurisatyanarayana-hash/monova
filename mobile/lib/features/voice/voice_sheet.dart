@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/agri/farm_store_json.dart';
 import '../../core/property_store.dart';
+import '../../core/voice/assistant_engine.dart';
 import '../../core/voice/assistant_model.dart';
+import '../../core/voice/llm_command.dart';
 import '../../core/voice/voice_actions.dart';
 import '../../core/voice/voice_input.dart';
 import '../../core/voice/voice_parser.dart';
@@ -15,7 +17,11 @@ Future<void> showVoiceSheet(BuildContext context, {VoiceInput? input}) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => VoiceSheet(input: input ?? DeviceVoiceInput()),
+    // The on-device model reads the sentence when it is installed. Otherwise the rules are used.
+    builder: (_) => VoiceSheet(
+      input: input ?? DeviceVoiceInput(),
+      model: LocalLlmAssistant(const EdgeGemmaLlm()),
+    ),
   );
 }
 

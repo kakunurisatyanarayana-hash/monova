@@ -63,6 +63,8 @@ dependencies:
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   speech_to_text: ^7.0.0
+  flutter_edge_ai: 2.8.0
+  flutter_edge_ai_litertlm: 1.22.1
 
 dev_dependencies:
   flutter_test:

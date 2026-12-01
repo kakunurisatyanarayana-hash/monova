@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../lock/lock_screen.dart';
+import 'assistant_model_card.dart';
 
 /// Settings in four short sections: your profile and appearance, security, your data, and the account (online build only).
 class SettingsScreen extends ConsumerWidget {
@@ -78,6 +80,12 @@ class SettingsScreen extends ConsumerWidget {
               icon: const Icon(Icons.sync_rounded),
               label: const Text('Sync now'),
             ),
+          ],
+          if (!kIsWeb) ...[
+            const SizedBox(height: 22),
+            const SectionTitle('Voice assistant'),
+            const SizedBox(height: 8),
+            const AssistantModelCard(),
           ],
           // Works in every build: lock the app with its PIN, and sign out of the owner account when signed in.
           const SizedBox(height: 22),
