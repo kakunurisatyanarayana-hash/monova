@@ -9,10 +9,6 @@ import '../../core/build_info.dart';
 import '../../core/i18n.dart';
 import '../../core/profile_store.dart';
 import '../../core/sync/sync_config.dart';
-import '../../core/app_events.dart';
-import '../../core/message_service.dart';
-import 'real_email_test.dart';
-import '../../core/test_backend.dart';
 import '../../core/theme_mode.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -82,77 +78,6 @@ class SettingsScreen extends ConsumerWidget {
               icon: const Icon(Icons.sync_rounded),
               label: const Text('Sync now'),
             ),
-          ],
-          if (testBackendEnabled) ...[
-            const SizedBox(height: 22),
-            const SectionTitle('Test server'),
-            const SizedBox(height: 8),
-            Text(
-              'Test builds only. Sends made-up test text, never customer or money records.',
-              style: TextStyle(color: c.muted, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed: () async {
-                final msg = await TestBackend.checkConnection();
-                if (context.mounted)
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(msg)));
-              },
-              icon: const Icon(Icons.cloud_done_outlined),
-              label: const Text('Check the test server'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed: () async {
-                final msg = await TestBackend.sendTestEvent();
-                if (context.mounted)
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(msg)));
-              },
-              icon: const Icon(Icons.send_outlined),
-              label: const Text('Send a test event'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed: () async {
-                final msg = await AppEvents.flush();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(msg)));
-                }
-              },
-              icon: const Icon(Icons.upload_outlined),
-              label: const Text('Send queued events now'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed: () async {
-                final results = <String>[
-                  for (final ch in MessageChannel.values)
-                    await MessageService.send(ch, 'app.test'),
-                ];
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(results.last)));
-                }
-              },
-              icon: const Icon(Icons.mail_outline_rounded),
-              label: const Text('Record a test message (email, SMS, WhatsApp)'),
-            ),
-            const RealEmailTest(),
           ],
           // Works in every build: lock the app with its PIN, and sign out of the owner account when signed in.
           const SizedBox(height: 22),
