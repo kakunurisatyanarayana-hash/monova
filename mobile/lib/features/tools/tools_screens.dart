@@ -55,6 +55,12 @@ class ToolsScreen extends ConsumerWidget {
             onTap: () => context.push('/tools/age'),
           ),
           _ToolTile(
+            icon: Icons.agriculture_rounded,
+            title: 'Farm and labour',
+            subtitle: 'Crop lots with tharam deduction, workers, daily attendance, wages and closing jobs. Stays on this phone.',
+            onTap: () => context.push('/farm'),
+          ),
+          _ToolTile(
             icon: Icons.favorite_rounded,
             title: 'BMI and health check',
             subtitle: 'BMI, healthy weight range, body measures, an energy check, and a personal summary. Stays on this phone.',
