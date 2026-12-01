@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:printing/printing.dart';
+
 import '../../core/agri/agri_model.dart';
+import '../../core/agri/agri_report.dart';
 import '../../core/agri/agri_store.dart';
 import '../../core/agri/farm_text_reader.dart';
+import '../../core/bill_scanner.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
@@ -85,11 +89,20 @@ class _FarmScreenState extends State<FarmScreen> {
                     style: TextStyle(color: c.muted),
                   ),
                   Text('Method: ${deductionLabel(l.deduction.method)}  ·  ${l.edits.length} change(s) recorded', style: TextStyle(color: c.muted, fontSize: 12)),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(onPressed: () => _shareLot(l), icon: const Icon(Icons.picture_as_pdf_rounded), label: const Text('Share report')),
+                  ),
                 ],
               ),
             ),
         ],
       );
+
+  Future<void> _shareLot(CropLot l) async {
+    final bytes = await buildLotReportPdf(l, date: DateTime.now());
+    await Printing.sharePdf(bytes: bytes, filename: 'crop-lot-report.pdf');
+  }
 
   Future<void> _openLotForm(CropLot? existing) async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => _LotForm(existing: existing)));
@@ -311,6 +324,17 @@ class _LotFormState extends State<_LotForm> {
     });
   }
 
+  /// Reads a photo of a weighbridge slip or a note, puts the text in the note box, and fills the form from it.
+  Future<void> _readPhoto() async {
+    try {
+      final text = await readPhotoText(camera: false);
+      setState(() => _note.text = text);
+      _fillFromNote();
+    } on BillScanException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
   Future<void> _save() async {
     final gross = _d(_gross);
     if (gross == null) return setState(() => _error = 'Enter the gross weight in kg.');
@@ -366,6 +390,8 @@ class _LotFormState extends State<_LotForm> {
                 TextField(controller: _note, maxLines: 2, decoration: const InputDecoration(hintText: 'gross 1000 kg, 20 bags, bag weight 0.5 kg, rate 25')),
                 const SizedBox(height: 8),
                 OutlinedButton(onPressed: _fillFromNote, child: const Text('Fill the form')),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(onPressed: _readPhoto, icon: const Icon(Icons.photo_camera_outlined), label: const Text('Read from a photo')),
               ],
             ),
           ),
@@ -582,6 +608,12 @@ class _JobPageState extends State<_JobPage> {
     }
   }
 
+  Future<void> _settlementPdf() async {
+    final names = {for (final w in widget.workers) w.id: w.name};
+    final bytes = await buildJobSettlementPdf(_job, names, date: DateTime.now());
+    await Printing.sharePdf(bytes: bytes, filename: 'job-settlement.pdf');
+  }
+
   Future<void> _close() async {
     try {
       final end = DateTime.now();
@@ -646,6 +678,7 @@ class _JobPageState extends State<_JobPage> {
               children: [
                 OutlinedButton.icon(onPressed: _job.closed ? null : _addWorkers, icon: const Icon(Icons.group_add_outlined), label: const Text('Add workers')),
                 FilledButton.icon(onPressed: _job.closed ? null : _addDay, icon: const Icon(Icons.event_available_rounded), label: const Text('Record a day')),
+                OutlinedButton.icon(onPressed: _settlementPdf, icon: const Icon(Icons.picture_as_pdf_rounded), label: const Text('Settlement PDF')),
                 if (!_job.closed) OutlinedButton(onPressed: _close, child: const Text('Close the job')),
                 if (_job.closed) OutlinedButton(onPressed: _reopen, child: const Text('Reopen (with reason)')),
               ],

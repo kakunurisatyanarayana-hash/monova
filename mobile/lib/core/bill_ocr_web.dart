@@ -45,3 +45,24 @@ Future<ParsedBill> scanBillPhoto({required bool camera}) async {
     throw BillScanException('The photo could not be read in this browser. Check the internet connection, or type the details. Details: $e');
   }
 }
+
+/// Reads the raw text of a photo in the browser (Tesseract.js), so any form can be filled from it.
+Future<String> readPhotoText({required bool camera}) async {
+  final XFile? file;
+  try {
+    file = await ImagePicker().pickImage(source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 2000, maxHeight: 2000, imageQuality: 90);
+  } catch (e) {
+    throw BillScanException('The camera or photo library could not be opened. Details: $e');
+  }
+  if (file == null) throw const BillScanException('No photo was chosen.');
+  try {
+    final result = await _tesseractRecognize(file.path.toJS, 'eng'.toJS).toDart;
+    final text = result.data.text.toDart.trim();
+    if (text.isEmpty) throw const BillScanException('No text was found in the photo. Try a flatter, brighter photo, or type the numbers.');
+    return text;
+  } on BillScanException {
+    rethrow;
+  } catch (e) {
+    throw BillScanException('The photo could not be read in this browser. Details: $e');
+  }
+}
