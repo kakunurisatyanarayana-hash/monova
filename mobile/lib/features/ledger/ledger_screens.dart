@@ -103,6 +103,21 @@ class _LedgerScreenState extends State<LedgerScreen> {
       0,
       (sum, a) => sum + computeStatement(a, today).totalCents,
     );
+    // Split the total by status: what is pending, what is overdue, and how many people are settled.
+    var pendingCents = 0;
+    var overdueCents = 0;
+    var settledCount = 0;
+    for (final a in _accounts) {
+      final amount = computeStatement(a, today).totalCents;
+      switch (accountStatusOn(a, today)) {
+        case AccountStatus.overdue:
+          overdueCents += amount;
+        case AccountStatus.pending:
+          pendingCents += amount;
+        case AccountStatus.settled:
+          settledCount++;
+      }
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Customers'),
@@ -147,6 +162,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           color: c.onAccent,
                           fontSize: 30,
                           fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Pending ${money(pendingCents / 100)} · Overdue ${money(overdueCents / 100)} · Settled $settledCount ${settledCount == 1 ? 'person' : 'people'}',
+                        style: TextStyle(
+                          color: c.onAccent,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -273,7 +297,7 @@ class _CustomerTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${account.iOwe ? 'Supplier' : 'Customer'} · ${account.annualRatePercent}% a year simple · interest ${money(s.interestCents / 100)}',
+                  '${account.iOwe ? 'Supplier' : 'Customer'} · billed ${money(s.totalBilledCents / 100)} · paid ${money(s.totalPaidCents / 100)} · interest ${money(s.interestCents / 100)}',
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],
