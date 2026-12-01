@@ -64,9 +64,12 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
       });
     } catch (e) {
       if (!mounted) return;
+      final text = '$e';
       setState(() {
         _busy = false;
-        _message = 'Could not install the model: $e';
+        _message = text.contains('403')
+            ? 'Hugging Face refused the download. Sign in to Hugging Face with the account that made the token, open the Gemma 3 1B model page, accept its licence, then try again.'
+            : 'Could not install the model: $text';
       });
     }
   }
