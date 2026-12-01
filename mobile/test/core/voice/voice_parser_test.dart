@@ -1,0 +1,104 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monova_app/core/voice/voice_parser.dart';
+
+void main() {
+  final today = DateTime(2026, 12, 1);
+
+  test('Telugu-English: add bags for a customer, with the day said', () {
+    final c = parseVoice('Ravi customer ki today 50 bags add cheyyi', today: today);
+    expect(c.action, VoiceAction.addBags);
+    expect(c.customerText, 'Ravi');
+    expect(c.bags, 50);
+    expect(c.day, today);
+    // Crop and field are not said, so they are asked for.
+    expect(c.missing, containsAll(['crop', 'field']));
+  });
+
+  test('bags with crop and field said: nothing is missing', () {
+    final c = parseVoice('Ravi ki today 50 bags paddy field Ravi lo add', today: today);
+    expect(c.action, VoiceAction.addBags);
+    expect(c.cropText, 'Paddy');
+    expect(c.bags, 50);
+    expect(c.missing, isEmpty);
+  });
+
+  test('Telugu number words: aidu vanda bags', () {
+    final c = parseVoice('Suresh ki today aidu vanda bastalu cotton', today: today);
+    expect(c.action, VoiceAction.addBags);
+    expect(c.bags, 500);
+    expect(c.cropText, 'Cotton');
+  });
+
+  test('advance payment: 5000 rupees, and the day is asked when not said', () {
+    final c = parseVoice('Ravi ki 5000 advance ichanu', today: today);
+    expect(c.action, VoiceAction.advance);
+    expect(c.customerText, 'Ravi');
+    expect(c.amountPaise, 500000);
+    expect(c.missing, ['day']);
+  });
+
+  test('a bag count is never read as money', () {
+    final c = parseVoice('Ravi 50 bags today', today: today);
+    expect(c.amountPaise, isNull);
+  });
+
+  test('pending amount question is a read-only query', () {
+    final c = parseVoice("Ravi's total pending amount entha?", today: today);
+    expect(c.action, VoiceAction.pendingQuery);
+    expect(c.customerText, 'Ravi');
+    expect(c.missing, isEmpty);
+  });
+
+  test('Hindi: advance and pending words', () {
+    final spoken = parseVoice('Ravi ko paanch hazar diya aaj', today: today);
+    expect(spoken.action, VoiceAction.advance);
+    expect(spoken.amountPaise, 500000);
+    expect(spoken.day, today);
+    final digits = parseVoice('Ravi ko 5000 advance diya aaj', today: today);
+    expect(digits.amountPaise, 500000);
+  });
+
+  test('Telugu script: pending question', () {
+    final c = parseVoice('రవి బాకీ ఎంత', today: today);
+    expect(c.action, VoiceAction.pendingQuery);
+    expect(c.customerText, 'రవి');
+  });
+
+  test('yesterday is recognised for harvest records', () {
+    final c = parseVoice('Yesterday harvest records chupinchu', today: today);
+    expect(c.action, VoiceAction.harvestQuery);
+    expect(c.day, DateTime(2026, 11, 30));
+  });
+
+  test('rent payment for a tenant', () {
+    final c = parseVoice('Kiran rent 6000 paid today', today: today);
+    expect(c.action, VoiceAction.rentPayment);
+    expect(c.customerText, 'Kiran');
+    expect(c.amountPaise, 600000);
+    expect(c.day, today);
+  });
+
+  test('3 sharing vacancy question, in English and with the word triple', () {
+    expect(parseVoice('which 3 sharing rooms have vacancy', today: today).sharing, 3);
+    final t = parseVoice('any triple sharing vacant room', today: today);
+    expect(t.action, VoiceAction.vacancyQuery);
+    expect(t.sharing, 3);
+  });
+
+  test('vacancy question with no sharing given asks about all rooms', () {
+    final c = parseVoice('show vacancy in rooms', today: today);
+    expect(c.action, VoiceAction.vacancyQuery);
+    expect(c.sharing, isNull);
+  });
+
+  test('an unclear sentence is unknown, not guessed', () {
+    expect(parseVoice('hello there', today: today).action, VoiceAction.unknown);
+  });
+
+  test('digits and words mix: two hundred fifty', () {
+    expect(readNumber(['two', 'hundred', 'fifty']), 250);
+    expect(readNumber(['five', 'thousand']), 5000);
+    expect(readNumber(['1200']), 1200);
+    expect(readNumber(['hello']), isNull);
+  });
+}
