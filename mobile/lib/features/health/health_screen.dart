@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/fatigue_assessment.dart';
 import '../../core/health_history.dart';
+import '../../core/health_assessment.dart';
 import '../../core/health_measures.dart';
 import '../../core/health_plan.dart';
 import '../../core/health_summary.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import 'health_result_page.dart';
+import 'health_result_view.dart';
 import 'health_visuals.dart';
 import 'body_figure.dart';
 import 'weight_chart.dart';
@@ -196,22 +197,31 @@ class _HealthScreenState extends State<HealthScreen> {
     );
   }
 
-  Widget _hero(MonovaColors c) => MonovaCard(
-        gradient: c.hero,
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(Icons.favorite_rounded, color: c.onAccent, size: 34),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                'Tap to choose and slide to set. Takes about a minute. Only you see it.',
-                style: TextStyle(color: c.onAccent, fontSize: 15, height: 1.35, fontWeight: FontWeight.w600),
-              ),
+  Widget _hero(MonovaColors c) {
+    final h = _heightValue / 100;
+    final bmi = h > 0 ? _weightKg / (h * h) : 0.0;
+    final cat = categoryOf(bmi);
+    return MonovaCard(
+      gradient: c.hero,
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Your BMI right now', style: TextStyle(color: c.onAccent.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(bmi.toStringAsFixed(1), style: TextStyle(color: c.onAccent, fontSize: 44, fontWeight: FontWeight.w800, height: 1.1)),
+                Text(categoryLabel(cat), style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w700)),
+              ],
             ),
-          ],
-        ),
-      );
+          ),
+          Text('Tap and slide.\nIt updates live.', textAlign: TextAlign.right, style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), height: 1.35)),
+        ],
+      ),
+    );
+  }
 
   Widget _sexCard(MonovaColors c) => _card(c, 'Sex', Icons.person_outline_rounded, [
         Row(
@@ -404,7 +414,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
   Widget _optional(MonovaColors c, String title, IconData icon, List<Widget> children, {bool openByDefault = false}) => MonovaCard(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Theme(
+        child: Material(color: Colors.transparent, child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             initiallyExpanded: openByDefault,
@@ -416,7 +426,7 @@ class _HealthScreenState extends State<HealthScreen> {
             subtitle: Text('Optional', style: TextStyle(color: c.muted, fontSize: 12)),
             children: children,
           ),
-        ),
+        )),
       );
 
   Widget _bigChoice(MonovaColors c, String label, IconData icon, bool selected, VoidCallback onTap, {bool compact = false}) {

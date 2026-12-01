@@ -112,3 +112,44 @@ List<WeeklyGoal> weeklyGoals({required ActivityLevel activity, BmiCategory? cate
 /// Simple sleep and water guidance.
 const sleepTip = 'Aim for 7 to 9 hours. Keep the same bedtime and wake time, and put screens away 30 minutes before bed.';
 const waterTip = 'About 2 litres a day, more in heat or when you are active, unless your doctor has given a different limit.';
+
+/// What a goal weight means for BMI and time. Pace is a safe 0.25 to 0.5 kg a week.
+class GoalPlan {
+  const GoalPlan({
+    required this.bmiNow,
+    required this.bmiGoal,
+    required this.categoryNow,
+    required this.categoryGoal,
+    required this.kgToChange,
+    required this.weeksFast,
+    required this.weeksSlow,
+  });
+
+  final double bmiNow;
+  final double bmiGoal;
+  final BmiCategory categoryNow;
+  final BmiCategory categoryGoal;
+
+  /// Positive means losing weight, negative means gaining.
+  final double kgToChange;
+
+  /// Weeks at 0.5 kg a week (the faster safe pace). Zero when there is no change.
+  final int weeksFast;
+
+  /// Weeks at 0.25 kg a week (the slower safe pace).
+  final int weeksSlow;
+}
+
+GoalPlan goalPlan({required double heightCm, required double weightKg, required double goalKg}) {
+  final change = weightKg - goalKg;
+  final size = change.abs();
+  return GoalPlan(
+    bmiNow: bmiOf(weightKg: weightKg, heightCm: heightCm),
+    bmiGoal: bmiOf(weightKg: goalKg, heightCm: heightCm),
+    categoryNow: categoryOf(bmiOf(weightKg: weightKg, heightCm: heightCm)),
+    categoryGoal: categoryOf(bmiOf(weightKg: goalKg, heightCm: heightCm)),
+    kgToChange: change,
+    weeksFast: size == 0 ? 0 : (size / 0.5).ceil(),
+    weeksSlow: size == 0 ? 0 : (size / 0.25).ceil(),
+  );
+}
