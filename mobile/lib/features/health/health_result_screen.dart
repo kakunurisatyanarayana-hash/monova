@@ -135,6 +135,12 @@ class HealthResultScreen extends StatelessWidget {
             const SizedBox(height: 10),
             MonovaCard(padding: const EdgeInsets.all(14), child: Text(summary.urgentNote!, style: TextStyle(color: c.expense, height: 1.4))),
           ],
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text('See the details: focus areas, actions and targets', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+            childrenPadding: const EdgeInsets.only(top: 4),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           const SizedBox(height: 14),
           const SectionTitle('B. Areas to focus on'),
           const SizedBox(height: 8),
@@ -147,6 +153,7 @@ class HealthResultScreen extends StatelessWidget {
           const SectionTitle('D. Your progress target'),
           const SizedBox(height: 8),
           for (final t in summary.targets) _bullet(c, t),
+          ]),
           const SizedBox(height: 14),
           MonovaCard(padding: const EdgeInsets.all(14), child: Text(disclaimer, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4))),
           const SizedBox(height: 14),
