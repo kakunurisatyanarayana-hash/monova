@@ -268,7 +268,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                 child: _tile(c,
                     icon: Icons.groups_outlined,
                     title: 'Team and wages',
-                    text: 'Add people, usual wages, groups and the leader.',
+                    text: 'Add people, groups and the leader. Enter each day\'s wages here.',
                     onTap: _openTeam),
               ),
               const SizedBox(width: 12),

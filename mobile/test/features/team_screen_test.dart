@@ -19,7 +19,7 @@ void main() {
     AgriStore.testStorage = MemoryAgriStorage();
   });
 
-  testWidgets('the team screen has three short parts, and a new person added shows with a wage box and a remove button', (tester) async {
+  testWidgets('the team screen has three short parts, and a new person added shows with a remove button and no wage box', (tester) async {
     await _pump(tester, const TeamScreen());
     // "Field" is also the label of the field box, so only check that the part is there.
     expect(find.text('Field'), findsWidgets);
@@ -32,7 +32,7 @@ void main() {
     await tester.tap(find.byTooltip('Add person'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Remove from this field'), findsOneWidget);
-    expect(find.text('Usual wage a day ₹'), findsOneWidget);
+    expect(find.text('Usual wage a day ₹'), findsNothing);
   });
 
   testWidgets('the team page stays at phone width on a wide screen', (tester) async {

@@ -293,7 +293,7 @@ class _TeamScreenState extends State<TeamScreen> {
                 if (_members.isEmpty) Text('No one on the team yet.', style: TextStyle(color: c.muted)),
                 for (final m in _members) _memberRow(c, m),
                 const SizedBox(height: 12),
-                Text('Add people', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+                Text('Add people (wages are entered each day on the Labour page)', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600, fontSize: 12)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -311,14 +311,6 @@ class _TeamScreenState extends State<TeamScreen> {
                       child: TextField(controller: _newName, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'New person')),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _newWage,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Wage ₹'),
-                      ),
-                    ),
                     IconButton.filled(tooltip: 'Add person', onPressed: _addNewPerson, icon: const Icon(Icons.add)),
                   ],
                 ),
@@ -401,15 +393,8 @@ class _TeamScreenState extends State<TeamScreen> {
           ),
           Row(
             children: [
-              Expanded(
-                child: TextField(
-                  controller: m.wage,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Usual wage a day ₹', isDense: true),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 12),
+              // Wages are not set here: they change by day and by customer, so they are entered on the Labour page each day.
+              const Spacer(),
               IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads > 1 ? () => setState(() => m.heads--) : null, icon: const Icon(Icons.remove, size: 18)),
               SizedBox(width: 30, child: Text('${m.heads}', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink))),
               IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads < 20 ? () => setState(() => m.heads++) : null, icon: const Icon(Icons.add, size: 18)),
