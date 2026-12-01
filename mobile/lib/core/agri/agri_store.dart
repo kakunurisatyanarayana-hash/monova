@@ -46,7 +46,7 @@ class MemoryAgriStorage implements AgriStorage {
 String? _iso(DateTime? d) => d?.toUtc().toIso8601String();
 DateTime? _date(Object? s) => s == null ? null : DateTime.parse('$s');
 
-Map<String, dynamic> _deductionToJson(DeductionSetting d) => {
+Map<String, dynamic> deductionToJson(DeductionSetting d) => {
       'method': d.method.name,
       'bags': d.bags,
       'bagWeightKg': d.bagWeightKg,
@@ -55,7 +55,7 @@ Map<String, dynamic> _deductionToJson(DeductionSetting d) => {
       'manualKg': d.manualKg,
     };
 
-DeductionSetting _deductionFromJson(Map<String, dynamic> j) => DeductionSetting(
+DeductionSetting deductionFromJson(Map<String, dynamic> j) => DeductionSetting(
       method: DeductionMethod.values.byName('${j['method']}'),
       bags: (j['bags'] as num?)?.toInt() ?? 0,
       bagWeightKg: (j['bagWeightKg'] as num?)?.toDouble() ?? 0,
@@ -64,25 +64,25 @@ DeductionSetting _deductionFromJson(Map<String, dynamic> j) => DeductionSetting(
       manualKg: (j['manualKg'] as num?)?.toDouble() ?? 0,
     );
 
-Map<String, dynamic> _editToJson(AgriEdit e) => {'at': _iso(e.at), 'reason': e.reason, 'before': e.before, 'after': e.after};
-AgriEdit _editFromJson(Map<String, dynamic> j) => AgriEdit(at: _date(j['at'])!, reason: '${j['reason']}', before: '${j['before']}', after: '${j['after']}');
+Map<String, dynamic> editToJson(AgriEdit e) => {'at': _iso(e.at), 'reason': e.reason, 'before': e.before, 'after': e.after};
+AgriEdit editFromJson(Map<String, dynamic> j) => AgriEdit(at: _date(j['at'])!, reason: '${j['reason']}', before: '${j['before']}', after: '${j['after']}');
 
 Map<String, dynamic> cropLotToJson(CropLot l) => {
       'id': l.id,
       'crop': l.crop,
       'grossKg': l.grossKg,
-      'deduction': _deductionToJson(l.deduction),
+      'deduction': deductionToJson(l.deduction),
       'ratePerKgPaise': l.ratePerKgPaise,
-      'edits': [for (final e in l.edits) _editToJson(e)],
+      'edits': [for (final e in l.edits) editToJson(e)],
     };
 
 CropLot cropLotFromJson(Map<String, dynamic> j) => CropLot(
       id: '${j['id']}',
       crop: '${j['crop']}',
       grossKg: (j['grossKg'] as num).toDouble(),
-      deduction: _deductionFromJson(Map<String, dynamic>.from(j['deduction'] as Map)),
+      deduction: deductionFromJson(Map<String, dynamic>.from(j['deduction'] as Map)),
       ratePerKgPaise: (j['ratePerKgPaise'] as num?)?.toInt(),
-      edits: [for (final e in (j['edits'] as List<dynamic>? ?? const [])) _editFromJson(Map<String, dynamic>.from(e as Map))],
+      edits: [for (final e in (j['edits'] as List<dynamic>? ?? const [])) editFromJson(Map<String, dynamic>.from(e as Map))],
     );
 
 Map<String, dynamic> workerToJson(Worker w) => {'id': w.id, 'name': w.name, 'defaultWagePaise': w.defaultWagePaise};
@@ -108,7 +108,7 @@ Map<String, dynamic> jobToJson(Job j) => {
       'days': {
         for (final day in j.days.entries) day.key: {for (final w in day.value.entries) w.key: _attendanceToJson(w.value)},
       },
-      'edits': [for (final e in j.edits) _editToJson(e)],
+      'edits': [for (final e in j.edits) editToJson(e)],
     };
 
 Job jobFromJson(Map<String, dynamic> j) => Job(
@@ -127,7 +127,7 @@ Job jobFromJson(Map<String, dynamic> j) => Job(
             for (final w in (day.value as Map).entries) '${w.key}': _attendanceFromJson(Map<String, dynamic>.from(w.value as Map)),
           },
       },
-      edits: [for (final e in (j['edits'] as List<dynamic>? ?? const [])) _editFromJson(Map<String, dynamic>.from(e as Map))],
+      edits: [for (final e in (j['edits'] as List<dynamic>? ?? const [])) editFromJson(Map<String, dynamic>.from(e as Map))],
     );
 
 // ---------------------------------------------------------------- the store

@@ -39,7 +39,7 @@ import '../features/recurring/recurring_screen.dart';
 import '../features/services/services_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/main_shell.dart';
-import '../features/farm/farm_screen.dart';
+import '../features/farm/farm_hub.dart';
 import '../features/health/health_screen.dart';
 import '../features/tools/age_and_rent_screens.dart';
 import '../features/tools/calculator_screen.dart';
@@ -341,7 +341,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/farm',
-            builder: (_, __) => _form(const FarmScreen()),
+            builder: (_, __) => _form(const FarmHubScreen()),
           ),
           GoRoute(
             path: '/tools/health',
