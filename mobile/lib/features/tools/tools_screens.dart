@@ -1,4 +1,4 @@
-﻿import 'package:monova_app/core/input_rules.dart';
+import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +11,7 @@ import '../../core/profile_store.dart';
 import '../../core/finance_calc.dart';
 import '../../core/format.dart';
 import '../../core/share_text.dart';
+import '../../core/calc_ui.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
@@ -299,27 +300,6 @@ class RequiresAccount extends ConsumerWidget {
   }
 }
 
-class _Result extends StatelessWidget {
-  const _Result({required this.label, required this.value, this.tone = AmountTone.neutral});
-
-  final String label;
-  final String value;
-  final AmountTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: TextStyle(color: c.muted))),
-          AmountText(value, tone: tone, size: 18),
-        ],
-      ),
-    );
-  }
-}
 
 
 /// Splits one bill between people on this device. Nothing is stored; use a group after signing in to keep history.
@@ -597,124 +577,131 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Split a bill')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          if (_groups.isNotEmpty) ...[
-            DropdownButtonFormField<String>(
+    return CalcPage(
+      title: 'Split a bill',
+      children: [
+        if (_groups.isNotEmpty)
+          CalcCard(
+            title: 'Start from a group',
+            child: DropdownButtonFormField<String>(
               key: const ValueKey('group-picker'),
               hint: const Text('Choose a group'),
               isExpanded: true,
               menuMaxHeight: 260,
-              decoration: const InputDecoration(labelText: 'Load the people from a group (optional)'),
+              decoration: const InputDecoration(labelText: 'Load the people from a group', isDense: true),
               items: [for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name))],
               onChanged: (id) {
                 if (id != null) _useGroup(id);
               },
             ),
-            const SizedBox(height: 12),
-          ],
-          TextField(textInputAction: TextInputAction.next, controller: _billTitle, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'What was this bill for?', hintText: 'Dinner, Petrol, Flat rent')),
-          const SizedBox(height: 12),
-          TextField(controller: _billNotes, minLines: 2, maxLines: 4, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Notes (optional)', hintText: 'Who had what, anything to remember', alignLabelWithHint: true)),
-          const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, controller: _total, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Bill total', prefixText: 'â‚¹ ')),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<int>(
-            initialValue: _payer,
-            hint: const Text('Choose who paid'),
-            decoration: const InputDecoration(labelText: 'Who paid the bill?'),
-            menuMaxHeight: 260,
-            items: [for (var i = 0; i < _names.length; i++) DropdownMenuItem(value: i, child: Text(_names[i].text.trim().isEmpty ? 'Person ${i + 1}' : _names[i].text.trim()))],
-            onChanged: (v) => setState(() => _payer = v),
           ),
-          const SizedBox(height: 16),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'equal', label: Text('Equal')),
-              ButtonSegment(value: 'exact', label: Text('Exact')),
-              ButtonSegment(value: 'percent', label: Text('%')),
-              ButtonSegment(value: 'shares', label: Text('Shares')),
+        CalcCard(
+          title: 'The bill',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _billTitle,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'What was it for?', hintText: 'Dinner, petrol, flat rent', isDense: true),
+              ),
+              const SizedBox(height: 12),
+              CalcBigInput(controller: _total, label: 'Bill total', prefix: '₹ ', onChanged: () => setState(() {})),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: _payer,
+                hint: const Text('Choose who paid'),
+                isExpanded: true,
+                menuMaxHeight: 260,
+                decoration: const InputDecoration(labelText: 'Who paid?', isDense: true),
+                items: [for (var i = 0; i < _names.length; i++) DropdownMenuItem(value: i, child: Text(_displayName(i)))],
+                onChanged: (v) => setState(() => _payer = v),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _billNotes,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Notes (optional)', isDense: true),
+              ),
             ],
-            selected: {_mode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _mode = s.first),
           ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < _names.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Checkbox(value: _included[i], onChanged: (v) => setState(() => _included[i] = v ?? false)),
-                  Expanded(child: TextField(textInputAction: TextInputAction.next, controller: _names[i], decoration: const InputDecoration(labelText: 'Name'), onChanged: (_) => setState(() {}))),
-                  IconButton(
-                    tooltip: 'Remove this person',
-                    icon: const Icon(Icons.person_remove_alt_1_rounded),
-                    onPressed: _names.length > 2 ? () => _removePerson(i) : null,
+        ),
+        CalcCard(
+          title: 'How to split',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: CalcSwitch<String>(
+                  value: _mode,
+                  options: const [('equal', 'Equal'), ('exact', 'Exact'), ('percent', '%'), ('shares', 'Shares')],
+                  onChanged: (v) => setState(() => _mode = v),
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (var i = 0; i < _names.length; i++) _personRow(i),
+              if (_suggestions.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final n in _suggestions)
+                        ActionChip(label: Text(n), avatar: const Icon(Icons.person_outline_rounded, size: 16), onPressed: () => _addKnownName(n)),
+                    ],
                   ),
-                  if (_mode != 'equal') ...[
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 100,
-                      child: TextField(textInputAction: TextInputAction.next, 
-                        controller: _values[i],
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-                        decoration: InputDecoration(labelText: _mode == 'percent' ? '%' : (_mode == 'shares' ? 'Shares' : 'Amount')),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          if (_suggestions.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                ),
+              Row(
                 children: [
-                  for (final n in _suggestions) ActionChip(label: Text(n), avatar: const Icon(Icons.person_outline_rounded, size: 16), onPressed: () => _addKnownName(n)),
+                  Expanded(
+                    child: OutlinedButton.icon(onPressed: _addPerson, icon: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: const Text('Add person')),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(onPressed: _fromContacts, icon: const Icon(Icons.contacts_rounded, size: 18), label: const Text('Contacts')),
+                  ),
                 ],
               ),
+            ],
+          ),
+        ),
+        CalcButton(label: 'Calculate', onTap: _calculate),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_error!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
+          ),
+        if (_shares.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          CalcCard(
+            title: 'Each person pays',
+            child: Column(
+              children: [
+                for (final s in _shares) _kv(c, _displayName(s.index), money(s.cents / 100)),
+              ],
             ),
-          ],          TextButton.icon(onPressed: _addPerson, icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('Add a person')),
-          TextButton.icon(onPressed: _fromContacts, icon: const Icon(Icons.contacts_rounded), label: const Text('Add from contacts')),
-          const SizedBox(height: 8),
-          FilledButton(onPressed: _calculate, child: const Text('Calculate')),
-          const SizedBox(height: 16),
-          if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
-          if (_shares.isNotEmpty) ...[
-            MonovaCard(
-              child: Column(
-                children: [
-                  for (final s in _shares)
-                    _Result(label: _names[s.index].text.trim().isEmpty ? 'Person ${s.index + 1}' : _names[s.index].text.trim(), value: money(s.cents / 100)),
-                ],
-              ),
+          ),
+          CalcCard(
+            title: 'Who pays whom',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final l in _lines)
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(l, style: TextStyle(color: c.ink, fontSize: 15))),
+              ],
             ),
-            const SizedBox(height: 12),
-            MonovaCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Who pays whom', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  for (final l in _lines) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(l)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+          ),
           if (_groups.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 12),
               child: DropdownButtonFormField<String>(
                 key: const ValueKey('bill-group'),
                 initialValue: _billGroupId,
                 menuMaxHeight: 260,
-                decoration: const InputDecoration(labelText: 'Add this bill to a group'),
+                decoration: const InputDecoration(labelText: 'Add this bill to a group', isDense: true),
                 items: [
                   const DropdownMenuItem(value: '', child: Text('No group')),
                   for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name)),
@@ -722,118 +709,124 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                 onChanged: (v) => setState(() => _billGroupId = v ?? ''),
               ),
             ),
-            FilledButton.icon(
-              onPressed: _pending == null ? null : _savePending,
-              icon: const Icon(Icons.bookmark_add_rounded, size: 18),
-              label: const Text('Save this bill'),
-            ),
-          ],
-          const SizedBox(height: 24),
-          const BillBalanceCard(),
-          const SizedBox(height: 16),
-          if (_savedLoaded && _saved.isNotEmpty) ...[
-            MonovaCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Total spent on split bills', style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(money(_splitTotal / 100), style: TextStyle(color: c.ink, fontSize: 26, fontWeight: FontWeight.w800)),
-                  for (final g in _groups)
-                    if (_groupSplitTotal(g.id) > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Row(
-                          children: [
-                            Expanded(child: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-                            Text(money(_groupSplitTotal(g.id) / 100), style: const TextStyle(fontWeight: FontWeight.w700)),
-                          ],
-                        ),
-                      ),
-                  if (_saved.any((b) => b.groupId.isEmpty))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text('No group', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600))),
-                          Text(money(_saved.where((b) => b.groupId.isEmpty).fold<int>(0, (sum, b) => sum + b.totalCents) / 100), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Text('Saved bills', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            for (final bill in _saved) ...[
-              MonovaCard(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            bill.title.isEmpty ? bill.payer : bill.title,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${money(bill.totalCents / 100)} paid by ${bill.payer}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${bill.createdAt.day.toString().padLeft(2, '0')}/${bill.createdAt.month.toString().padLeft(2, '0')}/${bill.createdAt.year}'
-                            ' Ã‚Â· ${bill.people.join(', ')}',
-                            style: TextStyle(color: c.muted, fontSize: 12),
-                          ),
-                          if (bill.notes.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(bill.notes, style: TextStyle(color: c.muted, fontSize: 12, fontStyle: FontStyle.italic, height: 1.35)),
-                          ],
-                          const SizedBox(height: 6),
-                          if (bill.settlements.isEmpty)
-                            Text('Everyone is settled.', style: TextStyle(color: c.muted, fontSize: 13))
-                          else
-                            for (final s in bill.settlements)
-                              Text('${s.from} pays ${s.to} ${money(s.cents / 100)}', style: const TextStyle(fontSize: 13)),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Share this bill',
-                          icon: Icon(Icons.share_rounded, color: c.accentStart),
-                          onPressed: () => _shareBill(bill),
-                        ),
-                        IconButton(
-                          tooltip: 'Edit this bill',
-                          icon: Icon(Icons.edit_rounded, color: c.accentStart),
-                          onPressed: () => _editBill(bill),
-                        ),
-                        IconButton(
-                          tooltip: 'Delete this bill',
-                          icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-                          onPressed: () => _deleteBill(bill.id),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
+          CalcButton(label: 'Save this bill', outlined: true, onTap: _pending == null ? null : _savePending),
         ],
-      ),
+        const SizedBox(height: 12),
+        const BillBalanceCard(),
+        if (_savedLoaded && _saved.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          CalcHeroTile(label: 'Total spent on split bills', value: money(_splitTotal / 100)),
+          const SizedBox(height: 12),
+          CalcStatGrid(items: [
+            for (final g in _groups)
+              if (_groupSplitTotal(g.id) > 0) (g.name, money(_groupSplitTotal(g.id) / 100)),
+            if (_saved.any((b) => b.groupId.isEmpty))
+              ('No group', money(_saved.where((b) => b.groupId.isEmpty).fold<int>(0, (sum, b) => sum + b.totalCents) / 100)),
+          ]),
+          const SizedBox(height: 16),
+          Text('Saved bills', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
+          const SizedBox(height: 8),
+          for (final bill in _saved) _savedBillCard(c, bill),
+        ],
+      ],
     );
   }
+
+  String _displayName(int i) => _names[i].text.trim().isEmpty ? 'Person ${i + 1}' : _names[i].text.trim();
+
+  Widget _kv(MonovaColors c, String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: TextStyle(color: c.muted, fontSize: 15))),
+            Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
+          ],
+        ),
+      );
+
+  /// One person in the split: included or not, name, the share value in the chosen mode, and remove.
+  Widget _personRow(int i) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Checkbox(value: _included[i], onChanged: (v) => setState(() => _included[i] = v ?? false)),
+            Expanded(
+              child: TextField(
+                controller: _names[i],
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: 'Person ${i + 1}', isDense: true),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            if (_mode != 'equal') ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 96,
+                child: TextField(
+                  controller: _values[i],
+                  textInputAction: TextInputAction.next,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: amountFormatters,
+                  decoration: InputDecoration(labelText: _mode == 'percent' ? '%' : (_mode == 'shares' ? 'Shares' : 'Amount'), isDense: true),
+                ),
+              ),
+            ],
+            IconButton(
+              tooltip: 'Remove this person',
+              icon: const Icon(Icons.person_remove_alt_1_rounded),
+              onPressed: _names.length > 2 ? () => _removePerson(i) : null,
+            ),
+          ],
+        ),
+      );
+
+  Widget _savedBillCard(MonovaColors c, SavedBill bill) => CalcCard(
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(bill.title.isEmpty ? bill.payer : bill.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
+                      const SizedBox(height: 2),
+                      Text('${money(bill.totalCents / 100)} paid by ${bill.payer}', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${bill.createdAt.day.toString().padLeft(2, '0')}/${bill.createdAt.month.toString().padLeft(2, '0')}/${bill.createdAt.year} · ${bill.people.join(', ')}',
+                        style: TextStyle(color: c.muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (bill.notes.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(bill.notes, style: TextStyle(color: c.muted, fontSize: 12, fontStyle: FontStyle.italic, height: 1.35)),
+            ],
+            const SizedBox(height: 6),
+            if (bill.settlements.isEmpty)
+              Text('Everyone is settled.', style: TextStyle(color: c.muted, fontSize: 13))
+            else
+              for (final s in bill.settlements)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text('${s.from} pays ${s.to} ${money(s.cents / 100)}', style: TextStyle(fontSize: 13, color: c.ink)),
+                ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(tooltip: 'Share this bill', icon: Icon(Icons.share_rounded, color: c.accentStart), onPressed: () => _shareBill(bill)),
+                IconButton(tooltip: 'Edit this bill', icon: Icon(Icons.edit_rounded, color: c.accentStart), onPressed: () => _editBill(bill)),
+                IconButton(tooltip: 'Delete this bill', icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: () => _deleteBill(bill.id)),
+              ],
+            ),
+          ],
+        ),
+      );
 }
