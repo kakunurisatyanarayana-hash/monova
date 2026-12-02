@@ -49,6 +49,8 @@ class _TeamScreenState extends State<TeamScreen> {
   List<_Member> _members = [];
   String? _leaderName;
   String? _error;
+  /// Shown under the New person row, next to where the mistake was made.
+  String? _addError;
   bool _saving = false;
   int _idCounter = 0;
 
@@ -120,11 +122,11 @@ class _TeamScreenState extends State<TeamScreen> {
   void _addNewPerson() {
     final name = _newName.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Type the person\'s name first.');
+      setState(() => _addError = 'Type the person\'s name first.');
       return;
     }
     if (_members.any((m) => m.worker.name.trim().toLowerCase() == name.toLowerCase())) {
-      setState(() => _error = '$name is already on the team.');
+      setState(() => _addError = '$name is already on the team.');
       return;
     }
     final wage = double.tryParse(_newWage.text.trim());
@@ -133,7 +135,7 @@ class _TeamScreenState extends State<TeamScreen> {
       _members = [..._members, _Member(worker: w, wageText: _rupees(w.defaultWagePaise), heads: 1)];
       _newName.clear();
       _newWage.clear();
-      _error = null;
+      _addError = null;
     });
   }
 
@@ -315,6 +317,11 @@ class _TeamScreenState extends State<TeamScreen> {
                     IconButton.filled(tooltip: 'Add person', onPressed: _addNewPerson, icon: const Icon(Icons.add)),
                   ],
                 ),
+                if (_addError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(_addError!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600, fontSize: 13)),
+                  ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
