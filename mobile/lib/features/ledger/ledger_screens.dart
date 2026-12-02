@@ -16,6 +16,7 @@ import '../../core/ledger_activity.dart';
 import '../../core/rate_presets.dart';
 import 'ledger_extras.dart';
 import 'settle_preview.dart';
+import '../../core/ui/monova_components.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
@@ -143,47 +144,24 @@ class _LedgerScreenState extends State<LedgerScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
-                MonovaCard(
-                  gradient: c.hero,
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total on all accounts today',
-                        style: TextStyle(
-                          color: c.onAccent.withValues(alpha: 0.85),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        money(totalOutstanding / 100),
-                        style: TextStyle(
-                          color: c.onAccent,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Pending ${money(pendingCents / 100)} · Overdue ${money(overdueCents / 100)} · Settled $settledCount ${settledCount == 1 ? 'person' : 'people'}',
-                        style: TextStyle(
-                          color: c.onAccent,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_accounts.length} ${_accounts.length == 1 ? 'person' : 'people'}, including interest up to today',
-                        style: TextStyle(
-                          color: c.onAccent.withValues(alpha: 0.85),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
+                MonovaHeroFigure(
+                  label: 'Outstanding credit today, with interest',
+                  value: money(totalOutstanding / 100),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: MonovaStatTile(label: 'Pending', value: money(pendingCents / 100), color: c.accentStart)),
+                    const SizedBox(width: 8),
+                    Expanded(child: MonovaStatTile(label: 'Overdue', value: money(overdueCents / 100), color: c.expense)),
+                    const SizedBox(width: 8),
+                    Expanded(child: MonovaStatTile(label: 'Settled', value: '$settledCount ${settledCount == 1 ? 'person' : 'people'}')),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                MonovaActionRow(
+                  primary: MonovaAction(label: 'Add person', icon: Icons.person_add_alt_1_rounded, onPressed: _loaded ? _newCustomer : null),
+                  secondary: [MonovaAction(label: 'Activity', icon: Icons.history_rounded, onPressed: () => context.push('/ledger-activity'))],
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -222,21 +200,30 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     onAction: _newCustomer,
                   )
                 else
-                  for (final a in shown) ...[
-                    _CustomerTile(
-                      account: a,
-                      today: today,
-                      onTap: () async {
-                        await context.push('/ledger/${a.id}');
-                        await _reload();
-                      },
-                      onDelete: () async {
-                        if (await confirmDeleteCustomer(context, a))
-                          await _reload();
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                  MonovaRecordGroup(
+                    children: [
+                      for (final a in shown)
+                        MonovaRecordRow(
+                          letter: a.name.isEmpty ? '?' : a.name[0],
+                          title: a.name,
+                          subtitle: '${accountStatusLabel(accountStatusOn(a, today))} · interest ${money(computeStatement(a, today).interestCents / 100)}',
+                          amount: money(computeStatement(a, today).totalCents / 100),
+                          amountColor: accountStatusOn(a, today) == AccountStatus.overdue ? c.expense : c.ink,
+                          onTap: () async {
+                            await context.push('/ledger/${a.id}');
+                            await _reload();
+                          },
+                          trailing: IconButton(
+                            tooltip: 'Delete this person',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(Icons.delete_outline_rounded, color: c.muted, size: 20),
+                            onPressed: () async {
+                              if (await confirmDeleteCustomer(context, a)) await _reload();
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
               ],
             ),
     );
