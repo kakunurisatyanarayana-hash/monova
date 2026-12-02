@@ -15,6 +15,7 @@ import '../../core/ledger_activity.dart';
 import '../../core/ledger_activity.dart';
 import '../../core/rate_presets.dart';
 import 'ledger_extras.dart';
+import 'settle_preview.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
@@ -1468,34 +1469,36 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         );
     if (picked == null || !mounted) return;
     final settleOn = dateOnly(picked);
-    final total = accountTotalCents(account, settleOn);
+    // Only bills dated on or before the settlement day are settled. Bills dated later stay open.
+    final dueNow = account.copyWith(
+      bills: [for (final b in account.bills) if (!dateOnly(b.date).isAfter(settleOn)) b],
+    );
+    final total = accountTotalCents(dueNow, settleOn);
     if (total <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Nothing is owed on ${_dateText(settleOn)}.')),
       );
       return;
     }
-    final ok = await showDialog<bool>(
+    final breakdowns = billBreakdowns(dueNow, settleOn, computeStatement(dueNow, settleOn));
+    final excluded = [for (final b in account.bills) if (dateOnly(b.date).isAfter(settleOn)) b];
+    final choice = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Settle everything?'),
-        content: Text(
-          'Settling on ${_dateText(settleOn)} clears interest and all bills. '
-          'The amount to collect is ${money(total / 100)}. It will appear in the payment history.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Settle'),
-          ),
-        ],
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SettlePreview(
+        settleOn: settleOn,
+        rate: account.annualRatePercent,
+        breakdowns: breakdowns,
+        excluded: excluded,
+        totalCents: total,
       ),
     );
-    if (ok != true) return;
+    if (choice == 'change') {
+      if (mounted) await _settleAll(account);
+      return;
+    }
+    if (choice != 'settle') return;
     final payment = CreditPayment(
       id: _id(),
       date: settleOn,
