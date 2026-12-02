@@ -1,5 +1,7 @@
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/ui/monova_components.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/entry_store.dart';
@@ -17,6 +19,23 @@ const spendingCategories = [
 String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
 String _dmy(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+Future<void> showLocalMoneyEntry(BuildContext context, {required bool income}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final entry = await FormSheet.show<MoneyEntry>(
+    context,
+    title: income ? 'Record income' : 'Record spending',
+    child: _EntryForm(income: income),
+  );
+  if (entry == null) return;
+  try {
+    final entries = await EntryStore.loadEntries();
+    await EntryStore.saveEntries([...entries, entry]);
+    if (messenger.mounted) messenger.showSnackBar(const SnackBar(content: Text('Entry saved')));
+  } catch (_) {
+    if (messenger.mounted) messenger.showSnackBar(const SnackBar(content: Text('Could not save the entry. Please try again.')));
+  }
+}
 
 /// Income and spending: a monthly summary, spending by category, every entry, and CSV export.
 class EntriesScreen extends StatefulWidget {
@@ -127,9 +146,6 @@ class _EntriesScreenState extends State<EntriesScreen> {
           IconButton(tooltip: 'Copy as CSV', icon: const Icon(Icons.table_chart_outlined), onPressed: _entries.isEmpty ? null : _copyCsv),
         ],
       ),
-      floatingActionButton: _loaded && _error == null
-          ? FloatingActionButton.extended(onPressed: () => _add(), icon: const Icon(Icons.add_rounded), label: const Text('Add'))
-          : null,
       body: !_loaded
           ? const LoadingBox()
           : _error != null
@@ -137,20 +153,32 @@ class _EntriesScreenState extends State<EntriesScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                   children: [
+                    MonovaHeroFigure(
+                      label: 'Saved this month',
+                      value: money(month.savings / 100),
+                      color: month.savings >= 0 ? c.accentStart : c.expense,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: MonovaStatTile(label: 'Income', value: money(month.income / 100), color: c.income)),
+                        const SizedBox(width: 8),
+                        Expanded(child: MonovaStatTile(label: 'Spent', value: money(month.spent / 100), color: c.expense)),
+                        const SizedBox(width: 8),
+                        Expanded(child: MonovaStatTile(label: 'Entries', value: '${_entries.length}')),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    MonovaActionRow(
+                      primary: MonovaAction(label: 'Add entry', onPressed: () => _add()),
+                      secondary: [MonovaAction(label: 'Copy CSV', onPressed: _entries.isEmpty ? null : _copyCsv, icon: Icons.table_chart_outlined)],
+                    ),
+                    const SizedBox(height: 14),
                     MonovaCard(
                       padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text('This month', style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(child: _Figure(label: 'Income', value: money(month.income / 100), color: c.income)),
-                              Expanded(child: _Figure(label: 'Spent', value: money(month.spent / 100), color: c.expense)),
-                              Expanded(child: _Figure(label: 'Saved', value: money(month.savings / 100), color: month.savings >= 0 ? c.accentStart : c.expense)),
-                            ],
-                          ),
                           if (categories.isNotEmpty) ...[
                             const SizedBox(height: 16),
                             Text('Where it went', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
@@ -177,14 +205,10 @@ class _EntriesScreenState extends State<EntriesScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'all', label: Text('All')),
-                        ButtonSegment(value: 'income', label: Text('Income')),
-                        ButtonSegment(value: 'spent', label: Text('Spending')),
-                      ],
-                      selected: {_filter},
-                      onSelectionChanged: (s) => setState(() => _filter = s.first),
+                    MonovaSegmentedTabs<String>(
+                      segments: const [('all', 'All'), ('income', 'Income'), ('spent', 'Spending')],
+                      selected: _filter,
+                      onChanged: (v) => setState(() => _filter = v),
                     ),
                     const SizedBox(height: 12),
                     if (_entries.isEmpty)
@@ -201,39 +225,20 @@ class _EntriesScreenState extends State<EntriesScreen> {
                         child: Center(child: Text('Nothing in this list.', style: TextStyle(color: c.muted))),
                       )
                     else
-                      for (final e in shown) ...[
-                        MonovaCard(
-                          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                          onTap: () => _add(existing: e),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(color: (e.income ? c.income : c.expense).withValues(alpha: 0.14), shape: BoxShape.circle),
-                                child: Icon(e.income ? Icons.south_west_rounded : Icons.north_east_rounded, size: 18, color: e.income ? c.income : c.expense),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 2),
-                                    Text('${e.category} · ${_dmy(e.date)}', style: TextStyle(color: c.muted, fontSize: 12)),
-                                  ],
-                                ),
-                              ),
-                              Text(
-                                '${e.income ? '+' : '-'} ${money(e.cents / 100)}',
-                                style: TextStyle(color: e.income ? c.income : c.expense, fontWeight: FontWeight.w700),
-                              ),
-                              IconButton(tooltip: 'Delete', icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: () => _delete(e)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
+                      MonovaRecordGroup(
+                        children: [
+                          for (final e in shown)
+                            MonovaRecordRow(
+                              letter: e.title.isEmpty ? '?' : e.title[0],
+                              title: e.title,
+                              subtitle: '${e.category} · ${_dmy(e.date)}',
+                              amount: '${e.income ? '+' : '-'} ${money(e.cents / 100)}',
+                              amountColor: e.income ? c.income : c.expense,
+                              onTap: () => _add(existing: e),
+                              trailing: IconButton(tooltip: 'Delete', visualDensity: VisualDensity.compact, icon: Icon(Icons.delete_outline_rounded, color: c.muted, size: 20), onPressed: () => _delete(e)),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
     );
@@ -262,16 +267,17 @@ class _Figure extends StatelessWidget {
 }
 
 class _EntryForm extends StatefulWidget {
-  const _EntryForm({this.initial});
+  const _EntryForm({this.initial, this.income = false});
 
   final MoneyEntry? initial;
+  final bool income;
 
   @override
   State<_EntryForm> createState() => _EntryFormState();
 }
 
 class _EntryFormState extends State<_EntryForm> {
-  late bool _income = widget.initial?.income ?? false;
+  late bool _income = widget.initial?.income ?? widget.income;
   late DateTime _date = widget.initial?.date ?? DateTime.now();
   late final _title = TextEditingController(text: widget.initial?.title ?? '');
   late final _amount = TextEditingController(text: widget.initial == null ? '' : (widget.initial!.cents / 100).toStringAsFixed(2));
@@ -298,18 +304,14 @@ class _EntryFormState extends State<_EntryForm> {
   void _save() {
     final title = _title.text.trim();
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
-    if (title.isEmpty) {
-      setState(() => _error = 'Describe it, for example "Salary" or "Milk and bread".');
-      return;
-    }
-    if (amount == null || amount <= 0) {
+    if (amount == null || !amount.isFinite || amount < 0.01) {
       setState(() => _error = 'Enter an amount greater than zero.');
       return;
     }
     Navigator.of(context).pop(MoneyEntry(
       id: widget.initial?.id ?? _id(),
       income: _income,
-      title: title,
+      title: title.isEmpty ? _category : title,
       category: _category,
       cents: (amount * 100).round(),
       date: DateTime(_date.year, _date.month, _date.day),
@@ -334,16 +336,10 @@ class _EntryFormState extends State<_EntryForm> {
         ),
         const SizedBox(height: 14),
         TextField(
-          controller: _title,
-          autofocus: widget.initial == null,
-          textInputAction: TextInputAction.next,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'What was it for?'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
           controller: _amount,
-          textInputAction: TextInputAction.next,
+          autofocus: widget.initial == null,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
           keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
           decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '),
         ),
@@ -357,13 +353,27 @@ class _EntryFormState extends State<_EntryForm> {
           onChanged: (v) => setState(() => _category = v ?? _category),
         ),
         const SizedBox(height: 12),
-        DateSelector(label: 'Date', value: _date, firstYear: 2000, onChanged: (d) => setState(() => _date = d)),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _notes,
-          minLines: 1,
-          maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+        ExpansionTile(
+          title: Text(widget.initial == null ? 'Add details' : 'Entry details'),
+          subtitle: Text(_dmy(_date)),
+          tilePadding: EdgeInsets.zero,
+          initiallyExpanded: widget.initial != null,
+          children: [
+            DateSelector(label: 'Date', value: _date, firstYear: 2000, onChanged: (d) => setState(() => _date = d)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _title,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Description (optional)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              minLines: 1,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            ),
+          ],
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),

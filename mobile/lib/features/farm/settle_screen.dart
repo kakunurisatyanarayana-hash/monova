@@ -290,7 +290,8 @@ class _SettleScreenState extends State<SettleScreen> {
               children: [
                 Text('${_personName(id)}${isLeader ? '  (mestri)' : ''}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
                 Text(
-                  '${job.daysFor(id)} days · earned ${_rs(earnedByWorker(job, id))} · paid ${_rs(paidToWorker(job, id))}${pending > 0 ? ' · $pending pending' : ''}',
+                  '${job.daysFor(id)} days · earned ${_rs(earnedByWorker(job, id))} · paid ${_rs(paidToWorker(job, id))}${pending > 0 ? ' · $pending pending' : ''}'
+                  '${isLeader && job.leaderCommissionTotal > 0 ? '\nwages ${_rs(job.confirmedFor(id))} + commission ${_rs(job.leaderCommissionTotal)} from the team' : ''}',
                   style: TextStyle(color: c.muted, fontSize: 13),
                 ),
               ],

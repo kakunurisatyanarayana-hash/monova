@@ -526,72 +526,84 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // One line per person: name, In/Out, delete. Second line only when they came: people, day type, wage.
             Row(
               children: [
-                Expanded(child: Text(e.name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink))),
-                InkWell(
-                  onTap: () => setState(() => e.came = !e.came),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 96,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: e.came ? c.accentStart : c.base,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: e.came ? c.accentStart : c.border),
-                    ),
-                    child: Text(e.came ? 'Came' : 'Absent', style: TextStyle(fontWeight: FontWeight.w800, color: e.came ? Colors.white : c.muted)),
-                  ),
+                Expanded(
+                  child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
                 ),
-                IconButton(tooltip: 'Delete this person\'s entry', onPressed: () => _deletePerson(e), icon: Icon(Icons.delete_outline, color: c.expense)),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  segments: const [ButtonSegment(value: true, label: Text('In')), ButtonSegment(value: false, label: Text('Out'))],
+                  selected: {e.came},
+                  onSelectionChanged: (s) => setState(() => e.came = s.first),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Delete this person\'s entry',
+                  onPressed: () => _deletePerson(e),
+                  icon: Icon(Icons.delete_outline, color: c.expense, size: 20),
+                ),
               ],
             ),
             if (e.came) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Row(
                 children: [
-                  IconButton.outlined(onPressed: e.people > 1 ? () => setState(() => e.people--) : null, icon: const Icon(Icons.remove)),
-                  SizedBox(width: 48, child: Text('${e.people}', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink))),
-                  IconButton.outlined(onPressed: e.people < 20 ? () => setState(() => e.people++) : null, icon: const Icon(Icons.add)),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(e.people == 1 ? 'person' : 'people', style: TextStyle(color: c.muted))),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (var k = 0; k < 3; k++)
-                    ChoiceChip(
-                      label: Text(k == 0 ? 'Full day' : k == 1 ? 'Half day' : 'Part day'),
-                      selected: e.dayKind == k,
-                      onSelected: (_) => setState(() => e.dayKind = k),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Fewer people',
+                    onPressed: e.people > 1 ? () => setState(() => e.people--) : null,
+                    icon: const Icon(Icons.remove, size: 18),
+                  ),
+                  SizedBox(width: 22, child: Text('${e.people}', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'More people',
+                    onPressed: e.people < 20 ? () => setState(() => e.people++) : null,
+                    icon: const Icon(Icons.add, size: 18),
+                  ),
+                  const SizedBox(width: 4),
+                  DropdownButton<int>(
+                    isDense: true,
+                    underline: const SizedBox.shrink(),
+                    value: e.dayKind,
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('Full')),
+                      DropdownMenuItem(value: 1, child: Text('Half')),
+                      DropdownMenuItem(value: 2, child: Text('Part')),
+                    ],
+                    onChanged: (v) => setState(() => e.dayKind = v ?? 0),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: e.wage,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      textAlign: TextAlign.end,
+                      decoration: const InputDecoration(labelText: 'Wage ₹', isDense: true, hintText: 'pending'),
+                      onChanged: (_) => setState(() {}),
                     ),
+                  ),
                 ],
               ),
               if (e.dayKind == 2)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 4),
                   child: TextField(
                     controller: e.part,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Part of the day (0 to 1)'),
+                    decoration: const InputDecoration(labelText: 'Part of the day (0 to 1)', isDense: true),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: e.wage,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Wage for one person, full day ₹', hintText: 'Empty means pending'),
-                onChanged: (_) => setState(() {}),
-              ),
             ],
-            if (e.changed) Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('Changed. Saved with the reason above.', style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w600)),
-            ),
+            if (e.changed)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('Changed. Saved with the reason above.', style: TextStyle(color: c.accentStart, fontSize: 12, fontWeight: FontWeight.w600)),
+              ),
           ],
         ),
       ),
