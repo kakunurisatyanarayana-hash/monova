@@ -241,7 +241,7 @@ class _TeamScreenState extends State<TeamScreen> {
       appBar: AppBar(title: const Text('Team and wages')),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: _pagePadding(context).copyWith(top: 8, bottom: 12),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -259,8 +259,9 @@ class _TeamScreenState extends State<TeamScreen> {
           ),
         ),
       ),
-      body: ListView(
-        padding: _pagePadding(context),
+      body: LayoutBuilder(
+        builder: (context, cons) => ListView(
+        padding: _sidePadding(cons.maxWidth),
         children: [
               _card(c, 'Field', [
                 Row(
@@ -362,12 +363,12 @@ class _TeamScreenState extends State<TeamScreen> {
               ]),
         ],
       ),
+      ),
     );
   }
 
-  /// Side space that keeps the content at most [_maxWidth] wide, centred on tablets and web.
-  EdgeInsets _pagePadding(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
+  /// Side space that keeps the content at most [_maxWidth] wide, measured from the space the page really has.
+  EdgeInsets _sidePadding(double width) {
     final side = width > _maxWidth ? (width - _maxWidth) / 2 : 16.0;
     return EdgeInsets.fromLTRB(side, 8, side, 24);
   }

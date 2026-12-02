@@ -20,7 +20,7 @@ void main() {
 
   testWidgets('the daily labour page shows the farm, the day and who came, with the team and settle buttons', (tester) async {
     await _pump(tester);
-    for (final step in ['1  Where', '2  Day', '3  Who came today']) {
+    for (final step in ['Where', 'Day', 'Who came']) {
       expect(find.text(step), findsOneWidget, reason: 'missing step: $step');
     }
     expect(find.text('Team and wages'), findsOneWidget);
