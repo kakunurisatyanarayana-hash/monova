@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'qr_parts.dart';
+
 /// Pure QR rules: what goes into each code, how big it can be, what a scanned code is, and guest check-in.
 /// Nothing here touches the network or the camera.
 
-/// Largest payload kept in one code. A QR code at medium error correction holds about 2,300 bytes;
-/// this leaves a margin so codes scan easily on small screens.
-const qrMaxBytes = 1800;
+/// Largest message a code can carry. Long messages are split into several codes (see qr_parts.dart),
+/// so this only stops absurdly large text.
+const qrMaxBytes = maxMessageBytes;
 
 const invitePrefix = 'MONOVA-INV1:';
 const guestPrefix = 'MONOVA-GUEST1:';
@@ -16,8 +18,8 @@ int payloadBytes(String payload) => utf8.encode(payload).length;
 String? qrTooLong(String payload) {
   final bytes = payloadBytes(payload);
   if (bytes <= qrMaxBytes) return null;
-  return 'This is too much text for one QR code ($bytes bytes, the limit is $qrMaxBytes). '
-      'Shorten the message or the schedule, or put the full invitation on a web page and make a QR code for its link.';
+  return 'This is too much text for the QR codes ($bytes bytes, the limit is $qrMaxBytes). '
+      'Shorten the message or the schedule.';
 }
 
 /// Escapes characters that have a meaning in Wi-Fi and contact codes.

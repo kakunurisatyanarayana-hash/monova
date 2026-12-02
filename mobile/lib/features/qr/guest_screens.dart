@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
+import '../../core/qr_parts.dart';
 import '../../core/qr_payloads.dart';
 import '../../core/qr_store.dart';
 import '../../core/theme.dart';
@@ -286,6 +287,7 @@ class _ScanScreenState extends State<ScanScreen> {
   String? _lastRaw;
   DateTime _lastAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _showing = false;
+  final _parts = PartCollector();
 
   @override
   void dispose() {
@@ -301,14 +303,24 @@ class _ScanScreenState extends State<ScanScreen> {
     if (raw == _lastRaw && now.difference(_lastAt).inSeconds < 4) return;
     _lastRaw = raw;
     _lastAt = now;
+    // A long message comes as several codes: collect them, and act only when all of them are read.
+    final whole = _parts.add(raw);
+    if (whole == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Read code ${_parts.read} of ${_parts.total}. Now scan the next one.'), duration: const Duration(seconds: 2)),
+        );
+      }
+      return;
+    }
     _showing = true;
     try {
       final eventId = widget.eventId;
-      final guestCode = parseGuestPayload(raw);
+      final guestCode = parseGuestPayload(whole);
       if (eventId != null && guestCode != null && guestCode.eventId == eventId) {
         await _checkIn(eventId, guestCode.guestId, now);
       } else {
-        await _showInfo(raw);
+        await _showInfo(whole);
       }
     } finally {
       _showing = false;
