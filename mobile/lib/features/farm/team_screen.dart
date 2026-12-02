@@ -385,28 +385,20 @@ class _TeamScreenState extends State<TeamScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      // One line: name, people count, remove. Wages are not set here: they are entered on the Labour page each day.
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(m.worker.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink))),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close, size: 20),
-                tooltip: 'Remove from this field',
-                onPressed: () => _removeMember(m),
-              ),
-            ],
+          Expanded(
+            child: Text(m.worker.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
           ),
-          Row(
-            children: [
-              // Wages are not set here: they change by day and by customer, so they are entered on the Labour page each day.
-              const Spacer(),
-              IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads > 1 ? () => setState(() => m.heads--) : null, icon: const Icon(Icons.remove, size: 18)),
-              SizedBox(width: 30, child: Text('${m.heads}', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink))),
-              IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads < 20 ? () => setState(() => m.heads++) : null, icon: const Icon(Icons.add, size: 18)),
-            ],
+          IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads > 1 ? () => setState(() => m.heads--) : null, icon: const Icon(Icons.remove, size: 16)),
+          SizedBox(width: 26, child: Text('${m.heads}', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.ink))),
+          IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads < 20 ? () => setState(() => m.heads++) : null, icon: const Icon(Icons.add, size: 16)),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close, size: 18, color: c.muted),
+            tooltip: 'Remove from this field',
+            onPressed: () => _removeMember(m),
           ),
         ],
       ),
