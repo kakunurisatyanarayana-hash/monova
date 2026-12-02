@@ -26,11 +26,13 @@ Future<void> initOnDeviceAssistant() {
 Future<bool> assistantModelInstalled() => FlutterEdgeAi.isModelInstalled(assistantModelFile);
 
 /// Downloads and installs the model. Needs Wi-Fi and about 0.6 GB of free storage.
-Future<void> installAssistantModel() {
+/// [onProgress] gets the whole percentage downloaded (0 to 100). [foreground] keeps the download running when the
+/// screen locks on Android: it shows a notification with the progress while it runs.
+Future<void> installAssistantModel({void Function(int percent)? onProgress}) {
   return FlutterEdgeAi.installModel(
     modelType: ModelType.gemmaIt,
     fileType: ModelFileType.litertlm,
-  ).fromNetwork(assistantModelUrl).install();
+  ).fromNetwork(assistantModelUrl, foreground: true).withProgress((p) => onProgress?.call(p)).install();
 }
 
 /// The model running on the phone. Each question gets its own short chat, so earlier questions do not leak in.

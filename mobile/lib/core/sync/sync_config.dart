@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../data/db/open_db.dart';
 import '../../data/db/sync_client.dart';
+import '../agri/farm_sync.dart';
 import 'sync_transport.dart';
 
 /// The sync server for this build, set with --dart-define=MONOVA_SYNC_URL=<address>. Empty means sync is off.
@@ -14,21 +17,45 @@ const syncDevOwner = String.fromEnvironment('MONOVA_DEV_OWNER');
 bool get syncEnabled => syncServerUrl.isNotEmpty;
 
 /// Sends the queued changes and pulls the server's changes, then returns a short message for the screen.
+/// The signed-in owner's token for the server. Null when nobody is signed in.
+Future<String?> _ownerToken() async {
+  try {
+    return await FirebaseAuth.instance.currentUser?.getIdToken();
+  } catch (_) {
+    return null;
+  }
+}
+
+bool _signedIn() {
+  try {
+    return FirebaseAuth.instance.currentUser != null;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<String> syncNow() async {
   if (!syncEnabled) return 'Sync is not set up in this build.';
+  if (!_signedIn() && syncDevOwner.isEmpty) {
+    return 'Sign in to save your records on the server. Until then they stay on this phone.';
+  }
   try {
-    final client = SyncClient(
-      db: openMonovaDatabase(),
-      transport: DioSyncTransport(
-        baseUrl: syncServerUrl,
-        devOwner: syncDevOwner.isEmpty ? null : syncDevOwner,
-      ),
-      cursor: PrefsSyncCursor(),
+    final transport = DioSyncTransport(
+      baseUrl: syncServerUrl,
+      tokenProvider: _ownerToken,
+      devOwner: syncDevOwner.isEmpty ? null : syncDevOwner,
     );
+    final client = SyncClient(db: openMonovaDatabase(), transport: transport, cursor: PrefsSyncCursor());
     final r = await client.syncOnce();
-    final parts = <String>['Sent ${r.sent}', 'pulled ${r.pulled}'];
-    if (r.conflicts > 0) parts.add('${r.conflicts} conflict(s) to review');
-    if (r.rejected > 0) parts.add('${r.rejected} rejected');
+    final farm = await FarmSyncState(defaultFarmStorage()).syncOnce(transport);
+    final parts = <String>[
+      'Sent ${r.sent + farm.sent}',
+      'pulled ${r.pulled + farm.pulled}',
+    ];
+    final conflicts = r.conflicts + farm.conflicts;
+    final rejected = r.rejected + farm.rejected;
+    if (conflicts > 0) parts.add('$conflicts conflict(s) to review');
+    if (rejected > 0) parts.add('$rejected rejected');
     return parts.join(', ');
   } on SyncOffline catch (e) {
     return e.message;
@@ -37,6 +64,20 @@ Future<String> syncNow() async {
   } catch (e) {
     return 'Sync failed: $e';
   }
+}
+
+/// At app start: once Firebase has restored the signed-in account, send the queue and pull everything from the server.
+/// This is what brings the records back after a phone reset and a sign-in. Does nothing without a server or sign-in.
+Future<void> syncAtStart() async {
+  if (!syncEnabled) return;
+  try {
+    await FirebaseAuth.instance.authStateChanges().first;
+  } catch (_) {
+    return;
+  }
+  if (!_signedIn()) return;
+  _everyFewMinutes ??= Timer.periodic(const Duration(minutes: 5), (_) => syncNow());
+  await syncNow();
 }
 
 Timer? _sendSoon;

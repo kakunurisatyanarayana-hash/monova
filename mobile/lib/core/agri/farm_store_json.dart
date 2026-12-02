@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import '../sync/sync_config.dart' show scheduleSync;
 import 'agri_model.dart';
 import 'agri_store.dart';
 import 'farm_hierarchy.dart';
+import 'farm_sync.dart';
 import 'labour.dart';
 
 // ---------------------------------------------------------------- JSON for the hierarchy
@@ -139,7 +141,17 @@ class FarmStore {
     }
   }
 
-  Future<void> _write(String key, List<Map<String, dynamic>> items) => _s.write(key, jsonEncode(items));
+  /// Saves one list. When sync is on, the changes are queued for the server and a send is scheduled.
+  Future<void> _write(String key, List<Map<String, dynamic>> items) async {
+    final kind = farmKindForKey[key];
+    final queue = kind != null && farmSyncEnabled;
+    final before = queue ? await _read(key) : const <Map<String, dynamic>>[];
+    await _s.write(key, jsonEncode(items));
+    if (queue) {
+      await FarmSyncState(_s).enqueue(diffFarmRecords(kind, before, items));
+      scheduleSync();
+    }
+  }
 
   Future<List<Customer>> customers() async => [for (final m in await _read('monova.farm.customers')) customerFromJson(m)];
   Future<void> saveCustomers(List<Customer> v) => _write('monova.farm.customers', [for (final c in v) customerToJson(c)]);

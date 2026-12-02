@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monova_app/core/qr_parts.dart';
 import 'package:monova_app/core/qr_payloads.dart';
 
 void main() {
@@ -26,10 +27,11 @@ void main() {
     expect(back.date, DateTime(2026, 12, 12));
   });
 
-  test('a long invitation is refused with a helpful message rather than making an unreadable code', () {
+  test('a long invitation is accepted and split into several codes, while absurdly large text is refused', () {
     final long = inv.copyWith(message: 'x' * 2500);
-    expect(qrTooLong(invitationPayload(long)), contains('too much text'));
-    expect(qrTooLong(invitationPayload(inv)), isNull);
+    expect(qrTooLong(invitationPayload(long)), isNull);
+    expect(splitIntoCodes(invitationPayload(long)).length, greaterThan(1));
+    expect(qrTooLong(invitationPayload(inv.copyWith(message: 'x' * 30000))), contains('too much text'));
   });
 
   test('Wi-Fi codes escape special characters and open networks have no password', () {

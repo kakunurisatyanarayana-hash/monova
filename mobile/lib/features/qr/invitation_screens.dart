@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/format.dart';
+import '../../core/qr_parts.dart';
 import '../../core/qr_payloads.dart';
 import '../../core/qr_store.dart';
 import '../../core/theme.dart';
@@ -329,11 +330,22 @@ class _InviteCard extends StatelessWidget {
               Text(inv.message, textAlign: TextAlign.center, style: TextStyle(color: ink, fontStyle: FontStyle.italic, height: 1.4)),
             ],
             const SizedBox(height: 16),
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(10),
-              child: QrImageView(data: invitationPayload(inv), size: 200, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
-            ),
+            // A long invitation is shown as numbered codes, the same way as the other QR cards.
+            for (final (i, code) in splitIntoCodes(invitationPayload(inv)).indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (splitIntoCodes(invitationPayload(inv)).length > 1)
+                      Text('Code ${i + 1} of ${splitIntoCodes(invitationPayload(inv)).length}', style: const TextStyle(color: Colors.black87, fontSize: 12, fontWeight: FontWeight.w700)),
+                    QrImageView(data: code, size: 200, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             Text('Scan to see the invitation', style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11)),
           ],

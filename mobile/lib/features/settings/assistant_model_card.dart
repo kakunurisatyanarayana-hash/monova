@@ -17,6 +17,7 @@ class AssistantModelCard extends StatefulWidget {
 class _AssistantModelCardState extends State<AssistantModelCard> {
   bool? _installed;
   bool _busy = false;
+  int _percent = 0;
   String? _message;
 
   @override
@@ -52,10 +53,13 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
     if (ok != true) return;
     setState(() {
       _busy = true;
-      _message = 'Downloading… keep the app open.';
+      _percent = 0;
+      _message = 'Downloading… a notification shows the progress and the download continues if the screen locks.';
     });
     try {
-      await installAssistantModel();
+      await installAssistantModel(onProgress: (p) {
+        if (mounted) setState(() => _percent = p.clamp(0, 100));
+      });
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -64,9 +68,12 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
       });
     } catch (e) {
       if (!mounted) return;
+      final text = '$e';
       setState(() {
         _busy = false;
-        _message = 'Could not install the model: $e';
+        _message = text.contains('403')
+            ? 'Hugging Face refused the download. Sign in to Hugging Face with the account that made the token, open the Gemma 3 1B model page, accept its licence, then try again.'
+            : 'Could not install the model: $text';
       });
     }
   }
@@ -116,7 +123,9 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
           ],
           if (_busy) ...[
             const SizedBox(height: 10),
-            const LinearProgressIndicator(),
+            LinearProgressIndicator(value: _percent / 100),
+            const SizedBox(height: 4),
+            Text('Downloaded $_percent% of about 0.6 GB', style: TextStyle(color: c.muted, fontSize: 12)),
           ],
         ],
       ),

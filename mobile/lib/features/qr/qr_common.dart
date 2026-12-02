@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/qr_parts.dart';
 import '../../core/qr_payloads.dart';
 
 /// A QR code on a white card, with a title. The card can be captured as a picture with [captureQrPng].
@@ -35,11 +36,31 @@ class QrCard extends StatelessWidget {
               Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 12)),
             ],
             const SizedBox(height: 14),
-            QrImageView(data: payload, size: size, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
+            ..._codes(),
           ],
         ),
       ),
     );
+  }
+}
+
+extension on QrCard {
+  /// One code for short content. Long content is shown as numbered codes, to be scanned in order.
+  List<Widget> _codes() {
+    final codes = splitIntoCodes(payload);
+    if (codes.length == 1) {
+      return [QrImageView(data: codes.single, size: size, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white)];
+    }
+    return [
+      for (var i = 0; i < codes.length; i++) ...[
+        if (i > 0) const SizedBox(height: 14),
+        Text('Code ${i + 1} of ${codes.length}', style: const TextStyle(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        QrImageView(data: codes[i], size: size, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
+      ],
+      const SizedBox(height: 10),
+      const Text('Scan all the codes, in order, with MONOVA\'s Scan a code.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 12)),
+    ];
   }
 }
 

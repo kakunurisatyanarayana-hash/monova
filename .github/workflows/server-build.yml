@@ -1,0 +1,27 @@
+﻿# Builds the sync server (ASP.NET Core, .NET 10) on every push to online that touches the server.
+# It does NOT deploy the server: the Oracle Always Free host is not set up yet. Deployment is a separate step.
+name: Server build (online)
+
+on:
+  push:
+    branches:
+      - online
+    paths:
+      - 'server/**'
+  workflow_dispatch:
+
+jobs:
+  build-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build the server
+        run: dotnet build server/src/MonovaServer/MonovaServer.csproj --configuration Release

@@ -308,7 +308,10 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
         children: [
       SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: _formCard(c, Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _section(1, 'Customer', [
@@ -592,6 +595,8 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
               _summaryRow('Still to receive', due == null ? '-' : _rs(due < 0 ? 0 : due), strong: true),
             ]),
           ],
+        )),
+          ),
         ),
       ),
       const HarvestHistoryView(),
@@ -636,31 +641,43 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
     setState(() {});
   }
 
+  /// The whole harvest form in one card, so it reads as one form.
+  Widget _formCard(MonovaColors c, Widget child) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
+      child: child,
+    );
+  }
+
+  /// One row of the form: the step's name on the left, its controls on the right. On a phone the name sits above them.
   Widget _section(int n, String title, List<Widget> children) {
     final c = context.monova;
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: c.raised,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: c.border)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
+      child: LayoutBuilder(
+        builder: (context, cons) {
+          final label = Row(
             children: [
-              Row(
-                children: [
-                  CircleAvatar(radius: 14, backgroundColor: c.accentStart, child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                  const SizedBox(width: 10),
-                  Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ...children,
+              CircleAvatar(radius: 12, backgroundColor: c.accentStart, child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+              const SizedBox(width: 8),
+              Flexible(child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.ink))),
             ],
-          ),
-        ),
+          );
+          final body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+          if (cons.maxWidth < 560) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [label, const SizedBox(height: 10), body]);
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 150, child: Padding(padding: const EdgeInsets.only(top: 12), child: label)),
+              const SizedBox(width: 16),
+              Expanded(child: body),
+            ],
+          );
+        },
       ),
     );
   }
@@ -681,8 +698,9 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: c.muted, fontSize: 15)),
-        Text(value, style: TextStyle(fontWeight: FontWeight.w800, fontSize: strong ? 20 : 16, color: strong ? c.accentStart : c.ink)),
+        Expanded(child: Text(label, style: TextStyle(color: c.muted, fontSize: 15))),
+        const SizedBox(width: 8),
+        Flexible(child: Text(value, textAlign: TextAlign.end, style: TextStyle(fontWeight: FontWeight.w800, fontSize: strong ? 20 : 16, color: strong ? c.accentStart : c.ink))),
       ],
     );
   }

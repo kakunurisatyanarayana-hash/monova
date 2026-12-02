@@ -10,7 +10,7 @@ import 'labour_history.dart';
 import 'settle_screen.dart';
 import 'team_screen.dart';
 
-/// One person's line for today: did they come, full or half day, and the wage.
+/// One person's line for the day: came or not, full or half day, and the wage for the day.
 class _Line {
   _Line({required String wageText}) : wage = TextEditingController(text: wageText);
 
@@ -30,8 +30,11 @@ String _rupees(int? paise) {
 
 String _dayText(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-/// The Labour tab: pick the farm and day, tick who came, enter each wage, save.
-/// The team itself (who is on it, usual wages, groups, leader) is managed on the Team and wages screen.
+/// The widest the labour page gets. On tablets and web it stays at phone width instead of stretching.
+const _maxWidth = 560.0;
+
+/// The Labour tab: pick the farm and day, mark who came, enter each day's wage, save.
+/// The team itself (who is on it, groups, leader) is managed on the Team and wages screen.
 class LabourEntryScreen extends StatefulWidget {
   const LabourEntryScreen({super.key});
 
@@ -199,6 +202,12 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved on this phone.')));
   }
 
+  /// Side space that keeps the content at most [_maxWidth] wide, measured from the space the page really has.
+  EdgeInsets _sidePadding(double width) {
+    final side = width > _maxWidth ? (width - _maxWidth) / 2 : 16.0;
+    return EdgeInsets.fromLTRB(side, 8, side, 24);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
@@ -214,35 +223,39 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
         total += (wage * w.headcount * (l.half ? 0.5 : 1)).round();
       }
     }
+    final showSave = _tab == 0 && _team.isNotEmpty;
 
     return Scaffold(
-      bottomNavigationBar: _tab != 0 || (_team.isEmpty && _customer.text.isEmpty)
+      bottomNavigationBar: !showSave
           ? null
           : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(_error!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+              child: Center(
+                heightFactor: 1,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(_error!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+                        ),
+                      Text(
+                        '$came came  ·  ₹ ${(total / 100).toStringAsFixed(2)}${pending > 0 ? '  ·  $pending wage${pending == 1 ? '' : 's'} missing' : ''}',
+                        style: TextStyle(color: c.muted),
                       ),
-                    Text(
-                      '$came came  ·  ₹ ${(total / 100).toStringAsFixed(2)}${pending > 0 ? '  ·  $pending wage${pending == 1 ? '' : 's'} pending' : ''}',
-                      style: TextStyle(color: c.muted),
-                    ),
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton(
+                      const SizedBox(height: 6),
+                      FilledButton(
                         onPressed: _saving ? null : _save,
-                        child: Text(_saving ? 'Saving...' : 'Save this day', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                        child: Text(_saving ? 'Saving...' : 'Save this day', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
                 ),
               ),
             ),
@@ -250,184 +263,184 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: SegmentedButton<int>(
-              segments: const [ButtonSegment(value: 0, label: Text('Enter a day')), ButtonSegment(value: 1, label: Text('History'))],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() => _tab = s.first),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxWidth),
+                child: SegmentedButton<int>(
+                  segments: const [ButtonSegment(value: 0, label: Text('Enter a day')), ButtonSegment(value: 1, label: Text('History'))],
+                  selected: {_tab},
+                  onSelectionChanged: (s) => setState(() => _tab = s.first),
+                ),
+              ),
             ),
           ),
           Expanded(
             child: _tab == 1
                 ? const LabourHistoryView()
-                : ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                : LayoutBuilder(
+                  builder: (context, cons) => ListView(
+                    padding: _sidePadding(cons.maxWidth),
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _openTeam,
+                              icon: const Icon(Icons.groups_outlined, size: 18),
+                              label: const Text('Team and wages'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _openSettle,
+                              icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                              label: const Text('Settle bills'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _card(c, 'Where', [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _customer,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(labelText: 'Customer', isDense: true),
+                                onChanged: (_) {
+                                  setState(() {});
+                                  _loadTeam();
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _field,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(labelText: 'Field', isDense: true),
+                                onChanged: (_) {
+                                  setState(() {});
+                                  _loadTeam();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_customerSuggestions.isNotEmpty) _chips(_customerSuggestions, (s) {
+                          _customer.text = s;
+                          setState(() {});
+                          _loadTeam();
+                        }),
+                        if (_fieldSuggestions.isNotEmpty) _chips(_fieldSuggestions, (s) {
+                          _field.text = s;
+                          setState(() {});
+                          _loadTeam();
+                        }),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () async {
+                              final farm = await showFarmPicker(context);
+                              if (farm == null) return;
+                              _customer.text = farm.customer;
+                              _field.text = farm.field;
+                              setState(() {});
+                              _loadTeam();
+                            },
+                            icon: const Icon(Icons.search, size: 18),
+                            label: const Text('Choose a saved farm'),
+                          ),
+                        ),
+                      ]),
+                      _card(c, 'Day', [
+                        Row(
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _pickDay,
+                              icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                              label: Text(_dayText(_day)),
+                            ),
+                            const SizedBox(width: 10),
+                            if (_lastDay != null)
+                              Expanded(
+                                child: Text('Wages copied from ${_dayText(_lastDay!)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                              ),
+                          ],
+                        ),
+                      ]),
+                      _card(c, 'Who came', [
+                        if (_team.isEmpty)
+                          Text(
+                            _customer.text.trim().isEmpty || _field.text.trim().isEmpty
+                                ? 'Type the customer and field first.'
+                                : 'No one is on this field\'s team yet. Tap Team and wages to add people.',
+                            style: TextStyle(color: c.muted),
+                          ),
+                        for (final w in _team) _personRow(c, w),
+                      ]),
+                    ],
+                  ),
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One person in two short lines: name with Came or Absent, then Full or Half day with the wage for the day.
+  Widget _personRow(MonovaColors c, Worker w) {
+    final l = _line(w);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(
-                child: _tile(c,
-                    icon: Icons.groups_outlined,
-                    title: 'Team and wages',
-                    text: 'Add people, usual wages, groups and the leader.',
-                    onTap: _openTeam),
+                child: Text(
+                  w.headcount > 1 ? '${w.name} (${w.headcount})' : w.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
+                ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _tile(c,
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Settle bills',
-                    text: 'See what is owed, pay people and close bills.',
-                    onTap: _openSettle),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [ButtonSegment(value: true, label: Text('Came')), ButtonSegment(value: false, label: Text('Absent'))],
+                selected: {l.came},
+                onSelectionChanged: (s) => setState(() => l.came = s.first),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          _card(c, '1  Where', [
-            OutlinedButton.icon(
-              onPressed: () async {
-                final farm = await showFarmPicker(context);
-                if (farm == null) return;
-                _customer.text = farm.customer;
-                _field.text = farm.field;
-                setState(() {});
-                _loadTeam();
-              },
-              icon: const Icon(Icons.search),
-              label: const Text('Choose a saved farm'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _customer,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Customer name'),
-              onChanged: (_) {
-                setState(() {});
-                _loadTeam();
-              },
-            ),
-            if (_customerSuggestions.isNotEmpty) _chips(_customerSuggestions, (s) {
-              _customer.text = s;
-              setState(() {});
-              _loadTeam();
-            }),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _field,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Field name'),
-              onChanged: (_) {
-                setState(() {});
-                _loadTeam();
-              },
-            ),
-            if (_fieldSuggestions.isNotEmpty) _chips(_fieldSuggestions, (s) {
-              _field.text = s;
-              setState(() {});
-              _loadTeam();
-            }),
-          ]),
-          _card(c, '2  Day', [
-            OutlinedButton.icon(
-              onPressed: _pickDay,
-              icon: const Icon(Icons.calendar_today_outlined, size: 18),
-              label: Text(_dayText(_day), style: const TextStyle(fontSize: 16)),
-            ),
-          ]),
-          _card(c, '3  Who came today', [
-            if (_team.isEmpty)
-              Text(
-                _customer.text.trim().isEmpty || _field.text.trim().isEmpty
-                    ? 'Type the customer and field first.'
-                    : 'No one is on this field\'s team yet. Tap Team and wages to add people.',
-                style: TextStyle(color: c.muted),
-              ),
-            if (_lastDay != null) Text('Wages are filled from ${_dayText(_lastDay!)}. Change any of them.', style: TextStyle(color: c.muted, fontSize: 13)),
+          if (l.came) ...[
             const SizedBox(height: 8),
-            for (final w in _team) _personRow(c, w),
-          ]),
-        ],
-      ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _personRow(MonovaColors c, Worker w) {
-    final l = _line(w);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      color: c.base,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: c.border)),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(w.headcount > 1 ? '${w.name}  (${w.headcount} people)' : w.name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [ButtonSegment(value: false, label: Text('Full')), ButtonSegment(value: true, label: Text('Half'))],
+                  selected: {l.half},
+                  onSelectionChanged: (s) => setState(() => l.half = s.first),
                 ),
-                InkWell(
-                  onTap: () => setState(() => l.came = !l.came),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 96,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: l.came ? c.accentStart : c.raised,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: l.came ? c.accentStart : c.border),
-                    ),
-                    child: Text(l.came ? 'Came' : 'Absent', style: TextStyle(fontWeight: FontWeight.w800, color: l.came ? Colors.white : c.muted)),
+                const Spacer(),
+                SizedBox(
+                  width: 120,
+                  child: TextField(
+                    controller: l.wage,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    textAlign: TextAlign.end,
+                    decoration: InputDecoration(labelText: 'Wage ₹', isDense: true, hintText: w.headcount > 1 ? 'each' : null),
+                    onChanged: (_) => setState(() {}),
                   ),
                 ),
               ],
             ),
-            if (l.came) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  ChoiceChip(label: const Text('Full day'), selected: !l.half, onSelected: (_) => setState(() => l.half = false)),
-                  const SizedBox(width: 8),
-                  ChoiceChip(label: const Text('Half day'), selected: l.half, onSelected: (_) => setState(() => l.half = true)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: l.wage,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: 'Wage ₹ (full day)', hintText: 'Empty = pending', helperText: w.headcount > 1 ? 'Paid for each of the ${w.headcount} people' : null),
-                onChanged: (_) => setState(() {}),
-              ),
-            ],
           ],
-        ),
-      ),
-    );
-  }
-
-  /// A big tile with an icon, a title and one line of text. Used for the main actions of a page.
-  Widget _tile(MonovaColors c, {required IconData icon, required String title, required String text, required VoidCallback onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(radius: 22, backgroundColor: c.accentStart.withValues(alpha: 0.15), child: Icon(icon, color: c.accentStart)),
-            const SizedBox(height: 14),
-            Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
-            const SizedBox(height: 4),
-            Text(text, style: TextStyle(color: c.muted, fontSize: 13)),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -445,22 +458,16 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
 
   Widget _card(MonovaColors c, String title, List<Widget> children) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: c.raised,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: c.border)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
-              const SizedBox(height: 12),
-              ...children,
-            ],
-          ),
-        ),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink)),
+          const SizedBox(height: 10),
+          ...children,
+        ],
       ),
     );
   }

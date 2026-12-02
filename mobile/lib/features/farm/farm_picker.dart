@@ -23,6 +23,9 @@ Future<List<String>> savedCrops() async {
   return {for (final p in periods) p.crop.trim()}.where((c) => c.isNotEmpty).toList();
 }
 
+/// The widest the picker gets. On tablets and web it stays at phone width instead of stretching.
+const _maxWidth = 560.0;
+
 class _FarmPickerSheet extends StatefulWidget {
   const _FarmPickerSheet();
 
@@ -70,56 +73,67 @@ class _FarmPickerSheetState extends State<_FarmPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
+    final media = MediaQuery.of(context);
     final q = _search.text.trim().toLowerCase();
     final shown = _all.where((e) => q.isEmpty || '${e.customer} ${e.field.name} ${e.field.village} ${e.field.location}'.toLowerCase().contains(q)).toList();
+    final width = media.size.width < _maxWidth + 32 ? media.size.width - 32 : _maxWidth;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).viewInsets.bottom + 16),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.7,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Choose a saved farm', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _search,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search by name, village or location'),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: !_loaded
-                    ? const Center(child: CircularProgressIndicator())
-                    : shown.isEmpty
-                        ? Center(child: Text(_all.isEmpty ? 'No farms saved yet. Type the customer and field on the form.' : 'No farm matches.', style: TextStyle(color: c.muted), textAlign: TextAlign.center))
-                        : ListView(
-                            children: [
-                              for (final e in shown)
-                                Card(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  elevation: 0,
-                                  color: c.raised,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: c.border)),
-                                  child: ListTile(
-                                    onTap: () => Navigator.pop<SavedFarm>(context, (customer: e.customer, field: e.field.name)),
-                                    title: Text('${e.field.name}  ·  ${e.customer}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
-                                    subtitle: Text(
-                                      [
-                                        if (e.field.village.isNotEmpty) e.field.village,
-                                        if (e.field.location.isNotEmpty) e.field.location,
-                                        if (e.field.areaAcres != null) '${e.field.areaAcres} acres',
-                                        if (e.crops.isNotEmpty) 'Crops: ${e.crops.join(', ')}',
-                                      ].join('  ·  '),
-                                      style: TextStyle(color: c.muted),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, media.viewInsets.bottom + 16),
+        child: Center(
+          child: SizedBox(
+            width: width,
+            height: media.size.height * 0.7,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Choose a saved farm', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _search,
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search by name, village or location', isDense: true),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: !_loaded
+                      ? const Center(child: CircularProgressIndicator())
+                      : shown.isEmpty
+                          ? Center(
+                              child: Text(
+                                _all.isEmpty ? 'No farms saved yet. Type the customer and field on the form.' : 'No farm matches.',
+                                style: TextStyle(color: c.muted),
+                                textAlign: TextAlign.center,
+                              ),
+                            )
+                          : ListView(
+                              children: [
+                                for (final e in shown)
+                                  // Rows are separated by a line, not boxed. Shorter and easier to scan.
+                                  Container(
+                                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
+                                    child: ListTile(
+                                      dense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                      onTap: () => Navigator.pop<SavedFarm>(context, (customer: e.customer, field: e.field.name)),
+                                      title: Text('${e.field.name}  ·  ${e.customer}', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+                                      subtitle: Text(
+                                        [
+                                          if (e.field.village.isNotEmpty) e.field.village,
+                                          if (e.field.location.isNotEmpty) e.field.location,
+                                          if (e.field.areaAcres != null) '${e.field.areaAcres} acres',
+                                          if (e.crops.isNotEmpty) 'Crops: ${e.crops.join(', ')}',
+                                        ].join('  ·  '),
+                                        style: TextStyle(color: c.muted, fontSize: 12),
+                                      ),
+                                      trailing: const Icon(Icons.chevron_right, size: 20),
                                     ),
-                                    trailing: const Icon(Icons.chevron_right),
                                   ),
-                                ),
-                            ],
-                          ),
-              ),
-            ],
+                              ],
+                            ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Npgsql;
 
@@ -88,7 +90,7 @@ public sealed class SyncService(Db db)
 
     private async Task<object> ApplyAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string owner, SyncEvent e)
     {
-        if (e.Entity is not ("customer" or "bill" or "payment" or "edit"))
+        if (e.Entity is not ("customer" or "bill" or "payment" or "edit" or "farm"))
             throw new ValidationException($"Unknown entity '{e.Entity}'.");
 
         // Mark the event as seen. A second copy of the same event finds it here and changes nothing.
@@ -103,8 +105,11 @@ public sealed class SyncService(Db db)
 
         if (e.Entity == "edit") return await ApplyEditAsync(conn, tx, owner, e);
 
-        var table = e.Entity switch { "customer" => "customers", "bill" => "bills", _ => "payments" };
-        var (exists, serverVersion) = await CurrentVersionAsync(conn, tx, table, owner, e.Id);
+        // Farm records get their id from the owner and the record key, so every phone maps the same record to the same row.
+        var farmKey = e.Entity == "farm" ? FarmKeyOf(e) : null;
+        var id = farmKey is null ? e.Id : FarmRecordId(owner, farmKey);
+        var table = e.Entity switch { "customer" => "customers", "bill" => "bills", "farm" => "farm_records", _ => "payments" };
+        var (exists, serverVersion) = await CurrentVersionAsync(conn, tx, table, owner, id);
         if ((!exists && e.BaseVersion != 0) || (exists && serverVersion != e.BaseVersion))
         {
             throw new ConflictException(new { eventId = e.EventId, status = "conflict", serverVersion, message = "The record changed on another device. Choose which version to keep." });
@@ -116,8 +121,9 @@ public sealed class SyncService(Db db)
             case "customer": await WriteCustomerAsync(conn, tx, owner, e, newVersion); break;
             case "bill": await WriteBillAsync(conn, tx, owner, e, newVersion); break;
             case "payment": await WritePaymentAsync(conn, tx, owner, e, newVersion); break;
+            case "farm": await WriteFarmAsync(conn, tx, owner, id, e, newVersion); break;
         }
-        await LogChangeAsync(conn, tx, owner, e.Entity, e.Id, newVersion);
+        await LogChangeAsync(conn, tx, owner, e.Entity, id, newVersion);
         return new { eventId = e.EventId, status = "applied", version = newVersion };
     }
 
@@ -261,6 +267,7 @@ public sealed class SyncService(Db db)
             "customer" => "SELECT name, phone, annual_rate_percent, interest_method, credit_months, credit_days, party_type, i_owe, compound, note_base64, note_caption, deleted FROM customers WHERE owner_id=@o AND id=@i",
             "bill" => "SELECT customer_id, bill_date, biller_name, description, amount_paise, final_paise, notes, deleted FROM bills WHERE owner_id=@o AND id=@i",
             "payment" => "SELECT customer_id, bill_id, pay_date, paise, note, deleted FROM payments WHERE owner_id=@o AND id=@i",
+            "farm" => "SELECT data::text, deleted FROM farm_records WHERE owner_id=@o AND id=@i",
             _ => "SELECT target_kind, target_id, at, reason, before_text, after_text FROM bill_edits WHERE owner_id=@o AND id=@i",
         };
         await using var cmd = new NpgsqlCommand(sql, conn);
@@ -292,6 +299,8 @@ public sealed class SyncService(Db db)
                     customerId = r.GetGuid(0), billId = r.IsDBNull(1) ? null : (Guid?)r.GetGuid(1),
                     date = r.GetFieldValue<DateOnly>(2).ToString("yyyy-MM-dd"), paise = r.GetInt64(3), note = r.GetString(4),
                 });
+            case "farm":
+                return (r.GetBoolean(1), JsonSerializer.Deserialize<JsonElement>(r.GetString(0)));
             default:
                 return (false, new
                 {
@@ -300,6 +309,44 @@ public sealed class SyncService(Db db)
                     before = r.GetString(4), after = r.GetString(5),
                 });
         }
+    }
+
+    // ---- farm records ----
+
+    private static readonly HashSet<string> FarmKinds = ["customer", "field", "period", "employee", "group", "labour_job", "bin"];
+
+    private const int MaxFarmRecordChars = 2_000_000;
+
+    /// The phone's key for a farm record, "kind:id". Checked here so a bad key is never stored.
+    private static string FarmKeyOf(SyncEvent e)
+    {
+        var kind = Str(e.Data, "kind");
+        var key = Str(e.Data, "key");
+        if (!FarmKinds.Contains(kind)) throw new ValidationException("Unknown farm record kind.");
+        if (key.Length == 0 || key.Length > 200 || !key.StartsWith(kind + ":", StringComparison.Ordinal))
+            throw new ValidationException("A farm record needs a key like 'customer:123'.");
+        return key;
+    }
+
+    /// The same farm record gets the same id on every phone: a hash of the owner and the key.
+    private static Guid FarmRecordId(string owner, string key) =>
+        new(MD5.HashData(Encoding.UTF8.GetBytes(owner + "\u001f" + key)));
+
+    private static async Task WriteFarmAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string owner, Guid id, SyncEvent e, long version)
+    {
+        var json = e.Data.GetRawText();
+        if (json.Length > MaxFarmRecordChars) throw new ValidationException("This farm record is too large to save.");
+        await using var cmd = new NpgsqlCommand(
+            @"INSERT INTO farm_records (owner_id, id, record_key, version, deleted, data, updated_at)
+              VALUES (@o, @i, @k, @v, @d, @j::jsonb, now())
+              ON CONFLICT (owner_id, id) DO UPDATE SET version = @v, deleted = @d, data = @j::jsonb, updated_at = now()", conn, tx);
+        cmd.Parameters.AddWithValue("o", owner);
+        cmd.Parameters.AddWithValue("i", id);
+        cmd.Parameters.AddWithValue("k", FarmKeyOf(e));
+        cmd.Parameters.AddWithValue("v", version);
+        cmd.Parameters.AddWithValue("d", e.Deleted);
+        cmd.Parameters.AddWithValue("j", json);
+        await cmd.ExecuteNonQueryAsync();
     }
 
     // ---- reading the phone's data safely ----

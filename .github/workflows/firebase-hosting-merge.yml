@@ -1,10 +1,10 @@
-# Builds the Flutter web app and deploys it to Firebase Hosting, plus the Firestore rules, on every push to property-module.
+﻿# Builds the Flutter web app and deploys it to Firebase Hosting, plus the Firestore rules, on every push to online (the integrated branch with the sync server).
 name: Deploy to Firebase Hosting on merge
 
 on:
   push:
     branches:
-      - property-module
+      - online
   workflow_dispatch:
 
 jobs:
@@ -41,7 +41,8 @@ jobs:
             --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID \
             --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY \
             --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN \
-            --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
+            --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID \
+            --dart-define=MONOVA_SYNC_URL=${{ vars.MONOVA_SYNC_URL }}
 
       - name: Deploy hosting to the live channel
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -59,3 +60,4 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
           npm install -g firebase-tools
           firebase deploy --only firestore:rules --project monova-7516a --non-interactive
+
