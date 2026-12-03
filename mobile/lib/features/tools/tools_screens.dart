@@ -745,6 +745,13 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
       );
 
   /// One person in the split: included or not, name, the share value in the chosen mode, and remove.
+  /// The equal share per included person, in rupees, from the bill total typed above.
+  double get _equalShareRupees {
+    final total = double.tryParse(_total.text.trim()) ?? 0;
+    final count = _included.where((x) => x).length;
+    return count == 0 ? 0 : total / count;
+  }
+
   Widget _personRow(int i) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(
@@ -758,6 +765,18 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                 onChanged: (_) => setState(() {}),
               ),
             ),
+            // In equal mode each included person's share is shown on their row, so nobody has to work it out.
+            if (_mode == 'equal') ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 84,
+                child: Text(
+                  _included[i] ? money(_equalShareRupees) : '—',
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
             if (_mode != 'equal') ...[
               const SizedBox(width: 8),
               SizedBox(
@@ -773,7 +792,8 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
             ],
             IconButton(
               tooltip: 'Remove this person',
-              icon: const Icon(Icons.person_remove_alt_1_rounded),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.person_remove_alt_1_rounded, size: 20),
               onPressed: _names.length > 2 ? () => _removePerson(i) : null,
             ),
           ],
