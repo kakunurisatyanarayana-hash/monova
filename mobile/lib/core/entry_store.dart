@@ -1,3 +1,4 @@
+import 'data_revision.dart';
 import 'local_store.dart';
 
 const entriesKey = 'monova.entries';
@@ -189,6 +190,7 @@ class EntryStore {
   static Future<void> saveEntries(List<MoneyEntry> entries) async {
     final store = await LocalStore.open();
     await store.writeList(entriesKey, [for (final e in entries) e.toJson()]);
+    markDataChanged();
   }
 
   static Future<List<Purchase>> loadPurchases() async {

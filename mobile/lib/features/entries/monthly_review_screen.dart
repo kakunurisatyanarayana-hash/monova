@@ -2,13 +2,13 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/data_revision.dart';
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/ui/monova_components.dart';
 
-/// Monthly review: pick a month, see what came in and what went out, where the spending went, and the history.
-/// Shows Spent, Income and History as tabs. A six-month bar chart shows how each month compares.
+/// Review of income and spending for a month, a quarter or a year, with the categories and a six-month comparison.
 class MonthlyReviewScreen extends StatefulWidget {
   const MonthlyReviewScreen({super.key});
 
@@ -18,7 +18,12 @@ class MonthlyReviewScreen extends StatefulWidget {
 
 class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
   List<MoneyEntry>? _entries;
-  late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+
+  /// The first day of the month the period is anchored to.
+  DateTime _anchor = DateTime(DateTime.now().year, DateTime.now().month);
+
+  /// 'month', 'quarter' or 'year'.
+  String _period = 'month';
 
   /// 'spent', 'income' or 'history'.
   String _tab = 'spent';
@@ -27,6 +32,13 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
   void initState() {
     super.initState();
     _load();
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -34,11 +46,47 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     if (mounted) setState(() => _entries = entries);
   }
 
-  void _moveMonth(int by) => setState(() => _month = DateTime(_month.year, _month.month + by));
+  // The first and last month covered by the current period.
+  int get _startMonth => _period == 'quarter' ? ((_anchor.month - 1) ~/ 3) * 3 + 1 : (_period == 'year' ? 1 : _anchor.month);
+  int get _endMonth => _period == 'quarter' ? _startMonth + 2 : (_period == 'year' ? 12 : _anchor.month);
 
-  String _monthName(DateTime d) {
+  bool _inPeriod(DateTime d) => d.year == _anchor.year && d.month >= _startMonth && d.month <= _endMonth;
+
+  void _move(int dir) {
+    final step = _period == 'quarter' ? 3 : (_period == 'year' ? 12 : 1);
+    setState(() => _anchor = DateTime(_anchor.year, _anchor.month + dir * step));
+  }
+
+  String get _periodLabel {
     const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    return '${names[d.month - 1]} ${d.year}';
+    if (_period == 'year') return '${_anchor.year}';
+    if (_period == 'quarter') return 'Quarter ${(_startMonth - 1) ~/ 3 + 1} · ${_anchor.year}';
+    return '${names[_anchor.month - 1]} ${_anchor.year}';
+  }
+
+  /// Income and spending in the period, from the saved entries.
+  ({int income, int spent}) _totals(List<MoneyEntry> entries) {
+    var income = 0;
+    var spent = 0;
+    for (final e in entries) {
+      if (!_inPeriod(e.date)) continue;
+      if (e.income) {
+        income += e.cents;
+      } else {
+        spent += e.cents;
+      }
+    }
+    return (income: income, spent: spent);
+  }
+
+  /// The categories in the period for spending or for income, largest first.
+  List<MapEntry<String, int>> _categories(List<MoneyEntry> entries, bool income) {
+    final totals = <String, int>{};
+    for (final e in entries) {
+      if (e.income != income || !_inPeriod(e.date)) continue;
+      totals[e.category] = (totals[e.category] ?? 0) + e.cents;
+    }
+    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   }
 
   @override
@@ -52,7 +100,13 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
-                _monthPicker(c),
+                MonovaSegmentedTabs<String>(
+                  segments: const [('month', 'Month'), ('quarter', 'Quarter'), ('year', 'Year')],
+                  selected: _period,
+                  onChanged: (v) => setState(() => _period = v),
+                ),
+                const SizedBox(height: 10),
+                _periodPicker(c),
                 const SizedBox(height: 12),
                 _summary(c, entries),
                 const SizedBox(height: 12),
@@ -72,48 +126,41 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     );
   }
 
-  Widget _monthPicker(MonovaColors c) {
+  Widget _periodPicker(MonovaColors c) {
     return Row(
       children: [
-        IconButton(tooltip: 'Previous month', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _moveMonth(-1)),
+        IconButton(tooltip: 'Previous $_period', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _move(-1)),
         Expanded(
           child: Text(
-            _monthName(_month),
+            _periodLabel,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink),
           ),
         ),
-        IconButton(tooltip: 'Next month', icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _moveMonth(1)),
+        IconButton(tooltip: 'Next $_period', icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _move(1)),
       ],
     );
   }
 
   Widget _summary(MonovaColors c, List<MoneyEntry> entries) {
-    final s = monthSummary(entries, _month.year, _month.month);
+    final t = _totals(entries);
+    final left = t.income - t.spent;
     return Row(
       children: [
-        Expanded(child: MonovaStatTile(label: 'Income', value: money(s.income / 100), color: c.income)),
+        Expanded(child: MonovaStatTile(label: 'Income', value: money(t.income / 100), color: c.income)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Spent', value: money(s.spent / 100), color: c.expense)),
+        Expanded(child: MonovaStatTile(label: 'Spent', value: money(t.spent / 100), color: c.expense)),
         const SizedBox(width: 8),
-        Expanded(
-          child: MonovaStatTile(
-            label: 'Left over',
-            value: money(s.savings / 100),
-            color: s.savings >= 0 ? c.income : c.expense,
-          ),
-        ),
+        Expanded(child: MonovaStatTile(label: 'Left over', value: money(left / 100), color: left >= 0 ? c.income : c.expense)),
       ],
     );
   }
 
   Widget _categoryPie(MonovaColors c, List<MoneyEntry> entries) {
     final isSpent = _tab == 'spent';
-    final list = isSpent
-        ? spendingByCategory(entries, _month.year, _month.month)
-        : _incomeByCategory(entries, _month);
+    final list = _categories(entries, !isSpent);
     if (list.isEmpty) {
-      return Text(isSpent ? 'Nothing spent this month.' : 'No income this month.', style: TextStyle(color: c.muted));
+      return Text(isSpent ? 'Nothing spent in this $_period.' : 'No income in this $_period.', style: TextStyle(color: c.muted));
     }
     final total = list.fold<int>(0, (sum, e) => sum + e.value);
     final colors = [c.accentStart, c.expense, c.income, const Color(0xFFB39DDB), const Color(0xFFFFB74D), const Color(0xFF90A4AE)];
@@ -131,12 +178,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
                 centerSpaceRadius: 30,
                 sections: [
                   for (var i = 0; i < list.length; i++)
-                    PieChartSectionData(
-                      value: list[i].value.toDouble(),
-                      color: colors[i % colors.length],
-                      radius: 24,
-                      showTitle: false,
-                    ),
+                    PieChartSectionData(value: list[i].value.toDouble(), color: colors[i % colors.length], radius: 24, showTitle: false),
                 ],
               ),
             ),
@@ -169,34 +211,25 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     );
   }
 
-  List<MapEntry<String, int>> _incomeByCategory(List<MoneyEntry> entries, DateTime month) {
-    final totals = <String, int>{};
-    for (final e in entries) {
-      if (!e.income || e.date.year != month.year || e.date.month != month.month) continue;
-      totals[e.category] = (totals[e.category] ?? 0) + e.cents;
-    }
-    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-  }
-
   Widget _lines(MonovaColors c, List<MoneyEntry> entries) {
-    final inMonth = entries
-        .where((e) => e.date.year == _month.year && e.date.month == _month.month)
+    final shown = entries
+        .where((e) => _inPeriod(e.date))
         .where((e) => _tab == 'history' || (_tab == 'income' ? e.income : !e.income))
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
-    if (inMonth.isEmpty) {
+    if (shown.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Text('Nothing recorded here for ${_monthName(_month)}.', style: TextStyle(color: c.muted)),
+        child: Text('Nothing recorded for $_periodLabel.', style: TextStyle(color: c.muted)),
       );
     }
     return MonovaRecordGroup(
       children: [
-        for (final e in inMonth)
+        for (final e in shown)
           MonovaRecordRow(
             letter: e.title.isEmpty ? '?' : e.title[0],
             title: e.title,
-            subtitle: '${e.category} · ${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}',
+            subtitle: '${e.category} · ${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year}',
             amount: '${e.income ? '+' : '-'} ${money(e.cents / 100)}',
             amountColor: e.income ? c.income : c.expense,
             onTap: () => context.push('/entries'),
@@ -205,11 +238,13 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     );
   }
 
+  /// Income against spending for the six months up to the end of the period.
   Widget _sixMonths(MonovaColors c, List<MoneyEntry> entries) {
-    final months = [for (var i = 5; i >= 0; i--) DateTime(_month.year, _month.month - i)];
-    final summaries = [for (final m in months) monthSummary(entries, m.year, m.month)];
+    final end = DateTime(_anchor.year, _endMonth);
+    final months = [for (var i = 5; i >= 0; i--) DateTime(end.year, end.month - i)];
+    final sums = [for (final m in months) _monthTotals(entries, m)];
     var top = 0;
-    for (final s in summaries) {
+    for (final s in sums) {
       if (s.income > top) top = s.income;
       if (s.spent > top) top = s.spent;
     }
@@ -253,23 +288,20 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
                         if (i < 0 || i >= months.length) return const SizedBox.shrink();
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            '${months[i].month}/${months[i].year % 100}',
-                            style: TextStyle(color: c.muted, fontSize: 10),
-                          ),
+                          child: Text('${months[i].month}/${months[i].year % 100}', style: TextStyle(color: c.muted, fontSize: 10)),
                         );
                       },
                     ),
                   ),
                 ),
                 barGroups: [
-                  for (var i = 0; i < summaries.length; i++)
+                  for (var i = 0; i < sums.length; i++)
                     BarChartGroupData(
                       x: i,
                       barsSpace: 3,
                       barRods: [
-                        BarChartRodData(toY: summaries[i].income / 100, color: c.income, width: 9, borderRadius: BorderRadius.circular(3)),
-                        BarChartRodData(toY: summaries[i].spent / 100, color: c.expense, width: 9, borderRadius: BorderRadius.circular(3)),
+                        BarChartRodData(toY: sums[i].income / 100, color: c.income, width: 9, borderRadius: BorderRadius.circular(3)),
+                        BarChartRodData(toY: sums[i].spent / 100, color: c.expense, width: 9, borderRadius: BorderRadius.circular(3)),
                       ],
                     ),
                 ],
@@ -279,5 +311,19 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
         ],
       ),
     );
+  }
+
+  ({int income, int spent}) _monthTotals(List<MoneyEntry> entries, DateTime m) {
+    var income = 0;
+    var spent = 0;
+    for (final e in entries) {
+      if (e.date.year != m.year || e.date.month != m.month) continue;
+      if (e.income) {
+        income += e.cents;
+      } else {
+        spent += e.cents;
+      }
+    }
+    return (income: income, spent: spent);
   }
 }

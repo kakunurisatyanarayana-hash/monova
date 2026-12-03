@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/card_store.dart';
+import '../../core/data_revision.dart';
 import '../../core/format.dart';
 import '../../core/loans.dart';
 import '../../core/separate_wealth.dart';
@@ -23,6 +24,13 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
   void initState() {
     super.initState();
     _load();
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

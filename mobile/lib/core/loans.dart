@@ -1,5 +1,6 @@
 import 'entry_store.dart';
 import 'finance_calc.dart';
+import 'data_revision.dart';
 import 'local_store.dart';
 import 'reminders.dart' show Reminder, ReminderStore, addMonths;
 
@@ -228,6 +229,7 @@ class LoanStore {
   static Future<void> save(List<Loan> loans) async {
     final store = await LocalStore.open();
     await store.writeList(loansKey, [for (final l in loans) l.toJson()]);
+    markDataChanged();
     final entries = await EntryStore.loadEntries();
     await EntryStore.saveEntries(mergeLoanEntries(entries, loans));
     final reminders = await ReminderStore.load();

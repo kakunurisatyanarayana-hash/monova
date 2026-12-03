@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/credit_ledger.dart';
+import '../../core/data_revision.dart';
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
 import '../../core/position.dart';
@@ -23,6 +24,14 @@ class _PositionCardState extends State<PositionCard> {
   void initState() {
     super.initState();
     _load();
+    // Reload when any saved entry, credit or loan changes, so the figures are never stale.
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

@@ -161,25 +161,20 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   }
 
   /// One line of loan types, scrolled sideways, so the page stays short.
-  Widget _typeRow(MonovaColors c) => SizedBox(
-        height: 44,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (var i = 0; i < LoanProduct.all.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  avatar: Icon(_iconFor(LoanProduct.all[i].icon), size: 18, color: i == _product ? c.onAccent : c.accentStart),
-                  label: Text(LoanProduct.all[i].name),
-                  selected: i == _product,
-                  selectedColor: c.accentStart,
-                  labelStyle: TextStyle(color: i == _product ? c.onAccent : c.ink, fontWeight: FontWeight.w600),
-                  onSelected: (_) => _pickProduct(i),
-                ),
-              ),
-          ],
-        ),
+  Widget _typeRow(MonovaColors c) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 0; i < LoanProduct.all.length; i++)
+            ChoiceChip(
+              avatar: Icon(_iconFor(LoanProduct.all[i].icon), size: 18, color: i == _product ? c.onAccent : c.accentStart),
+              label: Text(LoanProduct.all[i].name),
+              selected: i == _product,
+              selectedColor: c.accentStart,
+              labelStyle: TextStyle(color: i == _product ? c.onAccent : c.ink, fontWeight: FontWeight.w600),
+              onSelected: (_) => _pickProduct(i),
+            ),
+        ],
       );
 
   Widget _inputs(MonovaColors c, LoanProduct p) {

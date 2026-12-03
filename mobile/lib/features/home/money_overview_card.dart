@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/data_revision.dart';
+
 import '../../core/bill_store.dart';
 import '../../core/card_store.dart';
 import '../../core/credit_ledger.dart';
@@ -27,6 +29,13 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
   void initState() {
     super.initState();
     _load();
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

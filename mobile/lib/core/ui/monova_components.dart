@@ -167,6 +167,9 @@ class MonovaRecordRow extends StatelessWidget {
     final c = context.monova;
     return InkWell(
       onTap: onTap,
+      // A soft colour when the mouse is over a row, so clickable rows are easy to see on the web.
+      hoverColor: c.accentStart.withValues(alpha: 0.08),
+      highlightColor: c.accentStart.withValues(alpha: 0.12),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
