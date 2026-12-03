@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/agri/agri_store.dart';
 import 'package:monova_app/core/agri/farm_hierarchy.dart';
 import 'package:monova_app/core/agri/farm_store_json.dart';
+import 'package:monova_app/core/data_revision.dart';
 import 'package:monova_app/core/property_store.dart';
 import 'package:monova_app/core/voice/voice_actions.dart';
 import 'package:monova_app/core/voice/voice_parser.dart';
@@ -113,6 +114,23 @@ void main() {
     expect(plan.route, '/property');
     expect(plan.commit, isNull);
     expect(plan.problem, isNull);
+  });
+
+  test('a saved bag entry says what was saved and refreshes the open pages', () async {
+    final store = await farmWithRavi();
+    final plan = await planVoice(
+      parseVoice('Ravi ki today 50 bags paddy field Ravi lo add', today: today),
+      farm: store,
+      book: const PropertyBook(),
+      today: today,
+    );
+    expect(plan.savedText, 'Saved 50 bags for Ravi, Paddy, lot 2.');
+
+    final before = dataRevision.value;
+    expect(await plan.commit!(), isNull);
+    // markDataChanged waits 250 ms so several saves cause one refresh.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(dataRevision.value, before + 1);
   });
 
   test('unknown sentence gives a plain message and no commit', () async {

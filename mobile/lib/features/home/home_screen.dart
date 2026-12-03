@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import '../../core/workspace.dart';
 import 'package:flutter/material.dart';
+
+import '../entries/entries_screens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'all_features.dart';
 import 'attention_card.dart';
 
 import '../../core/api_client.dart';
@@ -13,6 +15,11 @@ import '../../core/format.dart';
 import '../../core/profile_store.dart';
 import '../../core/test_backend.dart';
 import '../../core/theme.dart';
+import '../../core/ui/monova_components.dart';
+import 'dashboard_view.dart';
+import 'workspace_dashboard.dart';
+import 'position_card.dart';
+import 'separate_section_card.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
@@ -25,6 +32,31 @@ import '../tools/tools_screens.dart';
 /// receivables (green) and payables (rose) on the outer ring. Every figure comes from the server dashboard.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(workspaceProvider).asData?.value;
+    if (role == null) return const Center(child: CircularProgressIndicator());
+    final actions = role.destinations;
+    return Column(children: [
+      ListTile(
+        leading: Icon(role.icon),
+        title: Text('${role.label} dashboard'),
+        trailing: PopupMenuButton<Workspace>(
+          tooltip: 'Change dashboard',
+          icon: const Icon(Icons.tune),
+          initialValue: role,
+          onSelected: (role) => selectWorkspace(ref, role),
+          itemBuilder: (_) => [for (final option in Workspace.values) PopupMenuItem(value: option, child: Text(option.label))],
+        ),
+      ),
+      Expanded(child: role == Workspace.personal ? const _PersonalHome() : WorkspaceDashboard(role: role)),
+    ]);
+  }
+}
+
+class _PersonalHome extends ConsumerWidget {
+  const _PersonalHome();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +83,18 @@ class HomeScreen extends ConsumerWidget {
             ),
             children: [
               _Header(name: user?.displayName ?? 'there'),
+              const SizedBox(height: 16),
+              MonovaActionRow(
+                primary: MonovaAction(label: 'Record spending', icon: Icons.north_east_rounded, onPressed: () => showLocalMoneyEntry(context, income: false)),
+                secondary: [
+                  MonovaAction(label: 'Record income', icon: Icons.south_west_rounded, onPressed: () => showLocalMoneyEntry(context, income: true)),
+                  MonovaAction(label: 'History', icon: Icons.bar_chart_rounded, onPressed: () => context.push('/monthly-review')),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const PositionCard(),
+              const SizedBox(height: 16),
+              const SeparateSectionCard(),
               const SizedBox(height: 16),
               Center(child: _Halo(d: d)),
               const SizedBox(height: 12),
@@ -811,25 +855,20 @@ class _GuestHome extends StatelessWidget {
         children: [
           const _HomeHero(),
           const SizedBox(height: 16),
+          const DashboardView(),
+          const SizedBox(height: 20),
           const AttentionCard(),
           const SizedBox(height: 14),
-          const _QuickActions(),
-          const SizedBox(height: 20),
-          const MoneyOverviewCard(),
-          const SizedBox(height: 14),
           const RecentActivityCard(),
-          const SizedBox(height: 14),
-          const BillBalanceCard(),
           const SizedBox(height: 22),
-          const AllFeaturesCard(),
-          const SizedBox(height: 22),
-          SectionTitle(
-            'Free tools',
-            action: 'All services',
-            onAction: () => context.push('/services'),
+          // Every tool and service is on the All services page, not listed here.
+          Center(
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/services'),
+              icon: const Icon(Icons.grid_view_rounded),
+              label: const Text('All services'),
+            ),
           ),
-          const SizedBox(height: 10),
-          const _FreeToolsGrid(),
           const SizedBox(height: 22),
           // The offline build has no accounts, so the sign-in prompt is hidden there.
           if (!ApiConfig.offline)
@@ -851,45 +890,17 @@ class _HomeHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-      decoration: BoxDecoration(
-        gradient: c.hero,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: c.accentStart.withValues(alpha: 0.25),
-            blurRadius: 30,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'MONOVA',
-            style: TextStyle(
-              color: c.onAccent.withValues(alpha: 0.85),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2.5,
-            ),
-          ),
-          const SizedBox(height: 14),
-          ProfileGreeting(color: c.onAccent),
-          const SizedBox(height: 6),
-          Text(
-            'Your money, your records, on this phone.',
-            style: TextStyle(
-              color: c.onAccent.withValues(alpha: 0.9),
-              fontSize: 14,
-              height: 1.35,
-            ),
-          ),
-        ],
-      ),
+    // A compact header: the name, the greeting, and the two most common actions in one row.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'MONOVA',
+          style: TextStyle(color: c.accentStart, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 2.5),
+        ),
+        const SizedBox(height: 6),
+        ProfileGreeting(color: c.ink),
+      ],
     );
   }
 }
@@ -900,8 +911,10 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    // The shortcuts sit together at the left with small gaps, so they take only the room they need.
+    return Wrap(
+      spacing: 22,
+      runSpacing: 8,
       children: [
         _ActionCircle(
           icon: Icons.call_split_rounded,

@@ -13,10 +13,35 @@ void main() {
     }
   });
 
+  test('every user-facing static route in the router is in the catalogue', () {
+    // Sign-in, setup and the root splash page are not voice destinations.
+    const notUserFacing = {'/', '/auth', '/setup', '/sign-up'};
+    final router = File('lib/app/router.dart').readAsStringSync();
+    final catalogued = {for (final (_, route, _) in appScreens) route};
+    final staticRoutes = [
+      for (final m in RegExp(r"path: '(/[^']*)'").allMatches(router))
+        if (!m.group(1)!.contains(':') && !notUserFacing.contains(m.group(1))) m.group(1)!,
+    ];
+    expect(staticRoutes, isNotEmpty);
+    for (final route in staticRoutes) {
+      expect(catalogued, contains(route), reason: '$route is in the router but not in app_screens.dart');
+    }
+  });
+
   test('a screen name opens its screen', () {
     expect(findAppScreen(['home']), ('Home', '/home'));
     expect(findAppScreen(['tax']), ('Income tax', '/tools/tax'));
     expect(findAppScreen(['labour']), ('Labour', '/farm/labour'));
+    expect(findAppScreen(['customers']), ('Credit book', '/ledger'));
+    expect(findAppScreen(['vault']), ('Vault hub', '/vault-hub'));
+  });
+
+  test('when several screens share a word, the one matching most words wins', () {
+    expect(findAppScreen(['credit', 'manager']), ('Credit manager', '/credit-manager'));
+    expect(findAppScreen(['credit', 'cards']), ('Credit cards', '/cards'));
+    expect(findAppScreen(['credit', 'book']), ('Credit book', '/ledger'));
+    // A lone shared word goes to the earlier entry in the catalogue.
+    expect(findAppScreen(['credit']), ('Credit book', '/ledger'));
   });
 
   test('an answer from a model is used when the model is available', () async {

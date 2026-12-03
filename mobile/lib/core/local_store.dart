@@ -28,4 +28,9 @@ class LocalStore {
     await _prefs.setString(key, jsonEncode(items));
     markDataChanged();
   }
+
+  /// A device setting such as "read answers aloud". Not user data, so it does not mark data as changed.
+  bool? readFlag(String key) => _prefs.getBool(key);
+
+  Future<void> writeFlag(String key, bool value) => _prefs.setBool(key, value);
 }

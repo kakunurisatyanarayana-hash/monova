@@ -162,6 +162,23 @@ Invitation? parseInvitationPayload(String text) {
   }
 }
 
+/// A plain-text version of an invitation for any QR scanner (Google Lens, phone cameras). It reads as normal
+/// text, so the scanner shows the details and can open the map link. The Monova code is only for the Monova app.
+String invitationReadableText(Invitation inv) {
+  final d = inv.date;
+  final lines = <String>[
+    'Wedding invitation',
+    '${inv.bride} & ${inv.groom}',
+    '${d.day}/${d.month}/${d.year}${inv.timings.isEmpty ? '' : '  ${inv.timings}'}',
+    inv.address.isEmpty ? inv.venue : '${inv.venue}, ${inv.address}',
+    for (final s in inv.schedule) s,
+    if (inv.message.isNotEmpty) inv.message,
+    if (inv.latitude != null && inv.longitude != null && validCoordinates(inv.latitude!, inv.longitude!))
+      'Map: ${mapLinkPayload(inv.latitude!, inv.longitude!)}',
+  ];
+  return lines.where((l) => l.trim().isNotEmpty).join('\n');
+}
+
 /// A guest on an event's list, with check-in status and an optional RSVP.
 class GuestRecord {
   const GuestRecord({

@@ -6,6 +6,7 @@ import '../../core/agri/farm_hierarchy.dart';
 import '../../core/agri/farm_store_json.dart';
 import '../../core/agri/quick_entry.dart';
 import '../../core/bill_scanner.dart';
+import '../../core/data_revision.dart';
 import '../../core/theme.dart';
 import 'farm_picker.dart';
 import 'harvest_history.dart';
@@ -242,6 +243,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
       paidPaise: _paidPaise,
     );
     final problem = await saveQuickEntry(_store, entry, newId: () => '${DateTime.now().microsecondsSinceEpoch}${_idCounter++}');
+    if (problem == null) markDataChanged();
     if (!mounted) return;
     if (problem != null) {
       setState(() {

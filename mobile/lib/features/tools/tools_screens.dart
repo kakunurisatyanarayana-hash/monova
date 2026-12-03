@@ -12,6 +12,7 @@ import '../../core/finance_calc.dart';
 import '../../core/format.dart';
 import '../../core/share_text.dart';
 import '../../core/calc_ui.dart';
+import '../../core/ui/monova_components.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
@@ -580,157 +581,232 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
     return CalcPage(
       title: 'Split a bill',
       children: [
-        if (_groups.isNotEmpty)
-          CalcCard(
-            title: 'Start from a group',
-            child: DropdownButtonFormField<String>(
-              key: const ValueKey('group-picker'),
-              hint: const Text('Choose a group'),
-              isExpanded: true,
-              menuMaxHeight: 260,
-              decoration: const InputDecoration(labelText: 'Load the people from a group', isDense: true),
-              items: [for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name))],
-              onChanged: (id) {
-                if (id != null) _useGroup(id);
-              },
-            ),
-          ),
-        CalcCard(
-          title: 'The bill',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _billTitle,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'What was it for?', hintText: 'Dinner, petrol, flat rent', isDense: true),
-              ),
-              const SizedBox(height: 12),
-              CalcBigInput(controller: _total, label: 'Bill total', prefix: '₹ ', onChanged: () => setState(() {})),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: _payer,
-                hint: const Text('Choose who paid'),
-                isExpanded: true,
-                menuMaxHeight: 260,
-                decoration: const InputDecoration(labelText: 'Who paid?', isDense: true),
-                items: [for (var i = 0; i < _names.length; i++) DropdownMenuItem(value: i, child: Text(_displayName(i)))],
-                onChanged: (v) => setState(() => _payer = v),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _billNotes,
-                minLines: 1,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Notes (optional)', isDense: true),
-              ),
-            ],
-          ),
-        ),
-        CalcCard(
-          title: 'How to split',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: CalcSwitch<String>(
-                  value: _mode,
-                  options: const [('equal', 'Equal'), ('exact', 'Exact'), ('percent', '%'), ('shares', 'Shares')],
-                  onChanged: (v) => setState(() => _mode = v),
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (var i = 0; i < _names.length; i++) _personRow(i),
-              if (_suggestions.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final n in _suggestions)
-                        ActionChip(label: Text(n), avatar: const Icon(Icons.person_outline_rounded, size: 16), onPressed: () => _addKnownName(n)),
-                    ],
-                  ),
-                ),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(onPressed: _addPerson, icon: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: const Text('Add person')),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(onPressed: _fromContacts, icon: const Icon(Icons.contacts_rounded, size: 18), label: const Text('Contacts')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        CalcButton(label: 'Calculate', onTap: _calculate),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(_error!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
-          ),
-        if (_shares.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          CalcCard(
-            title: 'Each person pays',
-            child: Column(
-              children: [
-                for (final s in _shares) _kv(c, _displayName(s.index), money(s.cents / 100)),
-              ],
-            ),
-          ),
-          CalcCard(
-            title: 'Who pays whom',
+        // One column: full width on a phone, capped at 560 on wide screens.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final l in _lines)
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(l, style: TextStyle(color: c.ink, fontSize: 15))),
+                if (_groups.isNotEmpty)
+                  _section(
+                    c,
+                    'Start from a group',
+                    DropdownButtonFormField<String>(
+                      key: const ValueKey('group-picker'),
+                      hint: const Text('Choose a group'),
+                      isExpanded: true,
+                      menuMaxHeight: 260,
+                      decoration: const InputDecoration(labelText: 'Load the people from a group', isDense: true),
+                      items: [for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name))],
+                      onChanged: (id) {
+                        if (id != null) _useGroup(id);
+                      },
+                    ),
+                  ),
+                _section(
+                  c,
+                  'The bill',
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Bill total', style: TextStyle(color: c.muted, fontSize: 13)),
+                      TextField(
+                        controller: _total,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.ink),
+                        decoration: InputDecoration(
+                          prefixText: '₹ ',
+                          prefixStyle: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.ink),
+                          hintText: '0',
+                          border: InputBorder.none,
+                          isDense: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      Divider(height: 20, color: c.border),
+                      TextField(
+                        controller: _billTitle,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(labelText: 'What was it for?', hintText: 'Dinner, petrol, flat rent', isDense: true),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _billNotes,
+                        minLines: 1,
+                        maxLines: 3,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(labelText: 'Notes (optional)', isDense: true),
+                      ),
+                    ],
+                  ),
+                ),
+                _section(c, 'Paid by', _paidByChips(c)),
+                _section(
+                  c,
+                  'Split',
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      MonovaSegmentedTabs<String>(
+                        segments: const [('equal', 'Equal'), ('exact', 'Exact'), ('percent', 'Percent'), ('shares', 'Shares')],
+                        selected: _mode,
+                        onChanged: (v) => setState(() => _mode = v),
+                      ),
+                      const SizedBox(height: 8),
+                      for (var i = 0; i < _names.length; i++) ...[
+                        if (i > 0) Divider(height: 1, color: c.border),
+                        _personRow(c, i),
+                      ],
+                      if (_suggestions.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final n in _suggestions)
+                              ActionChip(label: Text(n), avatar: const Icon(Icons.person_outline_rounded, size: 16), onPressed: () => _addKnownName(n)),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _addPerson,
+                              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                              label: const Text('Add person'),
+                              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _fromContacts,
+                              icon: const Icon(Icons.contacts_rounded, size: 18),
+                              label: const Text('Contacts'),
+                              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 12),
+                  child: Text(
+                    _summaryLine(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.muted, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (_mismatch != null) _redText(c, _mismatch!),
+                if (_error != null) _redText(c, _error!),
+                if (_mismatch != null || _error != null) const SizedBox(height: 10),
+                CalcButton(label: 'Calculate', onTap: _calculate),
+                if (_shares.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  CalcCard(
+                    title: 'Each person pays',
+                    child: Column(
+                      children: [
+                        for (final s in _shares) _kv(c, _displayName(s.index), money(s.cents / 100)),
+                      ],
+                    ),
+                  ),
+                  CalcCard(
+                    title: 'Who pays whom',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final l in _lines)
+                          Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(l, style: TextStyle(color: c.ink, fontSize: 15))),
+                      ],
+                    ),
+                  ),
+                  if (_groups.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DropdownButtonFormField<String>(
+                        key: const ValueKey('bill-group'),
+                        initialValue: _billGroupId,
+                        menuMaxHeight: 260,
+                        decoration: const InputDecoration(labelText: 'Add this bill to a group', isDense: true),
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('No group')),
+                          for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name)),
+                        ],
+                        onChanged: (v) => setState(() => _billGroupId = v ?? ''),
+                      ),
+                    ),
+                  CalcButton(label: 'Save this bill', outlined: true, onTap: _pending == null ? null : _savePending),
+                ],
+                const SizedBox(height: 12),
+                const BillBalanceCard(),
+                if (_savedLoaded && _saved.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  CalcHeroTile(label: 'Total spent on split bills', value: money(_splitTotal / 100)),
+                  const SizedBox(height: 12),
+                  CalcStatGrid(items: [
+                    for (final g in _groups)
+                      if (_groupSplitTotal(g.id) > 0) (g.name, money(_groupSplitTotal(g.id) / 100)),
+                    if (_saved.any((b) => b.groupId.isEmpty))
+                      ('No group', money(_saved.where((b) => b.groupId.isEmpty).fold<int>(0, (sum, b) => sum + b.totalCents) / 100)),
+                  ]),
+                  const SizedBox(height: 16),
+                  Text('Saved bills', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
+                  const SizedBox(height: 8),
+                  for (final bill in _saved) _savedBillCard(c, bill),
+                ],
               ],
             ),
           ),
-          if (_groups.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: DropdownButtonFormField<String>(
-                key: const ValueKey('bill-group'),
-                initialValue: _billGroupId,
-                menuMaxHeight: 260,
-                decoration: const InputDecoration(labelText: 'Add this bill to a group', isDense: true),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('No group')),
-                  for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name)),
-                ],
-                onChanged: (v) => setState(() => _billGroupId = v ?? ''),
-              ),
-            ),
-          CalcButton(label: 'Save this bill', outlined: true, onTap: _pending == null ? null : _savePending),
-        ],
-        const SizedBox(height: 12),
-        const BillBalanceCard(),
-        if (_savedLoaded && _saved.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          CalcHeroTile(label: 'Total spent on split bills', value: money(_splitTotal / 100)),
-          const SizedBox(height: 12),
-          CalcStatGrid(items: [
-            for (final g in _groups)
-              if (_groupSplitTotal(g.id) > 0) (g.name, money(_groupSplitTotal(g.id) / 100)),
-            if (_saved.any((b) => b.groupId.isEmpty))
-              ('No group', money(_saved.where((b) => b.groupId.isEmpty).fold<int>(0, (sum, b) => sum + b.totalCents) / 100)),
-          ]),
-          const SizedBox(height: 16),
-          Text('Saved bills', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
-          const SizedBox(height: 8),
-          for (final bill in _saved) _savedBillCard(c, bill),
-        ],
+        ),
       ],
     );
   }
+
+  /// A titled card used for each part of the split form.
+  Widget _section(MonovaColors c, String title, Widget child) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: MonovaCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
+              const SizedBox(height: 10),
+              child,
+            ],
+          ),
+        ),
+      );
+
+  /// One choice chip per person in the bill. The payer is one of these people.
+  Widget _paidByChips(MonovaColors c) => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (var i = 0; i < _names.length; i++)
+            ChoiceChip(
+              label: Text(_displayName(i)),
+              selected: _payer == i,
+              showCheckmark: false,
+              selectedColor: c.accentStart.withValues(alpha: 0.18),
+              side: BorderSide(color: _payer == i ? c.accentStart : c.border),
+              labelStyle: TextStyle(color: c.ink, fontWeight: FontWeight.w600),
+              onSelected: (_) => setState(() => _payer = i),
+            ),
+        ],
+      );
+
+  Widget _redText(MonovaColors c, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
+      );
 
   String _displayName(int i) => _names[i].text.trim().isEmpty ? 'Person ${i + 1}' : _names[i].text.trim();
 
@@ -744,52 +820,82 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
         ),
       );
 
-  /// One person in the split: included or not, name, the share value in the chosen mode, and remove.
+  /// The bill total typed above, in rupees. Commas are ignored, as in _calculate.
+  double get _totalPreviewRupees => double.tryParse(_total.text.replaceAll(',', '').trim()) ?? 0;
+
   /// The equal share per included person, in rupees, from the bill total typed above.
   double get _equalShareRupees {
-    final total = double.tryParse(_total.text.trim()) ?? 0;
     final count = _included.where((x) => x).length;
-    return count == 0 ? 0 : total / count;
+    return count == 0 ? 0 : _totalPreviewRupees / count;
   }
 
-  Widget _personRow(int i) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+  /// Line under the people: total, number of people, and each share in equal mode.
+  String _summaryLine() {
+    final count = _included.where((x) => x).length;
+    return [
+      'Total ${money(_totalPreviewRupees)}',
+      '$count ${count == 1 ? 'person' : 'people'}',
+      if (_mode == 'equal' && count > 0) '${money(_equalShareRupees)} each',
+    ].join('  ·  ');
+  }
+
+  /// Shown in red above the button when exact amounts or percentages do not add up. Display only; _calculate still decides.
+  String? get _mismatch {
+    final included = [for (var i = 0; i < _names.length; i++) if (_included[i]) i];
+    if (_mode == 'exact') {
+      final sum = included.fold<double>(0, (s, i) => s + (double.tryParse(_values[i].text.trim()) ?? 0));
+      final total = _totalPreviewRupees;
+      if ((sum - total).abs() > 0.005) return 'Exact amounts add up to ${money(sum)}, but the bill is ${money(total)}.';
+    }
+    if (_mode == 'percent') {
+      final sum = included.fold<double>(0, (s, i) => s + (double.tryParse(_values[i].text.trim()) ?? 0));
+      if ((sum - 100).abs() > 0.005) return 'Percentages add up to ${sum.toStringAsFixed(sum == sum.roundToDouble() ? 0 : 2)}%, not 100%.';
+    }
+    return null;
+  }
+
+  /// One person: include checkbox, name (takes the free width), the share or the entered value, and remove.
+  Widget _personRow(MonovaColors c, int i) => SizedBox(
+        height: 60,
         child: Row(
           children: [
-            Checkbox(value: _included[i], onChanged: (v) => setState(() => _included[i] = v ?? false)),
+            Checkbox(
+              value: _included[i],
+              visualDensity: VisualDensity.compact,
+              onChanged: (v) => setState(() => _included[i] = v ?? false),
+            ),
             Expanded(
               child: TextField(
                 controller: _names[i],
                 textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: 'Person ${i + 1}', isDense: true),
+                decoration: InputDecoration(hintText: 'Person ${i + 1}', isDense: true, border: InputBorder.none),
                 onChanged: (_) => setState(() {}),
               ),
             ),
-            // In equal mode each included person's share is shown on their row, so nobody has to work it out.
-            if (_mode == 'equal') ...[
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 84,
-                child: Text(
-                  _included[i] ? money(_equalShareRupees) : '—',
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-            if (_mode != 'equal') ...[
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 96,
-                child: TextField(
-                  controller: _values[i],
-                  textInputAction: TextInputAction.next,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: amountFormatters,
-                  decoration: InputDecoration(labelText: _mode == 'percent' ? '%' : (_mode == 'shares' ? 'Shares' : 'Amount'), isDense: true),
-                ),
-              ),
-            ],
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 96,
+              // In equal mode each included person's share is shown on their row, so nobody has to work it out.
+              child: _mode == 'equal'
+                  ? Text(
+                      _included[i] ? money(_equalShareRupees) : '—',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(fontWeight: FontWeight.w800, color: _included[i] ? c.ink : c.muted),
+                    )
+                  : TextField(
+                      controller: _values[i],
+                      textAlign: TextAlign.end,
+                      textInputAction: TextInputAction.next,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: amountFormatters,
+                      decoration: InputDecoration(
+                        hintText: _mode == 'percent' ? '0' : (_mode == 'shares' ? '1' : '0'),
+                        suffixText: _mode == 'percent' ? '%' : null,
+                        isDense: true,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+            ),
             IconButton(
               tooltip: 'Remove this person',
               visualDensity: VisualDensity.compact,

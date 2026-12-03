@@ -230,7 +230,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       );
     }
     final template = inviteTemplates[inv.template.clamp(0, inviteTemplates.length - 1)];
-    final problem = payloadProblem(invitationPayload(inv));
+    final problem = payloadProblem(invitationReadableText(inv));
     return Scaffold(
       appBar: AppBar(
         title: Text('${inv.bride} & ${inv.groom}'),
@@ -330,24 +330,14 @@ class _InviteCard extends StatelessWidget {
               Text(inv.message, textAlign: TextAlign.center, style: TextStyle(color: ink, fontStyle: FontStyle.italic, height: 1.4)),
             ],
             const SizedBox(height: 16),
-            // A long invitation is shown as numbered codes, the same way as the other QR cards.
-            for (final (i, code) in splitIntoCodes(invitationPayload(inv)).indexed) ...[
-              if (i > 0) const SizedBox(height: 12),
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (splitIntoCodes(invitationPayload(inv)).length > 1)
-                      Text('Code ${i + 1} of ${splitIntoCodes(invitationPayload(inv)).length}', style: const TextStyle(color: Colors.black87, fontSize: 12, fontWeight: FontWeight.w700)),
-                    QrImageView(data: code, size: 200, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
-                  ],
-                ),
-              ),
-            ],
+            // One plain-text code that any phone camera or Google Lens can read.
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(10),
+              child: QrImageView(data: invitationReadableText(inv), size: 200, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
+            ),
             const SizedBox(height: 6),
-            Text('Scan to see the invitation', style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11)),
+            Text('Scan with any phone camera, Google Lens or the Monova app', style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11)),
           ],
         ),
       ),
@@ -358,7 +348,7 @@ class _InviteCard extends StatelessWidget {
 /// The PDF version of an invitation, with a vector QR code.
 Future<Uint8List> invitationPdf(Invitation inv) async {
   final doc = pw.Document();
-  final payload = invitationPayload(inv);
+  final payload = invitationReadableText(inv);
   doc.addPage(pw.Page(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(48),
@@ -454,7 +444,7 @@ class _InvitationFormState extends State<InvitationForm> {
       longitude: _point?.longitude,
       template: widget.initial?.template ?? 0,
     );
-    problem ??= payloadProblem(invitationPayload(draft));
+    problem ??= payloadProblem(invitationReadableText(draft));
     if (problem != null) {
       setState(() => _error = problem);
       return;

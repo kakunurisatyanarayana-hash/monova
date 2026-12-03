@@ -198,7 +198,9 @@ class _ServiceTile extends StatelessWidget {
     final available = item.available(offline);
     final needsOnline = item.route != null && !available;
     final badge = available ? null : (needsOnline ? 'Needs online' : 'Soon');
-    return MonovaCard(
+    return Tooltip(
+      message: item.title,
+      child: MonovaCard(
       padding: const EdgeInsets.all(12),
       onTap: () {
         if (available) {
@@ -246,6 +248,7 @@ class _ServiceTile extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.25, color: available ? c.ink : c.muted),
           ),
         ],
+      ),
       ),
     );
   }

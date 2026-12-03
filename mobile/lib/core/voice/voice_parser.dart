@@ -7,7 +7,24 @@ library;
 
 import 'app_screens.dart';
 
-enum VoiceAction { addBags, advance, rentPayment, pendingQuery, vacancyQuery, harvestQuery, openScreen, unknown }
+enum VoiceAction {
+  addBags,
+  advance,
+  rentPayment,
+  pendingQuery,
+  vacancyQuery,
+  harvestQuery,
+  openScreen,
+  addSpending,
+  addIncome,
+  moneyQuery,
+  /// Adds a bill to a customer's credit account (what the customer owes the user). Never creates an account.
+  addCustomerBill,
+  unknown,
+}
+
+/// Which money figure a [VoiceAction.moneyQuery] asks for.
+enum MoneyQuestion { spent, income, left }
 
 class VoiceCommand {
   const VoiceCommand({
@@ -21,6 +38,9 @@ class VoiceCommand {
     this.sharing,
     this.route,
     this.screenLabel,
+    this.category,
+    this.description,
+    this.moneyQuestion,
   });
 
   final VoiceAction action;
@@ -30,6 +50,15 @@ class VoiceCommand {
 
   /// For [VoiceAction.openScreen]: the name of the screen, for the reply.
   final String? screenLabel;
+
+  /// For [VoiceAction.addSpending] and [VoiceAction.addIncome]: one of the app's entry categories.
+  final String? category;
+
+  /// For the money adds: the words said that are not the amount, verb or category, for example "medicine".
+  final String? description;
+
+  /// For [VoiceAction.moneyQuery]: which figure is asked for.
+  final MoneyQuestion? moneyQuestion;
 
   /// The name as said, before matching against saved customers or tenants.
   final String? customerText;
@@ -61,9 +90,16 @@ class VoiceCommand {
         if (day == null) out.add('day');
       case VoiceAction.pendingQuery:
         if (customerText == null) out.add('customer');
+      case VoiceAction.addSpending:
+      case VoiceAction.addIncome:
+        if (amountPaise == null || amountPaise! <= 0) out.add('amount');
+      case VoiceAction.addCustomerBill:
+        if (customerText == null) out.add('customer');
+        if (amountPaise == null || amountPaise! <= 0) out.add('amount');
       case VoiceAction.harvestQuery:
       case VoiceAction.vacancyQuery:
       case VoiceAction.openScreen:
+      case VoiceAction.moneyQuery:
       case VoiceAction.unknown:
         break;
     }
@@ -129,14 +165,19 @@ const _stopWords = {
   'cheyu', 'cheyali', 'undi', 'customer', 'customerki', 'tenant', 'the', 'of', 'a', 'an', 'in',
   'cheyyandi', 'చేయి', 'కి', 'కు', 'ని', 'లో', 'లు', 'को', 'का', 'की', 'के', 'में', 'से', 'ने',
   'me', 'se', 'please', 'show', 'tell', 'is', 'how', 'much', 'many', 'sharing', 'share', 'mundu', 'paina',
+  // Currency words: they say how much, they are not a name ("500 rupees Ravi advance" must not name "Rupees").
+  'rupees', 'rupee', 'rs', 'rupaye', 'rupaya', 'rupayalu', 'rupaiyan', 'inr', 'ru',
+  'రూపాయలు', 'రూపాయి', 'రూ', 'रुपये', 'रुपए', 'रुपया', 'रु', 'रू',
 };
 
 /// Splits text into lower-case words, keeping letters from any script.
+/// Digit groups such as "1,500" or "1,00,000" (Indian grouping) stay one number, and "₹500" is "500".
 List<String> voiceWords(String text) => [
       for (final w in text
           .toLowerCase()
           .replaceAll(RegExp(r"['’]s\b"), '')
-          .split(RegExp(r'[\s,.;:!?()\[\]"\-/]+')))
+          .replaceAll(RegExp(r'(?<=\d),(?=\d{2,3}(?!\d))'), '')
+          .split(RegExp(r'[\s,.;:!?()\[\]"\-/₹]+')))
         if (w.isNotEmpty) w,
     ];
 
@@ -215,7 +256,9 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   // "Open rooms", "kholo rooms", or a bare screen name such as "rooms": go to that screen.
   final screen = findAppScreen(words);
   final hasOtherAction = hasVacancy || hasBags || hasAdvance || hasRent || hasPending || hasHarvest;
-  if (screen != null && !hasOtherAction && (words.any(_openWords.contains) || words.length <= 2)) {
+  // An "open" word names a screen even when the screen name holds a keyword ("open rent due"), unless it asks a vacancy or harvest question.
+  final openSaid = words.any(_openWords.contains) && !(hasVacancy || hasBags || hasAdvance || hasHarvest);
+  if (screen != null && (openSaid || (!hasOtherAction && words.length <= 2))) {
     return VoiceCommand(action: VoiceAction.openScreen, route: screen.$2, screenLabel: screen.$1);
   }
 
@@ -225,6 +268,21 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
     if (beds == null && hasSharing) beds = readNumber(words.where((w) => int.tryParse(w) != null || _numberWords.containsKey(w)).toList());
     return VoiceCommand(action: VoiceAction.vacancyQuery, sharing: beds ?? (hasTriple ? 3 : null));
   }
+
+  // Money in or out of the Finance entries. Checked before rent and advance, so "got 5000 from rent income" is income.
+  final moneyWords = voiceWords(_expandThousands(text));
+  final moneyAmount = _amountRupees(moneyWords);
+  if (!hasBags) {
+    final flow = _moneyFlow(moneyWords);
+    if (flow != null && moneyAmount != null) {
+      return _moneyCommand(flow, moneyWords, moneyAmount, day);
+    }
+    if (moneyAmount == null) {
+      final question = _moneyQuestion(moneyWords);
+      if (question != null) return VoiceCommand(action: VoiceAction.moneyQuery, moneyQuestion: question);
+    }
+  }
+
   if (hasRent) {
     return VoiceCommand(action: VoiceAction.rentPayment, customerText: name, amountPaise: amount, day: day);
   }
@@ -247,8 +305,179 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   if (hasHarvest) {
     return VoiceCommand(action: VoiceAction.harvestQuery, day: day);
   }
+  // "Satyanarayana ki 500 add": a bill added to a customer's credit account. Checked before the bare-amount spending rule,
+  // so a currency word ("Satyanarayana 500 rupees add") still adds to the customer and does not become spending.
+  if (moneyAmount != null && moneyWords.any(_customerAddWords.contains)) {
+    final customer = _customerName(moneyWords);
+    if (customer != null) {
+      return VoiceCommand(action: VoiceAction.addCustomerBill, customerText: customer, amountPaise: moneyAmount);
+    }
+  }
+  // A bare amount with a category or a currency word ("food 500", "₹500 medicine") is spending.
+  if (!hasBags && moneyAmount != null) {
+    final hasCurrency = text.contains('₹') || moneyWords.any(_currencyWords.contains);
+    if (hasCurrency || _categoryFor(moneyWords, _spendingCategoryWords) != null) {
+      return _moneyCommand(_Flow.spending, moneyWords, moneyAmount, day);
+    }
+  }
   return const VoiceCommand(action: VoiceAction.unknown);
 }
+
+enum _Flow { income, spending }
+
+/// Words that ask to add to a customer's credit bill: English, Hindi and Telugu (romanised and script).
+const _customerAddWords = {
+  'add', 'more', 'owes', 'cheyyi', 'cheyandi', 'cheyu', 'cheyali', 'cheyyandi', 'karo', 'likho', 'jodo', 'pettu',
+  'pettandi', 'ichhi', 'యాడ్', 'చేయి', 'ఇచ్చి', 'పెట్టు', 'పెట్టండి', 'जोड़ो', 'लिखो',
+};
+
+/// Words around a customer's name in an add-to-account sentence. They are never part of the name.
+const _customerNoiseWords = {
+  'khate', 'khaate', 'khata', 'mein', 'account', 'khatalo', 'ఖాతా', 'ఖాతాలో', 'खाते', 'खाता', 'में', 'ke', 'ki',
+};
+
+/// Name endings that join a name to "to": "satyanarayanaki", "సత్యనారాయణకి". Only a stripped name of 3+ letters is used.
+const _nameSuffixes = ['ki', 'ku', 'ko', 'ke', 'కి', 'కు'];
+
+/// The customer's name in an add-to-account sentence: the words left after amounts, keywords and linking words.
+/// Null when no name is left.
+String? _customerName(List<String> words) {
+  final parts = <String>[];
+  for (final w in words) {
+    if (_isNumberWord(w) || _isKeyword(w)) continue;
+    if (_stopWords.contains(w) || _customerAddWords.contains(w) || _customerNoiseWords.contains(w)) continue;
+    parts.add(_stripNameSuffix(w));
+  }
+  return parts.isEmpty ? null : parts.map(_titleCase).join(' ');
+}
+
+String _stripNameSuffix(String w) {
+  for (final s in _nameSuffixes) {
+    if (w.endsWith(s) && w.length - s.length >= 3) return w.substring(0, w.length - s.length);
+  }
+  return w;
+}
+
+/// Money words, English, Hindi and Telugu (romanised and script). Spending and income verbs decide the kind of entry.
+const _spendWords = {
+  'spent', 'spend', 'spending', 'spends', 'expense', 'expenses', 'bought', 'buy', 'gave',
+  'kharcha', 'kharch', 'kharid', 'kharida', 'kharidaa',
+  'ఖర్చు', 'ఖర్చయింది', 'खर्च', 'खर्चा', 'खरीदा', 'खरीदी',
+};
+const _incomeWords = {
+  'received', 'receive', 'got', 'earned', 'earn', 'salary', 'income', 'came', 'aaya', 'mila', 'mile',
+  'vachindi', 'జీతం', 'వచ్చింది', 'ఆదాయం', 'సంపాదన', 'आय', 'आमदनी', 'वेतन', 'तनख्वाह', 'मिला', 'मिले',
+};
+const _leftWords = {'left', 'remaining', 'savings', 'saved', 'bachat', 'మిగిలింది', 'बचत', 'बचा'};
+const _currencyWords = {
+  'rupees', 'rupee', 'rs', 'rupaye', 'rupaya', 'rupayalu', 'inr', 'ru', 'రూపాయలు', 'రూపాయి', 'రూ',
+  'रुपये', 'रुपए', 'रुपया', 'रु', 'रू',
+};
+
+/// Entry categories, matched by the spoken word. Spending keys go to the spending categories of the entries screen.
+const _spendingCategoryWords = <String, String>{
+  'food': 'Food', 'lunch': 'Food', 'dinner': 'Food', 'breakfast': 'Food', 'hotel': 'Food', 'khana': 'Food',
+  'bhojanam': 'Food', 'bhojan': 'Food', 'tiffin': 'Food', 'తిండి': 'Food', 'भोजन': 'Food', 'खाना': 'Food',
+  'groceries': 'Groceries', 'grocery': 'Groceries', 'ration': 'Groceries', 'kirana': 'Groceries',
+  'sabzi': 'Groceries', 'vegetables': 'Groceries', 'కిరాణా': 'Groceries', 'राशन': 'Groceries',
+  'shopping': 'Shopping', 'clothes': 'Shopping', 'clothing': 'Shopping', 'shoes': 'Shopping',
+  'transport': 'Transport', 'petrol': 'Transport', 'diesel': 'Transport', 'fuel': 'Transport', 'bus': 'Transport',
+  'auto': 'Transport', 'taxi': 'Transport', 'cab': 'Transport', 'train': 'Transport', 'travel': 'Transport',
+  'పెట్రోల్': 'Transport', 'पेट्रोल': 'Transport',
+  'healthcare': 'Healthcare', 'health': 'Healthcare', 'medicine': 'Healthcare', 'medicines': 'Healthcare',
+  'medical': 'Healthcare', 'doctor': 'Healthcare', 'hospital': 'Healthcare', 'clinic': 'Healthcare',
+  'pharmacy': 'Healthcare', 'dawai': 'Healthcare', 'dawa': 'Healthcare', 'మందులు': 'Healthcare', 'दवा': 'Healthcare',
+  'दवाई': 'Healthcare', 'మందు': 'Healthcare',
+  'education': 'Education', 'school': 'Education', 'college': 'Education', 'fees': 'Education', 'fee': 'Education',
+  'tuition': 'Education', 'books': 'Education', 'book': 'Education', 'course': 'Education',
+  'utilities': 'Utilities', 'electricity': 'Utilities', 'bijli': 'Utilities', 'water': 'Utilities',
+  'bill': 'Utilities', 'bills': 'Utilities', 'recharge': 'Utilities', 'internet': 'Utilities', 'gas': 'Utilities',
+  'housing': 'Housing', 'house': 'Housing', 'society': 'Housing', 'maintenance': 'Housing',
+  'farming': 'Farming', 'farm': 'Farming', 'fertilizer': 'Farming', 'fertiliser': 'Farming', 'fertilizers': 'Farming',
+  'seeds': 'Farming', 'seed': 'Farming', 'pesticide': 'Farming', 'pesticides': 'Farming', 'urea': 'Farming',
+  'tractor': 'Farming', 'labour': 'Farming', 'labor': 'Farming', 'ఎరువులు': 'Farming', 'खाद': 'Farming',
+  'business': 'Business', 'office': 'Business', 'stationery': 'Business',
+  'entertainment': 'Entertainment', 'movie': 'Entertainment', 'movies': 'Entertainment', 'cinema': 'Entertainment',
+  'party': 'Entertainment', 'trip': 'Entertainment', 'outing': 'Entertainment',
+};
+const _incomeCategoryWords = <String, String>{
+  'salary': 'Salary', 'wages': 'Salary', 'wage': 'Salary', 'jeetham': 'Salary', 'జీతం': 'Salary', 'वेतन': 'Salary',
+  'tankhwah': 'Salary', 'तनख्वाह': 'Salary',
+  'business': 'Business income', 'sales': 'Business income', 'sale': 'Business income',
+  'freelance': 'Freelance income', 'freelancing': 'Freelance income', 'client': 'Freelance income',
+  'project': 'Freelance income', 'consulting': 'Freelance income',
+  'rent': 'Rental income', 'rental': 'Rental income', 'rented': 'Rental income',
+};
+
+/// Words that are not the description: money verbs, currency, days, question words and small linking words.
+const _moneyFiller = {
+  'spent', 'spend', 'spending', 'spends', 'expense', 'expenses', 'bought', 'buy', 'gave', 'paid', 'pay',
+  'received', 'receive', 'got', 'earned', 'earn', 'came', 'in', 'on', 'for', 'from', 'at', 'to', 'of', 'a', 'an',
+  'the', 'my', 'i', 'did', 'do', 'how', 'much', 'what', 'is', 'this', 'month', 'me', 'k',
+  'kharcha', 'kharch', 'kharid', 'kharidi', 'ఖర్చు', 'खर्च', 'खरीदा', 'आय', 'आमदनी', 'ఆదాయం',
+  'మిగిలింది', 'बचत', 'बचा',
+  ..._currencyWords,
+};
+
+/// Turns "2k" into "2000" so it reads as money. Other text is unchanged.
+String _expandThousands(String text) => text.replaceAllMapped(RegExp(r'(\d+)\s*k\b', caseSensitive: false), (m) {
+      final n = int.tryParse(m[1]!);
+      return n == null ? m[0]! : '${n * 1000}';
+    });
+
+/// Income or spending, from the first verb in the words. "paid" counts as spending only with "for" or "on" after it.
+_Flow? _moneyFlow(List<String> words) {
+  for (var i = 0; i < words.length; i++) {
+    final w = words[i];
+    if (_incomeWords.contains(w)) return _Flow.income;
+    if (_spendWords.contains(w)) return _Flow.spending;
+    if (w == 'paid') {
+      // Skip the amount: "paid 300 for petrol".
+      var j = i + 1;
+      while (j < words.length && _isNumberWord(words[j])) {
+        j++;
+      }
+      if (j < words.length && (words[j] == 'for' || words[j] == 'on')) return _Flow.spending;
+    }
+  }
+  return null;
+}
+
+/// The question asked about money, or null when no money word is said.
+MoneyQuestion? _moneyQuestion(List<String> words) {
+  if (words.any(_leftWords.contains)) return MoneyQuestion.left;
+  if (words.any(_spendWords.contains)) return MoneyQuestion.spent;
+  if (words.any(_incomeWords.contains)) return MoneyQuestion.income;
+  return null;
+}
+
+String? _categoryFor(List<String> words, Map<String, String> keys) {
+  for (final w in words) {
+    final c = keys[w];
+    if (c != null) return c;
+  }
+  return null;
+}
+
+VoiceCommand _moneyCommand(_Flow flow, List<String> words, int paise, DateTime? day) {
+  final income = flow == _Flow.income;
+  final category = income
+      ? (_categoryFor(words, _incomeCategoryWords) ?? 'Other income')
+      : (_categoryFor(words, _spendingCategoryWords) ?? 'Other');
+  final kept = [
+    for (final w in words)
+      if (!_moneyFiller.contains(w) && !_isNumberWord(w) && !_todayWords.contains(w) && !_yesterdayWords.contains(w)) w,
+  ];
+  return VoiceCommand(
+    action: income ? VoiceAction.addIncome : VoiceAction.addSpending,
+    amountPaise: paise,
+    day: day,
+    category: category,
+    description: kept.isEmpty ? null : _titleCase(kept.join(' ')),
+  );
+}
+
+bool _isNumberWord(String w) => int.tryParse(w) != null || _numberWords.containsKey(w);
 
 /// Words that ask to open something: English, Hindi and Telugu.
 const _openWords = {

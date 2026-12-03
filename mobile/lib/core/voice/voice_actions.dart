@@ -1,7 +1,10 @@
 import '../agri/farm_hierarchy.dart';
 import '../agri/farm_store_json.dart';
 import '../agri/quick_entry.dart';
+import '../credit_ledger.dart';
+import '../entry_store.dart';
 import '../format.dart';
+import '../data_revision.dart';
 import '../property_store.dart';
 import '../rent_status.dart';
 import 'voice_parser.dart';
@@ -15,6 +18,7 @@ class VoicePlan {
     this.followUps = const [],
     this.preview = const [],
     this.answer,
+    this.savedText,
     this.commit,
     this.route,
   });
@@ -23,6 +27,9 @@ class VoicePlan {
   final List<String> followUps;
   final List<String> preview;
   final String? answer;
+
+  /// Shown in the sheet after a successful save, for example "Saved ₹5,000 advance for Ravi."
+  final String? savedText;
 
   /// A screen to open, for example /property. Opening it saves nothing.
   final String? route;
@@ -62,6 +69,10 @@ Future<VoicePlan> planVoice(
   required FarmStore farm,
   required PropertyBook book,
   required DateTime today,
+  /// The saved Finance entries. Null means read them from this phone.
+  List<MoneyEntry>? entries,
+  /// The saved credit accounts. Null means read them from this phone.
+  List<CreditAccount>? credit,
 }) async {
   final missing = c.missing;
   if (c.action == VoiceAction.unknown) {
@@ -85,6 +96,14 @@ Future<VoicePlan> planVoice(
       return _planHarvest(c, farm, today);
     case VoiceAction.openScreen:
       return VoicePlan(route: c.route, answer: 'Opening ${c.screenLabel}.');
+    case VoiceAction.addSpending:
+    case VoiceAction.addIncome:
+      return _planMoney(c, today);
+    case VoiceAction.moneyQuery:
+      final list = entries ?? await EntryStore.loadEntries();
+      return VoicePlan(answer: moneyAnswer(c.moneyQuestion ?? MoneyQuestion.spent, list, today));
+    case VoiceAction.addCustomerBill:
+      return _planCustomerBill(c, credit ?? await CreditLedgerStore.load(), today);
     case VoiceAction.unknown:
       return const VoicePlan(problem: 'Sorry, I did not understand.');
   }
@@ -101,6 +120,132 @@ Future<Customer?> _oneCustomer(FarmStore farm, String said, List<String> problem
     return null;
   }
   return matches.single;
+}
+
+const _monthNames = [
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/// The answer to a money question about the month of [today], from [entries]. Pure: reads nothing from storage.
+String moneyAnswer(MoneyQuestion q, List<MoneyEntry> entries, DateTime today) {
+  final s = monthSummary(entries, today.year, today.month);
+  final when = '${_monthNames[today.month - 1]} ${today.year}';
+  final detail = 'income ${_rupees(s.income)}, spent ${_rupees(s.spent)}';
+  switch (q) {
+    case MoneyQuestion.spent:
+      if (s.spent == 0) return 'Nothing spent in $when yet.';
+      final top = [
+        for (final e in spendingByCategory(entries, today.year, today.month).take(3)) '${e.key} ${_rupees(e.value)}',
+      ].join(', ');
+      return 'You spent ${_rupees(s.spent)} in $when. Top: $top.';
+    case MoneyQuestion.income:
+      if (s.income == 0) return 'No income recorded in $when yet.';
+      return 'Income in $when: ${_rupees(s.income)}.';
+    case MoneyQuestion.left:
+      final left = s.savings;
+      if (left < 0) return 'Over budget in $when by ${_rupees(-left)} ($detail).';
+      return 'Left in $when: ${_rupees(left)} ($detail).';
+  }
+}
+
+/// A money entry in or out: saved to Finance entries only when the user confirms.
+VoicePlan _planMoney(VoiceCommand c, DateTime today) {
+  final income = c.action == VoiceAction.addIncome;
+  final paise = c.amountPaise!;
+  final day = c.day ?? today;
+  final date = DateTime(day.year, day.month, day.day);
+  final category = c.category ?? (income ? 'Other income' : 'Other');
+  final title = (c.description == null || c.description!.isEmpty) ? category : c.description!;
+  final kind = income ? 'Income' : 'Spending';
+  final entry = MoneyEntry(
+    id: _newId(),
+    income: income,
+    title: title,
+    category: category,
+    cents: paise,
+    date: date,
+  );
+  return VoicePlan(
+    preview: [
+      '$kind: ${_rupees(paise)}',
+      'Category: $category',
+      'Description: $title',
+      'Date: ${dayShort(date)}',
+    ],
+    savedText: 'Saved ${_rupees(paise)} ${income ? 'income' : 'spending'} in $category.',
+    commit: () async {
+      try {
+        final saved = await EntryStore.loadEntries();
+        await EntryStore.saveEntries([...saved, entry]);
+        markDataChanged();
+        return null;
+      } catch (_) {
+        return 'Could not save the entry. Please try again.';
+      }
+    },
+  );
+}
+
+/// The positions in [names] that match [said]. The rule is that of [matchCustomers]: names are compared without case or
+/// spaces, an exact match wins, and otherwise any name that contains what was said matches. Pure, so it needs no storage.
+List<int> matchNameIndexes(List<String> names, String said) {
+  String key(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+  final wanted = key(said);
+  if (wanted.isEmpty) return const [];
+  final exact = [for (var i = 0; i < names.length; i++) if (key(names[i]) == wanted) i];
+  if (exact.isNotEmpty) return exact;
+  return [for (var i = 0; i < names.length; i++) if (key(names[i]).contains(wanted)) i];
+}
+
+/// Adds a bill of the spoken amount, dated today, to a customer's account. Only accounts where the customer owes the
+/// user (iOwe false) are candidates. Nothing is created, and nothing changes unless the user confirms.
+VoicePlan _planCustomerBill(VoiceCommand c, List<CreditAccount> accounts, DateTime today) {
+  final said = c.customerText!;
+  final owed = [for (final a in accounts) if (!a.iOwe) a];
+  final matches = matchNameIndexes([for (final a in owed) a.name], said);
+  if (matches.isEmpty) {
+    final owedByMe = [for (final a in accounts) if (a.iOwe) a];
+    final theirs = matchNameIndexes([for (final a in owedByMe) a.name], said);
+    if (theirs.isNotEmpty) {
+      return VoicePlan(problem: '${owedByMe[theirs.first].name} is an account you owe, not a customer. Bills cannot be added to it by voice.');
+    }
+    return VoicePlan(problem: 'No customer called $said. Add the customer first in Customers.');
+  }
+  if (matches.length > 1) {
+    return VoicePlan(problem: 'More than one customer matches "$said": ${matches.map((i) => owed[i].name).join(', ')}. Say the full name.');
+  }
+  final account = owed[matches.single];
+  final paise = c.amountPaise!;
+  final date = dateOnly(today);
+  final bill = CreditBill(
+    id: _newId(),
+    date: date,
+    billerName: account.name,
+    description: 'Added by voice',
+    amountCents: paise,
+    finalCents: paise,
+    notes: 'Added by voice',
+  );
+  final owesAfter = computeStatement(account.copyWith(bills: [...account.bills, bill]), date).totalCents;
+  return VoicePlan(
+    preview: ["Add ${_rupees(paise)} to ${account.name}'s account? (Confirm / Cancel)"],
+    savedText: 'Added ${_rupees(paise)} to ${account.name}. Now owes ${_rupees(owesAfter)}.',
+    commit: () async {
+      try {
+        // Reload, so the bill is added to what is saved now rather than to the list read when the plan was made.
+        final fresh = await CreditLedgerStore.load();
+        final i = fresh.indexWhere((a) => a.id == account.id);
+        if (i < 0) return '${account.name} is no longer saved. Nothing was changed.';
+        final updated = [...fresh];
+        updated[i] = fresh[i].copyWith(bills: [...fresh[i].bills, bill]);
+        await CreditLedgerStore.save(updated);
+        markDataChanged();
+        return null;
+      } catch (_) {
+        return 'Could not save the bill. Nothing was changed. Please try again.';
+      }
+    },
+  );
 }
 
 Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm) async {
@@ -145,8 +290,10 @@ Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm) async {
       'Lot: $lotNumber, dated ${dayShort(day)}',
       'Bags: $bags (weights can be added later)',
     ],
+    savedText: 'Saved $bags ${bags == 1 ? 'bag' : 'bags'} for ${customer.name}, $crop, lot $lotNumber.',
     commit: () async {
       final problem = await saveQuickEntry(farm, entry, newId: _newId);
+      if (problem == null) markDataChanged();
       return problem;
     },
   );
@@ -185,6 +332,7 @@ Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
       'Due before: ${_rupees(before)}',
       'Due after: ${_rupees(after < 0 ? 0 : after)}${after < 0 ? ' (more than is due: will be refused)' : ''}',
     ],
+    savedText: 'Saved ${_rupees(paise)} advance for ${customer.name}.',
     commit: () async {
       try {
         final updated = [
@@ -212,6 +360,7 @@ Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
               p,
         ];
         await farm.savePeriods(updated);
+        markDataChanged();
         return null;
       } on ArgumentError catch (err) {
         return '${err.message}';
@@ -245,6 +394,7 @@ Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today) a
       'Rent payment: ${_rupees(paise)}, dated ${dayShort(day)}',
       if (status != null) 'Rent still due before this payment: ${_rupees(status.owedCents)}',
     ],
+    savedText: 'Saved ${_rupees(paise)} rent from ${person.name}.',
     commit: () async {
       if (room == null) return 'The room for this stay was not found.';
       final payment = Payment(

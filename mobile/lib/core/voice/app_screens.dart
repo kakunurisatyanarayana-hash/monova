@@ -1,40 +1,41 @@
-/// Every screen the assistant can open. One list: the words are what people say (English, Hindi, Telugu),
-/// and the route must exist in lib/app/router.dart. A test checks that every route here is in the router.
+/// Every user-facing page the assistant can open. One list: the words are what people say (English, Hindi, Telugu),
+/// and the route must exist in lib/app/router.dart. A test checks that every static route there is listed here.
 /// Screens with an id in the route (for example /person/:id) are not listed: the assistant opens the list
-/// page and the user picks the item.
+/// page and the user picks the item. Sign-in, setup and public QR pages are not listed either.
 const appScreens = <(String, String, Set<String>)>[
   ('Home', '/home', {'home', 'హోమ్', 'होम'}),
   ('Money', '/money', {'money', 'paisa', 'paise', 'డబ్బు', 'पैसा', 'पैसे'}),
   ('Income and spending', '/entries', {'entries', 'income', 'spending', 'ఆదాయం', 'ఖర్చులు', 'खर्च'}),
-  ('Credit book', '/ledger', {'credit', 'ledger', 'udhaar', 'udhar'}),
+  ('Credit book', '/ledger', {'customers', 'customer', 'credit', 'ledger', 'udhaar', 'udhar', 'ग्राहक', 'క్రెడిట్', 'क्रेडिट'}),
   ('Credit activity', '/ledger-activity', {'activity', 'history'}),
-  ('Credit manager', '/credit-manager', {'creditmanager'}),
-  ('Insights', '/insights', {'insights', 'insight', 'analysis'}),
-  ('Accounts', '/accounts', {'accounts', 'account', 'bank'}),
-  ('Credit cards', '/cards', {'cards', 'card'}),
-  ('Saved cards', '/saved-cards', {'savedcards'}),
-  ('Lending and borrowing', '/lending', {'lending', 'borrowing', 'lend', 'borrow'}),
-  ('Planning', '/planning', {'planning', 'plan', 'plans', 'budget', 'budgets', 'goals', 'goal'}),
-  ('Recurring bills', '/recurring', {'recurring', 'monthly'}),
-  ('SIP and savings', '/sip', {'sip', 'savings'}),
+  ('Credit manager', '/credit-manager', {'creditmanager', 'manager'}),
+  ('Insights', '/insights', {'insights', 'insight', 'analysis', 'इनसाइट्स'}),
+  ('Accounts', '/accounts', {'accounts', 'account', 'bank', 'खाते', 'ఖాతాలు'}),
+  ('Credit cards', '/cards', {'cards', 'card', 'కార్డులు', 'कार्ड'}),
+  ('Saved cards', '/saved-cards', {'savedcards', 'saved'}),
+  ('Lending and borrowing', '/lending', {'lending', 'borrowing', 'lend', 'borrow', 'उधार', 'అప్పు'}),
+  ('Budgets and savings', '/planning', {'planning', 'budget', 'budgets', 'plan', 'బడ్జెట్'}),
+  ('Recurring bills', '/recurring', {'recurring', 'monthly', 'आवर्ती', 'పునరావృత'}),
+  ('SIP and savings', '/sip', {'sip', 'savings', 'saving', 'बचत', 'పొదుపు'}),
   ('Purchases and warranty', '/purchases', {'purchases', 'warranty', 'purchase'}),
   ('Reminders', '/reminders', {'reminder', 'reminders', 'remind', 'రిమైండర్', 'रिमाइंडर'}),
   ('Notifications', '/notifications', {'notifications', 'notification', 'alerts'}),
   ('Report', '/report', {'report', 'reports'}),
+  ('Monthly review', '/monthly-review', {'monthlyreview', 'review', 'reviews'}),
   ('Documents', '/documents', {'documents', 'document', 'files'}),
   ('Monova QR', '/qr', {'qr', 'qrcode'}),
   ('Make a QR', '/qr/make', {'makeqr'}),
   ('Scan a QR', '/qr/scan', {'scan', 'scanner'}),
   ('QR invites', '/qr/invites', {'invites', 'invitations', 'invite'}),
   ('Location QR', '/qr/location', {'location'}),
-  ('Loans and EMI', '/loans', {'loan', 'loans', 'emi', 'లోన్', 'लोन', 'कर्ज'}),
+  ('Loans and EMI', '/loans', {'loan', 'loans', 'emi', 'లోన్', 'లోన్లు', 'लोन', 'कर्ज', 'ईएमआई'}),
   ('Properties and rooms', '/property', {'rooms', 'room', 'property', 'properties', 'hostel', 'pg', 'గది', 'గదులు', 'कमरे', 'कमरा', 'कमरों'}),
   ('Rent due', '/rent-due', {'rentdue', 'rentdues', 'due'}),
   ('Owner account and sharing', '/owner-account', {'owner', 'sharing'}),
-  ('Backup and restore', '/backup', {'backup', 'restore'}),
-  ('Passwords and notes', '/vault', {'vault', 'passwords', 'notes'}),
-  ('Vault hub', '/vault-hub', {'vaulthub'}),
-  ('All services', '/services', {'services', 'service'}),
+  ('Backup and restore', '/backup', {'backup', 'restore', 'बैकअप', 'బ్యాకప్'}),
+  ('Passwords and notes', '/vault', {'passwords', 'password', 'notes', 'note', 'पासवर्ड', 'నోట్స్', 'नोट्स'}),
+  ('Vault hub', '/vault-hub', {'vault', 'vaulthub'}),
+  ('All services', '/services', {'services', 'service', 'సేవలు', 'सेवाएं'}),
   ('Tools and calculators', '/tools', {'tools', 'calculator', 'calculators', 'కాలిక్యులేటర్', 'कैलकुलेटर'}),
   ('Loan and EMI calculator', '/tools/emi', {'emicalculator'}),
   ('Interest calculator', '/tools/interest', {'interest'}),
@@ -50,15 +51,31 @@ const appScreens = <(String, String, Set<String>)>[
   ('Farm records', '/farm/manage', {'records', 'manage'}),
   ('Labour', '/farm/labour', {'labour', 'labor', 'attendance', 'workers', 'కూలీ', 'కూలీలు', 'मजदूर', 'हाजिरी'}),
   ('Settings', '/settings', {'settings', 'setting', 'pin', 'సెట్టింగ్స్', 'सेटिंग्स'}),
-  ('Profile', '/profile', {'profile', 'name'}),
-  ('Activity', '/activity', {'activityfeed'}),
-  ('Groups', '/groups', {'groups', 'group'}),
+  ('Profile', '/profile', {'profile', 'name', 'ప్రొఫైల్', 'प्रोफाइल'}),
+  ('Activity', '/activity', {'activityfeed', 'feed', 'కార్యకలాపం', 'गतिविधि'}),
+  ('Groups', '/groups', {'groups', 'group', 'గ్రూపులు', 'समूह'}),
+  ('Budgets, goals and recurring', '/plans', {'plans', 'goals', 'goal'}),
 ];
 
-/// The first screen whose name is said, as (label, route), or null.
+/// The screen whose name best matches the words said, as (label, route), or null.
+/// A word counts for a screen when it is one of the screen's words or appears in its label.
+/// The screen that matches the most words wins; on a tie the earlier entry in [appScreens] wins.
 (String, String)? findAppScreen(List<String> words) {
+  (String, String)? best;
+  var bestScore = 0;
   for (final (label, route, names) in appScreens) {
-    if (words.any(names.contains)) return (label, route);
+    final labelWords = _labelWords(label);
+    final score = {for (final w in words) if (names.contains(w) || labelWords.contains(w)) w}.length;
+    if (score > bestScore) {
+      bestScore = score;
+      best = (label, route);
+    }
   }
-  return null;
+  return best;
 }
+
+/// The English words of a screen label, lower-case, without short filler words ("Credit book" gives credit and book).
+Set<String> _labelWords(String label) => {
+      for (final w in label.toLowerCase().split(RegExp(r'[^a-z]+')))
+        if (w.length > 2 && w != 'and') w,
+    };

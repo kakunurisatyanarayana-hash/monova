@@ -1,0 +1,111 @@
+import 'package:flutter_tts/flutter_tts.dart';
+
+import '../i18n.dart';
+import '../local_store.dart';
+
+/// Saved on/off choice for reading answers aloud. Default on.
+const voiceReadAloudKey = 'monova.voice_read_aloud';
+
+/// Used when the device has no voice for the app language.
+const ttsFallbackLocale = 'en-IN';
+
+/// The text-to-speech locale for an app language. Every Indian language the app shows has its own -IN locale.
+String ttsLocaleFor(AppLang lang) {
+  switch (lang) {
+    case AppLang.en:
+      return 'en-IN';
+    case AppLang.hi:
+      return 'hi-IN';
+    case AppLang.te:
+      return 'te-IN';
+    case AppLang.bn:
+      return 'bn-IN';
+    case AppLang.mr:
+      return 'mr-IN';
+    case AppLang.ta:
+      return 'ta-IN';
+    case AppLang.kn:
+      return 'kn-IN';
+    case AppLang.ml:
+      return 'ml-IN';
+    case AppLang.gu:
+      return 'gu-IN';
+    case AppLang.pa:
+      return 'pa-IN';
+    case AppLang.or:
+      return 'or-IN';
+    case AppLang.ur:
+      return 'ur-IN';
+    case AppLang.as:
+      return 'as-IN';
+  }
+}
+
+/// The locale to really use: [locale] when the device has a voice for it, otherwise en-IN.
+String ttsLanguageToUse(String locale, {required bool deviceHasVoice}) => deviceHasVoice ? locale : ttsFallbackLocale;
+
+/// Reads answers aloud with the device's text-to-speech engine. Every call is guarded, so a missing
+/// engine (or a platform without one) never breaks the voice sheet.
+class VoiceSpeaker {
+  VoiceSpeaker({FlutterTts? tts}) : _injected = tts;
+
+  final FlutterTts? _injected;
+  FlutterTts? _own;
+  String? _setLocale;
+
+  /// The in-memory copy of the saved preference. The sheet reads this; [loadPreference] and [setEnabled] keep it in step.
+  static bool enabled = true;
+
+  /// Reads the saved choice into [enabled]. Keeps the default (on) when nothing is saved or storage fails.
+  static Future<void> loadPreference() async {
+    try {
+      enabled = (await LocalStore.open()).readFlag(voiceReadAloudKey) ?? true;
+    } catch (_) {
+      enabled = true;
+    }
+  }
+
+  /// Saves the choice on this phone and updates [enabled].
+  static Future<void> setEnabled(bool on) async {
+    enabled = on;
+    try {
+      await (await LocalStore.open()).writeFlag(voiceReadAloudKey, on);
+    } catch (_) {
+      // The choice still applies for this session.
+    }
+  }
+
+  FlutterTts get _tts => _injected ?? (_own ??= FlutterTts());
+
+  /// Speaks [text] in the language of [langCode] (an AppLang code such as 'hi'). Cuts off any speech already running.
+  Future<void> speak(String text, {String langCode = 'en'}) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    try {
+      await _tts.stop();
+      await _useLocale(ttsLocaleFor(AppLang.fromCode(langCode)));
+      await _tts.speak(clean);
+    } catch (_) {
+      // No text-to-speech engine, or the engine refused the text. The answer is still on screen.
+    }
+  }
+
+  Future<void> stop() async {
+    try {
+      await _tts.stop();
+    } catch (_) {}
+  }
+
+  Future<void> _useLocale(String locale) async {
+    if (_setLocale == locale) return;
+    try {
+      final available = await _tts.isLanguageAvailable(locale);
+      final deviceHasVoice = available == true || available == 1 || available == '1';
+      final target = ttsLanguageToUse(locale, deviceHasVoice: deviceHasVoice);
+      await _tts.setLanguage(target);
+      _setLocale = target;
+    } catch (_) {
+      // Some platforms (for example, web) do not report languages. Speak with the engine's default.
+    }
+  }
+}

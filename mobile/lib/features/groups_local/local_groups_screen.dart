@@ -374,11 +374,43 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
   Future<void> _recordSettlement(({String from, String to, int cents}) s) async {
     final group = _group;
     if (group == null) return;
+    final formKey = GlobalKey<FormState>();
+    var paid = s.cents;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Record payment'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            initialValue: (s.cents / 100).toStringAsFixed(2),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: amountFormatters,
+            decoration: InputDecoration(labelText: 'Amount paid', helperText: 'Outstanding ${money(s.cents / 100)}'),
+            validator: (value) {
+              final amount = double.tryParse(value ?? '');
+              if (amount == null || !amount.isFinite || amount <= 0 || amount > s.cents / 100) {
+                return 'Enter a payment within the outstanding balance.';
+              }
+              paid = (amount * 100).round();
+              return paid > 0 ? null : 'Enter at least 0.01.';
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (formKey.currentState!.validate()) Navigator.pop(dialog, true);
+          }, child: const Text('Record payment')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !identical(group, _group)) return;
     final payment = GroupPayment(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       from: s.from,
       to: s.to,
-      cents: s.cents,
+      cents: paid,
       createdAt: DateTime.now(),
     );
     await _saveGroup(group.copyWith(payments: [...group.payments, payment]));

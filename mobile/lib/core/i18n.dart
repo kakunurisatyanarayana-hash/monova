@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'i18n_indic.dart';
 import 'local_store.dart';
 
 const langKey = 'monova.lang';
@@ -9,7 +10,17 @@ const langKey = 'monova.lang';
 enum AppLang {
   en('English', 'en'),
   hi('हिन्दी', 'hi'),
-  te('తెలుగు', 'te');
+  te('తెలుగు', 'te'),
+  bn('বাংলা', 'bn'),
+  mr('मराठी', 'mr'),
+  ta('தமிழ்', 'ta'),
+  kn('ಕನ್ನಡ', 'kn'),
+  ml('മലയാളം', 'ml'),
+  gu('ગુજરાતી', 'gu'),
+  pa('ਪੰਜਾਬੀ', 'pa'),
+  or('ଓଡ଼ିଆ', 'or'),
+  ur('اردو', 'ur'),
+  as('অসমীয়া', 'as');
 
   const AppLang(this.label, this.code);
 
@@ -78,11 +89,15 @@ const _strings = <String, Map<AppLang, String>>{
   'add_reminder': {AppLang.en: 'Add reminder', AppLang.te: 'రిమైండర్ జోడించు'},
 };
 
-/// Looks up a label in the current language. Falls back to English, then to the key itself.
+/// Looks up a label in the current language: main strings, then the extra Indian languages,
+/// then English, then the key itself.
 String tr(String key) {
   final row = _strings[key];
-  if (row == null) return key;
-  return row[currentLang] ?? row[AppLang.en] ?? key;
+  final inRow = row?[currentLang];
+  if (inRow != null) return inRow;
+  final extra = indicStrings[key]?[currentLang];
+  if (extra != null) return extra;
+  return row?[AppLang.en] ?? key;
 }
 
 class LanguageController extends Notifier<AppLang> {

@@ -9,12 +9,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// A microphone that returns fixed words, so the sheet can be tested without a phone.
 class FakeVoice implements VoiceInput {
-  FakeVoice(this.words);
+  FakeVoice(this.words, {this.isSupported = true});
   final String words;
+  final bool isSupported;
   void Function(String, bool)? _onText;
 
   @override
-  bool get supported => true;
+  bool get supported => isSupported;
   @override
   Future<bool> init() async => true;
   @override
@@ -105,5 +106,63 @@ void main() {
     expect(find.text('I need a little more:'), findsOneWidget);
     expect(find.textContaining('Which crop'), findsOneWidget);
     expect(find.text('Confirm'), findsNothing);
+  });
+
+  testWidgets('without a microphone the sheet says so, hides the mic, and typing still works', (tester) async {
+    final store = await farmWithRavi();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: VoiceSheet(
+          input: FakeVoice('', isSupported: false),
+          farm: store,
+          today: DateTime(2026, 12, 1),
+        ),
+      ),
+    ));
+    expect(find.byIcon(Icons.mic), findsNothing);
+    expect(find.textContaining('Type your entry instead'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Ravi ki today 50 bags paddy field Ravi lo add');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Check'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+    expect(find.text('Please check before saving:'), findsOneWidget);
+  });
+
+  testWidgets('Confirm saves the entry, says what was saved, and refreshes the app', (tester) async {
+    final store = await farmWithRavi();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: VoiceSheet(
+          input: FakeVoice('Ravi ki today 50 bags paddy field Ravi lo add'),
+          farm: store,
+          today: DateTime(2026, 12, 1),
+        ),
+      ),
+    ));
+    await tester.tap(find.byIcon(Icons.mic));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Check'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Confirm'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Confirm'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    // Let the refresh timer (250 ms) run inside the test.
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const ValueKey('voice-saved')), findsOneWidget);
+    expect(find.textContaining('Saved 50 bags for Ravi, Paddy, lot 2'), findsOneWidget);
+    expect(find.text('Confirm'), findsNothing);
+    await tester.runAsync(() async {
+      expect((await store.periods()).single.lots, hasLength(2));
+    });
   });
 }

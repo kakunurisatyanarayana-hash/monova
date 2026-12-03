@@ -34,7 +34,13 @@ bool _signedIn() {
   }
 }
 
-Future<String> syncNow() async {
+Future<String>? _activeSync;
+
+Future<String> syncNow() => _activeSync ??= _runSync().whenComplete(() {
+  _activeSync = null;
+});
+
+Future<String> _runSync() async {
   if (!syncEnabled) return 'Sync is not set up in this build.';
   if (!_signedIn() && syncDevOwner.isEmpty) {
     return 'Sign in to save your records on the server. Until then they stay on this phone.';
@@ -71,23 +77,39 @@ Future<String> syncNow() async {
 Future<void> syncAtStart() async {
   if (!syncEnabled) return;
   try {
-    await FirebaseAuth.instance.authStateChanges().first;
+    _authChanges ??= FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user == null) {
+        _sendSoon?.cancel();
+        _everyFewMinutes?.cancel();
+        _everyFewMinutes = null;
+        return;
+      }
+      _startPeriodicSync();
+      unawaited(_syncAfterSignIn());
+    });
   } catch (_) {
     return;
   }
-  if (!_signedIn()) return;
-  _everyFewMinutes ??= Timer.periodic(const Duration(minutes: 5), (_) => syncNow());
+}
+
+Future<void> _syncAfterSignIn() async {
+  await _activeSync;
   await syncNow();
 }
 
+StreamSubscription<User?>? _authChanges;
 Timer? _sendSoon;
 Timer? _everyFewMinutes;
+
+void _startPeriodicSync() {
+  _everyFewMinutes ??= Timer.periodic(const Duration(minutes: 5), (_) => syncNow());
+}
 
 /// Called after every save. Sends the queue a few seconds later (so several quick edits go in one send), and checks
 /// for changes from other devices every five minutes while the app is open. Nothing is pressed by the owner.
 void scheduleSync() {
-  if (!syncEnabled) return;
-  _everyFewMinutes ??= Timer.periodic(const Duration(minutes: 5), (_) => syncNow());
+  if (!syncEnabled || (!_signedIn() && syncDevOwner.isEmpty)) return;
+  _startPeriodicSync();
   _sendSoon?.cancel();
   _sendSoon = Timer(const Duration(seconds: 3), () => syncNow());
 }

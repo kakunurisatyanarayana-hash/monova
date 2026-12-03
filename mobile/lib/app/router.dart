@@ -23,6 +23,7 @@ import '../features/signup/signup_screen.dart';
 import '../features/groups/group_screens.dart';
 import '../features/groups_local/local_groups_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/money/money_accounts_screen.dart';
 import '../features/money/money_hub.dart';
 import '../features/documents/documents_screen.dart';
 import '../features/loans/loans_screen.dart';
@@ -156,10 +157,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/accounts',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Accounts',
-              child: AccountsScreen(),
-            ),
+            builder: (_, __) => const MoneyAccountsScreen(),
           ),
           GoRoute(
             path: '/accounts/:id',
@@ -170,10 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/cards',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Credit cards',
-              child: CardsScreen(),
-            ),
+            builder: (_, __) => const MoneyAccountsScreen(),
           ),
           GoRoute(
             path: '/lending',
@@ -211,7 +206,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => LedgerAccountScreen(id: s.pathParameters['id']!),
           ),
           GoRoute(path: '/entries', builder: (_, __) => const EntriesScreen()),
-          GoRoute(path: '/monthly-review', builder: (_, __) => const MonthlyReviewScreen()),
+          GoRoute(
+            path: '/monthly-review',
+            builder: (_, __) => const MonthlyReviewScreen(),
+          ),
           GoRoute(
             path: '/purchases',
             builder: (_, __) => const PurchasesScreen(),

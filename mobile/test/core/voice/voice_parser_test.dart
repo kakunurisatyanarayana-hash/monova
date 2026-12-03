@@ -124,6 +124,27 @@ void main() {
     expect(parseVoice('hello there', today: today).action, VoiceAction.unknown);
   });
 
+  test('Indian money forms: rupee sign, rs, rupees, commas and number words', () {
+    int? paiseOf(String s) => parseVoice(s, today: today).amountPaise;
+    expect(paiseOf('Ravi ki ₹500 advance ichanu today'), 50000);
+    expect(paiseOf('Ravi ki 500 rs advance ichanu today'), 50000);
+    expect(paiseOf('Ravi ki 500 rupees advance ichanu today'), 50000);
+    expect(paiseOf('Ravi ki 1,500 advance ichanu today'), 150000);
+    expect(paiseOf('Ravi ki 1,00,000 advance ichanu today'), 10000000);
+    expect(paiseOf('Ravi ki five hundred advance ichanu today'), 50000);
+    expect(paiseOf('Ravi ko paanch sau advance diya aaj'), 50000);
+  });
+
+  test('currency words are not read as the customer name', () {
+    final c = parseVoice('500 rupees Ravi advance ichanu today', today: today);
+    expect(c.action, VoiceAction.advance);
+    expect(c.customerText, 'Ravi');
+    expect(c.amountPaise, 50000);
+    final sign = parseVoice('₹500 Ravi advance today', today: today);
+    expect(sign.customerText, 'Ravi');
+    expect(sign.amountPaise, 50000);
+  });
+
   test('digits and words mix: two hundred fifty', () {
     expect(readNumber(['two', 'hundred', 'fifty']), 250);
     expect(readNumber(['five', 'thousand']), 5000);

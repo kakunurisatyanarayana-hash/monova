@@ -252,7 +252,14 @@ class FormSheet extends StatelessWidget {
                 ),
               ),
             SizedBox(height: asDialog ? 4 : 16),
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            Row(children: [
+              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ]),
             const SizedBox(height: 16),
             _UnsavedGuard(child: child),
           ],
