@@ -1,6 +1,8 @@
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../../core/ui/monova_components.dart';
 import 'package:flutter/services.dart';
 
@@ -143,6 +145,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
       appBar: AppBar(
         title: const Text('Income and spending'),
         actions: [
+          IconButton(tooltip: 'Monthly review', icon: const Icon(Icons.bar_chart_rounded), onPressed: () => context.push('/monthly-review')),
           IconButton(tooltip: 'Copy as CSV', icon: const Icon(Icons.table_chart_outlined), onPressed: _entries.isEmpty ? null : _copyCsv),
         ],
       ),

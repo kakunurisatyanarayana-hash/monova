@@ -11,6 +11,7 @@ import '../features/auth/auth_screen.dart';
 import '../features/backup/backup_screen.dart';
 import '../features/cards/saved_cards_screen.dart';
 import '../features/entries/entries_screens.dart';
+import '../features/entries/monthly_review_screen.dart';
 import '../features/entries/purchases_screen.dart';
 import '../features/property/property_person.dart';
 import '../features/property/property_screens.dart';
@@ -210,6 +211,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => LedgerAccountScreen(id: s.pathParameters['id']!),
           ),
           GoRoute(path: '/entries', builder: (_, __) => const EntriesScreen()),
+          GoRoute(path: '/monthly-review', builder: (_, __) => const MonthlyReviewScreen()),
           GoRoute(
             path: '/purchases',
             builder: (_, __) => const PurchasesScreen(),
