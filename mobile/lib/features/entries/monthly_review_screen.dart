@@ -106,7 +106,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
                   onChanged: (v) => setState(() => _period = v),
                 ),
                 const SizedBox(height: 10),
-                _periodPicker(c),
+                _periodPicker(c, entries),
                 const SizedBox(height: 12),
                 _summary(c, entries),
                 const SizedBox(height: 12),
@@ -126,19 +126,54 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     );
   }
 
-  Widget _periodPicker(MonovaColors c) {
-    return Row(
-      children: [
-        IconButton(tooltip: 'Previous $_period', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _move(-1)),
-        Expanded(
-          child: Text(
-            _periodLabel,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink),
-          ),
-        ),
-        IconButton(tooltip: 'Next $_period', icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _move(1)),
-      ],
+  /// Every period from the earliest entry up to now, newest first, so any month, quarter or year can be picked.
+  List<DateTime> _periodStarts(List<MoneyEntry> entries) {
+    final now = DateTime.now();
+    var earliest = DateTime(now.year, now.month);
+    for (final e in entries) {
+      final d = DateTime(e.date.year, e.date.month);
+      if (d.isBefore(earliest)) earliest = d;
+    }
+    final step = _period == 'quarter' ? 3 : (_period == 'year' ? 12 : 1);
+    // Start each period on its first month: a quarter starts in Jan, Apr, Jul or Oct; a year in January.
+    DateTime start(DateTime d) {
+      if (_period == 'year') return DateTime(d.year, 1);
+      if (_period == 'quarter') return DateTime(d.year, ((d.month - 1) ~/ 3) * 3 + 1);
+      return DateTime(d.year, d.month);
+    }
+
+    final first = start(earliest);
+    final last = start(now);
+    final out = <DateTime>[];
+    for (var d = last; !d.isBefore(first); d = DateTime(d.year, d.month - step)) {
+      out.add(d);
+    }
+    return out;
+  }
+
+  String _periodName(DateTime d) {
+    const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    if (_period == 'year') return '${d.year}';
+    if (_period == 'quarter') return 'Quarter ${(d.month - 1) ~/ 3 + 1} · ${d.year}';
+    return '${names[d.month - 1]} ${d.year}';
+  }
+
+  Widget _periodPicker(MonovaColors c, List<MoneyEntry> entries) {
+    final starts = _periodStarts(entries);
+    final current = _periodStarts(entries).firstWhere(
+      (d) => d.year == _anchor.year && d.month == (_period == 'year' ? 1 : (_period == 'quarter' ? ((_anchor.month - 1) ~/ 3) * 3 + 1 : _anchor.month)),
+      orElse: () => starts.first,
+    );
+    return DropdownButtonFormField<DateTime>(
+      key: ValueKey('period-$_period'),
+      initialValue: current,
+      isExpanded: true,
+      menuMaxHeight: 320,
+      decoration: InputDecoration(labelText: 'Choose a ${_period == 'quarter' ? 'quarter' : (_period == 'year' ? 'year' : 'month')}', isDense: true),
+      items: [for (final d in starts) DropdownMenuItem(value: d, child: Text(_periodName(d)))],
+      onChanged: (d) {
+        if (d != null) setState(() => _anchor = d);
+      },
     );
   }
 

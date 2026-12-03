@@ -203,6 +203,11 @@ class _DashboardViewState extends State<DashboardView> {
           label: const Text('Open vault'),
         ),
         OutlinedButton.icon(
+          onPressed: () => context.push('/services'),
+          icon: const Icon(Icons.grid_view_rounded, size: 18),
+          label: const Text('All services'),
+        ),
+        OutlinedButton.icon(
           onPressed: () => context.push('/monthly-review'),
           icon: const Icon(Icons.bar_chart_rounded, size: 18),
           label: const Text('History'),
