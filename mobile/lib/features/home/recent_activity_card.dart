@@ -16,6 +16,7 @@ class _Activity {
     required this.subtitle,
     required this.cents,
     required this.incoming,
+    required this.route,
   });
 
   final DateTime date;
@@ -25,6 +26,9 @@ class _Activity {
 
   /// True for money received (a payment), false for money given out (a bill or a split).
   final bool incoming;
+
+  /// Where to edit or delete this line: the customer, the split bills, or Income and spending.
+  final String route;
 }
 
 /// The latest credit book bills and payments, and split bills, newest first.
@@ -59,6 +63,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
               subtitle: '${a.name} · ${_short(b.date)}',
               cents: b.finalCents,
               incoming: false,
+              route: '/ledger/${a.id}',
             ),
           );
         }
@@ -70,6 +75,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
               subtitle: '${a.name} · ${_short(p.date)}',
               cents: p.cents,
               incoming: true,
+              route: '/ledger/${a.id}',
             ),
           );
         }
@@ -83,6 +89,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
             subtitle: 'Paid by ${b.payer} · ${_short(b.createdAt)}',
             cents: b.totalCents,
             incoming: false,
+            route: '/tools/split',
           ),
         );
       }
@@ -96,6 +103,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
                 '${e.category}${e.notes.isEmpty ? '' : ' · ${e.notes}'} · ${_short(e.date)}',
             cents: e.cents,
             incoming: e.income,
+            route: '/entries',
           ),
         );
       }
@@ -148,7 +156,10 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
             )
           else
             for (final a in items)
-              Padding(
+              InkWell(
+                // Tap a line to open it in Income and spending, where it can be edited or deleted.
+                onTap: () => context.push(a.route),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Row(
                   children: [
@@ -200,6 +211,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
                     ),
                   ],
                 ),
+              ),
               ),
         ],
       ),

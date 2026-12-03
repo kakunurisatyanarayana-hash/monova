@@ -97,7 +97,7 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Read from this device only',
+            'Owed to you and by you, from credit and splits. Kept separate from Your position.',
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 14),
@@ -123,7 +123,7 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
               ),
               children: [
                 _Tile(
-                  label: 'Customers due',
+                  label: 'Customers owe you',
                   value: money(t.creditDue / 100),
                   note:
                       '${t.creditCustomers} ${t.creditCustomers == 1 ? 'customer' : 'customers'}',
@@ -131,7 +131,7 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
                   onTap: () => context.push('/ledger'),
                 ),
                 _Tile(
-                  label: 'Groups to settle',
+                  label: 'Group money still open',
                   value: money(t.groupsToSettle / 100),
                   note:
                       '${t.groupPayments} ${t.groupPayments == 1 ? 'payment' : 'payments'}',
@@ -139,7 +139,7 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
                   onTap: () => context.push('/groups'),
                 ),
                 _Tile(
-                  label: 'Split bills to settle',
+                  label: 'Split bills still open',
                   value: money(t.billsToSettle / 100),
                   note:
                       '${t.billsSaved} saved, ${t.billPayments} ${t.billPayments == 1 ? 'payment' : 'payments'}',
