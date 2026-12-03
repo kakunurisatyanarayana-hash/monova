@@ -96,11 +96,11 @@ class _DashboardViewState extends State<DashboardView> {
     );
     final flow = Row(
       children: [
-        Expanded(child: MonovaStatTile(label: 'Income', value: money(p.monthIncomeCents / 100), color: c.income)),
+        Expanded(child: MonovaStatTile(label: 'Income', icon: Icons.south_west_rounded, value: money(p.monthIncomeCents / 100), color: c.income)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Spending', value: money(p.monthSpentCents / 100), color: c.expense)),
+        Expanded(child: MonovaStatTile(label: 'Spending', icon: Icons.north_east_rounded, value: money(p.monthSpentCents / 100), color: c.expense)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Left', value: money(p.monthLeftCents / 100), color: p.monthLeftCents >= 0 ? c.income : c.expense)),
+        Expanded(child: MonovaStatTile(label: 'Left', icon: Icons.drag_handle_rounded, value: money(p.monthLeftCents / 100), color: p.monthLeftCents >= 0 ? c.income : c.expense)),
       ],
     );
     final money2 = _card(
@@ -109,9 +109,9 @@ class _DashboardViewState extends State<DashboardView> {
       subtitle: 'Who owes you and whom you owe',
       child: Row(
         children: [
-          Expanded(child: MonovaStatTile(label: 'To receive (customers owe you)', value: money(p.receivableCents / 100), color: c.income)),
+          Expanded(child: MonovaStatTile(label: 'To receive (customers owe you)', icon: Icons.group_outlined, value: money(p.receivableCents / 100), color: c.income)),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'To pay (you owe others)', value: money(p.payableCents / 100), color: c.expense)),
+          Expanded(child: MonovaStatTile(label: 'To pay (you owe others)', icon: Icons.person_outline_rounded, value: money(p.payableCents / 100), color: c.expense)),
         ],
       ),
     );
@@ -132,11 +132,11 @@ class _DashboardViewState extends State<DashboardView> {
       subtitle: 'Loans, repayments and saved cards. Not in your net position.',
       child: Row(
         children: [
-          Expanded(child: MonovaStatTile(label: 'Loans to repay', value: money(_loansOutstanding / 100), color: c.expense)),
+          Expanded(child: MonovaStatTile(label: 'Loans to repay', icon: Icons.account_balance_outlined, value: money(_loansOutstanding / 100), color: c.expense)),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'Loans open', value: '$_loansOpen')),
+          Expanded(child: MonovaStatTile(label: 'Loans open', icon: Icons.receipt_long_outlined, value: '$_loansOpen')),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'Cards saved', value: '$_cards')),
+          Expanded(child: MonovaStatTile(label: 'Cards saved', icon: Icons.credit_card_outlined, value: '$_cards')),
         ],
       ),
     );

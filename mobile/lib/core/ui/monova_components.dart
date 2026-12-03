@@ -44,15 +44,19 @@ class MonovaHeroFigure extends StatelessWidget {
 
 /// A small figure in a row of three: a label and a number. Use under [MonovaHeroFigure].
 class MonovaStatTile extends StatelessWidget {
-  const MonovaStatTile({super.key, required this.label, required this.value, this.color});
+  const MonovaStatTile({super.key, required this.label, required this.value, this.color, this.icon});
 
   final String label;
   final String value;
   final Color? color;
 
+  /// Optional small icon shown before the label, in the tile's colour.
+  final IconData? icon;
+
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
+    final tint = color ?? c.accentStart;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -61,10 +65,27 @@ class MonovaStatTile extends StatelessWidget {
         border: Border.all(color: c.border),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
-          const SizedBox(height: 4),
+          Row(
+            children: [
+              if (icon != null) ...[
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: tint.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+                  child: Icon(icon, size: 15, color: tint),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text(
             value,
             maxLines: 1,
