@@ -1,13 +1,75 @@
 # Builds the offline MONOVA tools APK in the cloud (GitHub-hosted Linux runner).
 # No Android Studio, Developer Mode or local licence acceptance is needed on your PC.
 # Run it from the GitHub "Actions" tab (Run workflow), then download "monova-offline-apk" from the run's Artifacts.
+# The three jobs run side by side: unit tests, the web app and the APK. Gradle downloads are cached between runs.
 name: Offline tools APK
 
 on:
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Fetch packages
+        run: flutter pub get
+
+      - name: Run unit tests
+        run: flutter test
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Fetch packages
+        run: flutter pub get
+
+      - name: Build offline web app
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
+        run: flutter build web --release --dart-define=MONOVA_OFFLINE=true --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
+
+      - name: Upload web app
+        uses: actions/upload-artifact@v4
+        with:
+          name: monova-offline-web
+          path: mobile/build/web
+          retention-days: 30
+
+  apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -23,6 +85,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Keeps the Gradle downloads between runs, so only changed parts are fetched again.
+          cache: gradle
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -33,9 +97,6 @@ jobs:
 
       - name: Fetch packages
         run: flutter pub get
-
-      - name: Run unit tests
-        run: flutter test
 
       - name: Restore the permanent release signing key
         env:
@@ -87,22 +148,6 @@ jobs:
             sleep $((attempt * 60))
           done
           exit 1
-
-      - name: Build offline web app
-        env:
-          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
-          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
-          FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
-          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
-        run: flutter build web --release --dart-define=MONOVA_OFFLINE=true --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
-
-      - name: Upload web app
-        uses: actions/upload-artifact@v4
-        with:
-          name: monova-offline-web
-          path: mobile/build/web
-          retention-days: 30
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
