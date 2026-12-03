@@ -43,7 +43,16 @@ class PinStore {
   static Future<void> setPin(String pin) async {
     final salt = List<int>.generate(16, (_) => _random.nextInt(256));
     final hash = await _hash(pin, salt, _iterations);
-    await _write(jsonEncode({'salt': base64Encode(salt), 'hash': base64Encode(hash), 'iterations': _iterations}));
+    // The length is stored so the lock screen knows when the PIN is complete. It is not secret: the hash is what is checked.
+    await _write(jsonEncode({'salt': base64Encode(salt), 'hash': base64Encode(hash), 'iterations': _iterations, 'length': pin.length}));
+  }
+
+  /// The number of digits of the saved PIN, or null for a PIN saved before the length was stored.
+  static Future<int?> storedLength() async {
+    final raw = await _read();
+    if (raw == null) return null;
+    final stored = jsonDecode(raw) as Map<String, dynamic>;
+    return (stored['length'] as num?)?.toInt();
   }
 
   static Future<bool> matches(String pin) async {

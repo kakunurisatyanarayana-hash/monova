@@ -1,11 +1,15 @@
+import 'dart:convert';
+
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/profile_store.dart';
 import '../../core/theme.dart';
+import '../../core/ui/profile_avatar.dart';
 import '../../core/widgets.dart';
 
 /// Asked once, on the first open: your name and contact details. Also used to edit the profile later.
@@ -25,6 +29,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   final _email = TextEditingController();
   String? _error;
 
+  /// Base64 image bytes for the profile picture; empty for none.
+  String _photo = '';
+
   @override
   void initState() {
     super.initState();
@@ -34,8 +41,18 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         _name.text = p.name;
         _phone.text = p.phone;
         _email.text = p.email;
+        _photo = p.photo;
       }
     }
+  }
+
+  Future<void> _pickPhoto() async {
+    // Scaled down here so the saved picture stays small.
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 256, maxHeight: 256, imageQuality: 80);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() => _photo = base64Encode(bytes));
   }
 
   @override
@@ -57,7 +74,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       setState(() => _error = 'That email does not look right. Check it, or leave it empty.');
       return;
     }
-    await ref.read(profileProvider.notifier).set(LocalProfile(name: name, phone: _phone.text.trim(), email: email));
+    await ref.read(profileProvider.notifier).set(LocalProfile(name: name, phone: _phone.text.trim(), email: email, photo: _photo));
     if (!mounted) return;
     if (widget.editing) {
       Navigator.of(context).maybePop();
@@ -89,13 +106,29 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           ),
           const SizedBox(height: 24),
         ],
+        if (widget.editing) ...[
+          Center(child: ProfileAvatar(name: _name.text, photo: _photo, radius: 44)),
+          const SizedBox(height: 10),
+          Center(
+            child: Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(onPressed: _pickPhoto, icon: const Icon(Icons.photo_camera_outlined, size: 18), label: Text(_photo.isEmpty ? 'Add photo' : 'Change photo')),
+                if (_photo.isNotEmpty)
+                  TextButton(onPressed: () => setState(() => _photo = ''), child: const Text('Remove photo')),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         MonovaCard(
           padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(textInputAction: TextInputAction.next, 
+              TextField(textInputAction: TextInputAction.next,
                 controller: _name,
+                onChanged: (_) => setState(() {}),
                 autofocus: !widget.editing,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(labelText: 'Your name', prefixIcon: Icon(Icons.person_outline_rounded)),

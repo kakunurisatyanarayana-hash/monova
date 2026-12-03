@@ -13,6 +13,7 @@ import 'attention_card.dart';
 import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/profile_store.dart';
+import '../../core/ui/profile_avatar.dart';
 import '../../core/test_backend.dart';
 import '../../core/theme.dart';
 import '../../core/ui/monova_components.dart';
@@ -262,19 +263,22 @@ class _PersonalHome extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.name});
 
+  /// The signed-in account name, used only when no profile name is set.
   final String name;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.monova;
+    final profile = ref.watch(profileProvider).profile;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
         ? 'Good morning'
         : (hour < 17 ? 'Good afternoon' : 'Good evening');
-    final first = name.split(' ').first;
+    final shownName = (profile?.name ?? '').trim().isNotEmpty ? profile!.name.trim() : name;
+    final first = shownName.split(' ').first;
     return Row(
       children: [
         Expanded(
@@ -295,14 +299,7 @@ class _Header extends StatelessWidget {
         IconButton(
           tooltip: 'Settings',
           onPressed: () => context.push('/settings'),
-          icon: CircleAvatar(
-            radius: 18,
-            backgroundColor: c.raised,
-            child: Text(
-              first.isEmpty ? '?' : first[0].toUpperCase(),
-              style: TextStyle(color: c.ink, fontWeight: FontWeight.w800),
-            ),
-          ),
+          icon: ProfileAvatar(name: profile?.name ?? '', photo: profile?.photo ?? '', radius: 18),
         ),
       ],
     );

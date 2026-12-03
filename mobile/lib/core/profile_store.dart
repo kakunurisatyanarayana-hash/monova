@@ -6,18 +6,22 @@ const profileKey = 'monova.profile';
 
 /// The person using this phone. Asked for on the first open; used as "you" in splits, groups and the home page.
 class LocalProfile {
-  const LocalProfile({required this.name, this.phone = '', this.email = ''});
+  const LocalProfile({required this.name, this.phone = '', this.email = '', this.photo = ''});
 
   final String name;
   final String phone;
   final String email;
 
-  Map<String, dynamic> toJson() => {'name': name, 'phone': phone, 'email': email};
+  /// A small profile picture as base64 image bytes. Empty when none is set.
+  final String photo;
+
+  Map<String, dynamic> toJson() => {'name': name, 'phone': phone, 'email': email, 'photo': photo};
 
   factory LocalProfile.fromJson(Map<String, dynamic> j) => LocalProfile(
         name: '${j['name'] ?? ''}',
         phone: '${j['phone'] ?? ''}',
         email: '${j['email'] ?? ''}',
+        photo: '${j['photo'] ?? ''}',
       );
 }
 

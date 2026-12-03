@@ -9,6 +9,7 @@ import '../../core/cloud_sync.dart';
 import '../../core/build_info.dart';
 import '../../core/i18n.dart';
 import '../../core/profile_store.dart';
+import '../../core/ui/profile_avatar.dart';
 import '../../core/sync/sync_config.dart';
 import '../../core/theme_mode.dart';
 import '../../core/theme.dart';
@@ -279,18 +280,7 @@ class _ProfileCard extends ConsumerWidget {
       onTap: () => context.push('/profile'),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: c.accentStart,
-            child: Text(
-              p == null || p.name.isEmpty ? '?' : p.name[0].toUpperCase(),
-              style: TextStyle(
-                color: c.onAccent,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
-            ),
-          ),
+          ProfileAvatar(name: p?.name ?? '', photo: p?.photo ?? '', radius: 22),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

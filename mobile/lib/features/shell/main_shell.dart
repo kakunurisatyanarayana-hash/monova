@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
 import '../../core/profile_store.dart';
+import '../../core/ui/profile_avatar.dart';
 import 'quick_prefs.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -584,8 +585,7 @@ class _PhoneTopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.monova;
-    final name = (ref.watch(profileProvider).profile?.name ?? '').trim();
-    final initial = name.isEmpty ? '?' : name[0].toUpperCase();
+    final profile = ref.watch(profileProvider).profile;
     return SafeArea(
       bottom: false,
       child: Container(
@@ -624,17 +624,7 @@ class _PhoneTopBar extends ConsumerWidget {
               onTap: () => context.push('/profile'),
               child: Tooltip(
                 message: 'Your profile',
-                child: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: c.accentStart,
-                  child: Text(
-                    initial,
-                    style: TextStyle(
-                      color: c.onAccent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                child: ProfileAvatar(name: profile?.name ?? '', photo: profile?.photo ?? '', radius: 16),
               ),
             ),
             const SizedBox(width: 4),

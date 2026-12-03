@@ -90,12 +90,26 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   String? _message;
   bool _busy = false;
 
+  /// Digits in the saved PIN. Null while loading or for an older PIN; then six digits is the most it can be.
+  int? _expected;
+
+  @override
+  void initState() {
+    super.initState();
+    PinStore.storedLength().then((n) {
+      if (mounted) setState(() => _expected = n);
+    });
+  }
+
   void _press(String digit) {
     if (_busy || _pin.length >= _maxLength) return;
     setState(() {
       _pin += digit;
       _message = null;
     });
+    // Check as soon as the last digit is typed, so the Unlock button is needed only for an older PIN of unknown length.
+    final target = _expected ?? _maxLength;
+    if (_pin.length == target) unawaited(_unlock());
   }
 
   void _backspace() {
@@ -328,6 +342,9 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
   final _confirm = TextEditingController();
   String? _error;
 
+  /// How many digits the PIN has. Chosen here, and the lock screen checks as soon as that many are typed.
+  int _length = 4;
+
   @override
   void dispose() {
     _pin.dispose();
@@ -335,10 +352,19 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
     super.dispose();
   }
 
+  void _setLength(int n) {
+    setState(() {
+      _length = n;
+      _pin.clear();
+      _confirm.clear();
+      _error = null;
+    });
+  }
+
   void _save() {
     final pin = _pin.text;
-    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
-      setState(() => _error = 'Use 4 to 6 digits.');
+    if (pin.length != _length) {
+      setState(() => _error = 'Type exactly $_length digits.');
       return;
     }
     if (pin != _confirm.text) {
@@ -354,20 +380,35 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text('PIN length', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 4, label: Text('4 digits')),
+            ButtonSegment(value: 5, label: Text('5 digits')),
+            ButtonSegment(value: 6, label: Text('6 digits')),
+          ],
+          selected: {_length},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => _setLength(s.first),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: _pin,
           obscureText: true,
+          maxLength: _length,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'New PIN (4 to 6 digits)', prefixIcon: Icon(Icons.lock_outline_rounded)),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_length)],
+          decoration: InputDecoration(labelText: 'New PIN ($_length digits)', prefixIcon: const Icon(Icons.lock_outline_rounded), counterText: ''),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _confirm,
           obscureText: true,
+          maxLength: _length,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'Type the PIN again', prefixIcon: Icon(Icons.lock_outline_rounded)),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_length)],
+          decoration: const InputDecoration(labelText: 'Type the PIN again', prefixIcon: Icon(Icons.lock_outline_rounded), counterText: ''),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
