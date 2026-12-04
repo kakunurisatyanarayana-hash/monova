@@ -10,12 +10,15 @@ import 'theme.dart';
 /// and one full-width button. Logic stays in the core files; these widgets only show it.
 
 class CalcPage extends StatelessWidget {
-  const CalcPage({super.key, required this.title, required this.children, this.bottom, this.actions});
+  const CalcPage({super.key, required this.title, required this.children, this.bottom, this.actions, this.maxWidth});
 
   final String title;
   final List<Widget> children;
   final Widget? bottom;
   final List<Widget>? actions;
+
+  /// Keeps the content to a comfortable reading width on wide screens (web, tablets). Null means full width.
+  final double? maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +39,14 @@ class CalcPage extends StatelessWidget {
       body: Stack(
         children: [
           Positioned.fill(child: AmbientBackground(colors: c)),
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: children,
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth ?? double.infinity),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: children,
+              ),
+            ),
           ),
         ],
       ),

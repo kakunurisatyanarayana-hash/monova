@@ -71,6 +71,7 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
 
     return CalcPage(
       title: 'Unit converter',
+      maxWidth: 560,
       children: [
         SizedBox(
           height: 44,
