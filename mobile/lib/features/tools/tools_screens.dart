@@ -56,6 +56,18 @@ class ToolsScreen extends ConsumerWidget {
             onTap: () => context.push('/tools/age'),
           ),
           _ToolTile(
+            icon: Icons.timer_outlined,
+            title: 'Time calculator',
+            subtitle: 'Time between two clocks, a time plus or minus hours and minutes, and time zone conversion.',
+            onTap: () => context.push('/tools/time'),
+          ),
+          _ToolTile(
+            icon: Icons.currency_exchange_rounded,
+            title: 'Currency converter',
+            subtitle: 'Convert between currencies. Six rates update online; type the rest. Works offline with saved rates.',
+            onTap: () => context.push('/tools/currency'),
+          ),
+          _ToolTile(
             icon: Icons.agriculture_rounded,
             title: 'Farm and labour',
             subtitle: 'Crop lots with tharam deduction, workers, daily attendance, wages and closing jobs. Stays on this phone.',

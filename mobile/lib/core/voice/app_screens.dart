@@ -45,6 +45,8 @@ const appScreens = <(String, String, Set<String>)>[
   ('Split a bill', '/tools/split', {'split', 'bill'}),
   ('Health tools', '/tools/health', {'health', 'bmi'}),
   ('Age calculator', '/tools/age', {'age'}),
+  ('Time calculator', '/tools/time', {'timecalculator', 'timezone', 'timezones'}),
+  ('Currency converter', '/tools/currency', {'currency', 'converter', 'exchange', 'forex', 'dollar', 'dollars'}),
   ('Rent calculator', '/tools/rent', {'rentcalculator'}),
   ('Market rates', '/market', {'rates', 'rate', 'market', 'gold', 'silver', 'బంగారం', 'सोना', 'चांदी'}),
   ('Farm', '/farm', {'farm', 'farms', 'వ్యవసాయం', 'खेती'}),

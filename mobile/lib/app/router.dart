@@ -45,6 +45,8 @@ import '../features/farm/farm_home.dart';
 import '../features/health/health_screen.dart';
 import '../features/tools/age_and_rent_screens.dart';
 import '../features/tools/calculator_screen.dart';
+import '../features/tools/currency_converter_screen.dart';
+import '../features/tools/time_calculator_screen.dart';
 import '../features/market/live_market_screen.dart';
 import '../features/property/hostel_screens.dart';
 import '../features/notifications/notification_screen.dart';
@@ -358,6 +360,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/tools/age',
             builder: (_, __) => _form(const AgeCalculatorScreen()),
+          ),
+          GoRoute(
+            path: '/tools/time',
+            builder: (_, __) => _form(const TimeCalculatorScreen()),
+          ),
+          GoRoute(
+            path: '/tools/currency',
+            builder: (_, __) => _form(const CurrencyConverterScreen()),
           ),
           GoRoute(
             path: '/tools/rent',
