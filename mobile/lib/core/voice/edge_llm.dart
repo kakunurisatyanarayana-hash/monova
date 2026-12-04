@@ -3,6 +3,9 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
 import 'llm_command.dart';
 
+
+export 'model_download.dart';
+
 /// On-device Gemma 3 1B (LiteRT .litertlm, about 0.6 GB). Runs with no internet and no server.
 /// Gemma is a gated model: the Hugging Face account must accept Google's licence, and the build must be given
 /// --dart-define=HUGGINGFACE_TOKEN=... The token is never written in the code.
@@ -25,14 +28,16 @@ Future<void> initOnDeviceAssistant() {
 /// Whether the model file is on the phone.
 Future<bool> assistantModelInstalled() => FlutterEdgeAi.isModelInstalled(assistantModelFile);
 
-/// Downloads and installs the model. Needs Wi-Fi and about 0.6 GB of free storage.
-/// [onProgress] gets the whole percentage downloaded (0 to 100). [foreground] keeps the download running when the
-/// screen locks on Android: it shows a notification with the progress while it runs.
-Future<void> installAssistantModel({void Function(int percent)? onProgress}) {
+/// The Hugging Face token this build was given, for the download's Authorization header.
+String get assistantHuggingFaceToken => _huggingFaceToken;
+
+/// Registers a model file that is already complete on the phone. The file is used where it is, not copied.
+/// The app downloads it itself (see model_download.dart), so the plugin's own progress is not needed.
+Future<void> installAssistantModelFromFile(String path) {
   return FlutterEdgeAi.installModel(
     modelType: ModelType.gemmaIt,
     fileType: ModelFileType.litertlm,
-  ).fromNetwork(assistantModelUrl, foreground: true).withProgress((p) => onProgress?.call(p)).install();
+  ).fromFile(path).install();
 }
 
 /// The model running on the phone. Each question gets its own short chat, so earlier questions do not leak in.

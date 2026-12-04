@@ -7,6 +7,7 @@ import '../format.dart';
 import '../data_revision.dart';
 import '../property_store.dart';
 import '../rent_status.dart';
+import 'name_sound.dart';
 import 'voice_parser.dart';
 
 /// What the assistant does with a command, before anything is saved.
@@ -212,15 +213,20 @@ VoicePlan _planMoney(VoiceCommand c, DateTime today) {
   );
 }
 
-/// The positions in [names] that match [said]. The rule is that of [matchCustomers]: names are compared without case or
-/// spaces, an exact match wins, and otherwise any name that contains what was said matches. Pure, so it needs no storage.
+/// The positions in [names] that match [said]. Names are compared without case or spaces: an exact match wins, then any
+/// name that contains what was said. If neither, the names are compared by their sounds, so a Telugu-script name
+/// ("కల్పన") matches a saved "Kalpana" or "Kalpna". Pure, so it needs no storage.
 List<int> matchNameIndexes(List<String> names, String said) {
   String key(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), '');
   final wanted = key(said);
   if (wanted.isEmpty) return const [];
   final exact = [for (var i = 0; i < names.length; i++) if (key(names[i]) == wanted) i];
   if (exact.isNotEmpty) return exact;
-  return [for (var i = 0; i < names.length; i++) if (key(names[i]).contains(wanted)) i];
+  final contains = [for (var i = 0; i < names.length; i++) if (key(names[i]).contains(wanted)) i];
+  if (contains.isNotEmpty) return contains;
+  final sound = nameSoundKey(said);
+  if (sound.length < 2) return const [];
+  return [for (var i = 0; i < names.length; i++) if (nameSoundKey(names[i]) == sound) i];
 }
 
 /// Adds a bill of the spoken amount, dated today, to a customer's account. Only accounts where the customer owes the
