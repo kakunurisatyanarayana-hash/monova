@@ -5,8 +5,8 @@ import '../../core/calc_ui.dart';
 import '../../core/theme.dart';
 import '../../core/unit_calc.dart';
 
-/// Unit converter. Pick a category, type a value, and every unit in that category shows the converted value at once.
-/// Tap a unit to make it the one you typed in. Works offline.
+/// Unit converter. Type an amount, choose the unit it is in (From) and the unit to show it in (To).
+/// The result is shown big, and the same amount is listed in every other unit of the category. Works offline.
 class UnitConverterScreen extends StatefulWidget {
   const UnitConverterScreen({super.key});
 
@@ -15,26 +15,40 @@ class UnitConverterScreen extends StatefulWidget {
 }
 
 class _UnitConverterScreenState extends State<UnitConverterScreen> {
-  final _value = TextEditingController(text: '1');
-  int _category = 0;
-  String _fromSymbol = 'acre';
+  final _amount = TextEditingController(text: '1');
+  int _category = 1; // Area and land: 1 acre to cents is the usual first question
+  String _from = 'acre';
+  String _to = 'cent';
 
   static final _digits = NumberFormat('#,##,##0.######', 'en_IN');
 
   @override
   void dispose() {
-    _value.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
   UnitCategory get _cat => unitCategories[_category];
 
   void _pickCategory(int i) {
+    final units = unitCategories[i].units;
     setState(() {
       _category = i;
-      _fromSymbol = unitCategories[i].units.first.symbol;
+      if (i == 1) {
+        _from = 'acre';
+        _to = 'cent';
+      } else {
+        _from = units.first.symbol;
+        _to = units.length > 1 ? units[1].symbol : units.first.symbol;
+      }
     });
   }
+
+  void _swap() => setState(() {
+        final t = _from;
+        _from = _to;
+        _to = t;
+      });
 
   /// Plain digits for everyday sizes; scientific form only for very large or very small numbers.
   static String _fmt(double v) {
@@ -49,8 +63,10 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final cat = _cat;
-    final from = cat.unit(_fromSymbol);
-    final typed = double.tryParse(_value.text.trim().replaceAll(',', '')) ?? 0;
+    final from = cat.unit(_from);
+    final to = cat.unit(_to);
+    final typed = double.tryParse(_amount.text.trim().replaceAll(',', '')) ?? 0;
+    final result = convertUnit(typed, from, to);
     final base = from.toBase(typed);
 
     return CalcPage(
@@ -69,30 +85,49 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        CalcBigInput(controller: _value, label: 'Value in ${from.name.toLowerCase()}', prefix: '', onChanged: () => setState(() {})),
-        const SizedBox(height: 8),
-        Text(cat.note, style: TextStyle(color: c.muted, fontSize: 12)),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
+        const SizedBox(height: 14),
+        CalcCard(
+          title: 'From',
           child: Column(
             children: [
-              for (var i = 0; i < cat.units.length; i++) ...[
-                _UnitRow(
-                  unit: cat.units[i],
-                  value: _fmt(cat.units[i].fromBase(base)),
-                  selected: cat.units[i].symbol == from.symbol,
-                  onTap: () => setState(() => _fromSymbol = cat.units[i].symbol),
-                ),
-                if (i < cat.units.length - 1) Divider(height: 1, color: c.border),
-              ],
+              CalcBigInput(controller: _amount, label: 'Amount', prefix: '', onChanged: () => setState(() {})),
+              const SizedBox(height: 10),
+              _UnitPick(cat: cat, value: _from, onChanged: (s) => setState(() => _from = s)),
             ],
           ),
         ),
+        Center(
+          child: IconButton.filledTonal(
+            tooltip: 'Swap units',
+            onPressed: _swap,
+            icon: Icon(Icons.swap_vert_rounded, color: c.accentStart),
+          ),
+        ),
+        CalcCard(
+          title: 'To',
+          child: Column(
+            children: [
+              CalcHeroTile(label: 'Result in ${to.name.toLowerCase()}', value: '${_fmt(result)} ${to.symbol}'),
+              const SizedBox(height: 4),
+              Text(
+                '${_fmt(typed)} ${from.symbol} = ${_fmt(result)} ${to.symbol}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              _UnitPick(cat: cat, value: _to, onChanged: (s) => setState(() => _to = s)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text('Same amount in every unit', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
         const SizedBox(height: 10),
+        CalcStatGrid(items: [
+          for (final u in cat.units) (u.name, '${_fmt(u.fromBase(base))} ${u.symbol}'),
+        ]),
+        const SizedBox(height: 4),
         Text(
-          'Tap a unit to use it as the one you typed. Land: 1 acre = 100 cents = 40 gunta (Indian sizes use 1 gunta = 1,089 sq ft).',
+          '${cat.note}. Cent, gunta and acre follow Indian and standard land sizes (1 acre = 100 cents = 40 gunta = 43,560 sq ft).',
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],
@@ -100,38 +135,37 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
   }
 }
 
-class _UnitRow extends StatelessWidget {
-  const _UnitRow({required this.unit, required this.value, required this.selected, required this.onTap});
+/// A unit chooser: a box showing the current unit, opening the list of units of the category.
+class _UnitPick extends StatelessWidget {
+  const _UnitPick({required this.cat, required this.value, required this.onChanged});
 
-  final UnitDef unit;
+  final UnitCategory cat;
   final String value;
-  final bool selected;
-  final VoidCallback onTap;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        color: selected ? c.accentStart.withValues(alpha: 0.10) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(unit.name, style: TextStyle(color: c.ink, fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
-                  Text(unit.symbol, style: TextStyle(color: c.muted, fontSize: 12)),
-                ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.border)),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          icon: Icon(Icons.expand_more_rounded, color: c.accentStart),
+          style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
+          dropdownColor: c.raised,
+          items: [
+            for (final u in cat.units)
+              DropdownMenuItem(
+                value: u.symbol,
+                child: Text('${u.name} (${u.symbol})', overflow: TextOverflow.ellipsis),
               ),
-            ),
-            Text(
-              value,
-              style: TextStyle(color: selected ? c.accentStart : c.ink, fontSize: 18, fontWeight: FontWeight.w800),
-            ),
           ],
+          onChanged: (s) {
+            if (s != null) onChanged(s);
+          },
         ),
       ),
     );
