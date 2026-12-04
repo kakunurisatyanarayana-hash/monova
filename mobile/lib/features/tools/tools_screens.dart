@@ -68,6 +68,18 @@ class ToolsScreen extends ConsumerWidget {
             onTap: () => context.push('/tools/currency'),
           ),
           _ToolTile(
+            icon: Icons.straighten_rounded,
+            title: 'Unit converter',
+            subtitle: 'Length, area and land (acre, gunta, cent, ground, chain, link), weight, volume, speed and temperature. Every unit at once.',
+            onTap: () => context.push('/tools/units'),
+          ),
+          _ToolTile(
+            icon: Icons.access_time_filled_rounded,
+            title: 'World clocks',
+            subtitle: 'Up to five live clocks for any cities, with daylight saving. Like IST, EST and PST side by side.',
+            onTap: () => context.push('/tools/clocks'),
+          ),
+          _ToolTile(
             icon: Icons.agriculture_rounded,
             title: 'Farm and labour',
             subtitle: 'Crop lots with tharam deduction, workers, daily attendance, wages and closing jobs. Stays on this phone.',

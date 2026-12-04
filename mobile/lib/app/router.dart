@@ -47,6 +47,8 @@ import '../features/tools/age_and_rent_screens.dart';
 import '../features/tools/calculator_screen.dart';
 import '../features/tools/currency_converter_screen.dart';
 import '../features/tools/time_calculator_screen.dart';
+import '../features/tools/unit_converter_screen.dart';
+import '../features/tools/world_clocks_screen.dart';
 import '../features/market/live_market_screen.dart';
 import '../features/property/hostel_screens.dart';
 import '../features/notifications/notification_screen.dart';
@@ -368,6 +370,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/tools/currency',
             builder: (_, __) => _form(const CurrencyConverterScreen()),
+          ),
+          GoRoute(
+            path: '/tools/units',
+            builder: (_, __) => _form(const UnitConverterScreen()),
+          ),
+          GoRoute(
+            path: '/tools/clocks',
+            builder: (_, __) => _form(const WorldClocksScreen()),
           ),
           GoRoute(
             path: '/tools/rent',

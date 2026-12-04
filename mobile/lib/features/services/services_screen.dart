@@ -44,6 +44,8 @@ const _sections = [
     ServiceItem(title: 'Age', icon: Icons.cake_rounded, route: '/tools/age'),
     ServiceItem(title: 'Time calculator', icon: Icons.timer_outlined, route: '/tools/time'),
     ServiceItem(title: 'Currency converter', icon: Icons.currency_exchange_rounded, route: '/tools/currency'),
+    ServiceItem(title: 'Unit converter', icon: Icons.straighten_rounded, route: '/tools/units'),
+    ServiceItem(title: 'World clocks', icon: Icons.access_time_filled_rounded, route: '/tools/clocks'),
     ServiceItem(title: 'Rent', icon: Icons.house_rounded, route: '/tools/rent'),
   ]),
   ServiceSection('Market rates', subtitle: 'Gold and silver rates by weight, with month-by-month history, and mandi prices. Other categories wait for verified sources.', [
