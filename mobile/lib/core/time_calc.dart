@@ -1,7 +1,20 @@
-// Time arithmetic for the time calculator. Pure Dart, no network.
-// Times are minutes since midnight (0 to 1439). Time zones are fixed offsets from UTC, so daylight saving is not applied.
+// Time arithmetic for the time calculator. Pure Dart apart from the time zone database, which is bundled in the app
+// (package timezone), so it works offline and applies daylight saving where the zone has it.
+// Times are minutes since midnight (0 to 1439).
+
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 const minutesPerDay = 1440;
+
+bool _zonesReady = false;
+
+/// Loads the bundled time zone database once. Safe to call again.
+void initTimeZones() {
+  if (_zonesReady) return;
+  tzdata.initializeTimeZones();
+  _zonesReady = true;
+}
 
 /// Minutes from [start] to [end], going forward past midnight when [end] is earlier. The same time gives 0.
 int minutesBetween(int start, int end) => ((end - start) % minutesPerDay + minutesPerDay) % minutesPerDay;
@@ -35,40 +48,41 @@ String dayShiftText(int days) {
   return days > 0 ? '+$days days' : '$days days';
 }
 
-/// A time zone the converter knows, with its fixed offset from UTC in minutes.
-class TimeZoneOption {
-  const TimeZoneOption(this.name, this.offsetMinutes);
-
-  final String name;
-  final int offsetMinutes;
-
-  /// "UTC+05:30" style label.
-  String get offsetLabel {
-    final sign = offsetMinutes < 0 ? '-' : '+';
-    final abs = offsetMinutes.abs();
-    return 'UTC$sign${(abs ~/ 60).toString().padLeft(2, '0')}:${(abs % 60).toString().padLeft(2, '0')}';
-  }
+/// Every time zone name in the bundled database, sorted, for example "Asia/Kolkata".
+List<String> timeZoneNames() {
+  initTimeZones();
+  final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
+  return names;
 }
 
-const timeZones = [
-  TimeZoneOption('India (IST)', 330),
-  TimeZoneOption('UTC', 0),
-  TimeZoneOption('United Arab Emirates (GST)', 240),
-  TimeZoneOption('Saudi Arabia (AST)', 180),
-  TimeZoneOption('Singapore (SGT)', 480),
-  TimeZoneOption('Malaysia (MYT)', 480),
-  TimeZoneOption('Thailand (ICT)', 420),
-  TimeZoneOption('China (CST)', 480),
-  TimeZoneOption('Japan (JST)', 540),
-  TimeZoneOption('Central Europe (CET)', 60),
-  TimeZoneOption('South Africa (SAST)', 120),
-  TimeZoneOption('New York (EST)', -300),
-  TimeZoneOption('Chicago (CST)', -360),
-  TimeZoneOption('Los Angeles (PST)', -480),
-  TimeZoneOption('Sydney (AEST)', 600),
-];
+/// A readable name: "Asia/Kolkata" becomes "Kolkata (Asia)".
+String zoneLabel(String name) {
+  final parts = name.split('/');
+  if (parts.length == 1) return name.replaceAll('_', ' ');
+  final city = parts.sublist(1).join(' / ').replaceAll('_', ' ');
+  return '$city (${parts.first})';
+}
 
-/// The clock time in [to] when it is [minutes] in [from], and how many days it moved.
-({int minutes, int days}) convertZone(int minutes, TimeZoneOption from, TimeZoneOption to) {
-  return shiftTime(minutes, to.offsetMinutes - from.offsetMinutes);
+/// The offset of [zone] from UTC on [day], as "UTC+05:30". Uses daylight saving when the zone has it that day.
+String offsetLabelFor(String zone, DateTime day) {
+  initTimeZones();
+  final loc = tz.getLocation(zone);
+  final at = tz.TZDateTime(loc, day.year, day.month, day.day, 12);
+  final minutes = at.timeZoneOffset.inMinutes;
+  final sign = minutes < 0 ? '-' : '+';
+  final abs = minutes.abs();
+  return 'UTC$sign${(abs ~/ 60).toString().padLeft(2, '0')}:${(abs % 60).toString().padLeft(2, '0')}';
+}
+
+/// The clock time in [toZone] when it is [minutes] on [day] in [fromZone], and how many days it moved.
+/// Daylight saving is applied for that day in both zones.
+({int minutes, int days}) convertZone(int minutes, String fromZone, String toZone, DateTime day) {
+  initTimeZones();
+  final from = tz.getLocation(fromZone);
+  final to = tz.getLocation(toZone);
+  final src = tz.TZDateTime(from, day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
+  final dst = tz.TZDateTime.from(src, to);
+  final srcDay = DateTime(src.year, src.month, src.day);
+  final dstDay = DateTime(dst.year, dst.month, dst.day);
+  return (minutes: dst.hour * 60 + dst.minute, days: dstDay.difference(srcDay).inDays);
 }

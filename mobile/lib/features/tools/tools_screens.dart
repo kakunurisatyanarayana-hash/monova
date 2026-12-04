@@ -64,7 +64,7 @@ class ToolsScreen extends ConsumerWidget {
           _ToolTile(
             icon: Icons.currency_exchange_rounded,
             title: 'Currency converter',
-            subtitle: 'Convert between currencies. Six rates update online; type the rest. Works offline with saved rates.',
+            subtitle: 'Convert any currency. Rates update online once a day; type your own to override. Works offline with saved rates.',
             onTap: () => context.push('/tools/currency'),
           ),
           _ToolTile(

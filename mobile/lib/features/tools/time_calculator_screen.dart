@@ -4,10 +4,10 @@ import '../../core/calc_ui.dart';
 import '../../core/theme.dart';
 import '../../core/time_calc.dart';
 
-enum _TimeMode { duration, shift, zones }
+enum _TimeMode { between, shift, zones }
 
-/// Time calculator: how long between two clock times, a time plus or minus a duration, and a time converted between
-/// zones. Works from the times typed or picked on this phone, with no network.
+/// Time calculator: the time between two clocks, a time plus or minus hours and minutes, and a time converted between
+/// any two zones of the world (daylight saving applied). Works offline; the zone list is bundled with the app.
 class TimeCalculatorScreen extends StatefulWidget {
   const TimeCalculatorScreen({super.key});
 
@@ -16,22 +16,25 @@ class TimeCalculatorScreen extends StatefulWidget {
 }
 
 class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
-  _TimeMode _mode = _TimeMode.duration;
+  _TimeMode _mode = _TimeMode.between;
 
-  // Between two times.
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 17, minute: 30);
 
-  // Plus or minus a duration.
   TimeOfDay _base = const TimeOfDay(hour: 9, minute: 0);
   bool _subtract = false;
   final _hours = TextEditingController(text: '2');
   final _minutes = TextEditingController(text: '30');
 
-  // Between time zones.
-  TimeZoneOption _from = timeZones.first;
-  TimeZoneOption _to = timeZones[1];
+  String _fromZone = 'Asia/Kolkata';
+  String _toZone = 'Etc/UTC';
   TimeOfDay _zoneTime = const TimeOfDay(hour: 10, minute: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    initTimeZones();
+  }
 
   @override
   void dispose() {
@@ -47,23 +50,41 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
     if (picked != null) setState(() => onPicked(picked));
   }
 
+  Future<void> _pickZone(bool from) async {
+    final chosen = await showZonePicker(context, from ? _fromZone : _toZone);
+    if (chosen != null) {
+      setState(() => from ? _fromZone = chosen : _toZone = chosen);
+    }
+  }
+
+  void _addQuick(int minutes) {
+    final total = (int.tryParse(_hours.text) ?? 0) * 60 + (int.tryParse(_minutes.text) ?? 0) + minutes;
+    setState(() {
+      _hours.text = '${total ~/ 60}';
+      _minutes.text = '${total % 60}';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return CalcPage(
       title: 'Time calculator',
       children: [
-        SegmentedButton<_TimeMode>(
-          segments: const [
-            ButtonSegment(value: _TimeMode.duration, label: Text('Between'), icon: Icon(Icons.swap_horiz_rounded)),
-            ButtonSegment(value: _TimeMode.shift, label: Text('Add / minus'), icon: Icon(Icons.add_rounded)),
-            ButtonSegment(value: _TimeMode.zones, label: Text('Time zones'), icon: Icon(Icons.public_rounded)),
-          ],
-          selected: {_mode},
-          onSelectionChanged: (s) => setState(() => _mode = s.first),
+        Center(
+          child: SegmentedButton<_TimeMode>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: _TimeMode.between, label: Text('Between')),
+              ButtonSegment(value: _TimeMode.shift, label: Text('Add / minus')),
+              ButtonSegment(value: _TimeMode.zones, label: Text('Zones')),
+            ],
+            selected: {_mode},
+            onSelectionChanged: (s) => setState(() => _mode = s.first),
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         switch (_mode) {
-          _TimeMode.duration => _duration(),
+          _TimeMode.between => _between(),
           _TimeMode.shift => _shift(),
           _TimeMode.zones => _zones(),
         },
@@ -71,32 +92,29 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
     );
   }
 
-  Widget _duration() {
+  Widget _between() {
+    final c = context.monova;
     final minutes = minutesBetween(_mins(_start), _mins(_end));
     final crosses = _mins(_end) < _mins(_start);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CalcHeroTile(label: 'Time between', value: formatMinutes(minutes)),
+        _ResultCard(label: 'Time between', value: formatMinutes(minutes), note: crosses ? 'The end is on the next day.' : null),
         const SizedBox(height: 12),
-        CalcCard(
-          title: 'Times',
-          child: Column(
-            children: [
-              _TimeRow(label: 'Start', value: _start, onTap: () => _pick(_start, (t) => _start = t)),
-              _TimeRow(label: 'End', value: _end, onTap: () => _pick(_end, (t) => _end = t)),
-            ],
-          ),
+        Row(
+          children: [
+            Expanded(child: _TimeCard(label: 'Start', time: _start, onTap: () => _pick(_start, (t) => _start = t))),
+            const SizedBox(width: 12),
+            Expanded(child: _TimeCard(label: 'End', time: _end, onTap: () => _pick(_end, (t) => _end = t))),
+          ],
         ),
+        const SizedBox(height: 12),
         CalcStatGrid(items: [
           ('In minutes', '$minutes'),
           ('In hours', (minutes / 60).toStringAsFixed(2)),
         ]),
-        if (crosses)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text('The end is on the next day.', style: TextStyle(color: context.monova.muted)),
-          ),
+        const SizedBox(height: 8),
+        Text('Tap a time to change it.', style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );
   }
@@ -110,26 +128,21 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CalcHeroTile(
-          label: _subtract ? 'Time minus duration' : 'Time plus duration',
+        _ResultCard(
+          label: _subtract ? 'Minus ${formatMinutes(amount)}' : 'Plus ${formatMinutes(amount)}',
           value: clockText(result.minutes),
+          note: result.days == 0 ? null : dayShiftText(result.days),
         ),
-        if (result.days != 0)
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(dayShiftText(result.days), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
-          ),
-        const SizedBox(height: 4),
-        CalcCard(
-          title: 'Start',
-          child: _TimeRow(label: 'Time', value: _base, onTap: () => _pick(_base, (t) => _base = t)),
-        ),
+        const SizedBox(height: 12),
+        _TimeCard(label: 'Starting time', time: _base, onTap: () => _pick(_base, (t) => _base = t)),
+        const SizedBox(height: 12),
         CalcCard(
           title: 'Duration',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SegmentedButton<bool>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: false, label: Text('Add'), icon: Icon(Icons.add_rounded)),
                   ButtonSegment(value: true, label: Text('Subtract'), icon: Icon(Icons.remove_rounded)),
@@ -145,76 +158,181 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
                   Expanded(child: _NumberField(controller: _minutes, label: 'Minutes', onChanged: () => setState(() {}))),
                 ],
               ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final q in const [15, 30, 60, 120])
+                    ActionChip(
+                      label: Text(q < 60 ? '+$q min' : '+${q ~/ 60} h'),
+                      onPressed: () => _addQuick(q),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        Text('Crosses midnight? The day change is shown above the time.', style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );
   }
 
   Widget _zones() {
     final c = context.monova;
-    final converted = convertZone(_mins(_zoneTime), _from, _to);
+    final today = DateTime.now();
+    final converted = convertZone(_mins(_zoneTime), _fromZone, _toZone, DateTime(today.year, today.month, today.day));
+    final fromOffset = offsetLabelFor(_fromZone, today);
+    final toOffset = offsetLabelFor(_toZone, today);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CalcHeroTile(label: 'Time in ${_to.name}', value: clockText(converted.minutes)),
-        if (converted.days != 0)
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(dayShiftText(converted.days), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
-          ),
-        const SizedBox(height: 4),
-        CalcCard(
-          title: 'Convert',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ZoneDropdown(label: 'From', value: _from, onChanged: (z) => setState(() => _from = z)),
-              const SizedBox(height: 12),
-              _ZoneDropdown(label: 'To', value: _to, onChanged: (z) => setState(() => _to = z)),
-              const SizedBox(height: 4),
-              _TimeRow(label: 'Time in ${_from.name}', value: _zoneTime, onTap: () => _pick(_zoneTime, (t) => _zoneTime = t)),
-            ],
+        _ResultCard(
+          label: 'Time in ${zoneLabel(_toZone)}',
+          value: clockText(converted.minutes),
+          note: converted.days == 0 ? 'Same day' : dayShiftText(converted.days),
+        ),
+        const SizedBox(height: 12),
+        _ZoneCard(label: 'From', zone: _fromZone, offset: fromOffset, onTap: () => _pickZone(true)),
+        const SizedBox(height: 8),
+        Center(
+          child: IconButton.filledTonal(
+            tooltip: 'Swap zones',
+            onPressed: () => setState(() {
+              final t = _fromZone;
+              _fromZone = _toZone;
+              _toZone = t;
+            }),
+            icon: const Icon(Icons.swap_vert_rounded),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            'Uses fixed offsets from UTC, so daylight saving is not applied. ${_from.offsetLabel} to ${_to.offsetLabel}.',
-            style: TextStyle(color: c.muted, fontSize: 12),
-          ),
+        _ZoneCard(label: 'To', zone: _toZone, offset: toOffset, onTap: () => _pickZone(false)),
+        const SizedBox(height: 12),
+        _TimeCard(label: 'Time in ${zoneLabel(_fromZone)}', time: _zoneTime, onTap: () => _pick(_zoneTime, (t) => _zoneTime = t)),
+        const SizedBox(height: 10),
+        Text(
+          'Daylight saving is applied for today. ${_fromZone.split('/').last} is $fromOffset, ${_toZone.split('/').last} is $toOffset.',
+          style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],
     );
   }
 }
 
-class _TimeRow extends StatelessWidget {
-  const _TimeRow({required this.label, required this.value, required this.onTap});
+/// The big answer at the top of each mode.
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.label, required this.value, this.note});
 
   final String label;
-  final TimeOfDay value;
+  final String value;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [c.accentStart, c.accentEnd]),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800, height: 1.1)),
+          if (note != null) ...[
+            const SizedBox(height: 6),
+            Text(note!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A tappable time, large, in a card.
+class _TimeCard extends StatelessWidget {
+  const _TimeCard({required this.label, required this.time, required this.onTap});
+
+  final String label;
+  final TimeOfDay time;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: TextStyle(color: c.muted, fontWeight: FontWeight.w600))),
-            Text(
-              value.format(context),
-              style: TextStyle(color: c.ink, fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(width: 6),
-            Icon(Icons.schedule_rounded, size: 18, color: c.accentStart),
-          ],
+    return Material(
+      color: c.raised,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(time.format(context), style: TextStyle(color: c.ink, fontSize: 24, fontWeight: FontWeight.w800)),
+                  ),
+                  Icon(Icons.schedule_rounded, color: c.accentStart),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A time zone chosen from the full list. Shows its city, region and current offset.
+class _ZoneCard extends StatelessWidget {
+  const _ZoneCard({required this.label, required this.zone, required this.offset, required this.onTap});
+
+  final String label;
+  final String zone;
+  final String offset;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return Material(
+      color: c.raised,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
+          child: Row(
+            children: [
+              Icon(Icons.public_rounded, color: c.accentStart),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(zoneLabel(zone), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              Text(offset, style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+              Icon(Icons.expand_more_rounded, color: c.muted),
+            ],
+          ),
         ),
       ),
     );
@@ -239,26 +357,58 @@ class _NumberField extends StatelessWidget {
   }
 }
 
-class _ZoneDropdown extends StatelessWidget {
-  const _ZoneDropdown({required this.label, required this.value, required this.onChanged});
-
-  final String label;
-  final TimeZoneOption value;
-  final ValueChanged<TimeZoneOption> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<TimeZoneOption>(
-      key: ValueKey('$label-${value.name}'),
-      initialValue: value,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: label, isDense: true),
-      items: [
-        for (final z in timeZones) DropdownMenuItem(value: z, child: Text('${z.name}  ${z.offsetLabel}', overflow: TextOverflow.ellipsis)),
-      ],
-      onChanged: (z) {
-        if (z != null) onChanged(z);
-      },
-    );
-  }
+/// Searchable list of every time zone in the bundled database. Returns the chosen zone name, or null.
+Future<String?> showZonePicker(BuildContext context, String current) {
+  final day = DateTime.now();
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      final all = timeZoneNames();
+      final query = TextEditingController();
+      return StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final q = query.text.trim().toLowerCase();
+          final shown = [
+            for (final z in all)
+              if (q.isEmpty || zoneLabel(z).toLowerCase().contains(q)) z,
+          ];
+          return SizedBox(
+            height: MediaQuery.sizeOf(ctx).height * 0.8,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    controller: query,
+                    autofocus: true,
+                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search a city or region'),
+                    onChanged: (_) => setSheet(() {}),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: shown.length,
+                    itemBuilder: (_, i) {
+                      final z = shown[i];
+                      final selected = z == current;
+                      return ListTile(
+                        title: Text(zoneLabel(z)),
+                        subtitle: Text(z.replaceAll('_', ' ')),
+                        trailing: Text(offsetLabelFor(z, day), style: const TextStyle(fontWeight: FontWeight.w600)),
+                        selected: selected,
+                        onTap: () => Navigator.pop(ctx, z),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
 }

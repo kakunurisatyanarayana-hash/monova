@@ -3,6 +3,8 @@ import 'package:monova_app/core/currency_calc.dart';
 import 'package:monova_app/core/time_calc.dart';
 
 void main() {
+  setUpAll(initTimeZones);
+
   group('time between two clocks', () {
     test('09:00 to 17:30 is 8 h 30 min', () {
       expect(minutesBetween(9 * 60, 17 * 60 + 30), 510);
@@ -39,26 +41,42 @@ void main() {
     });
   });
 
-  group('time zones', () {
-    const ist = TimeZoneOption('India', 330);
-    const utc = TimeZoneOption('UTC', 0);
-    const ny = TimeZoneOption('New York', -300);
+  group('time zones from the bundled database', () {
+    final day = DateTime(2026, 12, 4);
 
-    test('10:00 in India is 04:30 UTC, the same day', () {
-      final r = convertZone(10 * 60, ist, utc);
+    test('10:00 in Kolkata is 04:30 UTC, the same day', () {
+      final r = convertZone(10 * 60, 'Asia/Kolkata', 'Etc/UTC', day);
       expect(clockText(r.minutes), '04:30');
       expect(r.days, 0);
     });
 
-    test('23:00 UTC is 04:30 in India, the next day', () {
-      final r = convertZone(23 * 60, utc, ist);
+    test('23:00 UTC is 04:30 in Kolkata, the next day', () {
+      final r = convertZone(23 * 60, 'Etc/UTC', 'Asia/Kolkata', day);
       expect(clockText(r.minutes), '04:30');
       expect(dayShiftText(r.days), 'Next day');
     });
 
+    test('daylight saving is applied: New York is UTC-4 in July and UTC-5 in January', () {
+      final july = convertZone(12 * 60, 'America/New_York', 'Etc/UTC', DateTime(2026, 7, 1));
+      final january = convertZone(12 * 60, 'America/New_York', 'Etc/UTC', DateTime(2026, 1, 15));
+      expect(clockText(july.minutes), '16:00');
+      expect(clockText(january.minutes), '17:00');
+    });
+
     test('offset labels read as UTC+05:30 and UTC-05:00', () {
-      expect(ist.offsetLabel, 'UTC+05:30');
-      expect(ny.offsetLabel, 'UTC-05:00');
+      expect(offsetLabelFor('Asia/Kolkata', day), 'UTC+05:30');
+      expect(offsetLabelFor('America/New_York', DateTime(2026, 1, 15)), 'UTC-05:00');
+    });
+
+    test('the zone list has many zones, not a handful', () {
+      final names = timeZoneNames();
+      expect(names.length, greaterThan(300));
+      expect(names, contains('Asia/Kolkata'));
+      expect(names, contains('Asia/Dubai'));
+    });
+
+    test('a zone is labelled by city and region', () {
+      expect(zoneLabel('Asia/Kolkata'), 'Kolkata (Asia)');
     });
   });
 
@@ -80,48 +98,44 @@ void main() {
     test('the same currency is unchanged', () {
       expect(convertAmount(42, 'INR', 'INR', {}), 42);
     });
+
+    test('a typed rate overrides the online one', () {
+      final merged = effectiveRupees({'SAR': 22.0, 'USD': 90.0}, {'SAR': 23.5});
+      expect(merged['SAR'], 23.5);
+      expect(merged['USD'], 90.0);
+    });
   });
 
-  group('online FX feed', () {
-    // The shape of https://snapdata.dev/api/v1/fx/world/latest.json, read on 2026-12-05.
-    final feed = <String, dynamic>{
-      'observations': [
-        {'date': '2026-12-02', 'instrument_id': 'EUR.USD.RATE', 'value': 1.0856},
-        {'date': '2026-12-02', 'instrument_id': 'GBP.USD.RATE', 'value': 1.3019},
-        {'date': '2026-12-02', 'instrument_id': 'USD.AED.RATE', 'value': 3.6725},
-        {'date': '2026-12-02', 'instrument_id': 'USD.INR.RATE', 'value': 92.9891},
-        {'date': '2026-12-02', 'instrument_id': 'USD.JPY.RATE', 'value': 161.3578},
-        {'date': '2026-12-02', 'instrument_id': 'USD.SGD.RATE', 'value': 1.2947},
-      ],
+  group('online rate table', () {
+    // The shape of https://open.er-api.com/v6/latest/USD, read on 2026-12-04 (rates trimmed).
+    final table = <String, dynamic>{
+      'result': 'success',
+      'time_last_update_unix': 1796342552,
+      'rates': {'USD': 1, 'INR': 92.9891, 'AED': 3.6725, 'EUR': 0.92, 'SAR': 3.75, 'BAD': 0},
     };
 
-    test('rupee rates for six currencies are worked out through the dollar', () {
-      final r = rupeesFromFxFeed(feed);
-      expect(r.date, '2026-12-02');
+    test('rupees for every listed currency, worked out through the dollar', () {
+      final r = rupeesFromRateTable(table);
+      expect(r.date, '2026-12-04');
       expect(r.rupees['USD'], 92.9891);
-      expect(r.rupees['EUR'], closeTo(1.0856 * 92.9891, 0.0001));
-      expect(r.rupees['GBP'], closeTo(1.3019 * 92.9891, 0.0001));
       expect(r.rupees['AED'], closeTo(92.9891 / 3.6725, 0.0001));
-      expect(r.rupees['JPY'], closeTo(92.9891 / 161.3578, 0.0001));
-      expect(r.rupees['SGD'], closeTo(92.9891 / 1.2947, 0.0001));
+      expect(r.rupees['EUR'], closeTo(92.9891 / 0.92, 0.0001));
+      expect(r.rupees['SAR'], closeTo(92.9891 / 3.75, 0.0001));
     });
 
-    test('currencies the feed does not carry are not invented', () {
-      expect(rupeesFromFxFeed(feed).rupees.containsKey('SAR'), isFalse);
+    test('a zero or missing rate is left out', () {
+      expect(rupeesFromRateTable(table).rupees.containsKey('BAD'), isFalse);
     });
 
-    test('a feed without the rupee rate gives nothing', () {
-      expect(rupeesFromFxFeed({'observations': []}).rupees, isEmpty);
+    test('a table without the rupee rate gives nothing', () {
+      expect(rupeesFromRateTable({'rates': <String, dynamic>{}}).rupees, isEmpty);
     });
 
-    test('bad values are skipped', () {
-      final r = rupeesFromFxFeed({
-        'observations': [
-          {'instrument_id': 'USD.INR.RATE', 'value': 0},
-          {'instrument_id': 'USD.AED.RATE', 'value': null},
-        ],
-      });
-      expect(r.rupees, isEmpty);
+    test('the code list includes the named currencies and any online code', () {
+      final codes = allCurrencyCodes(['XYZ']);
+      expect(codes, contains('SAR'));
+      expect(codes, contains('XYZ'));
+      expect(codes, contains('INR'));
     });
   });
 }
