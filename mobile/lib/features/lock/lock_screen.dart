@@ -173,8 +173,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Always show one dot per allowed digit (6), so a 6-digit PIN shows 6 places.
-                      for (var i = 0; i < _maxLength; i++)
+                      // One dot per digit of the saved PIN (4, 5 or 6). Older PINs without a stored length show 6.
+                      for (var i = 0; i < (_expected ?? _maxLength); i++)
                         Container(
                           margin: const EdgeInsets.symmetric(horizontal: 6),
                           width: 14,

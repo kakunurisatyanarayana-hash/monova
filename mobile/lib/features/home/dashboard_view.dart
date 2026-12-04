@@ -98,7 +98,7 @@ class _DashboardViewState extends State<DashboardView> {
       children: [
         Expanded(child: MonovaStatTile(label: 'Income', icon: Icons.south_west_rounded, value: money(p.monthIncomeCents / 100), color: c.income)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Spending', icon: Icons.north_east_rounded, value: money(p.monthSpentCents / 100), color: c.expense)),
+        Expanded(child: MonovaStatTile(label: 'Spent', icon: Icons.north_east_rounded, value: money(p.monthSpentCents / 100), color: c.expense)),
         const SizedBox(width: 8),
         Expanded(child: MonovaStatTile(label: 'Left', icon: Icons.drag_handle_rounded, value: money(p.monthLeftCents / 100), color: p.monthLeftCents >= 0 ? c.income : c.expense)),
       ],
@@ -109,9 +109,9 @@ class _DashboardViewState extends State<DashboardView> {
       subtitle: 'Who owes you and whom you owe',
       child: Row(
         children: [
-          Expanded(child: MonovaStatTile(label: 'To receive (customers owe you)', icon: Icons.group_outlined, value: money(p.receivableCents / 100), color: c.income)),
+          Expanded(child: MonovaStatTile(label: 'To receive', icon: Icons.group_outlined, value: money(p.receivableCents / 100), color: c.income)),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'To pay (you owe others)', icon: Icons.person_outline_rounded, value: money(p.payableCents / 100), color: c.expense)),
+          Expanded(child: MonovaStatTile(label: 'To pay', icon: Icons.person_outline_rounded, value: money(p.payableCents / 100), color: c.expense)),
         ],
       ),
     );
@@ -177,41 +177,45 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
+  /// Quick actions in a fixed two-column grid. Every button has the same height and width, so the rows line up
+  /// and nothing wraps to a different size on a phone.
   Widget _quickStrip(MonovaColors c) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    Widget action(IconData icon, String label, String route, {bool primary = false}) {
+      final content = Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+      return SizedBox(
+        height: 48,
+        child: primary
+            ? FilledButton(onPressed: () => context.push(route), child: content)
+            : OutlinedButton(onPressed: () => context.push(route), child: content),
+      );
+    }
+
+    return Column(
       children: [
-        FilledButton.icon(
-          onPressed: () => context.push('/entries'),
-          icon: const Icon(Icons.north_east_rounded, size: 18),
-          label: const Text('Record spending'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/entries'),
-          icon: const Icon(Icons.south_west_rounded, size: 18),
-          label: const Text('Record income'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/tools/split'),
-          icon: const Icon(Icons.call_split_rounded, size: 18),
-          label: const Text('Split a bill'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/vault-hub'),
-          icon: const Icon(Icons.lock_rounded, size: 18),
-          label: const Text('Open vault'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/services'),
-          icon: const Icon(Icons.grid_view_rounded, size: 18),
-          label: const Text('All services'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/monthly-review'),
-          icon: const Icon(Icons.bar_chart_rounded, size: 18),
-          label: const Text('History'),
-        ),
+        Row(children: [
+          Expanded(child: action(Icons.north_east_rounded, 'Record spending', '/entries', primary: true)),
+          const SizedBox(width: 8),
+          Expanded(child: action(Icons.south_west_rounded, 'Record income', '/entries')),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: action(Icons.call_split_rounded, 'Split a bill', '/tools/split')),
+          const SizedBox(width: 8),
+          Expanded(child: action(Icons.lock_rounded, 'Open vault', '/vault-hub')),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: action(Icons.grid_view_rounded, 'All services', '/services')),
+          const SizedBox(width: 8),
+          Expanded(child: action(Icons.bar_chart_rounded, 'History', '/monthly-review')),
+        ]),
       ],
     );
   }

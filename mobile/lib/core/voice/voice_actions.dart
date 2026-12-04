@@ -76,7 +76,7 @@ Future<VoicePlan> planVoice(
 }) async {
   final missing = c.missing;
   if (c.action == VoiceAction.unknown) {
-    return const VoicePlan(problem: 'Sorry, I did not understand. Try again, or type the entry.');
+    return const VoicePlan(problem: unknownEntryHelp);
   }
   if (missing.isNotEmpty) {
     return VoicePlan(followUps: [for (final m in missing) _followUpText[m] ?? 'Please add $m.']);
@@ -104,8 +104,10 @@ Future<VoicePlan> planVoice(
       return VoicePlan(answer: moneyAnswer(c.moneyQuestion ?? MoneyQuestion.spent, list, today));
     case VoiceAction.addCustomerBill:
       return _planCustomerBill(c, credit ?? await CreditLedgerStore.load(), today);
+    case VoiceAction.customerBalance:
+      return _planCustomerBalance(c, credit ?? await CreditLedgerStore.load(), today);
     case VoiceAction.unknown:
-      return const VoicePlan(problem: 'Sorry, I did not understand.');
+      return const VoicePlan(problem: unknownEntryHelp);
   }
 }
 
@@ -120,6 +122,30 @@ Future<Customer?> _oneCustomer(FarmStore farm, String said, List<String> problem
     return null;
   }
   return matches.single;
+}
+
+/// Shown when the sentence matches nothing the assistant can do. Gives examples the user can copy.
+const unknownEntryHelp = 'I did not catch an entry I can use. Try: "Ravi 500 add", "spent 500 food", '
+    '"how much spent this month", "Ravi total bill how much", or "open customers".';
+
+/// What a customer owes in total today, with interest. Answers only. Nothing is saved.
+VoicePlan _planCustomerBalance(VoiceCommand c, List<CreditAccount> accounts, DateTime today) {
+  final said = c.customerText!;
+  final owed = [for (final a in accounts) if (!a.iOwe) a];
+  final matches = matchNameIndexes([for (final a in owed) a.name], said);
+  if (matches.isEmpty) {
+    final names = [for (final a in owed) a.name];
+    final saved = names.isEmpty ? 'No customer has a credit account yet.' : 'Saved customers: ${names.join(', ')}.';
+    return VoicePlan(problem: 'No customer called $said. $saved Say the name as it is saved.');
+  }
+  if (matches.length > 1) {
+    return VoicePlan(problem: 'More than one customer matches "$said": ${matches.map((i) => owed[i].name).join(', ')}. Say the full name.');
+  }
+  final account = owed[matches.single];
+  final owes = computeStatement(account, today).totalCents;
+  return VoicePlan(
+    answer: owes <= 0 ? '${account.name} owes nothing now.' : '${account.name} owes ${_rupees(owes)} in total.',
+  );
 }
 
 const _monthNames = [

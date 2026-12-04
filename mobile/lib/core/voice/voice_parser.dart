@@ -20,6 +20,8 @@ enum VoiceAction {
   moneyQuery,
   /// Adds a bill to a customer's credit account (what the customer owes the user). Never creates an account.
   addCustomerBill,
+  /// Asks what a customer owes in total ("Ravi total bill how much"). Answers only; nothing is saved.
+  customerBalance,
   unknown,
 }
 
@@ -96,6 +98,8 @@ class VoiceCommand {
       case VoiceAction.addCustomerBill:
         if (customerText == null) out.add('customer');
         if (amountPaise == null || amountPaise! <= 0) out.add('amount');
+      case VoiceAction.customerBalance:
+        if (customerText == null) out.add('customer');
       case VoiceAction.harvestQuery:
       case VoiceAction.vacancyQuery:
       case VoiceAction.openScreen:
@@ -283,6 +287,14 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
     }
   }
 
+  // "Kalpana total bill how much" / "కల్పన టోటల్ బిల్ ఎంతయింది": the customer's total owed. No amount is said.
+  if (moneyAmount == null && !hasBags && !hasPending && moneyWords.any(_balanceWords.contains)) {
+    final customer = _customerName(moneyWords);
+    if (customer != null) {
+      return VoiceCommand(action: VoiceAction.customerBalance, customerText: customer);
+    }
+  }
+
   if (hasRent) {
     return VoiceCommand(action: VoiceAction.rentPayment, customerText: name, amountPaise: amount, day: day);
   }
@@ -336,6 +348,13 @@ const _customerNoiseWords = {
   'khate', 'khaate', 'khata', 'mein', 'account', 'khatalo', 'ఖాతా', 'ఖాతాలో', 'खाते', 'खाता', 'में', 'ke', 'ki',
 };
 
+/// Words that ask for a customer's total owed: English, Hindi, Telugu (romanised and script). Never part of a name.
+const _balanceWords = {
+  'total', 'totals', 'balance', 'bill', 'bills', 'owes', 'owe', 'baki', 'baaki', 'bakaya', 'outstanding',
+  'టోటల్', 'బిల్', 'బిల్లు', 'బాకీ', 'బకాయి', 'బాకీలు', 'ఎంతయింది', 'ఎంతైంది', 'ఎంత',
+  'बिल', 'बकाया', 'बाकी', 'कुल', 'कितना', 'कितने',
+};
+
 /// Name endings that join a name to "to": "satyanarayanaki", "సత్యనారాయణకి". Only a stripped name of 3+ letters is used.
 const _nameSuffixes = ['ki', 'ku', 'ko', 'ke', 'కి', 'కు'];
 
@@ -346,6 +365,7 @@ String? _customerName(List<String> words) {
   for (final w in words) {
     if (_isNumberWord(w) || _isKeyword(w)) continue;
     if (_stopWords.contains(w) || _customerAddWords.contains(w) || _customerNoiseWords.contains(w)) continue;
+    if (_balanceWords.contains(w)) continue;
     parts.add(_stripNameSuffix(w));
   }
   return parts.isEmpty ? null : parts.map(_titleCase).join(' ');

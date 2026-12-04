@@ -144,10 +144,13 @@ class _VoiceSheetState extends State<VoiceSheet> {
       setState(() => _listening = false);
       return;
     }
+    // Clear the last sentence, answer and confirmation, so the new speech is not mixed with old text.
+    _text.clear();
     setState(() {
       _listening = true;
       _notice = 'Listening… speak now, then tap the mic again to stop.';
       _plan = null;
+      _saved = null;
     });
     await widget.input.listen(
       localeId: _language,

@@ -612,8 +612,8 @@ class _PhoneTopBar extends ConsumerWidget {
               icon: const Icon(Icons.mic_rounded),
               onPressed: () => showVoiceSheet(context),
             ),
-            const LanguageMenuButton(),
-            const ThemeMenuButton(),
+            const LanguageMenuButton(compact: true),
+            const ThemeMenuButton(compact: true),
             IconButton(
               tooltip: 'Settings',
               icon: const Icon(Icons.settings_rounded),

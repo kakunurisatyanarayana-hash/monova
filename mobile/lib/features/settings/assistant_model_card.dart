@@ -1,9 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/local_store.dart';
 import '../../core/theme.dart';
 import '../../core/voice/assistant_engine.dart';
 import '../../core/widgets.dart';
+
+/// Remembers that a download was started, so reopening the app can offer to continue it.
+const _downloadStartedKey = 'monova.assistant_model_download_started';
 
 /// Settings card for the on-device voice assistant model: shows whether it is installed, and downloads it on request.
 /// Nothing is downloaded without the user confirming the size first.
@@ -20,6 +24,10 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
   int _percent = 0;
   String? _message;
 
+  /// True when a download was started earlier and the model is not installed yet. It may still be running in the
+  /// background, or it may have stopped when the app closed. Continuing calls the installer again.
+  bool _pending = false;
+
   @override
   void initState() {
     super.initState();
@@ -29,10 +37,21 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
   Future<void> _refresh() async {
     try {
       final installed = await assistantModelInstalled();
-      if (mounted) setState(() => _installed = installed);
+      final store = await LocalStore.open();
+      if (mounted) {
+        setState(() {
+          _installed = installed;
+          _pending = !installed && (store.readFlag(_downloadStartedKey) ?? false);
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _installed = false);
     }
+  }
+
+  Future<void> _setStarted(bool started) async {
+    final store = await LocalStore.open();
+    await store.writeFlag(_downloadStartedKey, started);
   }
 
   Future<void> _download() async {
@@ -51,8 +70,15 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
       ),
     );
     if (ok != true) return;
+    await _startInstall();
+  }
+
+  /// Starts the installer, or continues it after the app was closed. The installer resumes a partly downloaded file.
+  Future<void> _startInstall() async {
+    await _setStarted(true);
     setState(() {
       _busy = true;
+      _pending = false;
       _percent = 0;
       _message = 'Downloading… a notification shows the progress and the download continues if the screen locks.';
     });
@@ -60,6 +86,7 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
       await installAssistantModel(onProgress: (p) {
         if (mounted) setState(() => _percent = p.clamp(0, 100));
       });
+      await _setStarted(false);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -67,6 +94,7 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
         _message = 'Installed. The assistant now understands any sentence.';
       });
     } catch (e) {
+      await _setStarted(false);
       if (!mounted) return;
       final text = '$e';
       setState(() {
@@ -113,12 +141,19 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
             const SizedBox(height: 6),
             Text(_message!, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
           ],
+          if (_pending && !_busy && !installed) ...[
+            const SizedBox(height: 6),
+            Text(
+              'A download was started earlier but did not finish. Tap Continue to resume it. Progress is not shown after the app restarts.',
+              style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
+            ),
+          ],
           if (canDownload) ...[
             const SizedBox(height: 10),
             FilledButton.icon(
-              onPressed: _download,
+              onPressed: _pending ? _startInstall : _download,
               icon: const Icon(Icons.download_rounded),
-              label: const Text('Download model'),
+              label: Text(_pending ? 'Continue download' : 'Download model'),
             ),
           ],
           if (_busy) ...[

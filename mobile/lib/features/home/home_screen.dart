@@ -891,11 +891,7 @@ class _HomeHero extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'MONOVA',
-          style: TextStyle(color: c.accentStart, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 2.5),
-        ),
-        const SizedBox(height: 6),
+        // The brand is already in the top bar, so only the greeting is shown here.
         ProfileGreeting(color: c.ink),
       ],
     );
