@@ -100,6 +100,12 @@ class ToolsScreen extends ConsumerWidget {
             onTap: () => context.push('/tools/units'),
           ),
           _ToolTile(
+            icon: Icons.calendar_month_rounded,
+            title: 'Hindu calendar and Panchang',
+            subtitle: 'Tithi, nakshatra, yoga, sunrise and muhurtas for each day, with festivals marked by icon.',
+            onTap: () => context.push('/tools/calendar'),
+          ),
+          _ToolTile(
             icon: Icons.access_time_filled_rounded,
             title: 'World clocks',
             subtitle: 'Up to five live clocks for any cities, with daylight saving. Like IST, EST and PST side by side.',
