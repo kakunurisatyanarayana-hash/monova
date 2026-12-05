@@ -17,35 +17,35 @@ import '../../shared/calendar_nav.dart';
 /// One emoji per festival, chosen for what people recognise it by. Festivals that share an image
 /// (for example the full moon) share a symbol; the name on the day card tells them apart.
 const _festivalEmoji = <String, String>{
-  // Hindu
-  'akshaya_tritiya': '💰', 'amavasya': '🌑', 'ambedkar_jayanti': '📜', 'bhai_dooj': '👫',
+  // Hindu festivals, each with the symbol of its deity or observance
+  'akshaya_tritiya': '🪙', 'amavasya': '🌑', 'ambedkar_jayanti': '📜', 'bhai_dooj': '👫',
   'bhogi': '🔥', 'chhath': '🌅', 'dattatreya_jayanti': '🕉️', 'deepavali': '🪔',
   'dhanteras': '🏺', 'durga_ashtami': '🌺', 'ekadashi': '🌓', 'ganesh_chaturthi': '🐘',
   'govardhan_puja': '⛰️', 'gudi_padwa': '🚩', 'guru_purnima': '🙏', 'hanuman_jayanti': '🐒',
-  'holi': '🎨', 'janmashtami': '🦚', 'kalabhairav_jayanti': '🐕', 'kanuma': '🐄',
-  'kartika_purnima': '🌟', 'karva_chauth': '🌜', 'maha_shivaratri': '🔱', 'masik_shivaratri': '🌘',
-  'mahalaya_amavasya': '🕯️', 'makar_sankranti': '☀️', 'nag_panchami': '🐍', 'narasimha_jayanti': '🦁',
-  'navaratri': '💃', 'pradosham': '🐂', 'purnima': '🌕', 'raksha_bandhan': '🧵',
-  'ram_navami': '🏹', 'ratha_saptami': '🛞', 'sankashti_chaturthi': '🌒', 'tulsi_pujan_diwas': '🌿',
-  'ugadi': '🌱', 'vaikuntha_ekadashi': '🪷', 'vaisakhi': '🌾', 'vasant_panchami': '📚',
+  'holi': '🎨', 'janmashtami': '🪈', 'kalabhairav_jayanti': '🐕', 'kanuma': '🐄',
+  'kartika_purnima': '🕯️', 'karva_chauth': '🌜', 'maha_shivaratri': '🔱', 'masik_shivaratri': '🌘',
+  'mahalaya_amavasya': '🍚', 'makar_sankranti': '☀️', 'nag_panchami': '🐍', 'narasimha_jayanti': '🦁',
+  'navaratri': '💃', 'pradosham': '🐂', 'purnima': '🌕', 'raksha_bandhan': '🪢',
+  'ram_navami': '🏹', 'ratha_saptami': '🛞', 'sankashti_chaturthi': '🌒', 'tulsi_pujan_diwas': '🪴',
+  'ugadi': '🌱', 'vaikuntha_ekadashi': '🪷', 'vaisakhi': '🌾', 'vasant_panchami': '🦢',
   'vijayadashami': '🗡️',
   // Islamic
   'eid_al_adha': '🐑', 'eid_al_fitr': '🌙', 'islamic_new_year': '🗓️', 'ashura': '🕌',
-  'laylat_al_qadr': '✨', 'mawlid': '🌟', 'ramadan_start': '🌒',
+  'laylat_al_qadr': '✨', 'mawlid': '📿', 'ramadan_start': '🌛',
   // Sikh, Jain, Buddhist
   'guru_nanak_jayanti': '🪯', 'mahavir_jayanti': '🕊️', 'buddha_purnima': '☸️',
   // Christian
-  'christmas': '🎄', 'easter': '🐣', 'good_friday': '✝️', 'ash_wednesday': '⛪',
+  'christmas': '🎄', 'easter': '🐣', 'good_friday': '✝️', 'ash_wednesday': '🌫️',
   'epiphany': '⭐', 'ascension': '☁️', 'pentecost': '🌬️',
   // National and international days
   'republic_day': '🇮🇳', 'independence_day': '🎆', 'gandhi_jayanti': '👓', 'human_rights_day': '⚖️',
   'earth_day': '🌍', 'world_environment_day': '🌳', 'world_water_day': '💧', 'world_wetlands_day': '🦆',
-  'world_food_day': '🍚', 'world_health_day': '🩺', 'world_blood_donor_day': '🩸', 'world_aids_day': '🎗️',
+  'world_food_day': '🥗', 'world_health_day': '🩺', 'world_blood_donor_day': '🩸', 'world_aids_day': '🎗️',
   'world_literacy_day': '📖', 'world_population_day': '👥', 'families_day': '👨‍👩‍👧', 'older_persons_day': '🧓',
-  'disability_day': '♿', 'peace_day': '🕊️', 'un_day': '🇺🇳', 'museum_day': '🏛️', 'yoga_day': '🧘',
+  'disability_day': '♿', 'peace_day': '☮️', 'un_day': '🇺🇳', 'museum_day': '🏛️', 'yoga_day': '🧘',
   'world_press_freedom_day': '📰',
-  'childrens_day': '🧒', 'fathers_day': '👨', 'mens_day': '👨', 'mothers_day': '👩',
-  'womens_day': '👩', 'teachers_day': '🍎', 'new_year': '🎉',
+  'childrens_day': '🎈', 'fathers_day': '👔', 'mens_day': '🧔', 'mothers_day': '💐',
+  'womens_day': '💪', 'teachers_day': '🍎', 'new_year': '🎉',
 };
 
 /// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.
