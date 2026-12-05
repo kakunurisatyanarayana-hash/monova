@@ -141,6 +141,10 @@ IconData festivalIcon(String id) {
       return Icons.accessible_rounded;
     case 'human_rights_day':
       return Icons.balance_rounded;
+    case 'mothers_day':
+      return Icons.favorite_rounded;
+    case 'fathers_day':
+      return Icons.man_rounded;
     case 'republic_day':
     case 'independence_day':
     case 'ambedkar_jayanti':
@@ -472,21 +476,47 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   /// Tradition switches. Each chip shows the tradition's colour; tapping hides or shows that tradition.
   Widget _filters(BuildContext context) {
     final c = context.monova;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 6,
-      runSpacing: 4,
-      children: [
-        for (final t in traditionOrder)
-          FilterChip(
-            visualDensity: VisualDensity.compact,
-            avatar: CircleAvatar(radius: 6, backgroundColor: traditionColor(t)),
-            label: Text(traditionLabels[t] ?? t, style: TextStyle(fontSize: 11, color: c.ink)),
-            selected: _show[t] ?? true,
-            showCheckmark: false,
-            onSelected: (v) => _setShow(t, v),
-          ),
-      ],
+    return SizedBox(
+      height: 32,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: traditionOrder.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (context, i) {
+          final t = traditionOrder[i];
+          final on = _show[t] ?? true;
+          final color = traditionColor(t);
+          return InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _setShow(t, !on),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? color.withValues(alpha: 0.10) : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: on ? color.withValues(alpha: 0.55) : c.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(color: on ? color : c.muted.withValues(alpha: 0.4), shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    traditionLabels[t] ?? t,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? c.ink : c.muted),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -577,20 +607,16 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text('${d.day}', style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
-                    const SizedBox(height: 2),
-                    if (shown == null)
-                      const SizedBox(height: 22)
-                    else
-                      Container(
-                        width: 24,
-                        height: 24,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: selected ? scheme.onPrimary.withValues(alpha: 0.2) : markerColor.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(festivalIcon(shown.id), size: 15, color: selected ? scheme.onPrimary : markerColor),
+                    const SizedBox(height: 4),
+                    // One quiet dot per day, in the colour of its tradition. Names show on hover and in the day card.
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: shown == null ? Colors.transparent : (selected ? scheme.onPrimary : markerColor),
+                        shape: BoxShape.circle,
                       ),
+                    ),
                   ],
                 ),
               ),

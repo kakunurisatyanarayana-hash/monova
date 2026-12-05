@@ -91,4 +91,74 @@ const festivalPhotos = <String, FestivalPhoto>{
     author: 'Marajozkee',
     license: 'CC BY 4.0',
   ),
+  'mahavir_jayanti': FestivalPhoto(
+    asset: 'assets/festival_photos/mahavir_jayanti.jpg',
+    author: 'Gloryofjainism hj',
+    license: 'CC BY-SA 4.0',
+  ),
+  'guru_nanak_jayanti': FestivalPhoto(
+    asset: 'assets/festival_photos/guru_nanak_jayanti.jpg',
+    author: 'Bernard Gagnon',
+    license: 'CC BY-SA 4.0',
+  ),
+  'vaisakhi': FestivalPhoto(
+    asset: 'assets/festival_photos/vaisakhi.jpg',
+    author: 'MaplesyrupSushi',
+    license: 'CC BY-SA 4.0',
+  ),
+  'buddha_purnima': FestivalPhoto(
+    asset: 'assets/festival_photos/buddha_purnima.jpg',
+    author: 'K.Venkataramana',
+    license: 'CC0',
+  ),
+  'guru_purnima': FestivalPhoto(
+    asset: 'assets/festival_photos/guru_purnima.jpg',
+    author: 'Neehar Haldar',
+    license: 'CC0',
+  ),
+  'vijayadashami': FestivalPhoto(
+    asset: 'assets/festival_photos/vijayadashami.jpg',
+    author: 'Ministry of Culture, Government of India',
+    license: 'GODL-India',
+  ),
+  'chhath': FestivalPhoto(
+    asset: 'assets/festival_photos/chhath.jpg',
+    author: 'Goutam1962',
+    license: 'CC BY-SA 4.0',
+  ),
+  'holi': FestivalPhoto(
+    asset: 'assets/festival_photos/holi.jpg',
+    author: 'Avra10',
+    license: 'CC BY-SA 4.0',
+  ),
+  'ugadi': FestivalPhoto(
+    asset: 'assets/festival_photos/ugadi.jpg',
+    author: 'Department of Language and Culture, Government of Telangana',
+    license: 'CC BY-SA 4.0',
+  ),
+  'christmas': FestivalPhoto(
+    asset: 'assets/festival_photos/christmas.jpg',
+    author: 'Poojilsharma07',
+    license: 'CC BY-SA 4.0',
+  ),
+  'easter': FestivalPhoto(
+    asset: 'assets/festival_photos/easter.jpg',
+    author: 'Ainomugisha Brendah',
+    license: 'CC BY-SA 4.0',
+  ),
+  'eid_al_fitr': FestivalPhoto(
+    asset: 'assets/festival_photos/eid_al_fitr.jpg',
+    author: 'N509FZ',
+    license: 'CC BY-SA 4.0',
+  ),
+  'mothers_day': FestivalPhoto(
+    asset: 'assets/festival_photos/mothers_day.jpg',
+    author: 'Scott Darbey',
+    license: 'CC BY 2.0',
+  ),
+  'fathers_day': FestivalPhoto(
+    asset: 'assets/festival_photos/fathers_day.jpg',
+    author: 'Annieekk',
+    license: 'CC BY-SA 4.0',
+  ),
 };

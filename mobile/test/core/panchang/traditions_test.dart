@@ -76,6 +76,9 @@ void main() {
     expect(dateOf('yoga_day'), DateTime.utc(2026, 6, 21));
     expect(dateOf('womens_day'), DateTime.utc(2026, 3, 8));
     expect(dateOf('human_rights_day'), DateTime.utc(2026, 12, 10));
+    // Mother's Day: second Sunday of May. Father's Day: third Sunday of June.
+    expect(dateOf('mothers_day'), DateTime.utc(2026, 5, 10));
+    expect(dateOf('fathers_day'), DateTime.utc(2026, 6, 21));
   });
 
   test('every bundled festival photo file exists', () {

@@ -21,7 +21,7 @@ const traditionLabels = {
   'buddhist': 'Buddhist',
 };
 
-enum FixedKind { gregorian, easter, islamic }
+enum FixedKind { gregorian, easter, islamic, weekdayOfMonth }
 
 class FixedFestival {
   const FixedFestival({
@@ -32,9 +32,13 @@ class FixedFestival {
     this.month = 0,
     this.day = 0,
     this.easterOffset = 0,
+    this.weekday = 0,
     this.approx = false,
     this.note = '',
   });
+
+  /// For [FixedKind.weekdayOfMonth]: the weekday (DateTime.monday..sunday), with [day] as which occurrence (2 = second).
+  final int weekday;
 
   final String id;
   final String name;
@@ -85,6 +89,8 @@ const fixedFestivals = <FixedFestival>[
   FixedFestival(id: 'world_aids_day', name: 'World AIDS Day', tradition: 'international', kind: FixedKind.gregorian, month: 12, day: 1),
   FixedFestival(id: 'disability_day', name: 'International Day of Persons with Disabilities', tradition: 'international', kind: FixedKind.gregorian, month: 12, day: 3),
   FixedFestival(id: 'human_rights_day', name: 'Human Rights Day', tradition: 'international', kind: FixedKind.gregorian, month: 12, day: 10),
+  FixedFestival(id: 'mothers_day', name: "Mother's Day", tradition: 'international', kind: FixedKind.weekdayOfMonth, month: 5, day: 2, weekday: DateTime.sunday),
+  FixedFestival(id: 'fathers_day', name: "Father's Day", tradition: 'international', kind: FixedKind.weekdayOfMonth, month: 6, day: 3, weekday: DateTime.sunday),
 
   // Christian
   FixedFestival(id: 'epiphany', name: 'Epiphany', tradition: 'christian', kind: FixedKind.gregorian, month: 1, day: 6),
@@ -186,6 +192,11 @@ List<TraditionalDay> traditionalDaysInYear(int year) {
         out.add(TraditionalDay(festival: f, date: DateTime.utc(year, f.month, f.day)));
       case FixedKind.easter:
         out.add(TraditionalDay(festival: f, date: easter.add(Duration(days: f.easterOffset))));
+      case FixedKind.weekdayOfMonth:
+        // The first [weekday] of the month, then (day - 1) weeks later.
+        final first = DateTime.utc(year, f.month, 1);
+        final offset = (f.weekday - first.weekday + 7) % 7;
+        out.add(TraditionalDay(festival: f, date: first.add(Duration(days: offset + 7 * (f.day - 1)))));
       case FixedKind.islamic:
         // Hijri dates recur about 11 days earlier each year, so scan the Gregorian year.
         for (var jdn = firstJdn; jdn <= lastJdn; jdn++) {
