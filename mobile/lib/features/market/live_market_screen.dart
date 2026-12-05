@@ -240,7 +240,12 @@ class _MetalsTabState extends State<_MetalsTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        _StatusLine(updating: _updating, message: _message, sync: _sync),
+        _StatusLine(
+          updating: _updating,
+          message: _message,
+          sync: _sync,
+          rateDate: latestAndPrevious(_prices, selected).latest?.date,
+        ),
         if (behindNote != null) ...[
           const SizedBox(height: 8),
           Text(behindNote, style: TextStyle(color: c.warning, fontSize: 13, height: 1.4)),
@@ -877,21 +882,29 @@ class _QuoteFormState extends State<_QuoteForm> {
 }
 
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.updating, required this.message, required this.sync});
+  const _StatusLine({required this.updating, required this.message, required this.sync, required this.rateDate});
 
   final bool updating;
   final String? message;
   final Map<String, SyncState> sync;
 
+  /// The trading day of the rate on screen (the newest stored day for the selected product).
+  final DateTime? rateDate;
+
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     final times = [sync['gold']?.lastSuccess, sync['silver']?.lastSuccess].whereType<DateTime>().toList();
+    // Two separate facts, so the day of the rate is never mistaken for the day the app checked the source.
+    final checked = times.isEmpty ? null : _stamp(times.reduce((a, b) => a.isBefore(b) ? a : b));
     final text = updating
         ? 'Updating the national rate…'
-        : times.isEmpty
+        : rateDate == null && checked == null
             ? 'The national rate appears when you have an internet connection.'
-            : 'National rate updated ${_stamp(times.reduce((a, b) => a.isBefore(b) ? a : b))}';
+            : [
+                if (rateDate != null) 'Rate for ${dayLabel(rateDate!)}',
+                if (checked != null) 'last checked $checked',
+              ].join(' · ');
     if (!updating && message == null) {
       return Text(text, style: TextStyle(color: c.muted, fontSize: 12));
     }
