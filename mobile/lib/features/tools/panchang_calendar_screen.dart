@@ -9,7 +9,7 @@ import '../../core/panchang/elements.dart';
 import '../../core/panchang/festivals/archive.dart';
 import '../../core/panchang/festivals/engine.dart';
 import '../../core/panchang/festivals/photos.dart';
-import '../../core/panchang/festivals/rules.dart';
+import '../../core/panchang/festivals/traditions.dart';
 import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
 
@@ -24,7 +24,7 @@ IconData festivalIcon(String id) {
     case 'hanuman_jayanti':
       return Icons.fitness_center_rounded;
     case 'buddha_purnima':
-      return Icons.spa_rounded;
+      return Icons.temple_buddhist_rounded;
     case 'akshaya_tritiya':
       return Icons.diamond_rounded;
     case 'narasimha_jayanti':
@@ -89,10 +89,52 @@ IconData festivalIcon(String id) {
       return Icons.bedtime_outlined;
     case 'masik_shivaratri':
       return Icons.bedtime_rounded;
+    // Other traditions and national days
+    case 'mahavir_jayanti':
+      return Icons.self_improvement_rounded;
+    case 'guru_nanak_jayanti':
+      return Icons.menu_book_rounded;
+    case 'vaisakhi':
+      return Icons.agriculture_rounded;
+    case 'new_year':
+      return Icons.celebration_rounded;
+    case 'republic_day':
+    case 'independence_day':
+    case 'ambedkar_jayanti':
+    case 'gandhi_jayanti':
+      return Icons.flag_rounded;
+    case 'epiphany':
+    case 'ash_wednesday':
+    case 'good_friday':
+    case 'easter':
+    case 'ascension':
+    case 'pentecost':
+    case 'christmas':
+      return Icons.church_rounded;
+    case 'islamic_new_year':
+    case 'ashura':
+    case 'mawlid':
+      return Icons.mosque_rounded;
+    case 'ramadan_start':
+    case 'laylat_al_qadr':
+    case 'eid_al_fitr':
+    case 'eid_al_adha':
+      return Icons.nightlight_round_rounded;
     default:
       return Icons.event_rounded;
   }
 }
+
+/// Colour that marks a tradition on the grid and in lists. Hindu uses the app's primary colour.
+Color traditionColor(String tradition) => switch (tradition) {
+      'civil' => const Color(0xFF5C6BC0),
+      'christian' => const Color(0xFF1E88E5),
+      'islamic' => const Color(0xFF2E7D32),
+      'sikh' => const Color(0xFFF9A825),
+      'jain' => const Color(0xFFD81B60),
+      'buddhist' => const Color(0xFF8D6E63),
+      _ => const Color(0xFFE65100),
+    };
 
 /// Fasting and moon days: small markers, and left out of the festival list.
 const _tithiOnly = {'ekadashi', 'purnima', 'amavasya', 'pradosham', 'sankashti_chaturthi', 'masik_shivaratri'};
@@ -110,13 +152,41 @@ const panchangLocation = PanchangLocation(
 
 const _notesKey = 'panchang_notes';
 
+/// One observance on one civil day, from either the Hindu rules or another tradition.
+class _Entry {
+  const _Entry({
+    required this.id,
+    required this.name,
+    required this.tradition,
+    required this.date,
+    required this.tithiOnly,
+    required this.approx,
+  });
+
+  final String id;
+  final String name;
+  final String tradition;
+
+  /// UTC midnight of the civil date.
+  final DateTime date;
+
+  /// Fasting and moon days: shown as a marker only.
+  final bool tithiOnly;
+
+  /// Islamic dates from the tabular calendar can differ by a day or two.
+  final bool approx;
+
+  String get label => approx ? '$name (approximate)' : name;
+}
+
 class _DayInfo {
   const _DayInfo(this.panchang, this.hindu);
   final DailyPanchang panchang;
   final HinduDate hindu;
 }
 
-/// Hindu calendar and Panchang: a month grid with festival markers, notes per day, and the Panchang for the chosen day.
+/// Hindu calendar and Panchang, with festivals of other traditions and national days (each can be hidden).
+/// Month grid with markers, notes per day, and the Panchang for the chosen day.
 class PanchangCalendarScreen extends StatefulWidget {
   const PanchangCalendarScreen({super.key});
 
@@ -128,12 +198,18 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   /// Festival months computed this session. The device cache keeps them for the next visit, so they load offline.
   static final Map<String, List<FestivalOccurrence>> _memory = {};
 
+  /// Fixed, Easter and Islamic dates per Gregorian year. Cheap, but computed once per year.
+  static final Map<int, List<TraditionalDay>> _fixedCache = {};
+
   late DateTime _month; // UTC, first of the month shown
   late DateTime _selected; // UTC midnight of the chosen civil date
   late Future<List<FestivalOccurrence>> _monthFuture;
   late Future<_DayInfo?> _dayFuture;
   final _noteController = TextEditingController();
   Map<String, String> _notes = {};
+
+  /// Which traditions are shown. All on by default; the choice is kept on the device.
+  final Map<String, bool> _show = {for (final t in traditionOrder) t: true};
 
   @override
   void initState() {
@@ -143,6 +219,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     _monthFuture = _loadMonth(_month);
     _dayFuture = _loadDay(_selected);
     _loadNotes();
+    _loadShow();
     _noteController.text = _notes[_dayKey(_selected)] ?? '';
   }
 
@@ -159,6 +236,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
 
   static String _dayKey(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static List<TraditionalDay> _fixedForYear(int year) => _fixedCache.putIfAbsent(year, () => traditionalDaysInYear(year));
 
   /// One month of festivals. Order: this session's memory, the shipped archive for the year (works offline),
   /// the device cache, then the astronomy. Each step is skipped if its rules fingerprint does not match.
@@ -218,6 +297,22 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     });
   }
 
+  Future<void> _loadShow() async {
+    final store = await LocalStore.open();
+    if (!mounted) return;
+    setState(() {
+      for (final t in traditionOrder) {
+        _show[t] = store.readFlag('panchang_show_$t') ?? true;
+      }
+    });
+  }
+
+  Future<void> _setShow(String tradition, bool value) async {
+    setState(() => _show[tradition] = value);
+    final store = await LocalStore.open();
+    await store.writeFlag('panchang_show_$tradition', value);
+  }
+
   Future<void> _saveNote() async {
     final text = _noteController.text.trim();
     final key = _dayKey(_selected);
@@ -256,6 +351,36 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     });
   }
 
+  /// Everything shown for [_month]: Hindu festivals from the archive, plus other traditions and national days,
+  /// filtered by the traditions the user has switched on.
+  List<_Entry> _entriesFor(List<FestivalOccurrence> festivals) {
+    final all = <_Entry>[
+      for (final o in festivals)
+        _Entry(
+          id: o.rule.id,
+          name: o.rule.name,
+          tradition: o.rule.tradition,
+          date: o.civilDate,
+          tithiOnly: _tithiOnly.contains(o.rule.id),
+          approx: false,
+        ),
+      for (final t in _fixedForYear(_month.year))
+        if (t.date.month == _month.month)
+          _Entry(
+            id: t.festival.id,
+            name: t.festival.name,
+            tradition: t.festival.tradition,
+            date: t.date,
+            tithiOnly: false,
+            approx: t.festival.approx,
+          ),
+    ];
+    return [
+      for (final e in all)
+        if (_show[e.tradition] ?? true) e,
+    ]..sort((a, b) => a.date.compareTo(b.date));
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
@@ -264,7 +389,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       maxWidth: 440,
       children: [
         Text(
-          'Hyderabad, IST. Festival dates are unverified until checked against a printed Panchangam.',
+          'Hyderabad, IST. Festival dates are unverified until checked against a printed Panchangam. '
+          'Islamic dates are approximate.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
@@ -274,19 +400,21 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           onPicked: (d) => _select(DateTime.utc(d.year, d.month, d.day)),
           onToday: () => _select(_today()),
         ),
+        _filters(context),
+        const SizedBox(height: 6),
         FutureBuilder<List<FestivalOccurrence>>(
           future: _monthFuture,
           builder: (context, snap) {
             if (snap.hasError) return _error('Could not calculate the festivals: ${snap.error}');
-            final festivals = snap.data ?? const <FestivalOccurrence>[];
             final loading = !snap.hasData;
+            final entries = _entriesFor(snap.data ?? const <FestivalOccurrence>[]);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (loading) const LinearProgressIndicator(minHeight: 2),
-                _grid(context, festivals),
-                _dayCard(context, festivals),
-                if (!loading) _monthFestivals(context, festivals),
+                _grid(context, entries),
+                _dayCard(context, entries),
+                if (!loading) _monthFestivals(context, entries),
               ],
             );
           },
@@ -297,11 +425,32 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
 
   Widget _error(String text) => CalcCard(child: Text(text));
 
-  Widget _grid(BuildContext context, List<FestivalOccurrence> festivals) {
+  /// Tradition switches. Each chip shows the tradition's colour; tapping hides or shows that tradition.
+  Widget _filters(BuildContext context) {
+    final c = context.monova;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final t in traditionOrder)
+          FilterChip(
+            visualDensity: VisualDensity.compact,
+            avatar: CircleAvatar(radius: 6, backgroundColor: traditionColor(t)),
+            label: Text(traditionLabels[t] ?? t, style: TextStyle(fontSize: 11, color: c.ink)),
+            selected: _show[t] ?? true,
+            showCheckmark: false,
+            onSelected: (v) => _setShow(t, v),
+          ),
+      ],
+    );
+  }
+
+  Widget _grid(BuildContext context, List<_Entry> entries) {
     final scheme = Theme.of(context).colorScheme;
-    final byDay = <int, List<FestivalOccurrence>>{};
-    for (final o in festivals) {
-      byDay.putIfAbsent(o.civilDate.millisecondsSinceEpoch, () => []).add(o);
+    final byDay = <int, List<_Entry>>{};
+    for (final e in entries) {
+      byDay.putIfAbsent(e.date.millisecondsSinceEpoch, () => []).add(e);
     }
     final daysInMonth = DateTime.utc(_month.year, _month.month + 1, 0).day;
     final leading = _month.weekday % 7; // Sunday is the first column
@@ -339,10 +488,15 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     );
   }
 
+  Color _entryColor(_Entry e, ColorScheme scheme) {
+    if (e.tradition == 'hindu') return e.tithiOnly ? scheme.tertiary : scheme.primary;
+    return traditionColor(e.tradition);
+  }
+
   Widget _dayCell(
     BuildContext context,
     DateTime d,
-    List<FestivalOccurrence> festivals, {
+    List<_Entry> entries, {
     required bool selected,
     required bool isToday,
     required bool hasNote,
@@ -350,20 +504,16 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }) {
     final c = context.monova;
     final fg = selected ? scheme.onPrimary : c.ink;
-    FestivalOccurrence? main;
-    for (final f in festivals) {
-      if (!_tithiOnly.contains(f.rule.id)) {
-        main = f;
+    _Entry? main;
+    for (final e in entries) {
+      if (!e.tithiOnly) {
+        main = e;
         break;
       }
     }
-    final shown = main ?? (festivals.isNotEmpty ? festivals.first : null);
-    final markerColor = shown == null
-        ? Colors.transparent
-        : _tithiOnly.contains(shown.rule.id)
-            ? scheme.tertiary
-            : scheme.primary;
-    final tip = _tooltip(d, festivals, hasNote);
+    final shown = main ?? (entries.isNotEmpty ? entries.first : null);
+    final markerColor = shown == null ? Colors.transparent : _entryColor(shown, scheme);
+    final tip = _tooltip(d, entries, hasNote);
     return Tooltip(
       message: tip,
       waitDuration: const Duration(milliseconds: 300),
@@ -395,7 +545,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                           color: selected ? scheme.onPrimary.withValues(alpha: 0.2) : markerColor.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(festivalIcon(shown.rule.id), size: 15, color: selected ? scheme.onPrimary : markerColor),
+                        child: Icon(festivalIcon(shown.id), size: 15, color: selected ? scheme.onPrimary : markerColor),
                       ),
                   ],
                 ),
@@ -420,19 +570,19 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     );
   }
 
-  String _tooltip(DateTime d, List<FestivalOccurrence> festivals, bool hasNote) {
+  String _tooltip(DateTime d, List<_Entry> entries, bool hasNote) {
     final lines = <String>['${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]}'];
-    for (final f in festivals) {
-      lines.add(f.rule.name);
+    for (final e in entries) {
+      lines.add(e.label);
     }
     if (hasNote) lines.add('Has a note');
     return lines.join('\n');
   }
 
-  Widget _dayCard(BuildContext context, List<FestivalOccurrence> festivals) {
+  Widget _dayCard(BuildContext context, List<_Entry> entries) {
     final c = context.monova;
     final d = _selected;
-    final dayFestivals = [for (final o in festivals) if (o.civilDate == d) o];
+    final dayEntries = [for (final e in entries) if (e.date == d) e];
     return FutureBuilder<_DayInfo?>(
       future: _dayFuture,
       builder: (context, snap) {
@@ -445,13 +595,13 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           padding: const EdgeInsets.all(14),
           child: info == null
               ? Text('The Sun does not rise on this date here, so no Panchang is shown.', style: TextStyle(color: c.muted))
-              : _dayBody(context, info, dayFestivals),
+              : _dayBody(context, info, dayEntries),
         );
       },
     );
   }
 
-  Widget _dayBody(BuildContext context, _DayInfo info, List<FestivalOccurrence> dayFestivals) {
+  Widget _dayBody(BuildContext context, _DayInfo info, List<_Entry> dayEntries) {
     final c = context.monova;
     final scheme = Theme.of(context).colorScheme;
     final p = info.panchang;
@@ -468,12 +618,12 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       ('Moonset', p.moonset == null ? '–' : _hm(p.moonset!, p)),
     ];
     const muhurtaOrder = ['Brahma Muhurtham', 'Abhijit Muhurtham', 'Rahu Kalam', 'Yamagandam', 'Gulika Kalam'];
-    final mainFestivals = [for (final f in dayFestivals) if (!_tithiOnly.contains(f.rule.id)) f];
+    final mainEntries = [for (final e in dayEntries) if (!e.tithiOnly) e];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Festival banner, or a plain date header on ordinary days.
-        if (mainFestivals.isNotEmpty) _festivalBanner(context, mainFestivals, d),
+        if (mainEntries.isNotEmpty) _festivalBanner(context, mainEntries, d),
         Row(
           children: [
             Text('${d.day}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: c.ink, height: 1)),
@@ -536,11 +686,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }
 
   /// Festival highlight: the bundled photo with its credit when there is one, otherwise a gradient with the festival icon.
-  Widget _festivalBanner(BuildContext context, List<FestivalOccurrence> festivals, DateTime d) {
+  Widget _festivalBanner(BuildContext context, List<_Entry> entries, DateTime d) {
     final c = context.monova;
-    final first = festivals.first.rule.id;
+    final first = entries.first.id;
     final photo = festivalPhotos[first];
-    final names = [for (final f in festivals) f.rule.name].join(' · ');
+    final names = [for (final e in entries) e.name].join(' · ');
     final subtitle = '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]} ${d.year} · dates unverified';
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,28 +792,31 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     );
   }
 
-  Widget _monthFestivals(BuildContext context, List<FestivalOccurrence> festivals) {
+  Widget _monthFestivals(BuildContext context, List<_Entry> entries) {
     final c = context.monova;
     final scheme = Theme.of(context).colorScheme;
-    final inMonth = [for (final o in festivals) if (!_tithiOnly.contains(o.rule.id)) o];
+    final inMonth = [for (final e in entries) if (!e.tithiOnly) e];
     if (inMonth.isEmpty) return const SizedBox.shrink();
     return CalcCard(
-      title: 'Festivals in ${monthLongLabel(_month.month)}',
+      title: 'Festivals in ${monthLongNames[_month.month - 1]}',
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
       child: Column(
         children: [
-          for (final o in inMonth)
+          for (final e in inMonth)
             InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: () => _select(o.civilDate),
+              onTap: () => _select(e.date),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   children: [
-                    Icon(festivalIcon(o.rule.id), size: 18, color: scheme.primary),
+                    Icon(festivalIcon(e.id), size: 18, color: _entryColor(e, scheme)),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(o.rule.name, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, fontSize: 13))),
-                    Text('${o.civilDate.day} ${_monthShort[o.civilDate.month - 1]}',
+                    Expanded(
+                      child: Text(e.label,
+                          style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+                    ),
+                    Text('${e.date.day} ${_monthShort[e.date.month - 1]}',
                         style: TextStyle(color: c.muted, fontSize: 12)),
                   ],
                 ),
@@ -673,8 +826,6 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       ),
     );
   }
-
-  String monthLongLabel(int m) => monthLongNames[m - 1];
 
   Widget _tile(BuildContext context, String label, String value) {
     final c = context.monova;

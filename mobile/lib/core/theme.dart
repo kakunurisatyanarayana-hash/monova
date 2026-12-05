@@ -119,6 +119,37 @@ class MonovaTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
       ),
+      // Date and time pickers take the app's colours, so every calendar and clock looks the same.
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: c.raised,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: scheme.primary,
+        headerForegroundColor: scheme.onPrimary,
+        dayForegroundColor: WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.selected)) return scheme.onPrimary;
+          if (s.contains(WidgetState.disabled)) return c.muted.withValues(alpha: 0.4);
+          return c.ink;
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
+        todayBorder: BorderSide(color: scheme.primary, width: 1.5),
+        yearForegroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.onPrimary : c.ink),
+        yearBackgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        rangePickerShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        dividerColor: c.border,
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: c.raised,
+        hourMinuteColor: scheme.primaryContainer,
+        hourMinuteTextColor: scheme.onPrimaryContainer,
+        dayPeriodColor: scheme.primaryContainer,
+        dayPeriodTextColor: scheme.onPrimaryContainer,
+        dialHandColor: scheme.primary,
+        dialBackgroundColor: c.base,
+        dialTextColor: c.ink,
+        entryModeIconColor: scheme.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
       cardTheme: CardThemeData(
         color: c.raised,
         elevation: 0,

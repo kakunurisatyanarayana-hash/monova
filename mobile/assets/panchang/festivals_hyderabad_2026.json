@@ -1,7 +1,7 @@
 {
  "year": 2026,
  "place": "hyderabad",
- "rulesFingerprint": "22a1e904",
+ "rulesFingerprint": "3fa8cda7",
  "occurrences": [
   {
    "r": "pradosham",
@@ -164,7 +164,7 @@
    "g": false
   },
   {
-   "r": "masik_shivaratri",
+   "r": "maha_shivaratri",
    "d": 1771113600000,
    "t": 1771181999625,
    "k": 29,
@@ -174,7 +174,7 @@
    "g": false
   },
   {
-   "r": "maha_shivaratri",
+   "r": "masik_shivaratri",
    "d": 1771113600000,
    "t": 1771181999625,
    "k": 29,
@@ -304,6 +304,16 @@
    "g": false
   },
   {
+   "r": "mahavir_jayanti",
+   "d": 1774915200000,
+   "t": 1774917701965,
+   "k": 13,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "hanuman_jayanti",
    "d": 1775088000000,
    "t": 1775090407546,
@@ -338,6 +348,16 @@
    "d": 1776038400000,
    "t": 1776040307156,
    "k": 26,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "vaisakhi",
+   "d": 1776124800000,
+   "t": 1776138817841,
+   "k": 0,
    "m": "Chaitra",
    "a": false,
    "x": false,
@@ -414,7 +434,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -424,7 +444,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -574,7 +594,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1785283200000,
    "t": 1785284664420,
    "k": 15,
@@ -584,7 +604,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1785283200000,
    "t": 1785284664420,
    "k": 15,
@@ -824,7 +844,7 @@
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "mahalaya_amavasya",
    "d": 1791590400000,
    "t": 1791592676022,
    "k": 30,
@@ -834,7 +854,7 @@
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "amavasya",
    "d": 1791590400000,
    "t": 1791592676022,
    "k": 30,
@@ -924,7 +944,7 @@
    "g": false
   },
   {
-   "r": "dhanteras",
+   "r": "pradosham",
    "d": 1793923200000,
    "t": 1793971477670,
    "k": 28,
@@ -934,7 +954,7 @@
    "g": false
   },
   {
-   "r": "pradosham",
+   "r": "dhanteras",
    "d": 1793923200000,
    "t": 1793971477670,
    "k": 28,
@@ -1034,6 +1054,16 @@
    "g": false
   },
   {
+   "r": "guru_nanak_jayanti",
+   "d": 1795478400000,
+   "t": 1795481744900,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "kartika_purnima",
    "d": 1795478400000,
    "t": 1795481744900,
@@ -1114,7 +1144,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1797724800000,
    "t": 1797729044813,
    "k": 11,
@@ -1124,7 +1154,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1797724800000,
    "t": 1797729044813,
    "k": 11,

@@ -188,3 +188,37 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
     );
   }
 }
+
+/// Clock picker in the app's colours. Uses the phone's 12 or 24 hour setting.
+Future<TimeOfDay?> pickTime({required BuildContext context, TimeOfDay? initial, String? helpText}) {
+  return showTimePicker(
+    context: context,
+    initialTime: initial ?? TimeOfDay.now(),
+    helpText: helpText,
+  );
+}
+
+/// A date and a time, chosen in turn with the calendar and then the clock. Returns null when the date is cancelled.
+Future<DateTime?> pickDateTime({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  String? helpText,
+}) async {
+  final d = await pickDate(
+    context: context,
+    initialDate: initialDate,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    helpText: helpText,
+  );
+  if (d == null || !context.mounted) return null;
+  final t = await pickTime(
+    context: context,
+    initial: TimeOfDay(hour: initialDate.hour, minute: initialDate.minute),
+    helpText: 'Time',
+  );
+  final time = t ?? TimeOfDay(hour: initialDate.hour, minute: initialDate.minute);
+  return DateTime(d.year, d.month, d.day, time.hour, time.minute);
+}

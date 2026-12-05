@@ -38,9 +38,13 @@ class FestivalRule {
     this.observance = Observance.sunrise,
     this.allowAdhika = false,
     this.regions = const [],
+    this.tradition = 'hindu',
     this.verified = false,
     this.note = '',
   });
+
+  /// Who observes it: hindu, sikh, jain or buddhist. Gregorian and Islamic days are in traditions.dart.
+  final String tradition;
 
   final String id;
   final String name;
@@ -138,8 +142,14 @@ const festivalRules = <FestivalRule>[
       note: 'Kartika Shukla shashthi at sunrise. The festival runs over four days; this marks the main day only.'),
   FestivalRule(id: 'karva_chauth', name: 'Karva Chauth', month: 'Kartika', tithis: [19], observance: Observance.moonrise,
       note: 'Kartika Krishna chaturthi, observed at moonrise.'),
-  FestivalRule(id: 'buddha_purnima', name: 'Buddha Purnima', month: 'Vaishakha', tithis: [15],
-      note: 'Vaishakha Purnima.'),
+  FestivalRule(id: 'buddha_purnima', name: 'Buddha Purnima (Vesak)', month: 'Vaishakha', tithis: [15], tradition: 'buddhist',
+      note: 'Vaishakha Purnima. Some Buddhist traditions use a different lunar reckoning; check locally.'),
+  FestivalRule(id: 'mahavir_jayanti', name: 'Mahavir Jayanti', month: 'Chaitra', tithis: [13], tradition: 'jain',
+      note: 'Chaitra Shukla trayodashi at sunrise (Jain Shvetambar and Digambar both observe it on this tithi).'),
+  FestivalRule(id: 'guru_nanak_jayanti', name: 'Guru Nanak Jayanti', month: 'Kartika', tithis: [15], tradition: 'sikh',
+      note: 'Kartika Purnima, the Bikrami reckoning. The Nanakshahi calendar fixes 5 November instead; check which the gurdwara uses.'),
+  FestivalRule(id: 'vaisakhi', name: 'Vaisakhi', solarRashi: 0, tradition: 'sikh',
+      note: 'The Sun enters Mesha (about 13 or 14 April). Traditionally observed on that day.'),
   FestivalRule(id: 'mahalaya_amavasya', name: 'Mahalaya Amavasya', month: 'Bhadrapada', tithis: [30],
       note: 'Bhadrapada Krishna amavasya (Pitru Paksha ends). Dates vary with the amanta and purnimanta naming.'),
 ];

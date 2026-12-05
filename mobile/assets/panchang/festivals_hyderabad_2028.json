@@ -1,7 +1,7 @@
 {
  "year": 2028,
  "place": "hyderabad",
- "rulesFingerprint": "22a1e904",
+ "rulesFingerprint": "3fa8cda7",
  "occurrences": [
   {
    "r": "ekadashi",
@@ -164,7 +164,7 @@
    "g": false
   },
   {
-   "r": "maha_shivaratri",
+   "r": "masik_shivaratri",
    "d": 1834876800000,
    "t": 1834945155984,
    "k": 29,
@@ -174,7 +174,7 @@
    "g": false
   },
   {
-   "r": "masik_shivaratri",
+   "r": "maha_shivaratri",
    "d": 1834876800000,
    "t": 1834945155984,
    "k": 29,
@@ -304,9 +304,9 @@
    "g": false
   },
   {
-   "r": "pradosham",
+   "r": "mahavir_jayanti",
    "d": 1838678400000,
-   "t": 1838729552889,
+   "t": 1838680553126,
    "k": 13,
    "m": "Chaitra",
    "a": false,
@@ -314,10 +314,10 @@
    "g": false
   },
   {
-   "r": "hanuman_jayanti",
-   "d": 1838851200000,
-   "t": 1838853262530,
-   "k": 15,
+   "r": "pradosham",
+   "d": 1838678400000,
+   "t": 1838729552889,
+   "k": 13,
    "m": "Chaitra",
    "a": false,
    "x": false,
@@ -334,10 +334,30 @@
    "g": false
   },
   {
+   "r": "hanuman_jayanti",
+   "d": 1838851200000,
+   "t": 1838853262530,
+   "k": 15,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "sankashti_chaturthi",
    "d": 1839110400000,
    "t": 1839168552656,
    "k": 19,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "vaisakhi",
+   "d": 1839196800000,
+   "t": 1839254505623,
+   "k": 0,
    "m": "Chaitra",
    "a": false,
    "x": false,
@@ -424,7 +444,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1841356800000,
    "t": 1841357799502,
    "k": 15,
@@ -434,7 +454,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1841356800000,
    "t": 1841357799502,
    "k": 15,
@@ -1034,6 +1054,16 @@
    "g": false
   },
   {
+   "r": "guru_nanak_jayanti",
+   "d": 1856736000000,
+   "t": 1856738702831,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "kartika_purnima",
    "d": 1856736000000,
    "t": 1856738702831,
@@ -1044,7 +1074,7 @@
    "g": false
   },
   {
-   "r": "karva_chauth",
+   "r": "sankashti_chaturthi",
    "d": 1856995200000,
    "t": 1857047464346,
    "k": 19,
@@ -1054,7 +1084,7 @@
    "g": false
   },
   {
-   "r": "sankashti_chaturthi",
+   "r": "karva_chauth",
    "d": 1856995200000,
    "t": 1857047464346,
    "k": 19,
@@ -1104,7 +1134,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1858896000000,
    "t": 1858899468249,
    "k": 11,
@@ -1114,7 +1144,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1858896000000,
    "t": 1858899468249,
    "k": 11,

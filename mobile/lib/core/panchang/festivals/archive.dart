@@ -21,7 +21,7 @@ class FestivalArchive {
   static String rulesFingerprint([List<FestivalRule> rules = festivalRules]) {
     var h = 0;
     for (final r in rules) {
-      final s = '${r.id}|${r.name}|${r.month}|${r.tithis}|${r.solarRashi}|${r.observance}|${r.allowAdhika}|';
+      final s = '${r.id}|${r.name}|${r.month}|${r.tithis}|${r.solarRashi}|${r.observance}|${r.allowAdhika}|${r.tradition}|';
       for (final u in s.codeUnits) {
         h = (h * 31 + u) & 0x3fffffff;
       }
