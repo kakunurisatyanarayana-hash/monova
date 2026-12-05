@@ -542,43 +542,14 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       runSpacing: 6,
       children: [
         for (final t in traditionOrder)
-          InkWell(
-            borderRadius: BorderRadius.circular(14),
+          _TraditionChip(
+            label: traditionLabels[t] ?? t,
+            color: traditionColor(t),
+            on: _show[t] ?? true,
+            muted: c.muted,
+            ink: c.ink,
+            border: c.border,
             onTap: () => _setShow(t, !(_show[t] ?? true)),
-            child: Container(
-              height: 26,
-              padding: const EdgeInsets.symmetric(horizontal: 9),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: c.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: (_show[t] ?? true)
-                          ? traditionColor(t)
-                          : c.muted.withValues(alpha: 0.35),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    traditionLabels[t] ?? t,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: (_show[t] ?? true)
-                          ? c.ink
-                          : c.muted.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
       ],
     );
@@ -740,7 +711,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     for (final e in entries) {
       lines.add(e.label);
     }
-    if (hasNote) lines.add('Has a note');
+    // A day with a note shows the note on hover. A day without one invites a note.
+    final note = _notes[_dayKey(d)];
+    lines.add(
+      hasNote && note != null ? 'Note: $note' : 'Tap the day to add a note',
+    );
     return lines.join('\n');
   }
 
@@ -1177,5 +1152,89 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   static String _hm(DateTime utc, DailyPanchang p) {
     final t = utc.add(p.location.utcOffset);
     return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+}
+
+/// A tradition switch. Hovering it lights it up in the tradition's colour; tapping hides or shows that tradition.
+class _TraditionChip extends StatefulWidget {
+  const _TraditionChip({
+    required this.label,
+    required this.color,
+    required this.on,
+    required this.muted,
+    required this.ink,
+    required this.border,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final bool on;
+  final Color muted;
+  final Color ink;
+  final Color border;
+  final VoidCallback onTap;
+
+  @override
+  State<_TraditionChip> createState() => _TraditionChipState();
+}
+
+class _TraditionChipState extends State<_TraditionChip> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = _hover;
+    final fill = lit
+        ? widget.color.withValues(alpha: widget.on ? 0.18 : 0.08)
+        : Colors.transparent;
+    final edge = lit || widget.on
+        ? widget.color.withValues(alpha: lit ? 0.9 : 0.5)
+        : widget.border;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          height: 26,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: edge, width: lit ? 1.2 : 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: widget.on
+                      ? widget.color
+                      : widget.muted.withValues(alpha: 0.35),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: widget.on
+                      ? widget.ink
+                      : widget.muted.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
