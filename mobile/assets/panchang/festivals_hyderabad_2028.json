@@ -1,7 +1,7 @@
 {
  "year": 2028,
  "place": "hyderabad",
- "rulesFingerprint": "17ff9f05",
+ "rulesFingerprint": "23bf2591",
  "occurrences": [
   {
    "r": "ekadashi",
@@ -34,6 +34,16 @@
    "g": false
   },
   {
+   "r": "lohri",
+   "d": 1831334400000,
+   "t": 1831412490912,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "bhogi",
    "d": 1831334400000,
    "t": 1831412490912,
@@ -45,6 +55,16 @@
   },
   {
    "r": "makar_sankranti",
+   "d": 1831420800000,
+   "t": 1831498890912,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "thai_pongal",
    "d": 1831420800000,
    "t": 1831498890912,
    "k": 0,
@@ -484,6 +504,16 @@
    "g": false
   },
   {
+   "r": "bohag_bihu",
+   "d": 1841875200000,
+   "t": 1841921636893,
+   "k": 0,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1842393600000,
    "t": 1842394356283,
@@ -604,6 +634,16 @@
    "g": false
   },
   {
+   "r": "rath_yatra",
+   "d": 1845417600000,
+   "t": 1845418411581,
+   "k": 2,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1846108800000,
    "t": 1846109745225,
@@ -624,7 +664,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1846454400000,
    "t": 1846455420033,
    "k": 15,
@@ -634,7 +674,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1846454400000,
    "t": 1846455420033,
    "k": 15,
@@ -814,6 +854,16 @@
    "g": false
   },
   {
+   "r": "paryushan",
+   "d": 1850688000000,
+   "t": 1850689854746,
+   "k": 5,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1851206400000,
    "t": 1851208315267,
@@ -884,7 +934,7 @@
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "amavasya",
    "d": 1852848000000,
    "t": 1852850069776,
    "k": 30,
@@ -894,7 +944,7 @@
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "mahalaya_amavasya",
    "d": 1852848000000,
    "t": 1852850069776,
    "k": 30,

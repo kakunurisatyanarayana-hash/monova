@@ -8,7 +8,7 @@
 library;
 
 /// Traditions a user can show or hide on the calendar.
-const traditionOrder = ['hindu', 'civil', 'international', 'christian', 'islamic', 'sikh', 'jain', 'buddhist'];
+const traditionOrder = ['hindu', 'civil', 'international', 'christian', 'islamic', 'sikh', 'jain', 'buddhist', 'parsi'];
 
 const traditionLabels = {
   'hindu': 'Hindu',
@@ -19,6 +19,7 @@ const traditionLabels = {
   'sikh': 'Sikh',
   'jain': 'Jain',
   'buddhist': 'Buddhist',
+  'parsi': 'Parsi',
 };
 
 enum FixedKind { gregorian, easter, islamic, weekdayOfMonth }
@@ -102,6 +103,8 @@ const fixedFestivals = <FixedFestival>[
   FixedFestival(id: 'christmas', name: 'Christmas Day', tradition: 'christian', kind: FixedKind.gregorian, month: 12, day: 25),
   // Hindu observance on the same date: worship of the holy basil (Tulsi). Fixed by the calendar, not by the lunar month.
   FixedFestival(id: 'tulsi_pujan_diwas', name: 'Tulsi Pujan Diwas', tradition: 'hindu', kind: FixedKind.gregorian, month: 12, day: 25),
+  FixedFestival(id: 'navroz', name: 'Navroz (Parsi New Year)', tradition: 'parsi', kind: FixedKind.gregorian, month: 3, day: 21, approx: true,
+      note: 'Parsi and Iranian new year, on or about 21 March. Dates are approximate; confirm with the local calendar.'),
 
   // Islamic (tabular Hijri, approximate by a day or two)
   FixedFestival(id: 'islamic_new_year', name: 'Islamic New Year', tradition: 'islamic', kind: FixedKind.islamic, month: 1, day: 1, approx: true),

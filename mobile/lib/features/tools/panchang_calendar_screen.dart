@@ -46,6 +46,9 @@ const _festivalEmoji = <String, String>{
   'world_press_freedom_day': '📰',
   'childrens_day': '🎈', 'fathers_day': '👔', 'mens_day': '🧔', 'mothers_day': '💐',
   'womens_day': '💪', 'teachers_day': '🍎', 'new_year': '🎉',
+  // Added with the regional and other-faith festivals
+  'lohri': '🪵', 'thai_pongal': '🍲', 'bohag_bihu': '🥁', 'rath_yatra': '🛕',
+  'paryushan': '🍃', 'navroz': '🌷',
 };
 
 /// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.
@@ -224,6 +227,7 @@ Color traditionColor(String tradition) => switch (tradition) {
   'sikh' => const Color(0xFFF9A825),
   'jain' => const Color(0xFFD81B60),
   'buddhist' => const Color(0xFF8D6E63),
+  'parsi' => const Color(0xFF6A1B9A),
   _ => const Color(0xFFE65100),
 };
 
