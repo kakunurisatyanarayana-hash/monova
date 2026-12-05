@@ -100,6 +100,8 @@ const fixedFestivals = <FixedFestival>[
   FixedFestival(id: 'ascension', name: 'Ascension Day', tradition: 'christian', kind: FixedKind.easter, easterOffset: 39),
   FixedFestival(id: 'pentecost', name: 'Pentecost', tradition: 'christian', kind: FixedKind.easter, easterOffset: 49),
   FixedFestival(id: 'christmas', name: 'Christmas Day', tradition: 'christian', kind: FixedKind.gregorian, month: 12, day: 25),
+  // Hindu observance on the same date: worship of the holy basil (Tulsi). Fixed by the calendar, not by the lunar month.
+  FixedFestival(id: 'tulsi_pujan_diwas', name: 'Tulsi Pujan Diwas', tradition: 'hindu', kind: FixedKind.gregorian, month: 12, day: 25),
 
   // Islamic (tabular Hijri, approximate by a day or two)
   FixedFestival(id: 'islamic_new_year', name: 'Islamic New Year', tradition: 'islamic', kind: FixedKind.islamic, month: 1, day: 1, approx: true),

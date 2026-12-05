@@ -18,6 +18,12 @@ void main() {
       expect(dateOf('christmas'), DateTime.utc(2026, 12, 25));
     });
 
+    test('Tulsi Pujan Diwas is on 25 December and tagged as a Hindu observance', () {
+      final day = traditionalDaysInYear(2026).firstWhere((d) => d.festival.id == 'tulsi_pujan_diwas');
+      expect(day.date, DateTime.utc(2026, 12, 25));
+      expect(day.festival.tradition, 'hindu');
+    });
+
     test('Easter Sunday is always a Sunday', () {
       for (var y = 1990; y <= 2060; y++) {
         expect(easterSunday(y).weekday, DateTime.sunday, reason: 'year $y');

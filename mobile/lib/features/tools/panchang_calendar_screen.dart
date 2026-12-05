@@ -158,6 +158,8 @@ IconData festivalIcon(String id) {
     case 'pentecost':
     case 'christmas':
       return Icons.church_rounded;
+    case 'tulsi_pujan_diwas':
+      return Icons.local_florist_rounded;
     case 'islamic_new_year':
     case 'ashura':
     case 'mawlid':
