@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 
 const monthLongNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /// Month and year navigation for every calendar view.
@@ -33,7 +43,11 @@ class MonthYearNav extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final picked = await showDialog<DateTime>(
       context: context,
-      builder: (_) => _MonthYearDialog(month: month, firstYear: firstYear, lastYear: _lastYear),
+      builder: (_) => _MonthYearDialog(
+        month: month,
+        firstYear: firstYear,
+        lastYear: _lastYear,
+      ),
     );
     if (picked != null) onPicked(picked);
   }
@@ -44,7 +58,8 @@ class MonthYearNav extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'Previous month',
-          onPressed: () => onPicked(DateTime.utc(month.year, month.month - 1, 1)),
+          onPressed: () =>
+              onPicked(DateTime.utc(month.year, month.month - 1, 1)),
           icon: const Icon(Icons.chevron_left_rounded),
         ),
         Expanded(
@@ -56,9 +71,19 @@ class MonthYearNav extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    '${monthLongNames[month.month - 1]} ${month.year}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                  // Scales the title down on narrow screens instead of overflowing the row.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${monthLongNames[month.month - 1]} ${month.year}',
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
                   ),
                   const Icon(Icons.arrow_drop_down_rounded),
                 ],
@@ -69,7 +94,8 @@ class MonthYearNav extends StatelessWidget {
         TextButton(onPressed: onToday, child: const Text('Today')),
         IconButton(
           tooltip: 'Next month',
-          onPressed: () => onPicked(DateTime.utc(month.year, month.month + 1, 1)),
+          onPressed: () =>
+              onPicked(DateTime.utc(month.year, month.month + 1, 1)),
           icon: const Icon(Icons.chevron_right_rounded),
         ),
       ],
@@ -133,7 +159,9 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
   late int _y = widget.month.year.clamp(widget.firstYear, widget.lastYear);
 
   Future<void> _pickDay() async {
-    var initial = (_y == widget.month.year && _m == widget.month.month) ? widget.month : DateTime(_y, _m, 1);
+    var initial = (_y == widget.month.year && _m == widget.month.month)
+        ? widget.month
+        : DateTime(_y, _m, 1);
     final first = widget.minDate ?? DateTime(widget.firstYear);
     final last = widget.maxDate ?? DateTime(widget.lastYear, 12, 31);
     if (initial.isBefore(first)) initial = first;
@@ -159,7 +187,8 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
           DropdownButton<int>(
             value: _m,
             items: [
-              for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
+              for (var i = 1; i <= 12; i++)
+                DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
             ],
             onChanged: (v) => setState(() => _m = v ?? _m),
           ),
@@ -167,14 +196,18 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
           DropdownButton<int>(
             value: _y,
             items: [
-              for (var y = widget.firstYear; y <= widget.lastYear; y++) DropdownMenuItem(value: y, child: Text('$y')),
+              for (var y = widget.firstYear; y <= widget.lastYear; y++)
+                DropdownMenuItem(value: y, child: Text('$y')),
             ],
             onChanged: (v) => setState(() => _y = v ?? _y),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         if (widget.dayOnly)
           FilledButton(onPressed: _pickDay, child: const Text('Choose day'))
         else ...[
@@ -190,7 +223,11 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
 }
 
 /// Clock picker in the app's colours. Uses the phone's 12 or 24 hour setting.
-Future<TimeOfDay?> pickTime({required BuildContext context, TimeOfDay? initial, String? helpText}) {
+Future<TimeOfDay?> pickTime({
+  required BuildContext context,
+  TimeOfDay? initial,
+  String? helpText,
+}) {
   return showTimePicker(
     context: context,
     initialTime: initial ?? TimeOfDay.now(),
@@ -219,6 +256,7 @@ Future<DateTime?> pickDateTime({
     initial: TimeOfDay(hour: initialDate.hour, minute: initialDate.minute),
     helpText: 'Time',
   );
-  final time = t ?? TimeOfDay(hour: initialDate.hour, minute: initialDate.minute);
+  final time =
+      t ?? TimeOfDay(hour: initialDate.hour, minute: initialDate.minute);
   return DateTime(d.year, d.month, d.day, time.hour, time.minute);
 }
