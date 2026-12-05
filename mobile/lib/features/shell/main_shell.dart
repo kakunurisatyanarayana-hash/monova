@@ -690,6 +690,16 @@ class _TopBar extends StatelessWidget {
           ),
           // Language and theme are one tap away on every page, like a web app's header controls.
           IconButton(
+            tooltip: 'Hindu calendar',
+            icon: const Icon(Icons.calendar_month_rounded, size: 20),
+            onPressed: () => context.push('/tools/calendar'),
+          ),
+          IconButton(
+            tooltip: 'World clocks',
+            icon: const Icon(Icons.schedule_rounded, size: 20),
+            onPressed: () => context.push('/tools/clocks'),
+          ),
+          IconButton(
             tooltip: 'Speak or type an entry',
             icon: const Icon(Icons.mic_rounded),
             onPressed: () => showVoiceSheet(context),
