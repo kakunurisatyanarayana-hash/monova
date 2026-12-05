@@ -1,7 +1,7 @@
 {
  "year": 2029,
  "place": "hyderabad",
- "rulesFingerprint": "3522c9fd",
+ "rulesFingerprint": "2fde97fd",
  "occurrences": [
   {
    "r": "sankashti_chaturthi",
@@ -664,7 +664,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1879632000000,
    "t": 1879633392996,
    "k": 15,
@@ -674,7 +674,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1879632000000,
    "t": 1879633392996,
    "k": 15,
@@ -744,6 +744,16 @@
    "g": false
   },
   {
+   "r": "varalakshmi_vratam",
+   "d": 1881619200000,
+   "t": 1881648247098,
+   "k": 0,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1881878400000,
    "t": 1881880206063,
@@ -758,6 +768,16 @@
    "d": 1881964800000,
    "t": 1882016389490,
    "k": 13,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "onam",
+   "d": 1882051200000,
+   "t": 1882053029336,
+   "k": 0,
    "m": "Shravana",
    "a": false,
    "x": false,
@@ -934,20 +954,20 @@
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "bathukamma",
    "d": 1886025600000,
    "t": 1886027841964,
-   "k": 30,
+   "k": 0,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
    "g": false
   },
   {
-   "r": "bathukamma",
+   "r": "amavasya",
    "d": 1886025600000,
    "t": 1886027841964,
-   "k": 0,
+   "k": 30,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
@@ -1134,7 +1154,7 @@
    "g": false
   },
   {
-   "r": "kartika_purnima",
+   "r": "guru_nanak_jayanti",
    "d": 1889913600000,
    "t": 1889916852093,
    "k": 15,
@@ -1144,7 +1164,7 @@
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
+   "r": "kartika_purnima",
    "d": 1889913600000,
    "t": 1889916852093,
    "k": 15,
@@ -1224,7 +1244,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1892073600000,
    "t": 1892077725698,
    "k": 11,
@@ -1234,7 +1254,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1892073600000,
    "t": 1892077725698,
    "k": 11,

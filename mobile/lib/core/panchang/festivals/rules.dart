@@ -43,7 +43,16 @@ class FestivalRule {
     this.note = '',
     this.relativeTo,
     this.dayOffset = 0,
+    this.weekdayBefore,
+    this.nakshatra,
   });
+
+  /// For a festival on a given weekday before another festival: DateTime weekday (1 Monday to 7 Sunday).
+  /// The latest such weekday strictly before the anchor is used, and [dayOffset] is ignored.
+  final int? weekdayBefore;
+
+  /// For a festival on a lunar star (nakshatra, 0 to 26) at sunrise, within the solar month of [solarRashi].
+  final int? nakshatra;
 
   /// For a festival that is a fixed number of days from another festival: the id of that festival.
   final String? relativeTo;
@@ -142,6 +151,10 @@ const festivalRules = <FestivalRule>[
       note: 'Telugu lamp festival on Kartika Purnima. Published 2026 dates differ by a day between sources (23 and 24 November); confirm with a local panchang.'),
   FestivalRule(id: 'bathukamma', name: 'Bathukamma (Engili Pula)', relativeTo: 'mahalaya_amavasya', dayOffset: 0,
       note: 'Telangana flower festival, starting on Mahalaya Amavasya. It runs nine days to Saddula Bathukamma; this entry marks the first day only. Confirm with a local panchang.'),
+  FestivalRule(id: 'onam', name: 'Onam (Thiruvonam)', nakshatra: 21, solarRashi: 4,
+      note: 'Thiruvonam: the Shravana star at sunrise while the Sun is in Simha (Malayalam month of Chingam). Dates are unverified; Kerala almanacs can differ by a day.'),
+  FestivalRule(id: 'varalakshmi_vratam', name: 'Varalakshmi Vratam', relativeTo: 'raksha_bandhan', weekdayBefore: 5,
+      note: 'The Friday before Shravana Purnima. Telugu calendars give 21 August 2026; some other panchangs give 28 August. Confirm locally.'),
   FestivalRule(id: 'ratha_saptami', name: 'Ratha Saptami', month: 'Magha', tithis: [7],
       note: 'Magha Shukla saptami at sunrise.'),
   FestivalRule(id: 'ekadashi', name: 'Ekadashi', tithis: [11, 26],

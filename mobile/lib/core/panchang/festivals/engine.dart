@@ -99,6 +99,10 @@ class FestivalEngine {
     final out = <FestivalOccurrence>[];
     for (final rule in rules) {
       if (rule.relativeTo != null) continue;
+      if (rule.nakshatra != null) {
+        out.addAll(_nakshatra(rule, sankrantis, days, months));
+        continue;
+      }
       out.addAll(rule.solarRashi != null
           ? _solar(rule, sankrantis, days, months)
           : _lunar(rule, days));
@@ -237,15 +241,53 @@ class FestivalEngine {
     final out = <FestivalOccurrence>[];
     for (final anchor in found) {
       if (anchor.rule.id != rule.relativeTo) continue;
-      final moved = anchor.civilDate.add(Duration(days: rule.dayOffset));
+      var back = rule.dayOffset;
+      if (rule.weekdayBefore != null) {
+        // The latest given weekday strictly before the anchor (1 Monday to 7 Sunday).
+        back = -((anchor.civilDate.weekday - rule.weekdayBefore!) % 7);
+        if (back == 0) back = -7;
+      }
+      final moved = anchor.civilDate.add(Duration(days: back));
       out.add(FestivalOccurrence(
         rule: rule,
         civilDate: DateTime.utc(moved.year, moved.month, moved.day),
-        observanceTime: anchor.observanceTime.add(Duration(days: rule.dayOffset)),
+        observanceTime: anchor.observanceTime.add(Duration(days: back)),
         tithi: 0,
         monthName: anchor.monthName,
         adhika: anchor.adhika,
         kshaya: anchor.kshaya,
+        ambiguous: false,
+      ));
+    }
+    return out;
+  }
+
+  /// Days on which [rule]'s star (nakshatra) is in force at sunrise, while the Sun is in the rule's rashi.
+  static List<FestivalOccurrence> _nakshatra(
+    FestivalRule rule,
+    List<Sankranti> sankrantis,
+    List<_HinduDay?> days,
+    List<LunarMonth> months,
+  ) {
+    final out = <FestivalOccurrence>[];
+    for (final d in days) {
+      if (d == null) continue;
+      if (Elements.nakshatra(d.sunriseJde) != rule.nakshatra) continue;
+      // The solar month in force at sunrise is set by the latest sankranti before it.
+      Sankranti? current;
+      for (final s in sankrantis) {
+        if (s.jde <= d.sunriseJde) current = s;
+      }
+      if (current == null || current.rashi != rule.solarRashi) continue;
+      final m = HinduCalendar.monthAt(months, d.sunriseJde);
+      out.add(FestivalOccurrence(
+        rule: rule,
+        civilDate: d.civil,
+        observanceTime: d.sunrise,
+        tithi: 0,
+        monthName: m.name,
+        adhika: m.adhika,
+        kshaya: m.kshaya,
         ambiguous: false,
       ));
     }

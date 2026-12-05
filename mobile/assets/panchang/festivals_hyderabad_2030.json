@@ -1,7 +1,7 @@
 {
  "year": 2030,
  "place": "hyderabad",
- "rulesFingerprint": "3522c9fd",
+ "rulesFingerprint": "2fde97fd",
  "occurrences": [
   {
    "r": "pradosham",
@@ -354,7 +354,7 @@
    "g": false
   },
   {
-   "r": "ugadi",
+   "r": "gudi_padwa",
    "d": 1901404800000,
    "t": 1901407160177,
    "k": 1,
@@ -364,7 +364,7 @@
    "g": false
   },
   {
-   "r": "gudi_padwa",
+   "r": "ugadi",
    "d": 1901404800000,
    "t": 1901407160177,
    "k": 1,
@@ -424,7 +424,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "hanuman_jayanti",
    "d": 1902700800000,
    "t": 1902702496150,
    "k": 15,
@@ -434,7 +434,7 @@
    "g": false
   },
   {
-   "r": "hanuman_jayanti",
+   "r": "purnima",
    "d": 1902700800000,
    "t": 1902702496150,
    "k": 15,
@@ -724,7 +724,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1910304000000,
    "t": 1910305191104,
    "k": 15,
@@ -734,7 +734,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1910304000000,
    "t": 1910305191104,
    "k": 15,
@@ -808,6 +808,16 @@
    "d": 1912464000000,
    "t": 1912465653546,
    "k": 11,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "varalakshmi_vratam",
+   "d": 1912464000000,
+   "t": 1912493239421,
+   "k": 0,
    "m": "Shravana",
    "a": false,
    "x": false,
@@ -934,6 +944,16 @@
    "g": false
   },
   {
+   "r": "onam",
+   "d": 1915142400000,
+   "t": 1915144397152,
+   "k": 0,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "pradosham",
    "d": 1915142400000,
    "t": 1915193121657,
@@ -994,20 +1014,20 @@
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "bathukamma",
    "d": 1916697600000,
    "t": 1916699739361,
-   "k": 30,
+   "k": 0,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
    "g": false
   },
   {
-   "r": "bathukamma",
+   "r": "mahalaya_amavasya",
    "d": 1916697600000,
    "t": 1916699739361,
-   "k": 0,
+   "k": 30,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
@@ -1204,17 +1224,7 @@
    "g": false
   },
   {
-   "r": "karthika_deepam",
-   "d": 1920499200000,
-   "t": 1920502100659,
-   "k": 0,
-   "m": "Kartika",
-   "a": false,
-   "x": false,
-   "g": false
-  },
-  {
-   "r": "guru_nanak_jayanti",
+   "r": "purnima",
    "d": 1920499200000,
    "t": 1920502100659,
    "k": 15,
@@ -1234,10 +1244,20 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_nanak_jayanti",
    "d": 1920499200000,
    "t": 1920502100659,
    "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "karthika_deepam",
+   "d": 1920499200000,
+   "t": 1920502100659,
+   "k": 0,
    "m": "Kartika",
    "a": false,
    "x": false,
@@ -1344,7 +1364,7 @@
    "g": false
   },
   {
-   "r": "dattatreya_jayanti",
+   "r": "purnima",
    "d": 1923004800000,
    "t": 1923008676222,
    "k": 15,
@@ -1354,7 +1374,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "dattatreya_jayanti",
    "d": 1923004800000,
    "t": 1923008676222,
    "k": 15,

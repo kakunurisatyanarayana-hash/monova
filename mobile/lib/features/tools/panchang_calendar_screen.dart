@@ -27,7 +27,7 @@ const _festivalEmoji = <String, String>{
   'mahalaya_amavasya': '🍚', 'makar_sankranti': '☀️', 'nag_panchami': '🐍', 'narasimha_jayanti': '🦁',
   'navaratri': '💃', 'pradosham': '🐂', 'purnima': '🌕', 'raksha_bandhan': '🪢',
   'ram_navami': '🏹', 'ratha_saptami': '🛞', 'sankashti_chaturthi': '🌒', 'tulsi_pujan_diwas': '🪴',
-  'ugadi': '🌱', 'vaikuntha_ekadashi': '🪷', 'vaisakhi': '🌾', 'vasant_panchami': '🦢',
+  'ugadi': '🌱', 'vaikuntha_ekadashi': '🌌','vaisakhi': '🌾', 'vasant_panchami': '🦢',
   'vijayadashami': '🗡️',
   // Islamic
   'eid_al_adha': '🐑', 'eid_al_fitr': '🌙', 'islamic_new_year': '🗓️', 'ashura': '🕌',
@@ -50,6 +50,7 @@ const _festivalEmoji = <String, String>{
   'lohri': '🪵', 'thai_pongal': '🍲', 'bohag_bihu': '🥁', 'rath_yatra': '🛕',
   'paryushan': '🍃', 'navroz': '🌷',
   'karthika_deepam': '🏮', 'bathukamma': '🌼',
+  'onam': '🛶', 'varalakshmi_vratam': '🪷',
 };
 
 /// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.

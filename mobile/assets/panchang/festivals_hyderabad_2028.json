@@ -1,7 +1,7 @@
 {
  "year": 2028,
  "place": "hyderabad",
- "rulesFingerprint": "3522c9fd",
+ "rulesFingerprint": "2fde97fd",
  "occurrences": [
   {
    "r": "ekadashi",
@@ -764,6 +764,16 @@
    "g": false
   },
   {
+   "r": "varalakshmi_vratam",
+   "d": 1848960000000,
+   "t": 1848989339891,
+   "k": 0,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "purnima",
    "d": 1849046400000,
    "t": 1849047995606,
@@ -874,6 +884,16 @@
    "g": false
   },
   {
+   "r": "onam",
+   "d": 1851379200000,
+   "t": 1851381133523,
+   "k": 0,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "pradosham",
    "d": 1851379200000,
    "t": 1851430286778,
@@ -944,7 +964,7 @@
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "mahalaya_amavasya",
    "d": 1852848000000,
    "t": 1852850069776,
    "k": 30,
@@ -954,7 +974,7 @@
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "amavasya",
    "d": 1852848000000,
    "t": 1852850069776,
    "k": 30,
@@ -1124,7 +1144,17 @@
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
+   "r": "karthika_deepam",
+   "d": 1856736000000,
+   "t": 1856738702831,
+   "k": 0,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
    "d": 1856736000000,
    "t": 1856738702831,
    "k": 15,
@@ -1144,17 +1174,7 @@
    "g": false
   },
   {
-   "r": "karthika_deepam",
-   "d": 1856736000000,
-   "t": 1856738702831,
-   "k": 0,
-   "m": "Kartika",
-   "a": false,
-   "x": false,
-   "g": false
-  },
-  {
-   "r": "purnima",
+   "r": "guru_nanak_jayanti",
    "d": 1856736000000,
    "t": 1856738702831,
    "k": 15,

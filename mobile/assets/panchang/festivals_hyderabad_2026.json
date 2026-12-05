@@ -1,7 +1,7 @@
 {
  "year": 2026,
  "place": "hyderabad",
- "rulesFingerprint": "3522c9fd",
+ "rulesFingerprint": "2fde97fd",
  "occurrences": [
   {
    "r": "pradosham",
@@ -64,7 +64,7 @@
    "g": false
   },
   {
-   "r": "thai_pongal",
+   "r": "makar_sankranti",
    "d": 1768348800000,
    "t": 1768382912426,
    "k": 0,
@@ -74,7 +74,7 @@
    "g": false
   },
   {
-   "r": "makar_sankranti",
+   "r": "thai_pongal",
    "d": 1768348800000,
    "t": 1768382912426,
    "k": 0,
@@ -354,7 +354,7 @@
    "g": false
   },
   {
-   "r": "hanuman_jayanti",
+   "r": "purnima",
    "d": 1775088000000,
    "t": 1775090407546,
    "k": 15,
@@ -364,7 +364,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "hanuman_jayanti",
    "d": 1775088000000,
    "t": 1775090407546,
    "k": 15,
@@ -474,7 +474,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -484,7 +484,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -654,7 +654,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1785283200000,
    "t": 1785284664420,
    "k": 15,
@@ -664,7 +664,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1785283200000,
    "t": 1785284664420,
    "k": 15,
@@ -734,6 +734,16 @@
    "g": false
   },
   {
+   "r": "varalakshmi_vratam",
+   "d": 1787270400000,
+   "t": 1787299366194,
+   "k": 0,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1787443200000,
    "t": 1787445039182,
@@ -748,6 +758,16 @@
    "d": 1787616000000,
    "t": 1787667431447,
    "k": 13,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "onam",
+   "d": 1787702400000,
+   "t": 1787704271469,
+   "k": 0,
    "m": "Shravana",
    "a": false,
    "x": false,
@@ -914,20 +934,20 @@
    "g": false
   },
   {
-   "r": "bathukamma",
+   "r": "amavasya",
    "d": 1791590400000,
    "t": 1791592676022,
-   "k": 0,
+   "k": 30,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "bathukamma",
    "d": 1791590400000,
    "t": 1791592676022,
-   "k": 30,
+   "k": 0,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
@@ -1024,7 +1044,7 @@
    "g": false
   },
   {
-   "r": "dhanteras",
+   "r": "pradosham",
    "d": 1793923200000,
    "t": 1793971477670,
    "k": 28,
@@ -1034,7 +1054,7 @@
    "g": false
   },
   {
-   "r": "pradosham",
+   "r": "dhanteras",
    "d": 1793923200000,
    "t": 1793971477670,
    "k": 28,
