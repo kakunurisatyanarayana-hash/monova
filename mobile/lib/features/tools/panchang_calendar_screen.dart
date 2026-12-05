@@ -14,13 +14,40 @@ import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
 
 /// Festival icons, chosen by what the day is. Fasting and moon days use a different colour from festivals.
-/// A short label for the month grid: the name without its bracketed alternative, and the second word for names that start with "Sri".
-String festivalShortName(String name) {
-  final base = name.split('(').first.trim();
-  final words = base.split(' ');
-  if (words.length > 1 && (words.first == 'Sri' || words.first == 'Shri')) return words[1];
-  return words.first;
-}
+/// One emoji per festival, chosen for what people recognise it by. Festivals that share an image
+/// (for example the full moon) share a symbol; the name on the day card tells them apart.
+const _festivalEmoji = <String, String>{
+  // Hindu
+  'akshaya_tritiya': '💰', 'amavasya': '🌑', 'ambedkar_jayanti': '📜', 'bhai_dooj': '👫',
+  'bhogi': '🔥', 'chhath': '🌅', 'dattatreya_jayanti': '🕉️', 'deepavali': '🪔',
+  'dhanteras': '🏺', 'durga_ashtami': '🌺', 'ekadashi': '🌓', 'ganesh_chaturthi': '🐘',
+  'govardhan_puja': '⛰️', 'gudi_padwa': '🚩', 'guru_purnima': '🙏', 'hanuman_jayanti': '🐒',
+  'holi': '🎨', 'janmashtami': '🦚', 'kalabhairav_jayanti': '🐕', 'kanuma': '🐄',
+  'kartika_purnima': '🌟', 'karva_chauth': '🌜', 'maha_shivaratri': '🔱', 'masik_shivaratri': '🌘',
+  'mahalaya_amavasya': '🕯️', 'makar_sankranti': '☀️', 'nag_panchami': '🐍', 'narasimha_jayanti': '🦁',
+  'navaratri': '💃', 'pradosham': '🐂', 'purnima': '🌕', 'raksha_bandhan': '🧵',
+  'ram_navami': '🏹', 'ratha_saptami': '🛞', 'sankashti_chaturthi': '🌒', 'tulsi_pujan_diwas': '🌿',
+  'ugadi': '🌱', 'vaikuntha_ekadashi': '🪷', 'vaisakhi': '🌾', 'vasant_panchami': '📚',
+  'vijayadashami': '🗡️',
+  // Islamic
+  'eid_al_adha': '🐑', 'eid_al_fitr': '🌙', 'islamic_new_year': '🗓️', 'ashura': '🕌',
+  'laylat_al_qadr': '✨', 'mawlid': '🌟', 'ramadan_start': '🌒',
+  // Sikh, Jain, Buddhist
+  'guru_nanak_jayanti': '🪯', 'mahavir_jayanti': '🕊️', 'buddha_purnima': '☸️',
+  // Christian
+  'christmas': '🎄', 'easter': '🐣', 'good_friday': '✝️', 'ash_wednesday': '⛪',
+  'epiphany': '⭐', 'ascension': '☁️', 'pentecost': '🌬️',
+  // National and international days
+  'republic_day': '🇮🇳', 'independence_day': '🎆', 'gandhi_jayanti': '👓', 'human_rights_day': '⚖️',
+  'earth_day': '🌍', 'world_environment_day': '🌳', 'world_water_day': '💧', 'world_wetlands_day': '🦆',
+  'world_food_day': '🍚', 'world_health_day': '🩺', 'world_blood_donor_day': '🩸', 'world_aids_day': '🎗️',
+  'world_literacy_day': '📖', 'world_population_day': '👥', 'families_day': '👨‍👩‍👧', 'older_persons_day': '🧓',
+  'disability_day': '♿', 'peace_day': '🕊️', 'un_day': '🇺🇳', 'museum_day': '🏛️', 'yoga_day': '🧘',
+  'world_press_freedom_day': '📰',
+};
+
+/// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.
+String festivalEmoji(String id) => _festivalEmoji[id] ?? '📅';
 
 IconData festivalIcon(String id) {
   switch (id) {
@@ -689,20 +716,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                     if (shown == null)
                       const SizedBox(height: 12)
                     else
-                      SizedBox(
-                        width: 50,
-                        child: Text(
-                          festivalShortName(shown.name),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                            color: selected ? scheme.onPrimary : markerColor,
-                          ),
-                        ),
+                      Text(
+                        festivalEmoji(shown.id),
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 15, height: 1.1),
                       ),
                   ],
                 ),
@@ -972,7 +989,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           CircleAvatar(
             radius: 24,
             backgroundColor: Colors.white.withValues(alpha: 0.25),
-            child: Icon(festivalIcon(first), size: 26, color: Colors.white),
+            child: Text(festivalEmoji(first), style: const TextStyle(fontSize: 24)),
           ),
           const SizedBox(width: 12),
           Expanded(child: text),
@@ -1044,10 +1061,13 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   children: [
-                    Icon(
-                      festivalIcon(e.id),
-                      size: 18,
-                      color: _entryColor(e, scheme),
+                    SizedBox(
+                      width: 22,
+                      child: Text(
+                        festivalEmoji(e.id),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 17),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
