@@ -48,6 +48,8 @@ const recordKeys = <String>[
   paymentsKey,
   complaintsKey,
   feedbackKey,
+  // Hindu calendar notes (one per day). Saved with the same list format as the other records.
+  'panchang_notes',
   // The hostel codes printed on QR codes. Losing them would break every code already printed.
   hostelCodesKey,
   cloudPendingKey,
