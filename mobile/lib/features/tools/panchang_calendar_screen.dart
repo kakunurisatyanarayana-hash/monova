@@ -174,21 +174,49 @@ IconData festivalIcon(String id) {
 
 /// Colour that marks a tradition on the grid and in lists. Hindu uses the app's primary colour.
 Color traditionColor(String tradition) => switch (tradition) {
-      'civil' => const Color(0xFF5C6BC0),
-      'international' => const Color(0xFF00897B),
-      'christian' => const Color(0xFF1E88E5),
-      'islamic' => const Color(0xFF2E7D32),
-      'sikh' => const Color(0xFFF9A825),
-      'jain' => const Color(0xFFD81B60),
-      'buddhist' => const Color(0xFF8D6E63),
-      _ => const Color(0xFFE65100),
-    };
+  'civil' => const Color(0xFF5C6BC0),
+  'international' => const Color(0xFF00897B),
+  'christian' => const Color(0xFF1E88E5),
+  'islamic' => const Color(0xFF2E7D32),
+  'sikh' => const Color(0xFFF9A825),
+  'jain' => const Color(0xFFD81B60),
+  'buddhist' => const Color(0xFF8D6E63),
+  _ => const Color(0xFFE65100),
+};
 
 /// Fasting and moon days: small markers, and left out of the festival list.
-const _tithiOnly = {'ekadashi', 'purnima', 'amavasya', 'pradosham', 'sankashti_chaturthi', 'masik_shivaratri'};
+const _tithiOnly = {
+  'ekadashi',
+  'purnima',
+  'amavasya',
+  'pradosham',
+  'sankashti_chaturthi',
+  'masik_shivaratri',
+};
 
-const _weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const _monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _weekdays = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+const _monthShort = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 /// Location used until the regional profile (P5) and location choice (P6) exist.
 const panchangLocation = PanchangLocation(
@@ -285,7 +313,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   static String _dayKey(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  static List<TraditionalDay> _fixedForYear(int year) => _fixedCache.putIfAbsent(year, () => traditionalDaysInYear(year));
+  static List<TraditionalDay> _fixedForYear(int year) =>
+      _fixedCache.putIfAbsent(year, () => traditionalDaysInYear(year));
 
   /// One month of festivals. Order: this session's memory, the shipped archive for the year (works offline),
   /// the device cache, then the astronomy. Each step is skipped if its rules fingerprint does not match.
@@ -296,8 +325,14 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     if (mem != null) return mem;
 
     try {
-      final raw = await rootBundle.loadString(FestivalArchive.assetPath(m.year));
-      final list = FestivalArchive.monthFromYear(raw, year: m.year, month: m.month);
+      final raw = await rootBundle.loadString(
+        FestivalArchive.assetPath(m.year),
+      );
+      final list = FestivalArchive.monthFromYear(
+        raw,
+        year: m.year,
+        month: m.month,
+      );
       if (list != null) {
         _memory[key] = list;
         return list;
@@ -340,7 +375,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final items = store.readList(_notesKey);
     if (!mounted) return;
     setState(() {
-      _notes = {for (final i in items) i['date'] as String: i['text'] as String};
+      _notes = {
+        for (final i in items) i['date'] as String: i['text'] as String,
+      };
       _noteController.text = _notes[_dayKey(_selected)] ?? '';
     });
   }
@@ -453,9 +490,12 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         FutureBuilder<List<FestivalOccurrence>>(
           future: _monthFuture,
           builder: (context, snap) {
-            if (snap.hasError) return _error('Could not calculate the festivals: ${snap.error}');
+            if (snap.hasError)
+              return _error('Could not calculate the festivals: ${snap.error}');
             final loading = !snap.hasData;
-            final entries = _entriesFor(snap.data ?? const <FestivalOccurrence>[]);
+            final entries = _entriesFor(
+              snap.data ?? const <FestivalOccurrence>[],
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -476,47 +516,53 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   /// Tradition switches. Each chip shows the tradition's colour; tapping hides or shows that tradition.
   Widget _filters(BuildContext context) {
     final c = context.monova;
-    return SizedBox(
-      height: 32,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: traditionOrder.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
-        itemBuilder: (context, i) {
-          final t = traditionOrder[i];
-          final on = _show[t] ?? true;
-          final color = traditionColor(t);
-          return InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => _setShow(t, !on),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+    // Wraps onto as many lines as needed, so nothing is cut off. Off traditions are dimmed, not struck through.
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final t in traditionOrder)
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _setShow(t, !(_show[t] ?? true)),
+            child: Container(
+              height: 26,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? color.withValues(alpha: 0.10) : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: on ? color.withValues(alpha: 0.55) : c.border),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.border),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(color: on ? color : c.muted.withValues(alpha: 0.4), shape: BoxShape.circle),
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: (_show[t] ?? true)
+                          ? traditionColor(t)
+                          : c.muted.withValues(alpha: 0.35),
+                      shape: BoxShape.circle,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     traditionLabels[t] ?? t,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? c.ink : c.muted),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: (_show[t] ?? true)
+                          ? c.ink
+                          : c.muted.withValues(alpha: 0.6),
+                    ),
                   ),
                 ],
               ),
             ),
-          );
-        },
-      ),
+          ),
+      ],
     );
   }
 
@@ -532,7 +578,16 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final c = context.monova;
     final cells = <Widget>[
       for (final w in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
-        Center(child: Text(w, style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontSize: 11))),
+        Center(
+          child: Text(
+            w,
+            style: TextStyle(
+              color: c.muted,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ),
       for (var i = 0; i < leading; i++) const SizedBox.shrink(),
       for (var day = 1; day <= daysInMonth; day++)
         () {
@@ -563,7 +618,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }
 
   Color _entryColor(_Entry e, ColorScheme scheme) {
-    if (e.tradition == 'hindu') return e.tithiOnly ? scheme.tertiary : scheme.primary;
+    if (e.tradition == 'hindu')
+      return e.tithiOnly ? scheme.tertiary : scheme.primary;
     return traditionColor(e.tradition);
   }
 
@@ -586,7 +642,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       }
     }
     final shown = main ?? (entries.isNotEmpty ? entries.first : null);
-    final markerColor = shown == null ? Colors.transparent : _entryColor(shown, scheme);
+    final markerColor = shown == null
+        ? Colors.transparent
+        : _entryColor(shown, scheme);
     final tip = _tooltip(d, entries, hasNote);
     return Tooltip(
       message: tip,
@@ -609,11 +667,19 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: selected ? scheme.primary : Colors.transparent,
-                        border: isToday && !selected ? Border.all(color: scheme.primary, width: 1.5) : null,
+                        border: isToday && !selected
+                            ? Border.all(color: scheme.primary, width: 1.5)
+                            : null,
                       ),
                       child: Text(
                         '${d.day}',
-                        style: TextStyle(color: fg, fontWeight: selected || isToday ? FontWeight.w800 : FontWeight.w600, fontSize: 13),
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: selected || isToday
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -621,7 +687,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                     if (shown == null)
                       const SizedBox(height: 14)
                     else
-                      Icon(festivalIcon(shown.id), size: 14, color: selected ? scheme.onPrimary : markerColor),
+                      Icon(
+                        festivalIcon(shown.id),
+                        size: 14,
+                        color: selected ? scheme.onPrimary : markerColor,
+                      ),
                   ],
                 ),
               ),
@@ -646,7 +716,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }
 
   String _tooltip(DateTime d, List<_Entry> entries, bool hasNote) {
-    final lines = <String>['${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]}'];
+    final lines = <String>[
+      '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]}',
+    ];
     for (final e in entries) {
       lines.add(e.label);
     }
@@ -657,26 +729,42 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   Widget _dayCard(BuildContext context, List<_Entry> entries) {
     final c = context.monova;
     final d = _selected;
-    final dayEntries = [for (final e in entries) if (e.date == d) e];
+    final dayEntries = [
+      for (final e in entries)
+        if (e.date == d) e,
+    ];
     return FutureBuilder<_DayInfo?>(
       future: _dayFuture,
       builder: (context, snap) {
-        if (snap.hasError) return _error('Could not calculate this day: ${snap.error}');
+        if (snap.hasError)
+          return _error('Could not calculate this day: ${snap.error}');
         if (!snap.hasData) {
-          return CalcCard(child: Text('Calculating the Panchang…', style: TextStyle(color: c.muted)));
+          return CalcCard(
+            child: Text(
+              'Calculating the Panchang…',
+              style: TextStyle(color: c.muted),
+            ),
+          );
         }
         final info = snap.data;
         return CalcCard(
           padding: const EdgeInsets.all(14),
           child: info == null
-              ? Text('The Sun does not rise on this date here, so no Panchang is shown.', style: TextStyle(color: c.muted))
+              ? Text(
+                  'The Sun does not rise on this date here, so no Panchang is shown.',
+                  style: TextStyle(color: c.muted),
+                )
               : _dayBody(context, info, dayEntries),
         );
       },
     );
   }
 
-  Widget _dayBody(BuildContext context, _DayInfo info, List<_Entry> dayEntries) {
+  Widget _dayBody(
+    BuildContext context,
+    _DayInfo info,
+    List<_Entry> dayEntries,
+  ) {
     final c = context.monova;
     final scheme = Theme.of(context).colorScheme;
     final p = info.panchang;
@@ -692,8 +780,17 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       ('Moonrise', p.moonrise == null ? '–' : _hm(p.moonrise!, p)),
       ('Moonset', p.moonset == null ? '–' : _hm(p.moonset!, p)),
     ];
-    const muhurtaOrder = ['Brahma Muhurtham', 'Abhijit Muhurtham', 'Rahu Kalam', 'Yamagandam', 'Gulika Kalam'];
-    final mainEntries = [for (final e in dayEntries) if (!e.tithiOnly) e];
+    const muhurtaOrder = [
+      'Brahma Muhurtham',
+      'Abhijit Muhurtham',
+      'Rahu Kalam',
+      'Yamagandam',
+      'Gulika Kalam',
+    ];
+    final mainEntries = [
+      for (final e in dayEntries)
+        if (!e.tithiOnly) e,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -701,7 +798,15 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         if (mainEntries.isNotEmpty) _festivalBanner(context, mainEntries, d),
         Row(
           children: [
-            Text('${d.day}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: c.ink, height: 1)),
+            Text(
+              '${d.day}',
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w800,
+                color: c.ink,
+                height: 1,
+              ),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -711,12 +816,22 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
             ),
             Flexible(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Text(
                   '${h.amantaName} · ${h.paksha}',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700, fontSize: 12),
+                  style: TextStyle(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
@@ -731,7 +846,14 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         _row(context, tiles.first.$1, tiles.first.$2),
         _twoColumn(context, tiles.sublist(1)),
         const SizedBox(height: 8),
-        Text('Muhurta', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink, fontSize: 13)),
+        Text(
+          'Muhurta',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: c.ink,
+            fontSize: 13,
+          ),
+        ),
         _twoColumn(context, [
           for (final k in muhurtaOrder)
             if (p.muhurtas[k] != null)
@@ -747,54 +869,81 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }
 
   /// Festival highlight: the bundled photo with its credit when there is one, otherwise a gradient with the festival icon.
-  Widget _festivalBanner(BuildContext context, List<_Entry> entries, DateTime d) {
+  Widget _festivalBanner(
+    BuildContext context,
+    List<_Entry> entries,
+    DateTime d,
+  ) {
     final c = context.monova;
     final first = entries.first.id;
     final photo = festivalPhotos[first];
     final names = [for (final e in entries) e.name].join(' · ');
-    final subtitle = '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]} ${d.year} · dates unverified';
+    final subtitle =
+        '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]} ${d.year} · dates unverified';
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(names, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-        Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(
+          names,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+          ),
+        ),
+        Text(
+          subtitle,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
       ],
     );
     final box = BorderRadius.circular(16);
     if (photo != null) {
-      return ClipRRect(
-        borderRadius: box,
-        child: SizedBox(
-          height: 150,
-          width: double.infinity,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(photo.asset, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(decoration: BoxDecoration(gradient: c.aurora))),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black.withValues(alpha: 0.75)],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: box,
+            child: SizedBox(
+              height: 130,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    photo.asset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      decoration: BoxDecoration(gradient: c.aurora),
+                    ),
                   ),
-                ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.75),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(left: 12, right: 12, bottom: 10, child: text),
+                ],
               ),
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: 10,
-                child: text,
-              ),
-              Positioned(
-                right: 8,
-                top: 6,
-                child: Text(photo.credit, style: const TextStyle(color: Colors.white70, fontSize: 9)),
-              ),
-            ],
+            ),
           ),
-        ),
+          // The credit sits under the photo, so it never covers the picture.
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 10),
+            child: Text(
+              photo.credit,
+              style: TextStyle(color: c.muted, fontSize: 10),
+            ),
+          ),
+        ],
       );
     }
     return Container(
@@ -822,7 +971,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Note for this day', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+        Text(
+          'Note for this day',
+          style: TextStyle(fontWeight: FontWeight.w700, color: c.ink),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: _noteController,
@@ -856,7 +1008,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   Widget _monthFestivals(BuildContext context, List<_Entry> entries) {
     final c = context.monova;
     final scheme = Theme.of(context).colorScheme;
-    final inMonth = [for (final e in entries) if (!e.tithiOnly) e];
+    final inMonth = [
+      for (final e in entries)
+        if (!e.tithiOnly) e,
+    ];
     if (inMonth.isEmpty) return const SizedBox.shrink();
     return CalcCard(
       title: 'Festivals in ${monthLongNames[_month.month - 1]}',
@@ -871,14 +1026,26 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   children: [
-                    Icon(festivalIcon(e.id), size: 18, color: _entryColor(e, scheme)),
+                    Icon(
+                      festivalIcon(e.id),
+                      size: 18,
+                      color: _entryColor(e, scheme),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(e.label,
-                          style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+                      child: Text(
+                        e.label,
+                        style: TextStyle(
+                          color: c.ink,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
-                    Text('${e.date.day} ${_monthShort[e.date.month - 1]}',
-                        style: TextStyle(color: c.muted, fontSize: 12)),
+                    Text(
+                      '${e.date.day} ${_monthShort[e.date.month - 1]}',
+                      style: TextStyle(color: c.muted, fontSize: 12),
+                    ),
                   ],
                 ),
               ),
@@ -893,24 +1060,38 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final c = context.monova;
     final half = (items.length + 1) ~/ 2;
     Widget cell(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: TextStyle(color: c.muted, fontSize: 11)),
-              Text(value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13)),
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: c.muted, fontSize: 11)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: c.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
           ),
-        );
+        ],
+      ),
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Column(children: [for (final i in items.take(half)) cell(i.$1, i.$2)])),
+        Expanded(
+          child: Column(
+            children: [for (final i in items.take(half)) cell(i.$1, i.$2)],
+          ),
+        ),
         const SizedBox(width: 12),
-        Expanded(child: Column(children: [for (final i in items.skip(half)) cell(i.$1, i.$2)])),
+        Expanded(
+          child: Column(
+            children: [for (final i in items.skip(half)) cell(i.$1, i.$2)],
+          ),
+        ),
       ],
     );
   }
@@ -920,15 +1101,25 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final c = context.monova;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border, width: 0.5))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border, width: 0.5)),
+      ),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: TextStyle(color: c.muted, fontSize: 12))),
+          Expanded(
+            child: Text(label, style: TextStyle(color: c.muted, fontSize: 12)),
+          ),
           Flexible(
-            child: Text(value,
-                textAlign: TextAlign.right,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.ink,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
           ),
         ],
       ),
