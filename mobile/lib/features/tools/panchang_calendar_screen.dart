@@ -67,6 +67,10 @@ IconData festivalIcon(String id) {
       return Icons.palette_rounded;
     case 'makar_sankranti':
       return Icons.wb_sunny_rounded;
+    case 'bhogi':
+      return Icons.local_fire_department_rounded;
+    case 'kanuma':
+      return Icons.pets_rounded;
     case 'ratha_saptami':
       return Icons.wb_sunny_outlined;
     case 'vaikuntha_ekadashi':
