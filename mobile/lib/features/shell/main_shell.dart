@@ -606,30 +606,45 @@ class _PhoneTopBar extends ConsumerWidget {
               ),
             ),
             const Spacer(),
+            // Settings stays in the bottom bar, so the header keeps room for calendar and clock.
+            IconButton(
+              tooltip: 'Hindu calendar',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.calendar_month_rounded, size: 20),
+              onPressed: () => context.push('/tools/calendar'),
+            ),
+            IconButton(
+              tooltip: 'World clocks',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.schedule_rounded, size: 20),
+              onPressed: () => context.push('/tools/clocks'),
+            ),
             IconButton(
               tooltip: 'Speak or type an entry',
+              visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.mic_rounded),
               onPressed: () => showVoiceSheet(context),
             ),
             const LanguageMenuButton(compact: true),
             const ThemeMenuButton(compact: true),
-            IconButton(
-              tooltip: 'Settings',
-              icon: const Icon(Icons.settings_rounded),
-              onPressed: () => context.push('/settings'),
-            ),
             InkWell(
               customBorder: const CircleBorder(),
               onTap: () => context.push('/profile'),
               child: Tooltip(
                 message: 'Your profile',
-                child: ProfileAvatar(name: profile?.name ?? '', photo: profile?.photo ?? '', radius: 16),
+                child: ProfileAvatar(
+                  name: profile?.name ?? '',
+                  photo: profile?.photo ?? '',
+                  radius: 16,
+                ),
               ),
             ),
-            const SizedBox(width: 4),
             // One small menu after the profile: the features most used from Home.
             PopupMenuButton<String>(
               tooltip: 'Quick links',
+              padding: EdgeInsets.zero,
               icon: const Icon(Icons.apps_rounded, size: 20),
               onSelected: (route) => context.push(route),
               itemBuilder: (_) => const [
