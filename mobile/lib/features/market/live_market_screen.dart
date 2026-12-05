@@ -1,6 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
 import '../../core/local_store.dart';
@@ -247,7 +246,6 @@ class _MetalsTabState extends State<_MetalsTab> {
           sync: _sync,
           rateDate: latestAndPrevious(_prices, selected).latest?.date,
         ),
-        _CheckElsewhere(city: _city),
         if (behindNote != null) ...[
           const SizedBox(height: 8),
           Text(behindNote, style: TextStyle(color: c.warning, fontSize: 13, height: 1.4)),
@@ -373,34 +371,6 @@ class _MetalsTabState extends State<_MetalsTab> {
   Future<void> _deleteQuote(JewellerQuote q) async {
     await QuoteStore.save([for (final x in _quotes) if (x.id != q.id) x]);
     await _reload();
-  }
-}
-
-/// Opens GoodReturns' live gold rate page in a new tab. Their figures are not copied into the app.
-class _CheckElsewhere extends StatelessWidget {
-  const _CheckElsewhere({required this.city});
-
-  final String city;
-
-  static const _hyderabadUrl = 'https://www.goodreturns.in/gold-rates/hyderabad.html';
-  static const _indexUrl = 'https://www.goodreturns.in/gold-rates/';
-
-  Future<void> _open() async {
-    final url = city == 'Hyderabad' ? _hyderabadUrl : _indexUrl;
-    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: _open,
-        icon: const Icon(Icons.open_in_new_rounded, size: 16),
-        label: Text('Check live rates on GoodReturns', style: TextStyle(color: c.muted, fontSize: 13)),
-      ),
-    );
   }
 }
 
