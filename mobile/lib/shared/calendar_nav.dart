@@ -153,9 +153,23 @@ class _MonthYearDialog extends StatefulWidget {
 }
 
 class _MonthYearDialogState extends State<_MonthYearDialog> {
-  late int _d = widget.month.day;
-  late int _m = widget.month.month;
-  late int _y = widget.month.year.clamp(widget.firstYear, widget.lastYear);
+  late int _d;
+  late int _m;
+  late int _y;
+
+  @override
+  void initState() {
+    super.initState();
+    // Start inside the allowed range, so the chosen date is never out of bounds on open.
+    final first = widget.minDate ?? DateTime(widget.firstYear);
+    final last = widget.maxDate ?? DateTime(widget.lastYear, 12, 31);
+    var start = widget.month;
+    if (start.isBefore(first)) start = first;
+    if (start.isAfter(last)) start = last;
+    _d = start.day;
+    _m = start.month;
+    _y = start.year;
+  }
 
   int get _daysInMonth => DateTime.utc(_y, _m + 1, 0).day;
 
@@ -184,7 +198,9 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
         child: DropdownButton<T>(
           value: value,
           isExpanded: true,
+          isDense: true,
           menuMaxHeight: 320,
+          style: const TextStyle(fontSize: 15, color: Colors.black87),
           items: items,
           onChanged: onChanged,
         ),
@@ -192,63 +208,64 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
     );
   }
 
+  Widget get _dayField => _dropdown<int>(
+        label: 'Day',
+        value: _d > _daysInMonth ? _daysInMonth : _d,
+        items: [
+          for (var d = 1; d <= _daysInMonth; d++) DropdownMenuItem(value: d, child: Text('$d')),
+        ],
+        onChanged: (v) => setState(() => _d = v ?? _d),
+      );
+
+  Widget get _monthField => _dropdown<int>(
+        label: 'Month',
+        value: _m,
+        items: [
+          for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
+        ],
+        onChanged: (v) => setState(() => _m = v ?? _m),
+      );
+
+  Widget get _yearField => _dropdown<int>(
+        label: 'Year',
+        value: _y,
+        items: [
+          for (var y = widget.firstYear; y <= widget.lastYear; y++) DropdownMenuItem(value: y, child: Text('$y')),
+        ],
+        onChanged: (v) => setState(() => _y = v ?? _y),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final day = _d > _daysInMonth ? _daysInMonth : _d;
     final chosen = _chosenDay;
 
     return AlertDialog(
       title: Text(widget.title),
+      // Fills whatever width the dialog gives on a phone, so the dropdowns never overflow.
       content: SizedBox(
-        width: 300,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                if (widget.dayOnly) ...[
-                  SizedBox(
-                    width: 84,
-                    child: _dropdown<int>(
-                      label: 'Day',
-                      value: day,
-                      items: [
-                        for (var d = 1; d <= _daysInMonth; d++)
-                          DropdownMenuItem(value: d, child: Text('$d')),
-                      ],
-                      onChanged: (v) => setState(() => _d = v ?? _d),
-                    ),
+        width: double.maxFinite,
+        child: widget.dayOnly
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(flex: 2, child: _dayField),
+                      const SizedBox(width: 8),
+                      Expanded(flex: 3, child: _yearField),
+                    ],
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(height: 12),
+                  _monthField,
                 ],
-                Expanded(
-                  child: _dropdown<int>(
-                    label: 'Month',
-                    value: _m,
-                    items: [
-                      for (var i = 1; i <= 12; i++)
-                        DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
-                    ],
-                    onChanged: (v) => setState(() => _m = v ?? _m),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 96,
-                  child: _dropdown<int>(
-                    label: 'Year',
-                    value: _y,
-                    items: [
-                      for (var y = widget.firstYear; y <= widget.lastYear; y++)
-                        DropdownMenuItem(value: y, child: Text('$y')),
-                    ],
-                    onChanged: (v) => setState(() => _y = v ?? _y),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              )
+            : Row(
+                children: [
+                  Expanded(flex: 3, child: _monthField),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 2, child: _yearField),
+                ],
+              ),
       ),
       actions: [
         TextButton(
