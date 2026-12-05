@@ -595,19 +595,28 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         borderRadius: BorderRadius.circular(10),
         onTap: () => _select(d),
         child: Container(
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: isToday && !selected ? Border.all(color: scheme.primary, width: 1.5) : null,
-          ),
           child: Stack(
             children: [
               Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('${d.day}', style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
-                    const SizedBox(height: 4),
+                    // The chosen day is a filled circle; today is a thin ring. Both are the same size, so rows stay even.
+                    Container(
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected ? scheme.primary : Colors.transparent,
+                        border: isToday && !selected ? Border.all(color: scheme.primary, width: 1.5) : null,
+                      ),
+                      child: Text(
+                        '${d.day}',
+                        style: TextStyle(color: fg, fontWeight: selected || isToday ? FontWeight.w800 : FontWeight.w600, fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
                     // One quiet dot per day, in the colour of its tradition. Names show on hover and in the day card.
                     Container(
                       width: 5,
