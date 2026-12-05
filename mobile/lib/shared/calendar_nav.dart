@@ -192,6 +192,7 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
       decoration: InputDecoration(
         labelText: label,
         isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         border: const OutlineInputBorder(),
       ),
       child: DropdownButtonHideUnderline(
@@ -235,6 +236,24 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
         onChanged: (v) => setState(() => _y = v ?? _y),
       );
 
+  /// Opens the calendar for the chosen month, then closes this dialog with the exact day picked.
+  Future<void> _pickDay() async {
+    final first = widget.minDate ?? DateTime(widget.firstYear);
+    final last = widget.maxDate ?? DateTime(widget.lastYear, 12, 31);
+    var initial = DateTime(_y, _m, _d > _daysInMonth ? _daysInMonth : _d);
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+    );
+    if (picked != null && mounted) {
+      Navigator.pop(context, DateTime(picked.year, picked.month, picked.day));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final chosen = _chosenDay;
@@ -261,9 +280,9 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
               )
             : Row(
                 children: [
-                  Expanded(flex: 3, child: _monthField),
+                  Expanded(child: _monthField),
                   const SizedBox(width: 8),
-                  Expanded(flex: 2, child: _yearField),
+                  Expanded(child: _yearField),
                 ],
               ),
       ),
@@ -279,7 +298,7 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
           )
         else ...[
           TextButton(
-            onPressed: () => Navigator.pop(context, DateTime.utc(_y, _m, 1)),
+            onPressed: _pickDay,
             child: const Text('Pick a day'),
           ),
           FilledButton(
