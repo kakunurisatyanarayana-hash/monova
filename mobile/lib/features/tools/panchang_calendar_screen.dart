@@ -44,6 +44,8 @@ const _festivalEmoji = <String, String>{
   'world_literacy_day': '📖', 'world_population_day': '👥', 'families_day': '👨‍👩‍👧', 'older_persons_day': '🧓',
   'disability_day': '♿', 'peace_day': '🕊️', 'un_day': '🇺🇳', 'museum_day': '🏛️', 'yoga_day': '🧘',
   'world_press_freedom_day': '📰',
+  'childrens_day': '🧒', 'fathers_day': '👨', 'mens_day': '👨', 'mothers_day': '👩',
+  'womens_day': '👩', 'teachers_day': '🍎', 'new_year': '🎉',
 };
 
 /// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.
