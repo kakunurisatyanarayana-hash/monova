@@ -98,9 +98,15 @@ class FestivalEngine {
 
     final out = <FestivalOccurrence>[];
     for (final rule in rules) {
+      if (rule.relativeTo != null) continue;
       out.addAll(rule.solarRashi != null
           ? _solar(rule, sankrantis, days, months)
           : _lunar(rule, days));
+    }
+    // Festivals fixed relative to another (for example Bhogi, the day before Makar Sankranti) follow their anchor.
+    for (final rule in rules) {
+      if (rule.relativeTo == null) continue;
+      out.addAll(_relative(rule, out));
     }
     out.sort((a, b) {
       final c = a.civilDate.compareTo(b.civilDate);
@@ -222,6 +228,26 @@ class FestivalEngine {
           ambiguous: ambiguous,
         ));
       }
+    }
+    return out;
+  }
+
+  /// Occurrences of [rule]: one for each found occurrence of its anchor, moved by [FestivalRule.dayOffset] days.
+  static List<FestivalOccurrence> _relative(FestivalRule rule, List<FestivalOccurrence> found) {
+    final out = <FestivalOccurrence>[];
+    for (final anchor in found) {
+      if (anchor.rule.id != rule.relativeTo) continue;
+      final moved = anchor.civilDate.add(Duration(days: rule.dayOffset));
+      out.add(FestivalOccurrence(
+        rule: rule,
+        civilDate: DateTime.utc(moved.year, moved.month, moved.day),
+        observanceTime: anchor.observanceTime.add(Duration(days: rule.dayOffset)),
+        tithi: 0,
+        monthName: anchor.monthName,
+        adhika: anchor.adhika,
+        kshaya: anchor.kshaya,
+        ambiguous: false,
+      ));
     }
     return out;
   }

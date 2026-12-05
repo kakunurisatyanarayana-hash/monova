@@ -41,7 +41,15 @@ class FestivalRule {
     this.tradition = 'hindu',
     this.verified = false,
     this.note = '',
+    this.relativeTo,
+    this.dayOffset = 0,
   });
+
+  /// For a festival that is a fixed number of days from another festival: the id of that festival.
+  final String? relativeTo;
+
+  /// Days from [relativeTo]: -1 is the day before, +1 the day after.
+  final int dayOffset;
 
   /// Who observes it: hindu, sikh, jain or buddhist. Gregorian and Islamic days are in traditions.dart.
   final String tradition;
@@ -116,6 +124,10 @@ const festivalRules = <FestivalRule>[
       note: 'The day after Phalguna Purnima (Holika Dahan). Phalguna Krishna pratipada at sunrise.'),
   FestivalRule(id: 'makar_sankranti', name: 'Makar Sankranti', solarRashi: 9,
       note: 'The Sun enters Makara. The day is the one whose sunrise-to-sunrise period holds the entry. The punya kaal convention varies by region; confirm.'),
+  FestivalRule(id: 'bhogi', name: 'Bhogi', relativeTo: 'makar_sankranti', dayOffset: -1,
+      note: 'The day before Makar Sankranti (Pausha last day). Telugu and Tamil observance; confirm the day with the local Panchangam.'),
+  FestivalRule(id: 'kanuma', name: 'Kanuma (Mattu Pongal)', relativeTo: 'makar_sankranti', dayOffset: 1,
+      note: 'The day after Makar Sankranti. Known as Kanuma in Andhra Pradesh and Telangana, and Mattu Pongal in Tamil Nadu; confirm the day with the local Panchangam.'),
   FestivalRule(id: 'ratha_saptami', name: 'Ratha Saptami', month: 'Magha', tithis: [7],
       note: 'Magha Shukla saptami at sunrise.'),
   FestivalRule(id: 'ekadashi', name: 'Ekadashi', tithis: [11, 26],

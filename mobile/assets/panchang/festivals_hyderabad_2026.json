@@ -1,7 +1,7 @@
 {
  "year": 2026,
  "place": "hyderabad",
- "rulesFingerprint": "3fa8cda7",
+ "rulesFingerprint": "17ff9f05",
  "occurrences": [
   {
    "r": "pradosham",
@@ -34,6 +34,16 @@
    "g": false
   },
   {
+   "r": "bhogi",
+   "d": 1768262400000,
+   "t": 1768296512426,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1768348800000,
    "t": 1768353554592,
@@ -47,6 +57,16 @@
    "r": "makar_sankranti",
    "d": 1768348800000,
    "t": 1768382912426,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "kanuma",
+   "d": 1768435200000,
+   "t": 1768469312426,
    "k": 0,
    "m": "Pausha",
    "a": false,
@@ -314,7 +334,7 @@
    "g": false
   },
   {
-   "r": "hanuman_jayanti",
+   "r": "purnima",
    "d": 1775088000000,
    "t": 1775090407546,
    "k": 15,
@@ -324,7 +344,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "hanuman_jayanti",
    "d": 1775088000000,
    "t": 1775090407546,
    "k": 15,
@@ -434,7 +454,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -444,7 +464,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -944,7 +964,7 @@
    "g": false
   },
   {
-   "r": "pradosham",
+   "r": "dhanteras",
    "d": 1793923200000,
    "t": 1793971477670,
    "k": 28,
@@ -954,7 +974,7 @@
    "g": false
   },
   {
-   "r": "dhanteras",
+   "r": "pradosham",
    "d": 1793923200000,
    "t": 1793971477670,
    "k": 28,
@@ -1054,7 +1074,7 @@
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
+   "r": "kartika_purnima",
    "d": 1795478400000,
    "t": 1795481744900,
    "k": 15,
@@ -1064,7 +1084,7 @@
    "g": false
   },
   {
-   "r": "kartika_purnima",
+   "r": "guru_nanak_jayanti",
    "d": 1795478400000,
    "t": 1795481744900,
    "k": 15,

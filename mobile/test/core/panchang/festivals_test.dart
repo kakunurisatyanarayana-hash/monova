@@ -31,7 +31,7 @@ void main() {
 
     test('every rule has a tithi set or a solar rashi, and tithi numbers are 1–30', () {
       for (final r in festivalRules) {
-        expect(r.tithis.isNotEmpty || r.solarRashi != null, isTrue, reason: r.id);
+        expect(r.tithis.isNotEmpty || r.solarRashi != null || r.relativeTo != null, isTrue, reason: r.id);
         for (final t in r.tithis) {
           expect(t >= 1 && t <= 30, isTrue, reason: '${r.id} tithi $t');
         }
@@ -39,10 +39,23 @@ void main() {
     });
   });
 
+  group('Sankranti days', () {
+    test('Bhogi is the day before and Kanuma the day after Makar Sankranti in 2024', () {
+      final sankranti = _of('makar_sankranti');
+      final bhogi = _of('bhogi');
+      final kanuma = _of('kanuma');
+      expect(sankranti, hasLength(1));
+      expect(bhogi, hasLength(1));
+      expect(kanuma, hasLength(1));
+      expect(bhogi.single.civilDate, sankranti.single.civilDate.subtract(const Duration(days: 1)));
+      expect(kanuma.single.civilDate, sankranti.single.civilDate.add(const Duration(days: 1)));
+    });
+  });
+
   group('engine invariants, 2024 at Hyderabad', () {
     test('every lunar occurrence has a tithi in its rule and a matching month', () {
       for (final o in _occ2024) {
-        if (o.rule.solarRashi != null) continue;
+        if (o.rule.solarRashi != null || o.rule.relativeTo != null) continue;
         expect(o.rule.tithis.contains(o.tithi), isTrue, reason: '${o.rule.id} tithi ${o.tithi}');
         if (o.rule.month != null) {
           expect(o.monthName, o.rule.month, reason: o.rule.id);

@@ -1,7 +1,7 @@
 {
  "year": 2029,
  "place": "hyderabad",
- "rulesFingerprint": "3fa8cda7",
+ "rulesFingerprint": "17ff9f05",
  "occurrences": [
   {
    "r": "sankashti_chaturthi",
@@ -44,6 +44,16 @@
    "g": false
   },
   {
+   "r": "bhogi",
+   "d": 1862956800000,
+   "t": 1862970199675,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "amavasya",
    "d": 1863043200000,
    "t": 1863047957243,
@@ -57,6 +67,16 @@
    "r": "makar_sankranti",
    "d": 1863043200000,
    "t": 1863056599675,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "kanuma",
+   "d": 1863129600000,
+   "t": 1863142999675,
    "k": 0,
    "m": "Pausha",
    "a": false,
@@ -274,7 +294,7 @@
    "g": false
   },
   {
-   "r": "gudi_padwa",
+   "r": "ugadi",
    "d": 1870819200000,
    "t": 1870821053121,
    "k": 1,
@@ -284,7 +304,7 @@
    "g": false
   },
   {
-   "r": "ugadi",
+   "r": "gudi_padwa",
    "d": 1870819200000,
    "t": 1870821053121,
    "k": 1,
@@ -434,7 +454,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1874534400000,
    "t": 1874535081219,
    "k": 15,
@@ -444,7 +464,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1874534400000,
    "t": 1874535081219,
    "k": 15,
@@ -1044,16 +1064,6 @@
    "g": false
   },
   {
-   "r": "kartika_purnima",
-   "d": 1889913600000,
-   "t": 1889916852093,
-   "k": 15,
-   "m": "Kartika",
-   "a": false,
-   "x": false,
-   "g": false
-  },
-  {
    "r": "purnima",
    "d": 1889913600000,
    "t": 1889916852093,
@@ -1065,6 +1075,16 @@
   },
   {
    "r": "guru_nanak_jayanti",
+   "d": 1889913600000,
+   "t": 1889916852093,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "kartika_purnima",
    "d": 1889913600000,
    "t": 1889916852093,
    "k": 15,
@@ -1164,7 +1184,7 @@
    "g": false
   },
   {
-   "r": "dattatreya_jayanti",
+   "r": "purnima",
    "d": 1892419200000,
    "t": 1892423453030,
    "k": 15,
@@ -1174,7 +1194,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "dattatreya_jayanti",
    "d": 1892419200000,
    "t": 1892423453030,
    "k": 15,
