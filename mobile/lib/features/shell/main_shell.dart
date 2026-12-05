@@ -43,8 +43,7 @@ class MainShell extends ConsumerWidget {
   static List<_SidebarSection> get _sidebarSections => <_SidebarSection>[
     _SidebarSection('Overview', [
       _SidebarItem('Dashboard', Icons.home_rounded, '/home'),
-      _SidebarItem('Record spending', Icons.north_east_rounded, '/entries'),
-      _SidebarItem('Record income', Icons.south_west_rounded, '/entries'),
+      _SidebarItem('Income and spending', Icons.swap_vert_rounded, '/entries'),
       _SidebarItem('History', Icons.bar_chart_rounded, '/monthly-review'),
       _SidebarItem('Reports', Icons.insights_rounded, '/report'),
       _SidebarItem(

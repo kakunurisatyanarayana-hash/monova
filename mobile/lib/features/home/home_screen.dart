@@ -249,10 +249,6 @@ class _PersonalHome extends ConsumerWidget {
                     label: const Text('Calculators & bill split'),
                     onPressed: () => context.push('/tools'),
                   ),
-                  ActionChip(
-                    label: const Text('All services'),
-                    onPressed: () => context.push('/services'),
-                  ),
                 ],
               ),
             ],
