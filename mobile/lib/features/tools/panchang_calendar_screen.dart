@@ -1,13 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/local_store.dart';
 import '../../core/panchang/calendar.dart';
 import '../../core/panchang/daily.dart';
 import '../../core/panchang/elements.dart';
+import '../../core/panchang/festivals/archive.dart';
 import '../../core/panchang/festivals/engine.dart';
+import '../../core/panchang/festivals/photos.dart';
 import '../../core/panchang/festivals/rules.dart';
 import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
@@ -159,31 +160,34 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   static String _dayKey(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// Changes when the festival rules change, so an old device cache is never used with new rules.
-  static String get _rulesFingerprint {
-    var h = 0;
-    for (final r in festivalRules) {
-      for (final u in '${r.id}|${r.month}|${r.tithis}|${r.solarRashi}|${r.observance}|${r.allowAdhika}'.codeUnits) {
-        h = (h * 31 + u) & 0x3fffffff;
-      }
-    }
-    return h.toRadixString(16);
-  }
-
-  /// Scans one month (not the whole year). Memory first, then the device cache, then the astronomy.
+  /// One month of festivals. Order: this session's memory, the shipped archive for the year (works offline),
+  /// the device cache, then the astronomy. Each step is skipped if its rules fingerprint does not match.
   static Future<List<FestivalOccurrence>> _loadMonth(DateTime m) async {
-    final key = 'panchang_fest_${m.year}_${m.month}_${_rulesFingerprint}';
+    final fp = FestivalArchive.rulesFingerprint();
+    final key = 'panchang_fest_${m.year}_${m.month}_$fp';
     final mem = _memory[key];
     if (mem != null) return mem;
+
+    try {
+      final raw = await rootBundle.loadString(FestivalArchive.assetPath(m.year));
+      final list = FestivalArchive.monthFromYear(raw, year: m.year, month: m.month);
+      if (list != null) {
+        _memory[key] = list;
+        return list;
+      }
+    } catch (_) {
+      // No shipped archive for this year. Fall through to the device cache.
+    }
+
     final store = await LocalStore.open();
     final raw = store.readText(key);
     if (raw != null) {
       try {
-        final list = _decode(raw);
+        final list = FestivalArchive.decodeOccurrences(raw);
         _memory[key] = list;
         return list;
       } catch (_) {
-        // A damaged cache entry is ignored and recomputed below.
+        // A damaged cache entry is ignored and recalculated below.
       }
     }
     final list = FestivalEngine.forRange(
@@ -192,43 +196,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       location: panchangLocation,
     );
     _memory[key] = list;
-    await store.writeText(key, _encode(list));
+    await store.writeText(key, FestivalArchive.encodeOccurrences(list));
     return list;
-  }
-
-  static String _encode(List<FestivalOccurrence> list) => jsonEncode([
-        for (final o in list)
-          {
-            'r': o.rule.id,
-            'd': o.civilDate.millisecondsSinceEpoch,
-            't': o.observanceTime.millisecondsSinceEpoch,
-            'k': o.tithi,
-            'm': o.monthName,
-            'a': o.adhika,
-            'x': o.kshaya,
-            'g': o.ambiguous,
-          },
-      ]);
-
-  static List<FestivalOccurrence> _decode(String raw) {
-    final byId = {for (final r in festivalRules) r.id: r};
-    final out = <FestivalOccurrence>[];
-    for (final e in jsonDecode(raw) as List<dynamic>) {
-      final m = e as Map<String, dynamic>;
-      final rule = byId[m['r']];
-      if (rule == null) continue;
-      out.add(FestivalOccurrence(
-        rule: rule,
-        civilDate: DateTime.fromMillisecondsSinceEpoch(m['d'] as int, isUtc: true),
-        observanceTime: DateTime.fromMillisecondsSinceEpoch(m['t'] as int, isUtc: true),
-        tithi: m['k'] as int,
-        monthName: m['m'] as String,
-        adhika: m['a'] as bool,
-        kshaya: m['x'] as bool,
-        ambiguous: m['g'] as bool,
-      ));
-    }
-    return out;
   }
 
   static Future<_DayInfo?> _loadDay(DateTime d) {
@@ -504,38 +473,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Festival banner, or a plain date header on ordinary days.
-        if (mainFestivals.isNotEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              gradient: c.aurora,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: Colors.white.withValues(alpha: 0.25),
-                  child: Icon(festivalIcon(mainFestivals.first.rule.id), size: 26, color: Colors.white),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final f in mainFestivals)
-                        Text(f.rule.name,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text('${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]} ${d.year} · unverified',
-                          style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        if (mainFestivals.isNotEmpty) _festivalBanner(context, mainFestivals, d),
         Row(
           children: [
             Text('${d.day}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: c.ink, height: 1)),
@@ -594,6 +532,76 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         const SizedBox(height: 12),
         _notesEditor(context),
       ],
+    );
+  }
+
+  /// Festival highlight: the bundled photo with its credit when there is one, otherwise a gradient with the festival icon.
+  Widget _festivalBanner(BuildContext context, List<FestivalOccurrence> festivals, DateTime d) {
+    final c = context.monova;
+    final first = festivals.first.rule.id;
+    final photo = festivalPhotos[first];
+    final names = [for (final f in festivals) f.rule.name].join(' · ');
+    final subtitle = '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]} ${d.year} · dates unverified';
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(names, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+        Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ],
+    );
+    final box = BorderRadius.circular(16);
+    if (photo != null) {
+      return ClipRRect(
+        borderRadius: box,
+        child: SizedBox(
+          height: 150,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(photo.asset, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(decoration: BoxDecoration(gradient: c.aurora))),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Colors.black.withValues(alpha: 0.75)],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 10,
+                child: text,
+              ),
+              Positioned(
+                right: 8,
+                top: 6,
+                child: Text(photo.credit, style: const TextStyle(color: Colors.white70, fontSize: 9)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(gradient: c.aurora, borderRadius: box),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: Colors.white.withValues(alpha: 0.25),
+            child: Icon(festivalIcon(first), size: 26, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: text),
+        ],
+      ),
     );
   }
 

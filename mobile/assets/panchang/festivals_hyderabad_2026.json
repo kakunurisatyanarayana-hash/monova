@@ -1,0 +1,1177 @@
+{
+ "year": 2026,
+ "place": "hyderabad",
+ "rulesFingerprint": "22a1e904",
+ "occurrences": [
+  {
+   "r": "pradosham",
+   "d": 1767225600000,
+   "t": 1767274496292,
+   "k": 13,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1767398400000,
+   "t": 1767403009435,
+   "k": 15,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1767657600000,
+   "t": 1767713538248,
+   "k": 19,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1768348800000,
+   "t": 1768353554592,
+   "k": 26,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "makar_sankranti",
+   "d": 1768348800000,
+   "t": 1768382912426,
+   "k": 0,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1768521600000,
+   "t": 1768571047820,
+   "k": 28,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1768521600000,
+   "t": 1768589748935,
+   "k": 29,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1768694400000,
+   "t": 1768699172788,
+   "k": 30,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "vasant_panchami",
+   "d": 1769126400000,
+   "t": 1769131168073,
+   "k": 5,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ratha_saptami",
+   "d": 1769299200000,
+   "t": 1769303957527,
+   "k": 7,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1769644800000,
+   "t": 1769649521679,
+   "k": 11,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1769731200000,
+   "t": 1769781134107,
+   "k": 13,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1769904000000,
+   "t": 1769908682151,
+   "k": 15,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1770249600000,
+   "t": 1770306994691,
+   "k": 19,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1770940800000,
+   "t": 1770945224252,
+   "k": 26,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1771027200000,
+   "t": 1771077557918,
+   "k": 28,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1771113600000,
+   "t": 1771181999625,
+   "k": 29,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "maha_shivaratri",
+   "d": 1771113600000,
+   "t": 1771181999625,
+   "k": 29,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1771286400000,
+   "t": 1771290706277,
+   "k": 30,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1772150400000,
+   "t": 1772154352348,
+   "k": 11,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1772496000000,
+   "t": 1772499790817,
+   "k": 15,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "holi",
+   "d": 1772582400000,
+   "t": 1772586148973,
+   "k": 16,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1772755200000,
+   "t": 1772810787120,
+   "k": 19,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1773532800000,
+   "t": 1773536059577,
+   "k": 26,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1773619200000,
+   "t": 1773670086607,
+   "k": 28,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1773705600000,
+   "t": 1773773649371,
+   "k": 29,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1773878400000,
+   "t": 1773881472476,
+   "k": 30,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ram_navami",
+   "d": 1774483200000,
+   "t": 1774507913088,
+   "k": 9,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1774742400000,
+   "t": 1774744996919,
+   "k": 11,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1774828800000,
+   "t": 1774879851833,
+   "k": 13,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "hanuman_jayanti",
+   "d": 1775088000000,
+   "t": 1775090407546,
+   "k": 15,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1775088000000,
+   "t": 1775090407546,
+   "k": 15,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1775347200000,
+   "t": 1775404396246,
+   "k": 19,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1776038400000,
+   "t": 1776040307156,
+   "k": 26,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1776211200000,
+   "t": 1776262446808,
+   "k": 28,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1776211200000,
+   "t": 1776278752883,
+   "k": 29,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1776384000000,
+   "t": 1776385737239,
+   "k": 30,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "akshaya_tritiya",
+   "d": 1776643200000,
+   "t": 1776644815327,
+   "k": 3,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1777248000000,
+   "t": 1777249352094,
+   "k": 11,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1777420800000,
+   "t": 1777472260556,
+   "k": 13,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "narasimha_jayanti",
+   "d": 1777507200000,
+   "t": 1777558677731,
+   "k": 14,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "buddha_purnima",
+   "d": 1777593600000,
+   "t": 1777594816912,
+   "k": 15,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1777593600000,
+   "t": 1777594816912,
+   "k": 15,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1777939200000,
+   "t": 1777998282983,
+   "k": 19,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1778630400000,
+   "t": 1778631291314,
+   "k": 26,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1778716800000,
+   "t": 1778768546498,
+   "k": 28,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1778803200000,
+   "t": 1778870539101,
+   "k": 29,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1778889600000,
+   "t": 1778890430697,
+   "k": 30,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1782345600000,
+   "t": 1782346418887,
+   "k": 11,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1782518400000,
+   "t": 1782570960603,
+   "k": 13,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1782691200000,
+   "t": 1782692082937,
+   "k": 15,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1783036800000,
+   "t": 1783094343817,
+   "k": 19,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1783814400000,
+   "t": 1783866988527,
+   "k": 28,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1783814400000,
+   "t": 1783882308506,
+   "k": 29,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1783987200000,
+   "t": 1783988368788,
+   "k": 30,
+   "m": "Jyeshtha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1784937600000,
+   "t": 1784938988908,
+   "k": 11,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1785024000000,
+   "t": 1785076415813,
+   "k": 13,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "guru_purnima",
+   "d": 1785283200000,
+   "t": 1785284664420,
+   "k": 15,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1785283200000,
+   "t": 1785284664420,
+   "k": 15,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1785628800000,
+   "t": 1785685593556,
+   "k": 19,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1786233600000,
+   "t": 1786235251925,
+   "k": 26,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1786320000000,
+   "t": 1786372015769,
+   "k": 28,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1786406400000,
+   "t": 1786474279646,
+   "k": 29,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1786492800000,
+   "t": 1786494497257,
+   "k": 30,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "nag_panchami",
+   "d": 1786924800000,
+   "t": 1786926566558,
+   "k": 5,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1787443200000,
+   "t": 1787445039182,
+   "k": 11,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1787616000000,
+   "t": 1787667431447,
+   "k": 13,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "raksha_bandhan",
+   "d": 1787788800000,
+   "t": 1787817766194,
+   "k": 15,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1787875200000,
+   "t": 1787877091665,
+   "k": 15,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1788134400000,
+   "t": 1788188482126,
+   "k": 19,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1788739200000,
+   "t": 1788741180819,
+   "k": 26,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1788825600000,
+   "t": 1788876373073,
+   "k": 28,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1788912000000,
+   "t": 1788979404318,
+   "k": 29,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1789084800000,
+   "t": 1789086812945,
+   "k": 30,
+   "m": "Shravana",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ganesh_chaturthi",
+   "d": 1789344000000,
+   "t": 1789368094973,
+   "k": 4,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1790035200000,
+   "t": 1790037298602,
+   "k": 11,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1790208000000,
+   "t": 1790257968887,
+   "k": 13,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1790380800000,
+   "t": 1790382931465,
+   "k": 15,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1790640000000,
+   "t": 1790691941801,
+   "k": 19,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1791244800000,
+   "t": 1791247028382,
+   "k": 26,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1791417600000,
+   "t": 1791466893114,
+   "k": 28,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1791417600000,
+   "t": 1791484418333,
+   "k": 29,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1791590400000,
+   "t": 1791592676022,
+   "k": 30,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "mahalaya_amavasya",
+   "d": 1791590400000,
+   "t": 1791592676022,
+   "k": 30,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "navaratri",
+   "d": 1791676800000,
+   "t": 1791679088885,
+   "k": 1,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "durga_ashtami",
+   "d": 1792368000000,
+   "t": 1792370406974,
+   "k": 8,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "vijayadashami",
+   "d": 1792540800000,
+   "t": 1792568435833,
+   "k": 10,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1792627200000,
+   "t": 1792629658830,
+   "k": 11,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1792713600000,
+   "t": 1792762279848,
+   "k": 13,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1792972800000,
+   "t": 1792975335070,
+   "k": 15,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1793232000000,
+   "t": 1793286412095,
+   "k": 19,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1793836800000,
+   "t": 1793839564749,
+   "k": 26,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "dhanteras",
+   "d": 1793923200000,
+   "t": 1793971477670,
+   "k": 28,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1793923200000,
+   "t": 1793971477670,
+   "k": 28,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1794009600000,
+   "t": 1794076190877,
+   "k": 29,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "deepavali",
+   "d": 1794096000000,
+   "t": 1794144237296,
+   "k": 30,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1794182400000,
+   "t": 1794185272643,
+   "k": 30,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "govardhan_puja",
+   "d": 1794268800000,
+   "t": 1794271700970,
+   "k": 1,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "bhai_dooj",
+   "d": 1794355200000,
+   "t": 1794358129818,
+   "k": 2,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "chhath",
+   "d": 1794700800000,
+   "t": 1794703850109,
+   "k": 6,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1795219200000,
+   "t": 1795222443459,
+   "k": 11,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1795305600000,
+   "t": 1795353688239,
+   "k": 13,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1795478400000,
+   "t": 1795481744900,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "kartika_purnima",
+   "d": 1795478400000,
+   "t": 1795481744900,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "karva_chauth",
+   "d": 1795737600000,
+   "t": 1795791882077,
+   "k": 19,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1795737600000,
+   "t": 1795791882077,
+   "k": 19,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "kalabhairav_jayanti",
+   "d": 1796083200000,
+   "t": 1796086790335,
+   "k": 23,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1796342400000,
+   "t": 1796346097653,
+   "k": 26,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1796515200000,
+   "t": 1796563382071,
+   "k": 28,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "masik_shivaratri",
+   "d": 1796601600000,
+   "t": 1796668659238,
+   "k": 29,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
+   "d": 1796688000000,
+   "t": 1796691840598,
+   "k": 30,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "vaikuntha_ekadashi",
+   "d": 1797724800000,
+   "t": 1797729044813,
+   "k": 11,
+   "m": "Margashirsha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1797724800000,
+   "t": 1797729044813,
+   "k": 11,
+   "m": "Margashirsha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "pradosham",
+   "d": 1797811200000,
+   "t": 1797859725554,
+   "k": 13,
+   "m": "Margashirsha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "dattatreya_jayanti",
+   "d": 1798070400000,
+   "t": 1798074763191,
+   "k": 15,
+   "m": "Margashirsha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "purnima",
+   "d": 1798070400000,
+   "t": 1798074763191,
+   "k": 15,
+   "m": "Margashirsha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1798243200000,
+   "t": 1798297054397,
+   "k": 19,
+   "m": "Margashirsha",
+   "a": false,
+   "x": false,
+   "g": false
+  }
+ ]
+}

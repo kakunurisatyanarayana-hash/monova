@@ -92,6 +92,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Offline festival archives for the Hindu calendar (made by tool/gen_panchang_data.dart).
+  assets:
+    - assets/panchang/
+    - assets/festival_photos/
+
   # Telugu and Devanagari (Hindi) glyphs. The default font has none of them, so these are fallbacks for those scripts.
   # Noto Sans, SIL Open Font License.
   fonts:
