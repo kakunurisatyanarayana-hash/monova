@@ -493,8 +493,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       maxWidth: 440,
       children: [
         Text(
-          'Hyderabad, IST. Festival dates are unverified until checked against a printed Panchangam. '
-          'Islamic dates are approximate.',
+          'Hyderabad, IST. Dates are calculated and approximate.',
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
