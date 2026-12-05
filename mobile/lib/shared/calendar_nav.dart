@@ -196,14 +196,22 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
         border: const OutlineInputBorder(),
       ),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          isDense: true,
-          menuMaxHeight: 320,
-          style: const TextStyle(fontSize: 15, color: Colors.black87),
-          items: items,
-          onChanged: onChanged,
+        child: Theme(
+          // Hover and highlight use the app's accent instead of Flutter's grey.
+          data: Theme.of(context).copyWith(
+            hoverColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+            highlightColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
+            focusColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+          ),
+          child: DropdownButton<T>(
+            value: value,
+            isExpanded: true,
+            isDense: true,
+            menuMaxHeight: 320,
+            style: const TextStyle(fontSize: 15, color: Colors.black87),
+            items: items,
+            onChanged: onChanged,
+          ),
         ),
       ),
     );
