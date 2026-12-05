@@ -78,4 +78,19 @@ void main() {
     test('Krishna Janmashtami 2024 ≈ 26 August', () => _expectNear('janmashtami', DateTime.utc(2024, 8, 26)));
     test('Deepavali 2024 ≈ 1 November', () => _expectNear('deepavali', DateTime.utc(2024, 11, 1)));
   });
+
+  group('2026 smoke tests against published dates (unverified, ±1 day)', () {
+    final occ2026 = FestivalEngine.forYear(year: 2026, location: _hyderabad);
+    void expectNear2026(String id, DateTime expected) {
+      final hits = [for (final o in occ2026) if (o.rule.id == id) o];
+      expect(hits, isNotEmpty, reason: '$id: no occurrence found in 2026');
+      expect(hits.first.civilDate.difference(expected).inDays.abs() <= 1, isTrue,
+          reason: '$id: got ${hits.first.civilDate}, expected about $expected');
+    }
+
+    test('Vaikuntha Ekadashi 2026 ≈ 20 December', () => expectNear2026('vaikuntha_ekadashi', DateTime.utc(2026, 12, 20)),
+        timeout: const Timeout(Duration(minutes: 5)));
+    test('Kalabhairav Jayanti 2026 ≈ 1 December', () => expectNear2026('kalabhairav_jayanti', DateTime.utc(2026, 12, 1)),
+        timeout: const Timeout(Duration(minutes: 5)));
+  });
 }
