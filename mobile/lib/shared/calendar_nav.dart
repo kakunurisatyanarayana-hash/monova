@@ -257,12 +257,15 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
   @override
   Widget build(BuildContext context) {
     final chosen = _chosenDay;
+    // A compact panel of at most 320 px, narrower when the screen is narrower.
+    final room = MediaQuery.sizeOf(context).width - 120;
+    final panelWidth = room < 320 ? room : 320.0;
 
     return AlertDialog(
       title: Text(widget.title),
       // Fills whatever width the dialog gives on a phone, so the dropdowns never overflow.
       content: SizedBox(
-        width: double.maxFinite,
+        width: panelWidth,
         child: widget.dayOnly
             ? Column(
                 mainAxisSize: MainAxisSize.min,
