@@ -1,7 +1,7 @@
 {
  "year": 2026,
  "place": "hyderabad",
- "rulesFingerprint": "23bf2591",
+ "rulesFingerprint": "3522c9fd",
  "occurrences": [
   {
    "r": "pradosham",
@@ -64,7 +64,7 @@
    "g": false
   },
   {
-   "r": "makar_sankranti",
+   "r": "thai_pongal",
    "d": 1768348800000,
    "t": 1768382912426,
    "k": 0,
@@ -74,7 +74,7 @@
    "g": false
   },
   {
-   "r": "thai_pongal",
+   "r": "makar_sankranti",
    "d": 1768348800000,
    "t": 1768382912426,
    "k": 0,
@@ -204,7 +204,7 @@
    "g": false
   },
   {
-   "r": "masik_shivaratri",
+   "r": "maha_shivaratri",
    "d": 1771113600000,
    "t": 1771181999625,
    "k": 29,
@@ -214,7 +214,7 @@
    "g": false
   },
   {
-   "r": "maha_shivaratri",
+   "r": "masik_shivaratri",
    "d": 1771113600000,
    "t": 1771181999625,
    "k": 29,
@@ -474,7 +474,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -484,7 +484,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1777593600000,
    "t": 1777594816912,
    "k": 15,
@@ -654,7 +654,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1785283200000,
    "t": 1785284664420,
    "k": 15,
@@ -664,7 +664,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1785283200000,
    "t": 1785284664420,
    "k": 15,
@@ -914,6 +914,16 @@
    "g": false
   },
   {
+   "r": "bathukamma",
+   "d": 1791590400000,
+   "t": 1791592676022,
+   "k": 0,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "amavasya",
    "d": 1791590400000,
    "t": 1791592676022,
@@ -1114,7 +1124,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_nanak_jayanti",
    "d": 1795478400000,
    "t": 1795481744900,
    "k": 15,
@@ -1124,7 +1134,7 @@
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
+   "r": "purnima",
    "d": 1795478400000,
    "t": 1795481744900,
    "k": 15,
@@ -1138,6 +1148,16 @@
    "d": 1795478400000,
    "t": 1795481744900,
    "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "karthika_deepam",
+   "d": 1795478400000,
+   "t": 1795481744900,
+   "k": 0,
    "m": "Kartika",
    "a": false,
    "x": false,
@@ -1214,7 +1234,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1797724800000,
    "t": 1797729044813,
    "k": 11,
@@ -1224,7 +1244,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1797724800000,
    "t": 1797729044813,
    "k": 11,

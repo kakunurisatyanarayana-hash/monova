@@ -1,7 +1,7 @@
 {
  "year": 2029,
  "place": "hyderabad",
- "rulesFingerprint": "23bf2591",
+ "rulesFingerprint": "3522c9fd",
  "occurrences": [
   {
    "r": "sankashti_chaturthi",
@@ -74,7 +74,7 @@
    "g": false
   },
   {
-   "r": "makar_sankranti",
+   "r": "thai_pongal",
    "d": 1863043200000,
    "t": 1863056599675,
    "k": 0,
@@ -84,7 +84,7 @@
    "g": false
   },
   {
-   "r": "thai_pongal",
+   "r": "makar_sankranti",
    "d": 1863043200000,
    "t": 1863056599675,
    "k": 0,
@@ -314,7 +314,7 @@
    "g": false
   },
   {
-   "r": "ugadi",
+   "r": "gudi_padwa",
    "d": 1870819200000,
    "t": 1870821053121,
    "k": 1,
@@ -324,7 +324,7 @@
    "g": false
   },
   {
-   "r": "gudi_padwa",
+   "r": "ugadi",
    "d": 1870819200000,
    "t": 1870821053121,
    "k": 1,
@@ -664,7 +664,7 @@
    "g": false
   },
   {
-   "r": "guru_purnima",
+   "r": "purnima",
    "d": 1879632000000,
    "t": 1879633392996,
    "k": 15,
@@ -674,7 +674,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "guru_purnima",
    "d": 1879632000000,
    "t": 1879633392996,
    "k": 15,
@@ -944,6 +944,16 @@
    "g": false
   },
   {
+   "r": "bathukamma",
+   "d": 1886025600000,
+   "t": 1886027841964,
+   "k": 0,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "mahalaya_amavasya",
    "d": 1886025600000,
    "t": 1886027841964,
@@ -1144,7 +1154,17 @@
    "g": false
   },
   {
-   "r": "karva_chauth",
+   "r": "karthika_deepam",
+   "d": 1889913600000,
+   "t": 1889916852093,
+   "k": 0,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
    "d": 1890172800000,
    "t": 1890226135490,
    "k": 19,
@@ -1154,7 +1174,7 @@
    "g": false
   },
   {
-   "r": "sankashti_chaturthi",
+   "r": "karva_chauth",
    "d": 1890172800000,
    "t": 1890226135490,
    "k": 19,
@@ -1204,7 +1224,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1892073600000,
    "t": 1892077725698,
    "k": 11,
@@ -1214,7 +1234,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1892073600000,
    "t": 1892077725698,
    "k": 11,
@@ -1234,7 +1254,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "dattatreya_jayanti",
    "d": 1892419200000,
    "t": 1892423453030,
    "k": 15,
@@ -1244,7 +1264,7 @@
    "g": false
   },
   {
-   "r": "dattatreya_jayanti",
+   "r": "purnima",
    "d": 1892419200000,
    "t": 1892423453030,
    "k": 15,

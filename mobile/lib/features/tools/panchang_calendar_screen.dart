@@ -49,6 +49,7 @@ const _festivalEmoji = <String, String>{
   // Added with the regional and other-faith festivals
   'lohri': '🪵', 'thai_pongal': '🍲', 'bohag_bihu': '🥁', 'rath_yatra': '🛕',
   'paryushan': '🍃', 'navroz': '🌷',
+  'karthika_deepam': '🏮', 'bathukamma': '🌼',
 };
 
 /// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.

@@ -1,7 +1,7 @@
 {
  "year": 2030,
  "place": "hyderabad",
- "rulesFingerprint": "23bf2591",
+ "rulesFingerprint": "3522c9fd",
  "occurrences": [
   {
    "r": "pradosham",
@@ -54,7 +54,7 @@
    "g": false
   },
   {
-   "r": "makar_sankranti",
+   "r": "thai_pongal",
    "d": 1894579200000,
    "t": 1894614710537,
    "k": 0,
@@ -64,7 +64,7 @@
    "g": false
   },
   {
-   "r": "thai_pongal",
+   "r": "makar_sankranti",
    "d": 1894579200000,
    "t": 1894614710537,
    "k": 0,
@@ -354,7 +354,7 @@
    "g": false
   },
   {
-   "r": "gudi_padwa",
+   "r": "ugadi",
    "d": 1901404800000,
    "t": 1901407160177,
    "k": 1,
@@ -364,7 +364,7 @@
    "g": false
   },
   {
-   "r": "ugadi",
+   "r": "gudi_padwa",
    "d": 1901404800000,
    "t": 1901407160177,
    "k": 1,
@@ -994,7 +994,7 @@
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "mahalaya_amavasya",
    "d": 1916697600000,
    "t": 1916699739361,
    "k": 30,
@@ -1004,7 +1004,17 @@
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "bathukamma",
+   "d": 1916697600000,
+   "t": 1916699739361,
+   "k": 0,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "amavasya",
    "d": 1916697600000,
    "t": 1916699739361,
    "k": 30,
@@ -1094,7 +1104,7 @@
    "g": false
   },
   {
-   "r": "pradosham",
+   "r": "dhanteras",
    "d": 1919030400000,
    "t": 1919079042677,
    "k": 28,
@@ -1104,7 +1114,7 @@
    "g": false
   },
   {
-   "r": "dhanteras",
+   "r": "pradosham",
    "d": 1919030400000,
    "t": 1919079042677,
    "k": 28,
@@ -1194,10 +1204,10 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "karthika_deepam",
    "d": 1920499200000,
    "t": 1920502100659,
-   "k": 15,
+   "k": 0,
    "m": "Kartika",
    "a": false,
    "x": false,
@@ -1224,7 +1234,17 @@
    "g": false
   },
   {
-   "r": "sankashti_chaturthi",
+   "r": "purnima",
+   "d": 1920499200000,
+   "t": 1920502100659,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "karva_chauth",
    "d": 1920758400000,
    "t": 1920811340079,
    "k": 19,
@@ -1234,7 +1254,7 @@
    "g": false
   },
   {
-   "r": "karva_chauth",
+   "r": "sankashti_chaturthi",
    "d": 1920758400000,
    "t": 1920811340079,
    "k": 19,
@@ -1324,7 +1344,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "dattatreya_jayanti",
    "d": 1923004800000,
    "t": 1923008676222,
    "k": 15,
@@ -1334,7 +1354,7 @@
    "g": false
   },
   {
-   "r": "dattatreya_jayanti",
+   "r": "purnima",
    "d": 1923004800000,
    "t": 1923008676222,
    "k": 15,
