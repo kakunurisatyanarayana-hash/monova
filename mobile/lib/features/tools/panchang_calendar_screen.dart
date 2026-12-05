@@ -972,6 +972,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           controller: _noteController,
           maxLines: 3,
           minLines: 1,
+          // Room for a long note or a short story. The limit keeps one note within the sync size cap.
+          maxLength: 20000,
           decoration: InputDecoration(
             hintText: 'Puja plans, fasting, reminders for this day',
             isDense: true,
