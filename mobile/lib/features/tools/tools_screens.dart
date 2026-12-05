@@ -832,19 +832,33 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
   /// The bill total typed above, in rupees. Commas are ignored, as in _calculate.
   double get _totalPreviewRupees => double.tryParse(_total.text.replaceAll(',', '').trim()) ?? 0;
 
-  /// The equal share per included person, in rupees, from the bill total typed above.
-  double get _equalShareRupees {
-    final count = _included.where((x) => x).length;
-    return count == 0 ? 0 : _totalPreviewRupees / count;
+  /// Equal-mode share in paise for each included person. Uses the same split as Calculate, so the numbers shown
+  /// on the rows add up to the bill and match what is saved.
+  Map<int, int> get _equalCents {
+    final included = [for (var i = 0; i < _names.length; i++) if (_included[i]) i];
+    final totalCents = (_totalPreviewRupees * 100).round();
+    if (included.isEmpty || totalCents <= 0) return {};
+    final cents = FinanceCalc.splitCents(
+      totalCents: totalCents,
+      mode: 'equal',
+      values: List<double?>.filled(included.length, null),
+    );
+    return {for (var k = 0; k < included.length; k++) included[k]: cents[k]};
   }
 
   /// Line under the people: total, number of people, and each share in equal mode.
   String _summaryLine() {
     final count = _included.where((x) => x).length;
+    final shares = _equalCents.values.toList()..sort();
+    final each = shares.isEmpty
+        ? null
+        : shares.first == shares.last
+            ? '${money(shares.first / 100)} each'
+            : '${money(shares.first / 100)} to ${money(shares.last / 100)} each';
     return [
       'Total ${money(_totalPreviewRupees)}',
       '$count ${count == 1 ? 'person' : 'people'}',
-      if (_mode == 'equal' && count > 0) '${money(_equalShareRupees)} each',
+      if (_mode == 'equal' && each != null) each,
     ].join('  ·  ');
   }
 
@@ -887,7 +901,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
               // In equal mode each included person's share is shown on their row, so nobody has to work it out.
               child: _mode == 'equal'
                   ? Text(
-                      _included[i] ? money(_equalShareRupees) : '—',
+                      _included[i] ? money((_equalCents[i] ?? 0) / 100) : '—',
                       textAlign: TextAlign.end,
                       style: TextStyle(fontWeight: FontWeight.w800, color: _included[i] ? c.ink : c.muted),
                     )
