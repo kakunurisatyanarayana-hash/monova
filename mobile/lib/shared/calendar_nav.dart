@@ -101,7 +101,7 @@ class MonthYearNav extends StatelessWidget {
   }
 }
 
-/// Date fields: year and month dropdowns, then the day calendar. Same parameters as [showDatePicker].
+/// Date fields: day, month and year dropdowns. Same parameters as [showDatePicker].
 /// Returns the chosen day (local midnight), or null when cancelled.
 Future<DateTime?> pickDate({
   required BuildContext context,
@@ -139,11 +139,11 @@ class _MonthYearDialog extends StatefulWidget {
   final int firstYear;
   final int lastYear;
 
-  /// Bounds for the day calendar when used for a date field.
+  /// Bounds for the day when used for a date field.
   final DateTime? minDate;
   final DateTime? maxDate;
 
-  /// True for date fields: the dialog must return a day, not a month.
+  /// True for date fields: the dialog returns a full date, chosen from day, month and year dropdowns.
   final bool dayOnly;
 
   final String title;
@@ -153,131 +153,101 @@ class _MonthYearDialog extends StatefulWidget {
 }
 
 class _MonthYearDialogState extends State<_MonthYearDialog> {
+  late int _d = widget.month.day;
   late int _m = widget.month.month;
   late int _y = widget.month.year.clamp(widget.firstYear, widget.lastYear);
 
-  /// The year can be typed; the chips below are quick picks around the selected year.
-  late final TextEditingController _yearText = TextEditingController(
-    text: '$_y',
-  );
+  int get _daysInMonth => DateTime.utc(_y, _m + 1, 0).day;
 
-  /// Seven years: the selected one and three either side, kept inside the allowed range.
-  List<int> get _nearYears {
-    var from = _y - 3;
-    if (from < widget.firstYear) from = widget.firstYear;
-    if (from > widget.lastYear - 6) from = widget.lastYear - 6;
-    return [for (var y = from; y <= from + 6; y++) y];
-  }
-
-  void _setYear(int y) {
-    setState(() => _y = y);
-    _yearText.text = '$y';
-  }
-
-  @override
-  void dispose() {
-    _yearText.dispose();
-    super.dispose();
-  }
-
-  /// Shown under the year field once four digits are typed outside the allowed range.
-  String? _yearError() {
-    final text = _yearText.text;
-    if (text.length < 4) return null;
-    final y = int.tryParse(text);
-    if (y != null && y >= widget.firstYear && y <= widget.lastYear) return null;
-    return 'Enter a year from ${widget.firstYear} to ${widget.lastYear}';
-  }
-
-  Future<void> _pickDay() async {
-    var initial = (_y == widget.month.year && _m == widget.month.month)
-        ? widget.month
-        : DateTime(_y, _m, 1);
+  DateTime? get _chosenDay {
+    final day = _d > _daysInMonth ? _daysInMonth : _d;
+    final date = DateTime(_y, _m, day);
     final first = widget.minDate ?? DateTime(widget.firstYear);
     final last = widget.maxDate ?? DateTime(widget.lastYear, 12, 31);
-    if (initial.isBefore(first)) initial = first;
-    if (initial.isAfter(last)) initial = last;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: first,
-      lastDate: last,
+    if (date.isBefore(first) || date.isAfter(last)) return null;
+    return date;
+  }
+
+  Widget _dropdown<T>({
+    required String label,
+    required T value,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?> onChanged,
+  }) {
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          menuMaxHeight: 320,
+          items: items,
+          onChanged: onChanged,
+        ),
+      ),
     );
-    if (picked != null && mounted) {
-      Navigator.pop(context, DateTime(picked.year, picked.month, picked.day));
-    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final day = _d > _daysInMonth ? _daysInMonth : _d;
+    final chosen = _chosenDay;
+
     return AlertDialog(
       title: Text(widget.title),
-      // Months and years are tappable chips that wrap onto several rows, so nothing overlaps on a narrow phone.
-      // Scrolls on short phones instead of overflowing the dialog.
-      content: SingleChildScrollView(
-        child: SizedBox(
-          width: double.maxFinite,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Month',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (var i = 1; i <= 12; i++)
-                    ChoiceChip(
-                      label: Text(monthLongNames[i - 1].substring(0, 3)),
-                      selected: _m == i,
-                      onSelected: (_) => setState(() => _m = i),
+      content: SizedBox(
+        width: 300,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                if (widget.dayOnly) ...[
+                  SizedBox(
+                    width: 84,
+                    child: _dropdown<int>(
+                      label: 'Day',
+                      value: day,
+                      items: [
+                        for (var d = 1; d <= _daysInMonth; d++)
+                          DropdownMenuItem(value: d, child: Text('$d')),
+                      ],
+                      onChanged: (v) => setState(() => _d = v ?? _d),
                     ),
+                  ),
+                  const SizedBox(width: 8),
                 ],
-              ),
-              const SizedBox(height: 16),
-              const Text('Year', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _yearText,
-                keyboardType: TextInputType.number,
-                maxLength: 4,
-                decoration: InputDecoration(
-                  isDense: true,
-                  counterText: '',
-                  hintText: 'Type a year',
-                  errorText: _yearError(),
-                  border: const OutlineInputBorder(),
+                Expanded(
+                  child: _dropdown<int>(
+                    label: 'Month',
+                    value: _m,
+                    items: [
+                      for (var i = 1; i <= 12; i++)
+                        DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
+                    ],
+                    onChanged: (v) => setState(() => _m = v ?? _m),
+                  ),
                 ),
-                onChanged: (text) {
-                  final y = int.tryParse(text);
-                  if (y != null &&
-                      y >= widget.firstYear &&
-                      y <= widget.lastYear) {
-                    setState(() => _y = y);
-                  } else {
-                    setState(() {});
-                  }
-                },
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final y in _nearYears)
-                    ChoiceChip(
-                      label: Text('$y'),
-                      selected: _y == y,
-                      onSelected: (_) => _setYear(y),
-                    ),
-                ],
-              ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 96,
+                  child: _dropdown<int>(
+                    label: 'Year',
+                    value: _y,
+                    items: [
+                      for (var y = widget.firstYear; y <= widget.lastYear; y++)
+                        DropdownMenuItem(value: y, child: Text('$y')),
+                    ],
+                    onChanged: (v) => setState(() => _y = v ?? _y),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
       actions: [
@@ -286,9 +256,15 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
           child: const Text('Cancel'),
         ),
         if (widget.dayOnly)
-          FilledButton(onPressed: _pickDay, child: const Text('Choose day'))
+          FilledButton(
+            onPressed: chosen == null ? null : () => Navigator.pop(context, chosen),
+            child: const Text('Choose'),
+          )
         else ...[
-          TextButton(onPressed: _pickDay, child: const Text('Pick a day')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, DateTime.utc(_y, _m, 1)),
+            child: const Text('Pick a day'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, DateTime.utc(_y, _m, 1)),
             child: const Text('Show month'),

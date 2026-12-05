@@ -27,8 +27,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Year'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'Dec'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, '2026'), findsOneWidget);
+    expect(find.text('December'), findsOneWidget);
+    expect(find.text('2026'), findsOneWidget);
     expect(errors, isEmpty, reason: errors.map((e) => e.exceptionAsString()).join('\n'));
   });
 }
