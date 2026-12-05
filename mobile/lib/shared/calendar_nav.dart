@@ -158,6 +158,21 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
   late int _m = widget.month.month;
   late int _y = widget.month.year.clamp(widget.firstYear, widget.lastYear);
 
+  /// Opens the year grid one row above the selected year, so the selection is visible without scrolling.
+  late final ScrollController _years = ScrollController(initialScrollOffset: _yearScrollOffset());
+
+  /// Four years per row, 46 px per row (40 px tall plus 6 px gap).
+  double _yearScrollOffset() {
+    final row = (_y - widget.firstYear) ~/ 4 - 1;
+    return row <= 0 ? 0 : row * 46.0;
+  }
+
+  @override
+  void dispose() {
+    _years.dispose();
+    super.dispose();
+  }
+
   Future<void> _pickDay() async {
     var initial = (_y == widget.month.year && _m == widget.month.month)
         ? widget.month
@@ -181,27 +196,53 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DropdownButton<int>(
-            value: _m,
-            items: [
-              for (var i = 1; i <= 12; i++)
-                DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
-            ],
-            onChanged: (v) => setState(() => _m = v ?? _m),
-          ),
-          const SizedBox(width: 16),
-          DropdownButton<int>(
-            value: _y,
-            items: [
-              for (var y = widget.firstYear; y <= widget.lastYear; y++)
-                DropdownMenuItem(value: y, child: Text('$y')),
-            ],
-            onChanged: (v) => setState(() => _y = v ?? _y),
-          ),
-        ],
+      // Months and years are tappable chips that wrap onto several rows, so nothing overlaps on a narrow phone.
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Month', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var i = 1; i <= 12; i++)
+                  ChoiceChip(
+                    label: Text(monthLongNames[i - 1].substring(0, 3)),
+                    selected: _m == i,
+                    onSelected: (_) => setState(() => _m = i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Text('Year', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 200,
+              child: GridView.builder(
+                controller: _years,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  mainAxisExtent: 40,
+                  crossAxisSpacing: 6,
+                  mainAxisSpacing: 6,
+                ),
+                itemCount: widget.lastYear - widget.firstYear + 1,
+                itemBuilder: (_, index) {
+                  final y = widget.firstYear + index;
+                  return ChoiceChip(
+                    label: Text('$y'),
+                    selected: _y == y,
+                    onSelected: (_) => setState(() => _y = y),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
