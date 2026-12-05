@@ -548,7 +548,6 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
             child: Container(
               height: 26,
               padding: const EdgeInsets.symmetric(horizontal: 9),
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: c.border),
