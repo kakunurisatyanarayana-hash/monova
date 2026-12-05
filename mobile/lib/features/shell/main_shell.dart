@@ -596,7 +596,6 @@ class _PhoneTopBar extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            const SizedBox(width: 8),
             Text(
               'MONOVA',
               style: TextStyle(
@@ -627,8 +626,11 @@ class _PhoneTopBar extends ConsumerWidget {
               icon: const Icon(Icons.mic_rounded),
               onPressed: () => showVoiceSheet(context),
             ),
+            const SizedBox(width: 4),
             const LanguageMenuButton(compact: true),
+            const SizedBox(width: 4),
             const ThemeMenuButton(compact: true),
+            const SizedBox(width: 6),
             InkWell(
               customBorder: const CircleBorder(),
               onTap: () => context.push('/profile'),
@@ -637,7 +639,7 @@ class _PhoneTopBar extends ConsumerWidget {
                 child: ProfileAvatar(
                   name: profile?.name ?? '',
                   photo: profile?.photo ?? '',
-                  radius: 16,
+                  radius: 15,
                 ),
               ),
             ),
@@ -660,7 +662,6 @@ class _PhoneTopBar extends ConsumerWidget {
                 PopupMenuItem(value: '/vault-hub', child: Text('Vault')),
               ],
             ),
-            const SizedBox(width: 4),
           ],
         ),
       ),
