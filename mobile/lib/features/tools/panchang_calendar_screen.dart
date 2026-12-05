@@ -14,6 +14,14 @@ import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
 
 /// Festival icons, chosen by what the day is. Fasting and moon days use a different colour from festivals.
+/// A short label for the month grid: the name without its bracketed alternative, and the second word for names that start with "Sri".
+String festivalShortName(String name) {
+  final base = name.split('(').first.trim();
+  final words = base.split(' ');
+  if (words.length > 1 && (words.first == 'Sri' || words.first == 'Shri')) return words[1];
+  return words.first;
+}
+
 IconData festivalIcon(String id) {
   switch (id) {
     case 'ugadi':
@@ -677,14 +685,24 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    // The festival's icon, in its tradition's colour. Names show on hover and in the day card.
+                    // The festival's short name, in its tradition's colour. The full name shows on hover and in the day card.
                     if (shown == null)
-                      const SizedBox(height: 14)
+                      const SizedBox(height: 12)
                     else
-                      Icon(
-                        festivalIcon(shown.id),
-                        size: 14,
-                        color: selected ? scheme.onPrimary : markerColor,
+                      SizedBox(
+                        width: 50,
+                        child: Text(
+                          festivalShortName(shown.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: selected ? scheme.onPrimary : markerColor,
+                          ),
+                        ),
                       ),
                   ],
                 ),
