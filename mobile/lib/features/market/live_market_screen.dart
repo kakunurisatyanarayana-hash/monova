@@ -223,6 +223,10 @@ class _MetalsTabState extends State<_MetalsTab> {
     final c = context.monova;
     if (!_loaded) return const LoadingBox();
     final selected = _selectedId;
+    final behindNote = sourceBehindMessage(
+      latestDate: latestAndPrevious(_prices, selected).latest?.date,
+      today: DateTime.now(),
+    );
     final quote = _latestQuote(selected);
     final national = _nationalPerGram(selected);
     final rate = quote?.perGram ?? national;
@@ -237,6 +241,10 @@ class _MetalsTabState extends State<_MetalsTab> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
         _StatusLine(updating: _updating, message: _message, sync: _sync),
+        if (behindNote != null) ...[
+          const SizedBox(height: 8),
+          Text(behindNote, style: TextStyle(color: c.warning, fontSize: 13, height: 1.4)),
+        ],
         const SizedBox(height: 12),
         _Header(
           metal: _metal,

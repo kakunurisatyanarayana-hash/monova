@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -117,6 +118,8 @@ class _BackupScreenState extends State<BackupScreen> {
       final store = await LocalStore.open();
       final current = await _readDevice();
       final result = mergeBackups(current, incoming);
+      // On web the data is kept in browser storage, which is small. Check there is room before writing anything.
+      if (kIsWeb) await checkBrowserSpace(restoreGrowthChars(current, result.merged));
       started = true;
       await VaultStore.save(result.merged.vault);
       await store.writeList(loanScenariosKey, result.merged.loanScenarios);

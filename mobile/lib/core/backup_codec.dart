@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'card_store.dart';
 import 'credit_ledger.dart';
@@ -212,6 +213,35 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
     recordsAdded: recordsAdded + farmAdded,
     customersAdded: customersAdded,
   );
+}
+
+/// How many more characters a restore adds to the device's data. Browser storage counts characters, so this is the
+/// number to reserve before writing. It is an estimate: it counts the whole backup, including data kept elsewhere,
+/// so it can be a little high but never low for the data that goes to browser storage.
+int restoreGrowthChars(BackupContents current, BackupContents merged) {
+  final before = jsonEncode(current.toJson()).length;
+  final after = jsonEncode(merged.toJson()).length;
+  return after > before ? after - before : 0;
+}
+
+/// On web, the app keeps its data in browser storage, which is small (about 5 MB on most browsers). This tries to
+/// reserve [extraChars] before a restore writes anything. If the browser refuses, it stops with a clear message and
+/// nothing has been changed.
+Future<void> checkBrowserSpace(int extraChars) async {
+  if (extraChars <= 0) return;
+  const probeKey = 'monova.restore.space-check';
+  final prefs = await SharedPreferences.getInstance();
+  try {
+    await prefs.setString(probeKey, 'x' * extraChars);
+  } catch (_) {
+    final mb = (extraChars * 2 / (1024 * 1024)).toStringAsFixed(1);
+    throw BackupException(
+      'This browser does not have enough space to restore this backup (about $mb MB more is needed). '
+      'Nothing was changed. Free space by removing data in this browser, or restore on the phone app.',
+    );
+  } finally {
+    await prefs.remove(probeKey);
+  }
 }
 
 /// Encrypts a backup with a passphrase (PBKDF2-SHA256 key, AES-256-GCM). The result is plain text that can be

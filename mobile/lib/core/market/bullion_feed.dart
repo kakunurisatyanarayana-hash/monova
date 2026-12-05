@@ -265,6 +265,19 @@ DateTime? parseDay(String text) {
   return date;
 }
 
+/// A note when the newest stored national day is older than the last weekday before [today], so the rate on screen may
+/// be several trading days old. Null when the rate is current. Public holidays are not known here, so a holiday can
+/// produce a note the text hedges with "may".
+String? sourceBehindMessage({required DateTime? latestDate, required DateTime today}) {
+  if (latestDate == null) return null;
+  var expected = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 1));
+  while (expected.weekday == DateTime.saturday || expected.weekday == DateTime.sunday) {
+    expected = expected.subtract(const Duration(days: 1));
+  }
+  if (!latestDate.isBefore(expected)) return null;
+  return 'The newest national rate is for ${_dayText(latestDate)}. Newer days are not in the source yet, so this may not be today\'s rate.';
+}
+
 /// The day as YYYY-MM-DD, the form the feed uses in its file names.
 String dayKey(DateTime d) => _dayText(d);
 
