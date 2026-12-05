@@ -228,6 +228,25 @@ const panchangLocation = PanchangLocation(
 
 const _notesKey = 'panchang_notes';
 
+/// Plain-language explanations shown on hover for each Panchang term.
+const panchangGlossary = <String, String>{
+  'Tithi': 'Lunar day: one thirtieth of a lunar month. "Ends at" is when the next tithi begins.',
+  'Nakshatra': 'Lunar mansion: the star group the Moon is passing through. "Ends at" is when it changes.',
+  'Yoga': 'Combined longitude of Sun and Moon. "Ends at" is when the next yoga begins.',
+  'Karana': 'Half a tithi. "Ends at" is when the next karana begins.',
+  'Sunrise': 'Local sunrise time.',
+  'Sunset': 'Local sunset time.',
+  'Moonrise': 'Local moonrise time.',
+  'Moonset': 'Local moonset time.',
+  'Brahma': 'Brahma Muhurtham: a quiet pre-dawn period, about 96 to 48 minutes before sunrise, traditionally used for prayer.',
+  'Abhijit': 'Abhijit Muhurtham: the middle of the day, traditionally considered auspicious for new beginnings.',
+  'Rahu': 'Rahu Kalam: a period traditionally avoided for starting new work.',
+  'Yamagandam':
+      'Yamagandam: a period traditionally avoided for starting new work.',
+  'Gulika':
+      'Gulika Kalam: a period traditionally avoided for starting new work.',
+};
+
 /// One observance on one civil day, from either the Hindu rules or another tradition.
 class _Entry {
   const _Entry({
@@ -771,10 +790,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final h = info.hindu;
     final d = _selected;
     final tiles = <(String, String)>[
-      ('Tithi', '${Elements.tithiName(h.tithi)} · till ${_till(p.tithis)}'),
-      ('Nakshatra', '${_first(p.nakshatras)} · till ${_till(p.nakshatras)}'),
-      ('Yoga', '${_first(p.yogas)} · till ${_till(p.yogas)}'),
-      ('Karana', '${_first(p.karanas)} · till ${_till(p.karanas)}'),
+      ('Tithi', '${Elements.tithiName(h.tithi)} · ends at ${_till(p.tithis)}'),
+      ('Nakshatra', '${_first(p.nakshatras)} · ends at ${_till(p.nakshatras)}'),
+      ('Yoga', '${_first(p.yogas)} · ends at ${_till(p.yogas)}'),
+      ('Karana', '${_first(p.karanas)} · ends at ${_till(p.karanas)}'),
       ('Sunrise', _hm(p.sunrise, p)),
       ('Sunset', _hm(p.sunset, p)),
       ('Moonrise', p.moonrise == null ? '–' : _hm(p.moonrise!, p)),
@@ -1055,6 +1074,22 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     );
   }
 
+  /// A label with a hover explanation, for terms people may not know (tithi, nakshatra, muhurta).
+  Widget _label(
+    BuildContext context,
+    String label, {
+    required TextStyle style,
+  }) {
+    final help = panchangGlossary[label];
+    final text = Text(label, style: style);
+    if (help == null) return text;
+    return Tooltip(
+      message: help,
+      waitDuration: const Duration(milliseconds: 250),
+      child: MouseRegion(cursor: SystemMouseCursors.help, child: text),
+    );
+  }
+
   /// Label and value pairs in two columns, without boxes, so the day card stays short.
   Widget _twoColumn(BuildContext context, List<(String, String)> items) {
     final c = context.monova;
@@ -1064,11 +1099,14 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: c.muted, fontSize: 11)),
+          _label(
+            context,
+            label,
+            style: TextStyle(color: c.muted, fontSize: 11),
+          ),
+          // Values wrap rather than being cut off, so the whole time and name always show.
           Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: c.ink,
               fontWeight: FontWeight.w700,
@@ -1107,13 +1145,16 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: TextStyle(color: c.muted, fontSize: 12)),
+            child: _label(
+              context,
+              label,
+              style: TextStyle(color: c.muted, fontSize: 12),
+            ),
           ),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.ink,
                 fontWeight: FontWeight.w600,
