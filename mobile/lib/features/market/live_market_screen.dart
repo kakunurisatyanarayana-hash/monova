@@ -324,6 +324,12 @@ class _MetalsTabState extends State<_MetalsTab> {
           ),
         ],
         const SizedBox(height: 14),
+        _CompareCard(
+          prices: _prices,
+          productId: selected,
+          unit: bullionProducts.firstWhere((p) => p.id == selected).unit,
+        ),
+        const SizedBox(height: 14),
         _HistoryCard(
           prices: _prices,
           productId: selected,
@@ -932,6 +938,7 @@ class _HistoryCard extends StatelessWidget {
               ButtonSegment(value: '7', label: Text('7 days')),
               ButtonSegment(value: '30', label: Text('30 days')),
               ButtonSegment(value: 'months', label: Text('Months')),
+              ButtonSegment(value: 'days', label: Text('Day by day')),
             ],
             selected: {view},
             onSelectionChanged: (s) => onView(s.first),
@@ -939,8 +946,151 @@ class _HistoryCard extends StatelessWidget {
           const SizedBox(height: 12),
           if (view == 'months')
             _MonthTable(prices: prices, productId: productId, unit: product.unit)
+          else if (view == 'days')
+            _DayTable(prices: prices, productId: productId, unit: product.unit)
           else
             _DayChart(prices: prices, productId: productId, unit: product.unit, days: int.parse(view)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The newest stored day compared with earlier days, so a person can see how the rate moved.
+class _CompareCard extends StatelessWidget {
+  const _CompareCard({required this.prices, required this.productId, required this.unit});
+
+  final List<StoredPrice> prices;
+  final String productId;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    final latest = latestAndPrevious(prices, productId).latest;
+    if (latest == null) {
+      return MonovaCard(
+        padding: const EdgeInsets.all(14),
+        child: Text('No saved national rate yet. Comparisons appear once days are downloaded.', style: TextStyle(color: c.muted, height: 1.4)),
+      );
+    }
+    final reference = perGram(latest.value, unit);
+    final rows = dayComparisons(prices, productId, unit, latest.date);
+    final header = TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700);
+    return MonovaCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Compared with ${dayLabel(latest.date)}', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('${money(reference)} per gram', style: TextStyle(color: c.ink, fontSize: 22, fontWeight: FontWeight.w800)),
+          const Divider(height: 18),
+          Row(
+            children: [
+              Expanded(flex: 4, child: Text('Earlier day', style: header)),
+              Expanded(flex: 3, child: Text('Rate', textAlign: TextAlign.right, style: header)),
+              Expanded(flex: 3, child: Text('Change to now', textAlign: TextAlign.right, style: header)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final r in rows) _compareRow(c, r, reference),
+          const SizedBox(height: 6),
+          Text(
+            'Shows only days that were downloaded. A day with no rate from the source shows "No rate".',
+            style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _compareRow(MonovaColors c, DayComparison r, double reference) {
+    final change = percentChange(r.value, reference);
+    final changeColor = change == null ? c.muted : (change >= 0 ? c.income : c.expense);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 4,
+            child: Text(
+              '${r.label}\n${dayLabel(r.date)}',
+              style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13, height: 1.3),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              r.value == null ? 'No rate' : money(r.value!),
+              textAlign: TextAlign.right,
+              style: TextStyle(color: r.value == null ? c.muted : c.ink, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              change == null ? '—' : '${change >= 0 ? '▲ +' : '▼ '}${change.toStringAsFixed(1)}%',
+              textAlign: TextAlign.right,
+              style: TextStyle(color: changeColor, fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Stored days, newest first, each with its rate and the change from the day before it that has a rate.
+class _DayTable extends StatelessWidget {
+  const _DayTable({required this.prices, required this.productId, required this.unit});
+
+  final List<StoredPrice> prices;
+  final String productId;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    final mine = [for (final p in prices) if (p.productId == productId) p]..sort((a, b) => b.date.compareTo(a.date));
+    if (mine.isEmpty) {
+      return Text('No saved rates yet. Days appear here as they are downloaded.', style: TextStyle(color: c.muted, height: 1.4));
+    }
+    final shown = mine.take(30).toList();
+    final header = TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(flex: 3, child: Text('Day', style: header)),
+            Expanded(flex: 3, child: Text('Rate per gram', textAlign: TextAlign.right, style: header)),
+            Expanded(flex: 3, child: Text('Change', textAlign: TextAlign.right, style: header)),
+          ],
+        ),
+        const Divider(height: 14),
+        for (var i = 0; i < shown.length; i++) _row(c, shown[i], i + 1 < mine.length ? mine[i + 1] : null),
+        const SizedBox(height: 6),
+        Text(
+          'Newest first. Change compares with the previous day that has a rate, so a gap is skipped. Showing the latest 30 stored days.',
+          style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(MonovaColors c, StoredPrice day, StoredPrice? before) {
+    final value = perGram(day.value, unit);
+    final change = percentChange(before == null ? null : perGram(before.value, unit), value);
+    final changeText = change == null ? 'First day' : '${change >= 0 ? '▲ +' : '▼ '}${change.toStringAsFixed(2)}%';
+    final changeColor = change == null ? c.muted : (change >= 0 ? c.income : c.expense);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(flex: 3, child: Text(dayLabel(day.date), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13))),
+          Expanded(flex: 3, child: Text(money(value), textAlign: TextAlign.right, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
+          Expanded(flex: 3, child: Text(changeText, textAlign: TextAlign.right, style: TextStyle(color: changeColor, fontWeight: FontWeight.w700, fontSize: 13))),
         ],
       ),
     );

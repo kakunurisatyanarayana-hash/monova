@@ -239,6 +239,55 @@ List<MonthSummary> monthlyAverages(List<StoredPrice> prices, String productId, S
   return (latest: mine.last, previous: mine.length >= 2 ? mine[mine.length - 2] : null);
 }
 
+/// The stored value per gram for one product on one day, or null when that day has no stored rate.
+double? valueOnDay(List<StoredPrice> prices, String productId, DateTime day, String unit) {
+  final key = _dayText(day);
+  for (final p in prices) {
+    if (p.productId == productId && _dayText(p.date) == key) return perGram(p.value, unit);
+  }
+  return null;
+}
+
+/// Moves a date back by whole months, keeping the day of month where the target month has it (31 March becomes 28 February).
+DateTime monthsBefore(DateTime d, int months) {
+  final first = DateTime(d.year, d.month - months, 1);
+  final lastDay = DateTime(first.year, first.month + 1, 0).day;
+  return DateTime(first.year, first.month, d.day > lastDay ? lastDay : d.day);
+}
+
+/// One earlier day to compare the reference day with, and its stored value when there is one.
+class DayComparison {
+  const DayComparison({required this.label, required this.date, required this.value});
+
+  final String label;
+  final DateTime date;
+
+  /// Per gram. Null when the source had no rate for that day, or it is not downloaded yet.
+  final double? value;
+}
+
+/// The reference day (the newest stored day) compared with earlier days: yesterday, a week, a month, three months and a year before.
+List<DayComparison> dayComparisons(List<StoredPrice> prices, String productId, String unit, DateTime reference) {
+  final ref = DateTime(reference.year, reference.month, reference.day);
+  final steps = <(String, DateTime)>[
+    ('Previous day', ref.subtract(const Duration(days: 1))),
+    ('A week earlier', ref.subtract(const Duration(days: 7))),
+    ('A month earlier', monthsBefore(ref, 1)),
+    ('Three months earlier', monthsBefore(ref, 3)),
+    ('A year earlier', monthsBefore(ref, 12)),
+  ];
+  return [
+    for (final (label, date) in steps)
+      DayComparison(label: label, date: date, value: valueOnDay(prices, productId, date, unit)),
+  ];
+}
+
+/// Percentage change from [from] to [to]. Null when either side is missing or [from] is zero.
+double? percentChange(double? from, double? to) {
+  if (from == null || to == null || from == 0) return null;
+  return (to - from) / from * 100;
+}
+
 enum Freshness { today, recent, old }
 
 /// Today for a price dated today (or later), recent within three days, old after that.
