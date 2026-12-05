@@ -14,6 +14,10 @@ class RefreshReport {
   bool get allOk => failedDatasets.isEmpty;
 }
 
+/// True while the national rate feed is paused: nothing is fetched and the screen shows a "not updated" note.
+/// Set to false only once a licensed source is connected and its terms allow showing the rates.
+const bool kNationalFeedPaused = true;
+
 /// Fetches gold and silver benchmarks from snapdata.dev, keeps them on this phone, and serves them offline.
 /// Only runs when the person opens Live Market and presses refresh. Nothing runs in the background.
 class BullionRepository {

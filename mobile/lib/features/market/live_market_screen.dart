@@ -151,7 +151,7 @@ class _MetalsTabState extends State<_MetalsTab> {
 
   /// Refreshes the national rate on open when it is more than six hours old, and keeps downloading older days.
   Future<void> _autoUpdate() async {
-    if (_updating || !mounted) return;
+    if (kNationalFeedPaused || _updating || !mounted) return;
     final now = DateTime.now().toUtc();
     final times = [_sync['gold']?.lastSuccess, _sync['silver']?.lastSuccess].whereType<DateTime>().toList();
     final stale = times.length < 2 || times.any((t) => now.difference(t) > _staleAfter);
@@ -223,10 +223,12 @@ class _MetalsTabState extends State<_MetalsTab> {
     final c = context.monova;
     if (!_loaded) return const LoadingBox();
     final selected = _selectedId;
-    final behindNote = sourceBehindMessage(
-      latestDate: latestAndPrevious(_prices, selected).latest?.date,
-      today: DateTime.now(),
-    );
+    final behindNote = kNationalFeedPaused
+        ? 'National rate not updated. Its source is paused until a licensed feed is connected. Jeweller quotes you add for a city are still current.'
+        : sourceBehindMessage(
+            latestDate: latestAndPrevious(_prices, selected).latest?.date,
+            today: DateTime.now(),
+          );
     final quote = _latestQuote(selected);
     final national = _nationalPerGram(selected);
     final rate = quote?.perGram ?? national;
