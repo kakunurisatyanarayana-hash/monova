@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import '../data/db/drift_ledger_repository.dart';
+import 'agri/farm_sync.dart' show defaultFarmStorage;
 import '../data/db/open_db.dart';
 import 'app_events.dart';
 import 'attachments.dart';
@@ -61,7 +64,8 @@ const recordKeys = <String>[
 ];
 
 /// A record's identity: its id when it has one, otherwise its full content.
-String recordIdentity(Map<String, dynamic> r) => r['id'] != null ? '${r['id']}' : r.toString();
+String recordIdentity(Map<String, dynamic> r) =>
+    r['id'] != null ? '${r['id']}' : r.toString();
 
 /// Reads every record list from this device, keyed by storage key.
 Future<Map<String, List<Map<String, dynamic>>>> readRecords() async {
@@ -69,8 +73,58 @@ Future<Map<String, List<Map<String, dynamic>>>> readRecords() async {
   return {for (final key in recordKeys) key: store.readList(key)};
 }
 
+/// Farm records. On phones they live in secure storage, not in the records above, so they are backed up separately.
+/// The farm sync queue and its version records (keys starting with monova.farm.sync) are not included: restoring an
+/// old queue could resend changes that were already sent.
+const farmBackupKeys = <String>[
+  'monova.farm.customers',
+  'monova.farm.fields',
+  'monova.farm.periods',
+  'monova.farm.employees',
+  'monova.farm.groups',
+  'monova.farm.labourjobs',
+  'monova.farm.trash',
+  // Older farm lists, kept so a backup from before the change still carries them.
+  'monova.agri.lots',
+  'monova.agri.workers',
+  'monova.agri.jobs',
+];
+
+/// Reads the farm records from this device's farm storage. A saved list that cannot be read stops the backup with an
+/// error: it never produces a backup that silently leaves that list out.
+Future<Map<String, List<Map<String, dynamic>>>> readFarmRecords() async {
+  final storage = defaultFarmStorage();
+  final out = <String, List<Map<String, dynamic>>>{};
+  for (final key in farmBackupKeys) {
+    final raw = await storage.read(key);
+    if (raw == null || raw.isEmpty) {
+      out[key] = const [];
+      continue;
+    }
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) {
+      throw StateError('Saved farm data under $key is not a list.');
+    }
+    out[key] = [for (final m in decoded) Map<String, dynamic>.from(m as Map)];
+  }
+  return out;
+}
+
+/// Writes merged farm records back to this device's farm storage. Keys not in [farmBackupKeys] are ignored.
+Future<void> writeFarmRecords(
+  Map<String, List<Map<String, dynamic>>> records,
+) async {
+  final storage = defaultFarmStorage();
+  for (final key in farmBackupKeys) {
+    final list = records[key];
+    if (list != null) await storage.write(key, jsonEncode(list));
+  }
+}
+
 /// Writes record lists back to this device, keyed by storage key. Keys not in [recordKeys] are ignored.
-Future<void> writeRecords(Map<String, List<Map<String, dynamic>>> records) async {
+Future<void> writeRecords(
+  Map<String, List<Map<String, dynamic>>> records,
+) async {
   final store = await LocalStore.open();
   for (final key in recordKeys) {
     final list = records[key];

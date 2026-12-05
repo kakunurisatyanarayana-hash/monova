@@ -1,5 +1,6 @@
 import 'customer_book_backup.dart';
 import 'record_backup.dart';
+
 import 'dart:convert';
 import 'dart:math';
 
@@ -29,7 +30,11 @@ class BackupContents {
     this.cards = const [],
     this.records = const {},
     this.customerBook = const [],
+    this.farm = const {},
   });
+
+  /// Farm records (customers, fields, crops, workers, groups, labour jobs, bin). Kept in farm storage, keyed by storage key.
+  final Map<String, List<Map<String, dynamic>>> farm;
 
   final List<VaultEntry> vault;
   final List<Map<String, dynamic>> loanScenarios;
@@ -45,22 +50,25 @@ class BackupContents {
   final List<Map<String, dynamic>> customerBook;
 
   Map<String, dynamic> toJson() => {
-        'format': 'monova-backup',
-        'version': 4,
-        'createdAt': DateTime.now().toUtc().toIso8601String(),
-        'vault': vault.map((e) => e.toJson()).toList(),
-        'loanScenarios': loanScenarios,
-        'calcHistory': calcHistory,
-        'cards': cards.map((c) => c.toJsonWithoutPhoto()).toList(),
-        'records': records,
-        'customerBook': customerBook,
-      };
+    'format': 'monova-backup',
+    'version': 5,
+    'createdAt': DateTime.now().toUtc().toIso8601String(),
+    'vault': vault.map((e) => e.toJson()).toList(),
+    'loanScenarios': loanScenarios,
+    'calcHistory': calcHistory,
+    'cards': cards.map((c) => c.toJsonWithoutPhoto()).toList(),
+    'records': records,
+    'customerBook': customerBook,
+    'farm': farm,
+  };
 
   factory BackupContents.fromJson(Map<String, dynamic> j) {
-    if (j['format'] != 'monova-backup') throw const BackupException('This is not a MONOVA backup.');
-    List<Map<String, dynamic>> maps(String key) => ((j[key] as List<dynamic>?) ?? [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
+    if (j['format'] != 'monova-backup')
+      throw const BackupException('This is not a MONOVA backup.');
+    List<Map<String, dynamic>> maps(String key) =>
+        ((j[key] as List<dynamic>?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
     return BackupContents(
       vault: maps('vault').map(VaultEntry.fromJson).toList(),
       loanScenarios: maps('loanScenarios'),
@@ -68,10 +76,21 @@ class BackupContents {
       cards: maps('cards').map(CardRecord.fromJson).toList(),
       records: {
         for (final e in ((j['records'] as Map?) ?? const {}).entries)
-          '${e.key}': [for (final m in (e.value as List<dynamic>)) Map<String, dynamic>.from(m as Map)],
+          '${e.key}': [
+            for (final m in (e.value as List<dynamic>))
+              Map<String, dynamic>.from(m as Map),
+          ],
       },
       // Older backups (version 3 and before) have no customer book; they restore with none.
       customerBook: maps('customerBook'),
+      // Backups before version 5 have no farm records.
+      farm: {
+        for (final e in ((j['farm'] as Map?) ?? const {}).entries)
+          '${e.key}': [
+            for (final m in (e.value as List<dynamic>))
+              Map<String, dynamic>.from(m as Map),
+          ],
+      },
     );
   }
 }
@@ -113,7 +132,12 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
     }
   }
 
-  List<Map<String, dynamic>> addMissing(List<Map<String, dynamic>> base, List<Map<String, dynamic>> extra, List<int> counter, int slot) {
+  List<Map<String, dynamic>> addMissing(
+    List<Map<String, dynamic>> base,
+    List<Map<String, dynamic>> extra,
+    List<int> counter,
+    int slot,
+  ) {
     final keys = base.map(jsonEncode).toSet();
     final out = [...base];
     for (final item in extra) {
@@ -126,8 +150,18 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
   }
 
   final counts = [0, 0];
-  final scenarios = addMissing(current.loanScenarios, incoming.loanScenarios, counts, 0);
-  final history = addMissing(current.calcHistory, incoming.calcHistory, counts, 1);
+  final scenarios = addMissing(
+    current.loanScenarios,
+    incoming.loanScenarios,
+    counts,
+    0,
+  );
+  final history = addMissing(
+    current.calcHistory,
+    incoming.calcHistory,
+    counts,
+    1,
+  );
 
   // Cards: same rule as the vault. A newer backup copy replaces the device copy, but keeps the device's photo,
   // because backups do not carry photos.
@@ -139,17 +173,28 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
       cardById[c.id] = c;
       cardsAdded++;
     } else if (c.updatedAt.isAfter(existing.updatedAt)) {
-      cardById[c.id] = c.hasPhoto ? c : c.copyWith(photoBase64: existing.photoBase64, photoType: existing.photoType);
+      cardById[c.id] = c.hasPhoto
+          ? c
+          : c.copyWith(
+              photoBase64: existing.photoBase64,
+              photoType: existing.photoType,
+            );
     }
   }
-  final cards = cardById.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  final cards = cardById.values.toList()
+    ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-  final (records, recordsAdded) = mergeRecordLists(current.records, incoming.records);
+  final (records, recordsAdded) = mergeRecordLists(
+    current.records,
+    incoming.records,
+  );
+  final (farm, farmAdded) = mergeRecordLists(current.farm, incoming.farm);
   final (customers, customersAdded) = mergeCustomerBooks(
     [for (final m in current.customerBook) CreditAccount.fromJson(m)],
     [for (final m in incoming.customerBook) CreditAccount.fromJson(m)],
   );
-  final vault = byId.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  final vault = byId.values.toList()
+    ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   return MergeResult(
     merged: BackupContents(
       vault: vault,
@@ -158,12 +203,13 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
       cards: cards,
       records: records,
       customerBook: [for (final a in customers) a.toJson()],
+      farm: farm,
     ),
     vaultAdded: vaultAdded,
     scenariosAdded: counts[0],
     historyAdded: counts[1],
     cardsAdded: cardsAdded,
-    recordsAdded: recordsAdded,
+    recordsAdded: recordsAdded + farmAdded,
     customersAdded: customersAdded,
   );
 }
@@ -174,14 +220,25 @@ class BackupCodec {
   static const _iterations = 120000;
   static final _random = Random.secure();
 
-  static List<int> _bytes(int n) => List<int>.generate(n, (_) => _random.nextInt(256));
+  static List<int> _bytes(int n) =>
+      List<int>.generate(n, (_) => _random.nextInt(256));
 
-  static Future<SecretKey> _deriveKey(String passphrase, List<int> salt, int iterations) {
-    return Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256)
-        .deriveKeyFromPassword(password: passphrase, nonce: salt);
+  static Future<SecretKey> _deriveKey(
+    String passphrase,
+    List<int> salt,
+    int iterations,
+  ) {
+    return Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations,
+      bits: 256,
+    ).deriveKeyFromPassword(password: passphrase, nonce: salt);
   }
 
-  static Future<String> encrypt(BackupContents contents, String passphrase) async {
+  static Future<String> encrypt(
+    BackupContents contents,
+    String passphrase,
+  ) async {
     final salt = _bytes(16);
     final nonce = _bytes(12);
     final key = await _deriveKey(passphrase, salt, _iterations);
@@ -202,10 +259,19 @@ class BackupCodec {
 
   static Future<BackupContents> decrypt(String text, String passphrase) async {
     final trimmed = text.trim();
-    if (!trimmed.startsWith(_backupPrefix)) throw const BackupException('This is not a MONOVA backup. Copy the whole text from the backup screen.');
+    if (!trimmed.startsWith(_backupPrefix))
+      throw const BackupException(
+        'This is not a MONOVA backup. Copy the whole text from the backup screen.',
+      );
     try {
-      final env = jsonDecode(utf8.decode(base64Decode(trimmed.substring(_backupPrefix.length)))) as Map<String, dynamic>;
-      final key = await _deriveKey(passphrase, base64Decode(env['salt'] as String), env['iterations'] as int);
+      final env = jsonDecode(
+        utf8.decode(base64Decode(trimmed.substring(_backupPrefix.length))),
+      ) as Map<String, dynamic>;
+      final key = await _deriveKey(
+        passphrase,
+        base64Decode(env['salt'] as String),
+        env['iterations'] as int,
+      );
       final clear = await AesGcm.with256bits().decrypt(
         SecretBox(
           base64Decode(env['data'] as String),
@@ -214,12 +280,16 @@ class BackupCodec {
         ),
         secretKey: key,
       );
-      return BackupContents.fromJson(jsonDecode(utf8.decode(clear)) as Map<String, dynamic>);
+      return BackupContents.fromJson(
+        jsonDecode(utf8.decode(clear)) as Map<String, dynamic>,
+      );
     } on BackupException {
       rethrow;
     } catch (_) {
       // Wrong passphrase and damaged text look the same from outside, so the message covers both.
-      throw const BackupException('Wrong passphrase, or the backup text was changed or cut short.');
+      throw const BackupException(
+        'Wrong passphrase, or the backup text was changed or cut short.',
+      );
     }
   }
 }

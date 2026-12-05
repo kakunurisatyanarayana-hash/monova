@@ -50,13 +50,16 @@ class _BackupScreenState extends State<BackupScreen> {
       cards: await CardStore.load(),
       records: await readRecords(),
       customerBook: await readCustomerBook(),
+      farm: await readFarmRecords(),
     );
   }
 
   Future<void> _create() async {
     final pass = _passphrase.text;
     if (pass.length < 8) {
-      setState(() => _backupError = 'Use a passphrase of at least 8 characters. You will need it to restore.');
+      setState(
+        () => _backupError = 'Use a passphrase of at least 8 characters. You will need it to restore.',
+      );
       return;
     }
     if (pass != _confirm.text) {
@@ -72,7 +75,11 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       setState(() => _backupText = text);
     } catch (_) {
-      if (mounted) setState(() => _backupError = 'The backup could not be created. Please try again.');
+      if (mounted)
+        setState(
+          () => _backupError =
+              'The backup could not be created. Please try again.',
+        );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -83,7 +90,9 @@ class _BackupScreenState extends State<BackupScreen> {
     if (text == null) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup copied. Paste it somewhere safe.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Backup copied. Paste it somewhere safe.')),
+    );
   }
 
   Future<void> _restore() async {
@@ -98,37 +107,55 @@ class _BackupScreenState extends State<BackupScreen> {
       _busy = true;
       _restoreMessage = null;
     });
+    // Set once the first write starts, so a failure after that is reported as partial, not as "nothing changed".
+    var started = false;
     try {
-      final incoming = await BackupCodec.decrypt(_restoreText.text, _restorePassphrase.text);
+      final incoming = await BackupCodec.decrypt(
+        _restoreText.text,
+        _restorePassphrase.text,
+      );
       final store = await LocalStore.open();
       final current = await _readDevice();
       final result = mergeBackups(current, incoming);
+      started = true;
       await VaultStore.save(result.merged.vault);
       await store.writeList(loanScenariosKey, result.merged.loanScenarios);
       await store.writeList(calcHistoryKey, result.merged.calcHistory);
       await CardStore.save(result.merged.cards);
       await writeRecords(result.merged.records);
       await writeCustomerBook(result.merged.customerBook);
+      await writeFarmRecords(result.merged.farm);
       if (!mounted) return;
-      final nothingNew = result.vaultAdded == 0 && result.scenariosAdded == 0 && result.historyAdded == 0 && result.cardsAdded == 0 && result.recordsAdded == 0 && result.customersAdded == 0;
+      final nothingNew =
+          result.vaultAdded == 0 &&
+          result.scenariosAdded == 0 &&
+          result.historyAdded == 0 &&
+          result.cardsAdded == 0 &&
+          result.recordsAdded == 0 &&
+          result.customersAdded == 0;
       setState(() {
         _restoreOk = true;
         _restoreMessage = nothingNew
             ? 'Nothing new to add. Everything in this backup is already on this device.'
             : 'Restored: ${result.vaultAdded} passwords and notes, ${result.cardsAdded} cards, '
-                '${result.scenariosAdded} loan scenarios, ${result.historyAdded} calculator history items. '
-                'Nothing on this device was removed. Card photos are not in a backup, so add them again on this device if needed.';
+                  '${result.scenariosAdded} loan scenarios, ${result.historyAdded} calculator history items. '
+                  'Nothing on this device was removed. Card photos are not in a backup, so add them again on this device if needed.';
       });
     } on BackupException catch (e) {
-      if (mounted) setState(() {
-        _restoreOk = false;
-        _restoreMessage = e.message;
-      });
+      if (mounted)
+        setState(() {
+          _restoreOk = false;
+          _restoreMessage = e.message;
+        });
     } catch (_) {
-      if (mounted) setState(() {
-        _restoreOk = false;
-        _restoreMessage = 'The backup could not be restored. Nothing was changed.';
-      });
+      if (mounted)
+        setState(() {
+          _restoreOk = false;
+          _restoreMessage = started
+              ? 'The restore stopped partway, so some data may already be restored. Run the restore again with the same text: '
+                    'it only adds what is missing, and nothing is removed.'
+              : 'The backup could not be restored. Nothing was changed.';
+        });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -161,7 +188,10 @@ class _BackupScreenState extends State<BackupScreen> {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Passphrase (at least 8 characters)', prefixIcon: Icon(Icons.key_rounded)),
+                  decoration: const InputDecoration(
+                    labelText: 'Passphrase (at least 8 characters)',
+                    prefixIcon: Icon(Icons.key_rounded),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -169,11 +199,17 @@ class _BackupScreenState extends State<BackupScreen> {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Type the passphrase again', prefixIcon: Icon(Icons.key_outlined)),
+                  decoration: const InputDecoration(
+                    labelText: 'Type the passphrase again',
+                    prefixIcon: Icon(Icons.key_outlined),
+                  ),
                 ),
                 if (_backupError != null) ...[
                   const SizedBox(height: 10),
-                  Text(_backupError!, style: TextStyle(color: c.expense, fontSize: 13)),
+                  Text(
+                    _backupError!,
+                    style: TextStyle(color: c.expense, fontSize: 13),
+                  ),
                 ],
                 const SizedBox(height: 14),
                 FilledButton.icon(
@@ -185,11 +221,19 @@ class _BackupScreenState extends State<BackupScreen> {
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: c.base, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.border)),
+                    decoration: BoxDecoration(
+                      color: c.base,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: c.border),
+                    ),
                     child: SelectableText(
                       _backupText!,
                       maxLines: 4,
-                      style: TextStyle(color: c.muted, fontSize: 12, fontFamily: 'monospace'),
+                      style: TextStyle(
+                        color: c.muted,
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -201,7 +245,11 @@ class _BackupScreenState extends State<BackupScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Send it to yourself or save it in a note. Keep the passphrase separate from the text. Without the passphrase the backup cannot be opened.',
-                    style: TextStyle(color: c.warning, fontSize: 12, height: 1.4),
+                    style: TextStyle(
+                      color: c.warning,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ],
@@ -219,7 +267,10 @@ class _BackupScreenState extends State<BackupScreen> {
                   controller: _restoreText,
                   minLines: 3,
                   maxLines: 6,
-                  decoration: const InputDecoration(labelText: 'Paste the backup text', alignLabelWithHint: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Paste the backup text',
+                    alignLabelWithHint: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -227,11 +278,21 @@ class _BackupScreenState extends State<BackupScreen> {
                   obscureText: true,
                   enableSuggestions: false,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Passphrase', prefixIcon: Icon(Icons.key_rounded)),
+                  decoration: const InputDecoration(
+                    labelText: 'Passphrase',
+                    prefixIcon: Icon(Icons.key_rounded),
+                  ),
                 ),
                 if (_restoreMessage != null) ...[
                   const SizedBox(height: 12),
-                  Text(_restoreMessage!, style: TextStyle(color: _restoreOk ? c.income : c.expense, fontSize: 13, height: 1.4)),
+                  Text(
+                    _restoreMessage!,
+                    style: TextStyle(
+                      color: _restoreOk ? c.income : c.expense,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
