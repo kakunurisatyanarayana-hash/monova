@@ -1,0 +1,127 @@
+/// Festival rules. A festival is a rule, not a date: it says which lunar month, paksha and tithi it falls on,
+/// and at what part of the day the tithi must prevail. The engine finds each year's date from the astronomy.
+///
+/// Tithi numbers: 1–15 are Shukla (15 is Purnima), 16–30 are Krishna (30 is Amavasya).
+/// Months use the Amanta system (see calendar.dart). A rule with no [month] matches every month.
+///
+/// Every rule starts with [verified] false. A rule becomes verified only after its dates match a printed
+/// Panchangam for every test year (P9). Regional differences are noted; the regional profile (P5) selects them.
+library;
+
+enum Observance {
+  /// Tithi at sunrise (udaya tithi).
+  sunrise,
+
+  /// Tithi at midday: halfway between sunrise and sunset (madhyahna).
+  madhyahna,
+
+  /// Tithi at the afternoon part of the day: three fifths of the way from sunrise to sunset (aparahna).
+  aparahna,
+
+  /// Tithi during pradosh, the evening period after sunset. Observance is taken 1 hour 12 minutes after sunset.
+  pradosh,
+
+  /// Tithi at midnight (nishita): halfway between sunset and the next sunrise.
+  nishita,
+
+  /// Tithi at moonrise.
+  moonrise,
+}
+
+class FestivalRule {
+  const FestivalRule({
+    required this.id,
+    required this.name,
+    this.month,
+    this.tithis = const [],
+    this.solarRashi,
+    this.observance = Observance.sunrise,
+    this.allowAdhika = false,
+    this.regions = const [],
+    this.verified = false,
+    this.note = '',
+  });
+
+  final String id;
+  final String name;
+
+  /// Amanta month name, or null for any month.
+  final String? month;
+
+  /// Tithi numbers 1–30 that the festival falls on. Empty for a solar festival.
+  final List<int> tithis;
+
+  /// For a solar festival: the rashi index the Sun enters (9 is Makara).
+  final int? solarRashi;
+
+  final Observance observance;
+
+  /// Whether the festival may fall in an Adhika month. Most festivals do not.
+  final bool allowAdhika;
+
+  /// Traditions where this rule applies. Empty means the rule is generic (to be refined per region in P5).
+  final List<String> regions;
+
+  final bool verified;
+
+  /// What is known and what still needs checking.
+  final String note;
+}
+
+/// Starter catalogue of festivals named in the specification (section 3). Dates are never stored; they come from these rules.
+const festivalRules = <FestivalRule>[
+  FestivalRule(id: 'ugadi', name: 'Ugadi', month: 'Chaitra', tithis: [1], regions: ['telugu', 'kannada'],
+      note: 'Chaitra Shukla pratipada at sunrise. Gudi Padwa (Marathi) uses the same rule.'),
+  FestivalRule(id: 'gudi_padwa', name: 'Gudi Padwa', month: 'Chaitra', tithis: [1], regions: ['marathi'],
+      note: 'Same rule as Ugadi.'),
+  FestivalRule(id: 'ram_navami', name: 'Sri Rama Navami', month: 'Chaitra', tithis: [9], observance: Observance.madhyahna,
+      note: 'Chaitra Shukla navami at midday.'),
+  FestivalRule(id: 'hanuman_jayanti', name: 'Hanuman Jayanti', month: 'Chaitra', tithis: [15],
+      note: 'Chaitra Purnima (North Indian). Other traditions use different dates; regional rules in P5.'),
+  FestivalRule(id: 'akshaya_tritiya', name: 'Akshaya Tritiya', month: 'Vaishakha', tithis: [3],
+      note: 'Vaishakha Shukla tritiya at sunrise.'),
+  FestivalRule(id: 'narasimha_jayanti', name: 'Narasimha Jayanti', month: 'Vaishakha', tithis: [14], observance: Observance.pradosh,
+      note: 'Approximate: Vaishakha Shukla chaturdashi during pradosh. Confirm against a reference.'),
+  FestivalRule(id: 'guru_purnima', name: 'Guru Purnima', month: 'Ashadha', tithis: [15],
+      note: 'Ashadha Purnima.'),
+  FestivalRule(id: 'nag_panchami', name: 'Nag Panchami', month: 'Shravana', tithis: [5],
+      note: 'Shravana Shukla panchami at sunrise. Some regions use Bhadrapada.'),
+  FestivalRule(id: 'raksha_bandhan', name: 'Raksha Bandhan', month: 'Shravana', tithis: [15], observance: Observance.aparahna,
+      note: 'Shravana Purnima in the afternoon.'),
+  FestivalRule(id: 'janmashtami', name: 'Krishna Janmashtami', month: 'Shravana', tithis: [23], observance: Observance.nishita,
+      note: 'Amanta Shravana Krishna ashtami at midnight. In Purnimanta naming this is Bhadrapada Krishna ashtami.'),
+  FestivalRule(id: 'ganesh_chaturthi', name: 'Ganesh Chaturthi', month: 'Bhadrapada', tithis: [4], observance: Observance.madhyahna,
+      note: 'Bhadrapada Shukla chaturthi at midday.'),
+  FestivalRule(id: 'navaratri', name: 'Navaratri (Sharad)', month: 'Ashvina', tithis: [1],
+      note: 'Ashvina Shukla pratipada at sunrise. Start day of the nine nights.'),
+  FestivalRule(id: 'durga_ashtami', name: 'Durga Ashtami', month: 'Ashvina', tithis: [8],
+      note: 'Ashvina Shukla ashtami at sunrise.'),
+  FestivalRule(id: 'vijayadashami', name: 'Vijayadashami', month: 'Ashvina', tithis: [10], observance: Observance.aparahna,
+      note: 'Ashvina Shukla dashami in the afternoon.'),
+  FestivalRule(id: 'dhanteras', name: 'Dhanteras', month: 'Ashvina', tithis: [28], observance: Observance.pradosh,
+      note: 'Krishna trayodashi of Kartika (purnimanta), which is Ashvina Krishna trayodashi in amanta, during pradosh.'),
+  FestivalRule(id: 'deepavali', name: 'Deepavali (Lakshmi Puja)', month: 'Ashvina', tithis: [30], observance: Observance.pradosh,
+      note: 'Ashvina Amavasya during pradosh. The tithi often spans two days; the tie-break rule decides (see the engine).'),
+  FestivalRule(id: 'bhai_dooj', name: 'Bhai Dooj', month: 'Kartika', tithis: [2],
+      note: 'Kartika Shukla dwitiya at sunrise.'),
+  FestivalRule(id: 'kartika_purnima', name: 'Kartika Purnima', month: 'Kartika', tithis: [15],
+      note: 'Kartika Purnima.'),
+  FestivalRule(id: 'maha_shivaratri', name: 'Maha Shivaratri', month: 'Magha', tithis: [29], observance: Observance.nishita,
+      note: 'Magha Krishna chaturdashi at midnight (amanta). Purnimanta naming calls this Phalguna Krishna chaturdashi.'),
+  FestivalRule(id: 'holi', name: 'Holi (Dhulandi)', month: 'Phalguna', tithis: [16],
+      note: 'The day after Phalguna Purnima (Holika Dahan). Phalguna Krishna pratipada at sunrise.'),
+  FestivalRule(id: 'makar_sankranti', name: 'Makar Sankranti', solarRashi: 9,
+      note: 'The Sun enters Makara. The day is the one whose sunrise-to-sunrise period holds the entry. The punya kaal convention varies by region; confirm.'),
+  FestivalRule(id: 'ratha_saptami', name: 'Ratha Saptami', month: 'Magha', tithis: [7],
+      note: 'Magha Shukla saptami at sunrise.'),
+  FestivalRule(id: 'ekadashi', name: 'Ekadashi', tithis: [11, 26],
+      note: 'Every month, Shukla and Krishna, at sunrise. Smarta and Vaishnava observance differ; the regional profile decides.'),
+  FestivalRule(id: 'purnima', name: 'Purnima', tithis: [15], note: 'Full moon day, at sunrise.'),
+  FestivalRule(id: 'amavasya', name: 'Amavasya', tithis: [30], note: 'New moon day, at sunrise.'),
+  FestivalRule(id: 'pradosham', name: 'Pradosham', tithis: [13, 28], observance: Observance.pradosh,
+      note: 'Trayodashi during pradosh. Both paksha.'),
+  FestivalRule(id: 'sankashti_chaturthi', name: 'Sankashti Chaturthi', tithis: [19], observance: Observance.moonrise,
+      note: 'Krishna chaturthi, observed at moonrise.'),
+  FestivalRule(id: 'masik_shivaratri', name: 'Monthly Shivaratri', tithis: [29], observance: Observance.nishita,
+      note: 'Krishna chaturdashi at midnight, every month.'),
+];
