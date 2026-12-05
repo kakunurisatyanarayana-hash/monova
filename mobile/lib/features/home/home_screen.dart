@@ -858,14 +858,6 @@ class _GuestHome extends StatelessWidget {
           const SizedBox(height: 14),
           const RecentActivityCard(),
           const SizedBox(height: 22),
-          // Every tool and service is on the All services page, not listed here.
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('/services'),
-              icon: const Icon(Icons.grid_view_rounded),
-              label: const Text('All services'),
-            ),
-          ),
           const SizedBox(height: 22),
           // The offline build has no accounts, so the sign-in prompt is hidden there.
           if (!ApiConfig.offline)
