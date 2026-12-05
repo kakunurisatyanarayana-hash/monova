@@ -25,8 +25,8 @@ class MonthYearNav extends StatelessWidget {
     required this.month,
     required this.onPicked,
     required this.onToday,
-    this.firstYear = 1990,
-    this.lastYear,
+    this.firstYear = 1900,
+    this.lastYear = 3000,
   });
 
   /// Any date in the month shown.
@@ -36,9 +36,7 @@ class MonthYearNav extends StatelessWidget {
   final ValueChanged<DateTime> onPicked;
   final VoidCallback onToday;
   final int firstYear;
-  final int? lastYear;
-
-  int get _lastYear => lastYear ?? DateTime.now().year + 30;
+  final int lastYear;
 
   Future<void> _open(BuildContext context) async {
     final picked = await showDialog<DateTime>(
@@ -46,7 +44,7 @@ class MonthYearNav extends StatelessWidget {
       builder: (_) => _MonthYearDialog(
         month: month,
         firstYear: firstYear,
-        lastYear: _lastYear,
+        lastYear: lastYear,
       ),
     );
     if (picked != null) onPicked(picked);
@@ -158,19 +156,37 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
   late int _m = widget.month.month;
   late int _y = widget.month.year.clamp(widget.firstYear, widget.lastYear);
 
-  /// Opens the year grid one row above the selected year, so the selection is visible without scrolling.
-  late final ScrollController _years = ScrollController(initialScrollOffset: _yearScrollOffset());
+  /// The year can be typed; the chips below are quick picks around the selected year.
+  late final TextEditingController _yearText = TextEditingController(
+    text: '$_y',
+  );
 
-  /// Four years per row, 46 px per row (40 px tall plus 6 px gap).
-  double _yearScrollOffset() {
-    final row = (_y - widget.firstYear) ~/ 4 - 1;
-    return row <= 0 ? 0 : row * 46.0;
+  /// Seven years: the selected one and three either side, kept inside the allowed range.
+  List<int> get _nearYears {
+    var from = _y - 3;
+    if (from < widget.firstYear) from = widget.firstYear;
+    if (from > widget.lastYear - 6) from = widget.lastYear - 6;
+    return [for (var y = from; y <= from + 6; y++) y];
+  }
+
+  void _setYear(int y) {
+    setState(() => _y = y);
+    _yearText.text = '$y';
   }
 
   @override
   void dispose() {
-    _years.dispose();
+    _yearText.dispose();
     super.dispose();
+  }
+
+  /// Shown under the year field once four digits are typed outside the allowed range.
+  String? _yearError() {
+    final text = _yearText.text;
+    if (text.length < 4) return null;
+    final y = int.tryParse(text);
+    if (y != null && y >= widget.firstYear && y <= widget.lastYear) return null;
+    return 'Enter a year from ${widget.firstYear} to ${widget.lastYear}';
   }
 
   Future<void> _pickDay() async {
@@ -197,51 +213,71 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
     return AlertDialog(
       title: Text(widget.title),
       // Months and years are tappable chips that wrap onto several rows, so nothing overlaps on a narrow phone.
-      content: SizedBox(
-        width: double.maxFinite,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Month', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var i = 1; i <= 12; i++)
-                  ChoiceChip(
-                    label: Text(monthLongNames[i - 1].substring(0, 3)),
-                    selected: _m == i,
-                    onSelected: (_) => setState(() => _m = i),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text('Year', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: GridView.builder(
-                controller: _years,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisExtent: 40,
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
+      // Scrolls on short phones instead of overflowing the dialog.
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Month',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var i = 1; i <= 12; i++)
+                    ChoiceChip(
+                      label: Text(monthLongNames[i - 1].substring(0, 3)),
+                      selected: _m == i,
+                      onSelected: (_) => setState(() => _m = i),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text('Year', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _yearText,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                decoration: InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  hintText: 'Type a year',
+                  errorText: _yearError(),
+                  border: const OutlineInputBorder(),
                 ),
-                itemCount: widget.lastYear - widget.firstYear + 1,
-                itemBuilder: (_, index) {
-                  final y = widget.firstYear + index;
-                  return ChoiceChip(
-                    label: Text('$y'),
-                    selected: _y == y,
-                    onSelected: (_) => setState(() => _y = y),
-                  );
+                onChanged: (text) {
+                  final y = int.tryParse(text);
+                  if (y != null &&
+                      y >= widget.firstYear &&
+                      y <= widget.lastYear) {
+                    setState(() => _y = y);
+                  } else {
+                    setState(() {});
+                  }
                 },
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final y in _nearYears)
+                    ChoiceChip(
+                      label: Text('$y'),
+                      selected: _y == y,
+                      onSelected: (_) => _setYear(y),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
