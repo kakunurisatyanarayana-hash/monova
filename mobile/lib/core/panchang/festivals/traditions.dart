@@ -8,11 +8,12 @@
 library;
 
 /// Traditions a user can show or hide on the calendar.
-const traditionOrder = ['hindu', 'civil', 'christian', 'islamic', 'sikh', 'jain', 'buddhist'];
+const traditionOrder = ['hindu', 'civil', 'international', 'christian', 'islamic', 'sikh', 'jain', 'buddhist'];
 
 const traditionLabels = {
   'hindu': 'Hindu',
   'civil': 'National',
+  'international': 'UN days',
   'christian': 'Christian',
   'islamic': 'Islamic',
   'sikh': 'Sikh',
@@ -59,6 +60,31 @@ const fixedFestivals = <FixedFestival>[
   FixedFestival(id: 'ambedkar_jayanti', name: 'Ambedkar Jayanti', tradition: 'civil', kind: FixedKind.gregorian, month: 4, day: 14),
   FixedFestival(id: 'independence_day', name: 'Independence Day', tradition: 'civil', kind: FixedKind.gregorian, month: 8, day: 15),
   FixedFestival(id: 'gandhi_jayanti', name: 'Gandhi Jayanti', tradition: 'civil', kind: FixedKind.gregorian, month: 10, day: 2),
+
+  // International observances (United Nations days and widely kept awareness days)
+  FixedFestival(id: 'world_wetlands_day', name: 'World Wetlands Day', tradition: 'international', kind: FixedKind.gregorian, month: 2, day: 2),
+  FixedFestival(id: 'womens_day', name: "International Women's Day", tradition: 'international', kind: FixedKind.gregorian, month: 3, day: 8),
+  FixedFestival(id: 'world_water_day', name: 'World Water Day', tradition: 'international', kind: FixedKind.gregorian, month: 3, day: 22),
+  FixedFestival(id: 'world_press_freedom_day', name: 'World Press Freedom Day', tradition: 'international', kind: FixedKind.gregorian, month: 5, day: 3),
+  FixedFestival(id: 'world_health_day', name: 'World Health Day', tradition: 'international', kind: FixedKind.gregorian, month: 4, day: 7),
+  FixedFestival(id: 'earth_day', name: 'Earth Day', tradition: 'international', kind: FixedKind.gregorian, month: 4, day: 22),
+  FixedFestival(id: 'families_day', name: 'International Day of Families', tradition: 'international', kind: FixedKind.gregorian, month: 5, day: 15),
+  FixedFestival(id: 'museum_day', name: 'International Museum Day', tradition: 'international', kind: FixedKind.gregorian, month: 5, day: 18),
+  FixedFestival(id: 'world_environment_day', name: 'World Environment Day', tradition: 'international', kind: FixedKind.gregorian, month: 6, day: 5),
+  FixedFestival(id: 'world_blood_donor_day', name: 'World Blood Donor Day', tradition: 'international', kind: FixedKind.gregorian, month: 6, day: 14),
+  FixedFestival(id: 'yoga_day', name: 'International Day of Yoga', tradition: 'international', kind: FixedKind.gregorian, month: 6, day: 21),
+  FixedFestival(id: 'world_population_day', name: 'World Population Day', tradition: 'international', kind: FixedKind.gregorian, month: 7, day: 11),
+  FixedFestival(id: 'world_literacy_day', name: 'International Literacy Day', tradition: 'international', kind: FixedKind.gregorian, month: 9, day: 8),
+  FixedFestival(id: 'peace_day', name: 'International Day of Peace', tradition: 'international', kind: FixedKind.gregorian, month: 9, day: 21),
+  FixedFestival(id: 'older_persons_day', name: 'International Day of Older Persons', tradition: 'international', kind: FixedKind.gregorian, month: 10, day: 1),
+  FixedFestival(id: 'teachers_day', name: "World Teachers' Day", tradition: 'international', kind: FixedKind.gregorian, month: 10, day: 5),
+  FixedFestival(id: 'world_food_day', name: 'World Food Day', tradition: 'international', kind: FixedKind.gregorian, month: 10, day: 16),
+  FixedFestival(id: 'un_day', name: 'United Nations Day', tradition: 'international', kind: FixedKind.gregorian, month: 10, day: 24),
+  FixedFestival(id: 'mens_day', name: "International Men's Day", tradition: 'international', kind: FixedKind.gregorian, month: 11, day: 19),
+  FixedFestival(id: 'childrens_day', name: "World Children's Day", tradition: 'international', kind: FixedKind.gregorian, month: 11, day: 20),
+  FixedFestival(id: 'world_aids_day', name: 'World AIDS Day', tradition: 'international', kind: FixedKind.gregorian, month: 12, day: 1),
+  FixedFestival(id: 'disability_day', name: 'International Day of Persons with Disabilities', tradition: 'international', kind: FixedKind.gregorian, month: 12, day: 3),
+  FixedFestival(id: 'human_rights_day', name: 'Human Rights Day', tradition: 'international', kind: FixedKind.gregorian, month: 12, day: 10),
 
   // Christian
   FixedFestival(id: 'epiphany', name: 'Epiphany', tradition: 'christian', kind: FixedKind.gregorian, month: 1, day: 6),

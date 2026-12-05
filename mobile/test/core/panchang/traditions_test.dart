@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monova_app/core/panchang/festivals/photos.dart';
 import 'package:monova_app/core/panchang/festivals/traditions.dart';
 
 void main() {
@@ -64,6 +67,20 @@ void main() {
   test('every tradition in fixedFestivals has a label', () {
     for (final f in fixedFestivals) {
       expect(traditionLabels.containsKey(f.tradition), isTrue, reason: f.id);
+    }
+  });
+
+  test('international days fall on their dates in 2026', () {
+    final days = traditionalDaysInYear(2026);
+    DateTime dateOf(String id) => days.firstWhere((d) => d.festival.id == id).date;
+    expect(dateOf('yoga_day'), DateTime.utc(2026, 6, 21));
+    expect(dateOf('womens_day'), DateTime.utc(2026, 3, 8));
+    expect(dateOf('human_rights_day'), DateTime.utc(2026, 12, 10));
+  });
+
+  test('every bundled festival photo file exists', () {
+    for (final p in festivalPhotos.values) {
+      expect(File(p.asset).existsSync(), isTrue, reason: p.asset);
     }
   });
 }

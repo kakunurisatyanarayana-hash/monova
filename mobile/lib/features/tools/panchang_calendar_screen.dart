@@ -98,6 +98,49 @@ IconData festivalIcon(String id) {
       return Icons.agriculture_rounded;
     case 'new_year':
       return Icons.celebration_rounded;
+    case 'world_wetlands_day':
+    case 'world_water_day':
+      return Icons.water_drop_rounded;
+    case 'womens_day':
+      return Icons.woman_rounded;
+    case 'mens_day':
+      return Icons.man_rounded;
+    case 'world_press_freedom_day':
+      return Icons.newspaper_rounded;
+    case 'world_health_day':
+      return Icons.health_and_safety_rounded;
+    case 'world_blood_donor_day':
+      return Icons.local_hospital_rounded;
+    case 'earth_day':
+    case 'un_day':
+      return Icons.public_rounded;
+    case 'families_day':
+    case 'world_population_day':
+      return Icons.groups_rounded;
+    case 'museum_day':
+      return Icons.museum_rounded;
+    case 'world_environment_day':
+      return Icons.park_rounded;
+    case 'yoga_day':
+      return Icons.self_improvement_rounded;
+    case 'world_literacy_day':
+      return Icons.menu_book_rounded;
+    case 'peace_day':
+      return Icons.diversity_1_rounded;
+    case 'older_persons_day':
+      return Icons.elderly_rounded;
+    case 'teachers_day':
+      return Icons.school_rounded;
+    case 'world_food_day':
+      return Icons.rice_bowl_rounded;
+    case 'childrens_day':
+      return Icons.child_friendly_rounded;
+    case 'world_aids_day':
+      return Icons.volunteer_activism_rounded;
+    case 'disability_day':
+      return Icons.accessible_rounded;
+    case 'human_rights_day':
+      return Icons.balance_rounded;
     case 'republic_day':
     case 'independence_day':
     case 'ambedkar_jayanti':
@@ -128,6 +171,7 @@ IconData festivalIcon(String id) {
 /// Colour that marks a tradition on the grid and in lists. Hindu uses the app's primary colour.
 Color traditionColor(String tradition) => switch (tradition) {
       'civil' => const Color(0xFF5C6BC0),
+      'international' => const Color(0xFF00897B),
       'christian' => const Color(0xFF1E88E5),
       'islamic' => const Color(0xFF2E7D32),
       'sikh' => const Color(0xFFF9A825),
@@ -652,33 +696,18 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           '${p.vara} · Vikram ${h.vikramSamvat} · Shaka ${h.shakaSamvat}',
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
+        const SizedBox(height: 8),
+        for (final t in tiles) _row(context, t.$1, t.$2),
         const SizedBox(height: 10),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 6,
-          crossAxisSpacing: 6,
-          childAspectRatio: 3.6,
-          children: [for (final t in tiles) _tile(context, t.$1, t.$2)],
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final k in muhurtaOrder)
-              if (p.muhurtas[k] != null)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(
-                    '${k.replaceAll(' Muhurtham', '').replaceAll(' Kalam', '')} '
-                    '${_hm(p.muhurtas[k]!.start, p)}–${_hm(p.muhurtas[k]!.end, p)}',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                ),
-          ],
-        ),
+        Text('Muhurta', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink, fontSize: 13)),
+        const SizedBox(height: 4),
+        for (final k in muhurtaOrder)
+          if (p.muhurtas[k] != null)
+            _row(
+              context,
+              k.replaceAll(' Muhurtham', '').replaceAll(' Kalam', ''),
+              '${_hm(p.muhurtas[k]!.start, p)}–${_hm(p.muhurtas[k]!.end, p)}',
+            ),
         const SizedBox(height: 12),
         _notesEditor(context),
       ],
@@ -827,24 +856,21 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     );
   }
 
-  Widget _tile(BuildContext context, String label, String value) {
+  /// One line of the Panchang: label on the left, value on the right, with a hairline between rows.
+  Widget _row(BuildContext context, String label, String value) {
     final c = context.monova;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: c.glassFill,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border, width: 0.5))),
+      child: Row(
         children: [
-          Text(label, style: TextStyle(color: c.muted, fontSize: 10)),
-          Text(value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 12)),
+          Expanded(child: Text(label, style: TextStyle(color: c.muted, fontSize: 12))),
+          Flexible(
+            child: Text(value,
+                textAlign: TextAlign.right,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+          ),
         ],
       ),
     );

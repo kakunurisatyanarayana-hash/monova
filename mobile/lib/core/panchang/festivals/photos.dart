@@ -46,4 +46,49 @@ const festivalPhotos = <String, FestivalPhoto>{
     author: 'Saroj Kumar Behera',
     license: 'CC BY-SA 4.0',
   ),
+  'ram_navami': FestivalPhoto(
+    asset: 'assets/festival_photos/ram_navami.jpg',
+    author: 'Phanidharvaranasi',
+    license: 'CC BY-SA 4.0',
+  ),
+  'hanuman_jayanti': FestivalPhoto(
+    asset: 'assets/festival_photos/hanuman_jayanti.jpg',
+    author: 'Rajesh Dhungana',
+    license: 'CC BY-SA 4.0',
+  ),
+  'vaikuntha_ekadashi': FestivalPhoto(
+    asset: 'assets/festival_photos/vaikuntha_ekadashi.jpg',
+    author: 'Nikhilb239',
+    license: 'CC BY-SA 4.0',
+  ),
+  'vasant_panchami': FestivalPhoto(
+    asset: 'assets/festival_photos/vasant_panchami.jpg',
+    author: 'Koushikroy39',
+    license: 'CC BY-SA 4.0',
+  ),
+  'ratha_saptami': FestivalPhoto(
+    asset: 'assets/festival_photos/ratha_saptami.jpg',
+    author: 'Jayantanth',
+    license: 'CC BY 3.0',
+  ),
+  'narasimha_jayanti': FestivalPhoto(
+    asset: 'assets/festival_photos/narasimha_jayanti.jpg',
+    author: 'Gpkp',
+    license: 'CC BY-SA 4.0',
+  ),
+  'kalabhairav_jayanti': FestivalPhoto(
+    asset: 'assets/festival_photos/kalabhairav_jayanti.jpg',
+    author: 'Rabin Tuladhar',
+    license: 'CC BY-SA 4.0',
+  ),
+  'dattatreya_jayanti': FestivalPhoto(
+    asset: 'assets/festival_photos/dattatreya_jayanti.jpg',
+    author: 'Rajesh Dhungana',
+    license: 'CC BY-SA 4.0',
+  ),
+  'akshaya_tritiya': FestivalPhoto(
+    asset: 'assets/festival_photos/akshaya_tritiya.jpg',
+    author: 'Marajozkee',
+    license: 'CC BY 4.0',
+  ),
 };
