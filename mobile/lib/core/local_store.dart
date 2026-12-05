@@ -33,4 +33,9 @@ class LocalStore {
   bool? readFlag(String key) => _prefs.getBool(key);
 
   Future<void> writeFlag(String key, bool value) => _prefs.setBool(key, value);
+
+  /// A device-only cache (for example computed calendar months). Not user data, so it does not mark data as changed.
+  String? readText(String key) => _prefs.getString(key);
+
+  Future<void> writeText(String key, String value) => _prefs.setString(key, value);
 }

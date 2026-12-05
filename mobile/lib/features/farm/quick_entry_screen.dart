@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/calendar_nav.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/bag_text.dart';
 import '../../core/agri/farm_hierarchy.dart';
@@ -220,7 +222,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: _today());
+    final picked = await pickDate(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: _today());
     if (picked != null) setState(() => _date = DateTime(picked.year, picked.month, picked.day));
   }
 

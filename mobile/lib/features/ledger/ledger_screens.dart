@@ -1,5 +1,7 @@
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
+
+import '../../shared/calendar_nav.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
@@ -677,7 +679,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   }
 
   Future<void> _pickAsOf() async {
-    final picked = await showDatePicker(
+    final picked = await pickDate(
       context: context,
       initialDate: _asOf,
       firstDate: DateTime(2000),
@@ -1447,7 +1449,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     // Any date: past, today or future. The amount is worked out for the date chosen.
     final picked =
         onDate ??
-        await showDatePicker(
+        await pickDate(
           context: context,
           initialDate: dateOnly(_asOf),
           firstDate: DateTime(2000),

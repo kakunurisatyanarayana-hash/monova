@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/calendar_nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
@@ -261,7 +263,7 @@ class _PersonalFormState extends State<_PersonalForm> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await pickDate(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2000),
@@ -617,7 +619,7 @@ class _RepaymentFormState extends State<_RepaymentForm> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () async {
-            final picked = await showDatePicker(
+            final picked = await pickDate(
               context: context,
               initialDate: _date,
               firstDate: DateTime(2000),

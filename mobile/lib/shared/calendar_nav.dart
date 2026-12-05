@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+
+const monthLongNames = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/// Month and year navigation for every calendar view.
+///
+/// Arrows step one month. Tapping the month name opens a dialog with month and year dropdowns, and a
+/// "Pick a day" button for the full calendar. Today returns to the current month.
+class MonthYearNav extends StatelessWidget {
+  const MonthYearNav({
+    super.key,
+    required this.month,
+    required this.onPicked,
+    required this.onToday,
+    this.firstYear = 1990,
+    this.lastYear,
+  });
+
+  /// Any date in the month shown.
+  final DateTime month;
+
+  /// Receives the 1st of the chosen month, or the exact day when "Pick a day" is used.
+  final ValueChanged<DateTime> onPicked;
+  final VoidCallback onToday;
+  final int firstYear;
+  final int? lastYear;
+
+  int get _lastYear => lastYear ?? DateTime.now().year + 30;
+
+  Future<void> _open(BuildContext context) async {
+    final picked = await showDialog<DateTime>(
+      context: context,
+      builder: (_) => _MonthYearDialog(month: month, firstYear: firstYear, lastYear: _lastYear),
+    );
+    if (picked != null) onPicked(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Previous month',
+          onPressed: () => onPicked(DateTime.utc(month.year, month.month - 1, 1)),
+          icon: const Icon(Icons.chevron_left_rounded),
+        ),
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _open(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${monthLongNames[month.month - 1]} ${month.year}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                  ),
+                  const Icon(Icons.arrow_drop_down_rounded),
+                ],
+              ),
+            ),
+          ),
+        ),
+        TextButton(onPressed: onToday, child: const Text('Today')),
+        IconButton(
+          tooltip: 'Next month',
+          onPressed: () => onPicked(DateTime.utc(month.year, month.month + 1, 1)),
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
+      ],
+    );
+  }
+}
+
+/// Date fields: year and month dropdowns, then the day calendar. Same parameters as [showDatePicker].
+/// Returns the chosen day (local midnight), or null when cancelled.
+Future<DateTime?> pickDate({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+  String? helpText,
+}) {
+  return showDialog<DateTime>(
+    context: context,
+    builder: (_) => _MonthYearDialog(
+      month: initialDate,
+      firstYear: firstDate.year,
+      lastYear: lastDate.year,
+      minDate: firstDate,
+      maxDate: lastDate,
+      dayOnly: true,
+      title: helpText ?? 'Choose date',
+    ),
+  );
+}
+
+class _MonthYearDialog extends StatefulWidget {
+  const _MonthYearDialog({
+    required this.month,
+    required this.firstYear,
+    required this.lastYear,
+    this.minDate,
+    this.maxDate,
+    this.dayOnly = false,
+    this.title = 'Go to',
+  });
+
+  final DateTime month;
+  final int firstYear;
+  final int lastYear;
+
+  /// Bounds for the day calendar when used for a date field.
+  final DateTime? minDate;
+  final DateTime? maxDate;
+
+  /// True for date fields: the dialog must return a day, not a month.
+  final bool dayOnly;
+
+  final String title;
+
+  @override
+  State<_MonthYearDialog> createState() => _MonthYearDialogState();
+}
+
+class _MonthYearDialogState extends State<_MonthYearDialog> {
+  late int _m = widget.month.month;
+  late int _y = widget.month.year.clamp(widget.firstYear, widget.lastYear);
+
+  Future<void> _pickDay() async {
+    var initial = (_y == widget.month.year && _m == widget.month.month) ? widget.month : DateTime(_y, _m, 1);
+    final first = widget.minDate ?? DateTime(widget.firstYear);
+    final last = widget.maxDate ?? DateTime(widget.lastYear, 12, 31);
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+    );
+    if (picked != null && mounted) {
+      Navigator.pop(context, DateTime(picked.year, picked.month, picked.day));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButton<int>(
+            value: _m,
+            items: [
+              for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
+            ],
+            onChanged: (v) => setState(() => _m = v ?? _m),
+          ),
+          const SizedBox(width: 16),
+          DropdownButton<int>(
+            value: _y,
+            items: [
+              for (var y = widget.firstYear; y <= widget.lastYear; y++) DropdownMenuItem(value: y, child: Text('$y')),
+            ],
+            onChanged: (v) => setState(() => _y = v ?? _y),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        if (widget.dayOnly)
+          FilledButton(onPressed: _pickDay, child: const Text('Choose day'))
+        else ...[
+          TextButton(onPressed: _pickDay, child: const Text('Pick a day')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, DateTime.utc(_y, _m, 1)),
+            child: const Text('Show month'),
+          ),
+        ],
+      ],
+    );
+  }
+}

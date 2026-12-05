@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../shared/calendar_nav.dart';
+
 import 'ambient.dart';
 import 'theme.dart';
 
@@ -109,7 +111,7 @@ class CalcDateField extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () async {
-        final picked = await showDatePicker(
+        final picked = await pickDate(
           context: context,
           initialDate: value ?? DateTime.now(),
           firstDate: DateTime(firstYear),

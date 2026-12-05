@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
+import '../../shared/calendar_nav.dart';
 import '../../state/providers.dart';
 
 /// Monthly income and expense report, category breakdown and net-worth history. Everything is computed from stored records.
@@ -19,11 +20,6 @@ class InsightsScreen extends ConsumerStatefulWidget {
 
 class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   late ({int year, int month}) _period = (year: DateTime.now().year, month: DateTime.now().month);
-
-  void _shift(int delta) {
-    final d = DateTime(_period.year, _period.month + delta);
-    setState(() => _period = (year: d.year, month: d.month));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +37,13 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
-                Text(monthLabel(_period.year, _period.month), style: Theme.of(context).textTheme.titleMedium),
-                IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
-              ],
+            MonthYearNav(
+              month: DateTime.utc(_period.year, _period.month, 1),
+              onPicked: (d) => setState(() => _period = (year: d.year, month: d.month)),
+              onToday: () {
+                final now = DateTime.now();
+                setState(() => _period = (year: now.year, month: now.month));
+              },
             ),
             report.when(
               loading: () => const LoadingBox(),

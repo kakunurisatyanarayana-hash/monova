@@ -1,5 +1,7 @@
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
+
+import '../../shared/calendar_nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
@@ -257,7 +259,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
-              final picked = await showDatePicker(context: context, initialDate: _on, firstDate: DateTime(2000), lastDate: DateTime.now());
+              final picked = await pickDate(context: context, initialDate: _on, firstDate: DateTime(2000), lastDate: DateTime.now());
               if (picked != null) setState(() => _on = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
@@ -382,7 +384,7 @@ class _ReceivableFormState extends ConsumerState<_ReceivableForm> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
-              final picked = await showDatePicker(context: context, initialDate: _on, firstDate: DateTime(2000), lastDate: DateTime.now());
+              final picked = await pickDate(context: context, initialDate: _on, firstDate: DateTime(2000), lastDate: DateTime.now());
               if (picked != null) setState(() => _on = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
@@ -696,7 +698,7 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
-              final picked = await showDatePicker(context: context, initialDate: _start, firstDate: DateTime(2000), lastDate: DateTime.now());
+              final picked = await pickDate(context: context, initialDate: _start, firstDate: DateTime(2000), lastDate: DateTime.now());
               if (picked != null) setState(() => _start = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),

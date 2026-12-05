@@ -65,13 +65,25 @@ class FestivalEngine {
     required int year,
     required PanchangLocation location,
     List<FestivalRule> rules = festivalRules,
+  }) =>
+      forRange(from: DateTime.utc(year, 1, 1), to: DateTime.utc(year + 1, 1, 1), location: location, rules: rules);
+
+  /// Festival occurrences for civil dates from [from] (inclusive) to [to] (exclusive). Both are UTC midnight.
+  /// Scanning a month is about a twelfth of the work of a year, which is what the calendar screen uses.
+  static List<FestivalOccurrence> forRange({
+    required DateTime from,
+    required DateTime to,
+    required PanchangLocation location,
+    List<FestivalRule> rules = festivalRules,
   }) {
-    final first = DateTime.utc(year, 1, 1);
-    final next = DateTime.utc(year + 1, 1, 1);
+    final first = DateTime.utc(from.year, from.month, from.day);
+    final next = DateTime.utc(to.year, to.month, to.day);
     final dayCount = next.difference(first).inDays;
+    // Moonrise is only needed by rules that observe it, so the Moon is skipped otherwise.
+    final needMoon = rules.any((r) => r.observance == Observance.moonrise);
 
     final dayTimes = [
-      for (var k = 0; k <= dayCount; k++) _dayTimes(first.add(Duration(days: k)), location),
+      for (var k = 0; k <= dayCount; k++) _dayTimes(first.add(Duration(days: k)), location, needMoon),
     ];
 
     // Months and sankrantis are scanned once, with a margin so every instant in the year is covered.
@@ -106,10 +118,10 @@ class FestivalEngine {
     return m;
   }
 
-  static _DayTimes _dayTimes(DateTime civil, PanchangLocation loc) {
+  static _DayTimes _dayTimes(DateTime civil, PanchangLocation loc, bool withMoon) {
     final localMidnight = civil.subtract(loc.utcOffset);
     final sun = RiseSet.sun(startUtc: localMidnight, latDeg: loc.latDeg, lonDeg: loc.lonDeg);
-    final moon = RiseSet.moon(startUtc: localMidnight, latDeg: loc.latDeg, lonDeg: loc.lonDeg);
+    final moon = withMoon ? RiseSet.moon(startUtc: localMidnight, latDeg: loc.latDeg, lonDeg: loc.lonDeg) : const <RiseSetEvent>[];
     return _DayTimes(
       civil: civil,
       sunrise: _firstEvent(sun, rising: true),

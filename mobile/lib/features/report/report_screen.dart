@@ -9,6 +9,7 @@ import '../../core/money_plans.dart';
 import '../../core/property_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../shared/calendar_nav.dart';
 
 /// Pick a month, see its summary, then save, share or print it as a PDF. Works without a network.
 class ReportScreen extends StatefulWidget {
@@ -45,11 +46,6 @@ class _ReportScreenState extends State<ReportScreen> {
     if (mounted) setState(() => _report = report);
   }
 
-  void _shift(int months) {
-    setState(() => _month = DateTime(_month.year, _month.month + months));
-    _build();
-  }
-
   Future<void> _share() async {
     final r = _report;
     if (r == null) return;
@@ -78,8 +74,6 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final r = _report;
-    final now = DateTime.now();
-    final isCurrent = _month.year == now.year && _month.month == now.month;
     return Scaffold(
       appBar: AppBar(title: const Text('Monthly report')),
       body: r == null
@@ -87,18 +81,17 @@ class _ReportScreenState extends State<ReportScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
-                Row(
-                  children: [
-                    IconButton(tooltip: 'Previous month', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _shift(-1)),
-                    Expanded(
-                      child: Text(monthLabel(_month.year, _month.month), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                    IconButton(
-                      tooltip: 'Next month',
-                      icon: const Icon(Icons.chevron_right_rounded),
-                      onPressed: isCurrent ? null : () => _shift(1),
-                    ),
-                  ],
+                MonthYearNav(
+                  month: DateTime.utc(_month.year, _month.month, 1),
+                  onPicked: (d) {
+                    setState(() => _month = DateTime(d.year, d.month));
+                    _build();
+                  },
+                  onToday: () {
+                    final now = DateTime.now();
+                    setState(() => _month = DateTime(now.year, now.month));
+                    _build();
+                  },
                 ),
                 MonovaCard(
                   gradient: c.hero,

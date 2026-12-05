@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/calendar_nav.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/farm_hierarchy.dart';
 import '../../core/agri/farm_store_json.dart';
@@ -147,7 +149,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
   }
 
   Future<void> _pickDay() async {
-    final picked = await showDatePicker(context: context, initialDate: _day, firstDate: DateTime(2020), lastDate: _today());
+    final picked = await pickDate(context: context, initialDate: _day, firstDate: DateTime(2020), lastDate: _today());
     if (picked != null) setState(() => _day = DateTime(picked.year, picked.month, picked.day));
   }
 
