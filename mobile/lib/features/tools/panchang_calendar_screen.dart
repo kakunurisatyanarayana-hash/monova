@@ -556,7 +556,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 2,
         crossAxisSpacing: 2,
-        childAspectRatio: 1.0,
+        childAspectRatio: 0.95,
         children: cells,
       ),
     );
@@ -603,8 +603,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                   children: [
                     // The chosen day is a filled circle; today is a thin ring. Both are the same size, so rows stay even.
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 26,
+                      height: 26,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -617,15 +617,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    // One quiet dot per day, in the colour of its tradition. Names show on hover and in the day card.
-                    Container(
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: shown == null ? Colors.transparent : (selected ? scheme.onPrimary : markerColor),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                    // The festival's icon, in its tradition's colour. Names show on hover and in the day card.
+                    if (shown == null)
+                      const SizedBox(height: 14)
+                    else
+                      Icon(festivalIcon(shown.id), size: 14, color: selected ? scheme.onPrimary : markerColor),
                   ],
                 ),
               ),
@@ -732,17 +728,18 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
         const SizedBox(height: 8),
-        for (final t in tiles) _row(context, t.$1, t.$2),
-        const SizedBox(height: 10),
+        _row(context, tiles.first.$1, tiles.first.$2),
+        _twoColumn(context, tiles.sublist(1)),
+        const SizedBox(height: 8),
         Text('Muhurta', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink, fontSize: 13)),
-        const SizedBox(height: 4),
-        for (final k in muhurtaOrder)
-          if (p.muhurtas[k] != null)
-            _row(
-              context,
-              k.replaceAll(' Muhurtham', '').replaceAll(' Kalam', ''),
-              '${_hm(p.muhurtas[k]!.start, p)}–${_hm(p.muhurtas[k]!.end, p)}',
-            ),
+        _twoColumn(context, [
+          for (final k in muhurtaOrder)
+            if (p.muhurtas[k] != null)
+              (
+                k.replaceAll(' Muhurtham', '').replaceAll(' Kalam', ''),
+                '${_hm(p.muhurtas[k]!.start, p)}–${_hm(p.muhurtas[k]!.end, p)}',
+              ),
+        ]),
         const SizedBox(height: 12),
         _notesEditor(context),
       ],
@@ -888,6 +885,33 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
             ),
         ],
       ),
+    );
+  }
+
+  /// Label and value pairs in two columns, without boxes, so the day card stays short.
+  Widget _twoColumn(BuildContext context, List<(String, String)> items) {
+    final c = context.monova;
+    final half = (items.length + 1) ~/ 2;
+    Widget cell(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: c.muted, fontSize: 11)),
+              Text(value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
+          ),
+        );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Column(children: [for (final i in items.take(half)) cell(i.$1, i.$2)])),
+        const SizedBox(width: 12),
+        Expanded(child: Column(children: [for (final i in items.skip(half)) cell(i.$1, i.$2)])),
+      ],
     );
   }
 
