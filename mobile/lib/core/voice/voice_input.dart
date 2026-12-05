@@ -92,7 +92,7 @@ class DeviceVoiceInput implements VoiceInput {
   String _describeError(String code) {
     if (code.contains('permission') || code.contains('not-allowed') || code.contains('not_allowed')) {
       return kIsWeb
-          ? 'Microphone permission was refused. Allow the microphone for this site, or type the entry instead.'
+          ? 'The microphone is blocked for this site. Click the lock icon in the address bar, set Microphone to Allow, then reload the page. Or type the entry instead.'
           : 'Microphone permission was refused. Allow it in settings, or type the entry instead.';
     }
     if (code.contains('no_speech') || code.contains('no-speech')) {
@@ -112,7 +112,7 @@ class DeviceVoiceInput implements VoiceInput {
   }) async {
     if (!await init()) {
       onError(kIsWeb
-          ? 'Microphone is not available in this browser. Type your entry instead.'
+          ? 'Voice input needs Chrome or Edge on this page. Type your entry instead.'
           : 'Speech is not available on this phone. You can type the entry instead.');
       return;
     }

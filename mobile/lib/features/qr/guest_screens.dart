@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -391,6 +392,16 @@ class _ScanScreenState extends State<ScanScreen> {
                     icon: const Icon(Icons.open_in_new_rounded),
                     label: Text(info.kind == ScanKind.location ? 'Open in a map app' : 'Open link'),
                   ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: raw));
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied the scanned text.')));
+                  },
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('Copy the scanned text'),
+                ),
                 const SizedBox(height: 8),
                 TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
               ],

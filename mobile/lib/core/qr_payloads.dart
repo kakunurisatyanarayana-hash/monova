@@ -341,6 +341,26 @@ ScanInfo classifyScan(String raw) {
   if (text.startsWith('geo:')) {
     return ScanInfo(ScanKind.location, 'Location', text, openable: true, url: text);
   }
+  // UPI payment codes (used on shop counters and bills) are read into their parts, not shown as a raw string.
+  if (text.toLowerCase().startsWith('upi://')) {
+    final q = Uri.tryParse(text)?.queryParameters ?? const <String, String>{};
+    final payee = (q['pn'] ?? '').trim();
+    final upiId = (q['pa'] ?? '').trim();
+    final amount = (q['am'] ?? '').trim();
+    final parts = [
+      if (upiId.isNotEmpty) 'UPI ID $upiId',
+      if (amount.isNotEmpty) 'Amount ₹$amount',
+    ];
+    return ScanInfo(
+      ScanKind.text,
+      payee.isEmpty ? 'UPI payment code' : 'UPI payment to $payee',
+      parts.isEmpty ? 'This code has no payee or amount. Pay in your UPI app.' : parts.join(' · '),
+    );
+  }
+  // Product and bar codes are numbers. Showing them as a number makes them easy to copy and look up.
+  if (RegExp(r'^\d{6,}$').hasMatch(text)) {
+    return ScanInfo(ScanKind.text, 'Barcode number', text);
+  }
   final uri = Uri.tryParse(text);
   if (uri != null && uri.hasScheme) {
     final scheme = uri.scheme.toLowerCase();
