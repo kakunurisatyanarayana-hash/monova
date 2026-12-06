@@ -7817,4 +7817,556 @@ const financeStrings = <String, Map<AppLang, String>>{
     AppLang.ur: 'ابھی کوئی حساب نہیں۔',
     AppLang.as: 'এতিয়াও কোনো হিচাপ নাই।',
   },
+  'cfin_loan_home': {
+    AppLang.en: 'Home loan', AppLang.hi: 'होम लोन', AppLang.te: 'హోమ్ లోన్', AppLang.bn: 'হোম লোন', AppLang.mr: 'गृहकर्ज', AppLang.ta: 'வீட்டுக் கடன்', AppLang.kn: 'ಗೃಹ ಸಾಲ', AppLang.ml: 'ഭവന വായ്പ', AppLang.gu: 'હોમ લોન', AppLang.pa: 'ਹੋਮ ਲੋਨ', AppLang.or: 'ଗୃହ ଋଣ', AppLang.ur: 'ہوم لون', AppLang.as: 'গৃহ ঋণ',
+  },
+  'cfin_loan_personal': {
+    AppLang.en: 'Personal loan', AppLang.hi: 'पर्सनल लोन', AppLang.te: 'వ్యక్తిగత రుణం', AppLang.bn: 'ব্যক্তিগত ঋণ', AppLang.mr: 'वैयक्तिक कर्ज', AppLang.ta: 'தனிநபர் கடன்', AppLang.kn: 'ವೈಯಕ್ತಿಕ ಸಾಲ', AppLang.ml: 'വ്യക്തിഗത വായ്പ', AppLang.gu: 'પર્સનલ લોન', AppLang.pa: 'ਨਿੱਜੀ ਲੋਨ', AppLang.or: 'ବ୍ୟକ୍ତିଗତ ଋଣ', AppLang.ur: 'پرسنل لون', AppLang.as: 'ব্যক্তিগত ঋণ',
+  },
+  'cfin_loan_car': {
+    AppLang.en: 'Car loan', AppLang.hi: 'कार लोन', AppLang.te: 'కార్ లోన్', AppLang.bn: 'গাড়ি ঋণ', AppLang.mr: 'कार कर्ज', AppLang.ta: 'கார் கடன்', AppLang.kn: 'ಕಾರ್ ಸಾಲ', AppLang.ml: 'കാർ വായ്പ', AppLang.gu: 'કાર લોન', AppLang.pa: 'ਕਾਰ ਲੋਨ', AppLang.or: 'କାର ଋଣ', AppLang.ur: 'کار لون', AppLang.as: 'গাড়ী ঋণ',
+  },
+  'cfin_loan_two_wheeler': {
+    AppLang.en: 'Two-wheeler loan', AppLang.hi: 'टू-व्हीलर लोन', AppLang.te: 'టూ-వీలర్ లోన్', AppLang.bn: 'টু-হুইলার ঋণ', AppLang.mr: 'दुचाकी कर्ज', AppLang.ta: 'இரு சக்கர வாகனக் கடன்', AppLang.kn: 'ದ್ವಿಚಕ್ರ ವಾಹನ ಸಾಲ', AppLang.ml: 'ഇരുചക്ര വാഹന വായ്പ', AppLang.gu: 'ટુ-વ્હીલર લોન', AppLang.pa: 'ਦੋਪਹੀਆ ਲੋਨ', AppLang.or: 'ଦୁଇ ଚକିଆ ଋଣ', AppLang.ur: 'ٹو وہیلر لون', AppLang.as: 'দুচকীয়া ঋণ',
+  },
+  'cfin_loan_education': {
+    AppLang.en: 'Education loan', AppLang.hi: 'शिक्षा लोन', AppLang.te: 'విద్యా రుణం', AppLang.bn: 'শিক্ষা ঋণ', AppLang.mr: 'शैक्षणिक कर्ज', AppLang.ta: 'கல்விக் கடன்', AppLang.kn: 'ಶಿಕ್ಷಣ ಸಾಲ', AppLang.ml: 'വിദ്യാഭ്യാസ വായ്പ', AppLang.gu: 'શિક્ષણ લોન', AppLang.pa: 'ਸਿੱਖਿਆ ਲੋਨ', AppLang.or: 'ଶିକ୍ଷା ଋଣ', AppLang.ur: 'تعلیمی لون', AppLang.as: 'শিক্ষা ঋণ',
+  },
+  'cfin_loan_business': {
+    AppLang.en: 'Business loan', AppLang.hi: 'बिज़नेस लोन', AppLang.te: 'వ్యాపార రుణం', AppLang.bn: 'ব্যবসায়িক ঋণ', AppLang.mr: 'व्यवसाय कर्ज', AppLang.ta: 'தொழில் கடன்', AppLang.kn: 'ವ್ಯಾಪಾರ ಸಾಲ', AppLang.ml: 'ബിസിനസ് വായ്പ', AppLang.gu: 'બિઝનેસ લોન', AppLang.pa: 'ਬਿਜ਼ਨਸ ਲੋਨ', AppLang.or: 'ବ୍ୟବସାୟ ଋଣ', AppLang.ur: 'بزنس لون', AppLang.as: 'ব্যৱসায়িক ঋণ',
+  },
+  'cfin_loan_against_property': {
+    AppLang.en: 'Loan against property', AppLang.hi: 'प्रॉपर्टी पर लोन', AppLang.te: 'ఆస్తిపై రుణం', AppLang.bn: 'সম্পত্তির বিপরীতে ঋণ', AppLang.mr: 'मालमत्तेवरील कर्ज', AppLang.ta: 'சொத்தின் மீதான கடன்', AppLang.kn: 'ಆಸ್ತಿಯ ಮೇಲಿನ ಸಾಲ', AppLang.ml: 'വസ്തു ഈടിന്മേലുള്ള വായ്പ', AppLang.gu: 'મિલકત સામે લોન', AppLang.pa: 'ਜਾਇਦਾਦ ਦੇ ਵਿਰੁੱਧ ਲੋਨ', AppLang.or: 'ସମ୍ପତ୍ତି ବନ୍ଧକ ଋଣ', AppLang.ur: 'جائیداد کے خلاف لون', AppLang.as: 'সম্পত্তিৰ বিপৰীতে ঋণ',
+  },
+  'cfin_loan_gold': {
+    AppLang.en: 'Gold loan', AppLang.hi: 'गोल्ड लोन', AppLang.te: 'బంగారంపై రుణం', AppLang.bn: 'সোনার ঋণ', AppLang.mr: 'सोन्यावरील कर्ज', AppLang.ta: 'தங்கக் கடன்', AppLang.kn: 'ಚಿನ್ನದ ಸಾಲ', AppLang.ml: 'സ്വർണ വായ്പ', AppLang.gu: 'ગોલ્ડ લોન', AppLang.pa: 'ਗੋਲਡ ਲੋਨ', AppLang.or: 'ସୁନା ଋଣ', AppLang.ur: 'گولڈ لون', AppLang.as: 'সোণৰ ঋণ',
+  },
+  'cfin_loan_home_note': {
+    AppLang.en: 'Starting rates at SBI, HDFC and ICICI (Nov 2026). Processing fee 0.25% to 2% plus GST. Stamp duty is extra.', AppLang.hi: 'SBI, HDFC और ICICI पर शुरुआती दरें (नवंबर 2026)। प्रोसेसिंग फीस 0.25% से 2% और GST। स्टांप ड्यूटी अलग से।', AppLang.te: 'SBI, HDFC, ICICI వద్ద ప్రారంభ రేట్లు (నవంబర్ 2026). ప్రాసెసింగ్ ఫీజు 0.25% నుండి 2% + GST. స్టాంప్ డ్యూటీ అదనం.', AppLang.bn: 'SBI, HDFC ও ICICI-তে শুরুর হার (নভেম্বর 2026)। প্রসেসিং ফি 0.25% থেকে 2% এবং GST। স্ট্যাম্প ডিউটি আলাদা।', AppLang.mr: 'SBI, HDFC आणि ICICI येथील सुरुवातीचे दर (नोव्हेंबर 2026). प्रक्रिया शुल्क 0.25% ते 2% अधिक GST. मुद्रांक शुल्क वेगळे.', AppLang.ta: 'SBI, HDFC, ICICI வங்கிகளில் தொடக்க வட்டி விகிதங்கள் (நவம்பர் 2026). செயலாக்கக் கட்டணம் 0.25% முதல் 2% வரை + GST. முத்திரைத் தீர்வை கூடுதல்.', AppLang.kn: 'SBI, HDFC ಮತ್ತು ICICI ನಲ್ಲಿ ಆರಂಭಿಕ ದರಗಳು (ನವೆಂಬರ್ 2026). ಪ್ರಕ್ರಿಯಾ ಶುಲ್ಕ 0.25% ರಿಂದ 2% ಮತ್ತು GST. ಮುದ್ರಾಂಕ ಶುಲ್ಕ ಹೆಚ್ಚುವರಿ.', AppLang.ml: 'SBI, HDFC, ICICI എന്നിവിടങ്ങളിലെ തുടക്ക നിരക്കുകൾ (നവംബർ 2026). പ്രോസസ്സിംഗ് ഫീസ് 0.25% മുതൽ 2% വരെ + GST. സ്റ്റാമ്പ് ഡ്യൂട്ടി അധികം.', AppLang.gu: 'SBI, HDFC અને ICICI પર શરૂઆતના દર (નવેમ્બર 2026). પ્રોસેસિંગ ફી 0.25% થી 2% અને GST. સ્ટેમ્પ ડ્યુટી અલગ.', AppLang.pa: 'SBI, HDFC ਅਤੇ ICICI ਵਿੱਚ ਸ਼ੁਰੂਆਤੀ ਦਰਾਂ (ਨਵੰਬਰ 2026)। ਪ੍ਰੋਸੈਸਿੰਗ ਫੀਸ 0.25% ਤੋਂ 2% ਅਤੇ GST। ਸਟੈਂਪ ਡਿਊਟੀ ਵੱਖਰੀ।', AppLang.or: 'SBI, HDFC ଓ ICICI ରେ ଆରମ୍ଭ ହାର (ନଭେମ୍ବର 2026)। ପ୍ରକ୍ରିୟାକରଣ ଫି 0.25% ରୁ 2% ଓ GST। ଷ୍ଟାମ୍ପ ଡ୍ୟୁଟି ଅଲଗା।', AppLang.ur: 'SBI، HDFC اور ICICI پر ابتدائی شرحیں (نومبر 2026)۔ پروسیسنگ فیس 0.25% سے 2% اور GST۔ اسٹامپ ڈیوٹی الگ ہے۔', AppLang.as: 'SBI, HDFC আৰু ICICI ত আৰম্ভণিৰ হাৰ (নৱেম্বৰ 2026)। প্ৰচেছিং মাচুল 0.25% ৷ পৰা 2% আৰু GST। ষ্ট্যাম্প ডিউটি অতিৰিক্ত।',
+  },
+  'cfin_loan_personal_note': {
+    AppLang.en: 'Bank rates typically 10% to 16%; NBFCs can be higher. Processing fee 0.5% to 3% plus GST.', AppLang.hi: 'बैंक दरें आमतौर पर 10% से 16% तक; NBFC में अधिक हो सकती हैं। प्रोसेसिंग फीस 0.5% से 3% और GST।', AppLang.te: 'బ్యాంకు రేట్లు సాధారణంగా 10% నుండి 16%; NBFCలు ఎక్కువ కావచ్చు. ప్రాసెసింగ్ ఫీజు 0.5% నుండి 3% + GST.', AppLang.bn: 'ব্যাংকের হার সাধারণত 10% থেকে 16%; NBFC-তে বেশি হতে পারে। প্রসেসিং ফি 0.5% থেকে 3% এবং GST।', AppLang.mr: 'बँक दर साधारणपणे 10% ते 16%; NBFC मध्ये जास्त असू शकतात. प्रक्रिया शुल्क 0.5% ते 3% अधिक GST.', AppLang.ta: 'வங்கி விகிதங்கள் பொதுவாக 10% முதல் 16% வரை; NBFC-களில் அதிகமாக இருக்கலாம். செயலாக்கக் கட்டணம் 0.5% முதல் 3% வரை + GST.', AppLang.kn: 'ಬ್ಯಾಂಕ್ ದರಗಳು ಸಾಮಾನ್ಯವಾಗಿ 10% ರಿಂದ 16%; NBFC ಗಳಲ್ಲಿ ಹೆಚ್ಚಿರಬಹುದು. ಪ್ರಕ್ರಿಯಾ ಶುಲ್ಕ 0.5% ರಿಂದ 3% ಮತ್ತು GST.', AppLang.ml: 'ബാങ്ക് നിരക്കുകൾ സാധാരണ 10% മുതൽ 16% വരെ; NBFC-കളിൽ കൂടുതലാകാം. പ്രോസസ്സിംഗ് ഫീസ് 0.5% മുതൽ 3% വരെ + GST.', AppLang.gu: 'બેંક દરો સામાન્ય રીતે 10% થી 16%; NBFC પર વધારે હોઈ શકે. પ્રોસેસિંગ ફી 0.5% થી 3% અને GST.', AppLang.pa: 'ਬੈਂਕ ਦਰਾਂ ਆਮ ਤੌਰ ਤੇ 10% ਤੋਂ 16%; NBFC ਵਿੱਚ ਵੱਧ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਪ੍ਰੋਸੈਸਿੰਗ ਫੀਸ 0.5% ਤੋਂ 3% ਅਤੇ GST।', AppLang.or: 'ବ୍ୟାଙ୍କ ହାର ସାଧାରଣତଃ 10% ରୁ 16%; NBFC ରେ ଅଧିକ ହୋଇପାରେ। ପ୍ରକ୍ରିୟାକରଣ ଫି 0.5% ରୁ 3% ଓ GST।', AppLang.ur: 'بینک کی شرحیں عموماً 10% سے 16% تک ہوتی ہیں؛ NBFC میں زیادہ ہو سکتی ہیں۔ پروسیسنگ فیس 0.5% سے 3% اور GST۔', AppLang.as: 'বেংকৰ হাৰ সাধাৰণতে 10% ৷ পৰা 16% ; NBFC ত বেছি হ’ব পাৰে। প্ৰচেছিং মাচুল 0.5% ৷ পৰা 3% আৰু GST।',
+  },
+  'cfin_loan_car_note': {
+    AppLang.en: 'New car rates about 7.6% to 11.5%. Used cars are higher.', AppLang.hi: 'नई कार की दरें लगभग 7.6% से 11.5%। पुरानी कारों की दरें अधिक हैं।', AppLang.te: 'కొత్త కార్ల రేట్లు సుమారు 7.6% నుండి 11.5%. ఉపయోగించిన కార్లకు ఎక్కువ.', AppLang.bn: 'নতুন গাড়ির হার প্রায় 7.6% থেকে 11.5%। ব্যবহৃত গাড়িতে বেশি।', AppLang.mr: 'नवीन कारचे दर सुमारे 7.6% ते 11.5%. वापरलेल्या कारसाठी जास्त.', AppLang.ta: 'புதிய கார் விகிதங்கள் சுமார் 7.6% முதல் 11.5% வரை. பயன்படுத்திய கார்களுக்கு அதிகம்.', AppLang.kn: 'ಹೊಸ ಕಾರಿನ ದರಗಳು ಸುಮಾರು 7.6% ರಿಂದ 11.5%. ಬಳಸಿದ ಕಾರುಗಳಿಗೆ ಹೆಚ್ಚು.', AppLang.ml: 'പുതിയ കാർ നിരക്കുകൾ ഏകദേശം 7.6% മുതൽ 11.5% വരെ. ഉപയോഗിച്ച കാറുകൾക്ക് കൂടുതൽ.', AppLang.gu: 'નવી કારના દર આશરે 7.6% થી 11.5%. વપરાયેલી કાર પર વધુ.', AppLang.pa: 'ਨਵੀਂ ਕਾਰ ਦੀਆਂ ਦਰਾਂ ਲਗਭਗ 7.6% ਤੋਂ 11.5%। ਵਰਤੀਆਂ ਕਾਰਾਂ ਲਈ ਵੱਧ।', AppLang.or: 'ନୂଆ କାର ହାର ପ୍ରାୟ 7.6% ରୁ 11.5%। ବ୍ୟବହୃତ କାର ପାଇଁ ଅଧିକ।', AppLang.ur: 'نئی کار کی شرحیں تقریباً 7.6% سے 11.5% ہیں۔ استعمال شدہ کاروں کی شرحیں زیادہ ہیں۔', AppLang.as: 'নতুন মটৰৰ হাৰ প্ৰায় 7.6% ৷ পৰা 11.5%। ব্যৱহৃত মটৰৰ বাবে বেছি।',
+  },
+  'cfin_loan_two_wheeler_note': {
+    AppLang.en: 'Bank rates typically 8.75% to 14.5%. Your credit score matters most.', AppLang.hi: 'बैंक दरें आमतौर पर 8.75% से 14.5%। आपका क्रेडिट स्कोर सबसे अधिक मायने रखता है।', AppLang.te: 'బ్యాంకు రేట్లు సాధారణంగా 8.75% నుండి 14.5%. మీ క్రెడిట్ స్కోరు అత్యంత ముఖ్యం.', AppLang.bn: 'ব্যাংকের হার সাধারণত 8.75% থেকে 14.5%। আপনার ক্রেডিট স্কোর সবচেয়ে গুরুত্বপূর্ণ।', AppLang.mr: 'बँक दर साधारणपणे 8.75% ते 14.5%. तुमचा क्रेडिट स्कोर सर्वात महत्त्वाचा.', AppLang.ta: 'வங்கி விகிதங்கள் பொதுவாக 8.75% முதல் 14.5% வரை. உங்கள் கிரெடிட் ஸ்கோரே மிக முக்கியம்.', AppLang.kn: 'ಬ್ಯಾಂಕ್ ದರಗಳು ಸಾಮಾನ್ಯವಾಗಿ 8.75% ರಿಂದ 14.5%. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್ ಅತ್ಯಂತ ಮುಖ್ಯ.', AppLang.ml: 'ബാങ്ക് നിരക്കുകൾ സാധാരണ 8.75% മുതൽ 14.5% വരെ. നിങ്ങളുടെ ക്രെഡിറ്റ് സ്കോറാണ് ഏറ്റവും പ്രധാനം.', AppLang.gu: 'બેંક દરો સામાન્ય રીતે 8.75% થી 14.5%. તમારો ક્રેડિટ સ્કોર સૌથી મહત્વનો છે.', AppLang.pa: 'ਬੈਂਕ ਦਰਾਂ ਆਮ ਤੌਰ ਤੇ 8.75% ਤੋਂ 14.5%। ਤੁਹਾਡਾ ਕ੍ਰੈਡਿਟ ਸਕੋਰ ਸਭ ਤੋਂ ਅਹਿਮ ਹੈ।', AppLang.or: 'ବ୍ୟାଙ୍କ ହାର ସାଧାରଣତଃ 8.75% ରୁ 14.5%। ଆପଣଙ୍କ କ୍ରେଡିଟ୍ ସ୍କୋର ସବୁଠାରୁ ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ।', AppLang.ur: 'بینک کی شرحیں عموماً 8.75% سے 14.5% ہوتی ہیں۔ آپ کا کریڈٹ اسکور سب سے اہم ہے۔', AppLang.as: 'বেংকৰ হাৰ সাধাৰণতে 8.75% ৷ পৰা 14.5%। আপোনাৰ ক্ৰেডিট স্ক’ৰ আটাইতকৈ গুৰুত্বপূৰ্ণ।',
+  },
+  'cfin_loan_unchecked_note': {
+    AppLang.en: 'NOT YET CHECKED against current listings. Confirm the rate and fee with the lender.', AppLang.hi: 'अभी मौजूदा सूचियों से जाँचा नहीं गया है। दर और शुल्क की पुष्टि ऋणदाता से करें।', AppLang.te: 'ప్రస్తుత జాబితాలతో ఇంకా తనిఖీ చేయలేదు. రేటు, ఫీజును రుణదాత వద్ద నిర్ధారించుకోండి.', AppLang.bn: 'এখনও বর্তমান তালিকার সাথে যাচাই করা হয়নি। ঋণদাতার কাছে হার ও ফি নিশ্চিত করুন।', AppLang.mr: 'सध्याच्या यादीशी अद्याप तपासलेले नाही. दर आणि शुल्क कर्ज देणाऱ्याकडून निश्चित करा.', AppLang.ta: 'தற்போதைய பட்டியல்களுடன் இன்னும் சரிபார்க்கப்படவில்லை. வட்டி மற்றும் கட்டணத்தை கடன் வழங்குநரிடம் உறுதிசெய்யவும்.', AppLang.kn: 'ಪ್ರಸ್ತುತ ಪಟ್ಟಿಗಳ ಜೊತೆ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ. ದರ ಮತ್ತು ಶುಲ್ಕವನ್ನು ಸಾಲದಾತರೊಂದಿಗೆ ದೃಢಪಡಿಸಿ.', AppLang.ml: 'നിലവിലെ ലിസ്റ്റുകളുമായി ഇതുവരെ പരിശോധിച്ചിട്ടില്ല. നിരക്കും ഫീസും വായ്പ നൽകുന്നയാളോട് ഉറപ്പാക്കുക.', AppLang.gu: 'હજુ વર્તમાન યાદીઓ સાથે ચકાસાયેલ નથી. દર અને ફી ધિરાણકર્તા પાસેથી ખાતરી કરો.', AppLang.pa: 'ਅਜੇ ਮੌਜੂਦਾ ਸੂਚੀਆਂ ਨਾਲ ਜਾਂਚਿਆ ਨਹੀਂ ਗਿਆ। ਦਰ ਅਤੇ ਫੀਸ ਕਰਜ਼ਾ ਦੇਣ ਵਾਲੇ ਤੋਂ ਪੁਸ਼ਟੀ ਕਰੋ।', AppLang.or: 'ବର୍ତ୍ତମାନ ତାଲିକା ସହିତ ଏପର୍ଯ୍ୟନ୍ତ ଯାଞ୍ଚ ହୋଇନାହିଁ। ହାର ଓ ଫି ଋଣଦାତାଙ୍କଠାରୁ ନିଶ୍ଚିତ କରନ୍ତୁ।', AppLang.ur: 'موجودہ فہرستوں سے ابھی تک تصدیق نہیں کی گئی۔ شرح اور فیس قرض دہندہ سے تصدیق کریں۔', AppLang.as: 'এতিয়াও বৰ্তমানৰ তালিকাৰ সৈতে পৰীক্ষা কৰা হোৱা নাই। হাৰ আৰু মাচুল ঋণদাতাৰ পৰা নিশ্চিত কৰক।',
+  },
+  'cfin_loan_bad_input': {
+    AppLang.en: 'Amount and tenure must be positive, and the rate cannot be negative.', AppLang.hi: 'राशि और अवधि धनात्मक होनी चाहिए, और दर ऋणात्मक नहीं हो सकती।', AppLang.te: 'మొత్తం మరియు కాలపరిమితి సానుకూలంగా ఉండాలి, రేటు ఋణాత్మకంగా ఉండకూడదు.', AppLang.bn: 'পরিমাণ ও মেয়াদ ধনাত্মক হতে হবে, এবং হার ঋণাত্মক হতে পারবে না।', AppLang.mr: 'रक्कम आणि कालावधी धनात्मक असावा, आणि दर ऋण असू शकत नाही.', AppLang.ta: 'தொகையும் காலமும் நேர்மறையாக இருக்க வேண்டும்; வட்டி விகிதம் எதிர்மறையாக இருக்கக் கூடாது.', AppLang.kn: 'ಮೊತ್ತ ಮತ್ತು ಅವಧಿ ಧನಾತ್ಮಕವಾಗಿರಬೇಕು, ಬಡ್ಡಿ ದರ ಋಣಾತ್ಮಕವಾಗಿರಬಾರದು.', AppLang.ml: 'തുകയും കാലാവധിയും പോസിറ്റീവ് ആയിരിക്കണം; പലിശനിരക്ക് നെഗറ്റീവ് ആകരുത്.', AppLang.gu: 'રકમ અને મુદત હકારાત્મક હોવી જોઈએ, અને દર ઋણ હોઈ શકે નહીં.', AppLang.pa: 'ਰਕਮ ਅਤੇ ਮਿਆਦ ਸਕਾਰਾਤਮਕ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ, ਅਤੇ ਦਰ ਰਿਣਾਤਮਕ ਨਹੀਂ ਹੋ ਸਕਦੀ।', AppLang.or: 'ରାଶି ଓ ଅବଧି ଧନାତ୍ମକ ହେବା ଉଚିତ, ଏବଂ ହାର ଋଣାତ୍ମକ ହୋଇପାରିବ ନାହିଁ।', AppLang.ur: 'رقم اور مدت مثبت ہونی چاہیے، اور شرح منفی نہیں ہو سکتی۔', AppLang.as: 'পৰিমাণ আৰু মেয়াদ ধনাত্মক হ’ব লাগিব, আৰু হাৰ ঋণাত্মক হ’ব নোৱাৰে।',
+  },
+  'cfin_tax_standard': {
+    AppLang.en: 'Standard deduction', AppLang.hi: 'स्टैंडर्ड डिडक्शन', AppLang.te: 'స్టాండర్డ్ డిడక్షన్', AppLang.bn: 'স্ট্যান্ডার্ড ডিডাকশন', AppLang.mr: 'प्रमाणित वजावट', AppLang.ta: 'நிலையான கழிவு', AppLang.kn: 'ಪ್ರಮಾಣಿತ ಕಡಿತ', AppLang.ml: 'സ്റ്റാൻഡേർഡ് ഡിഡക്ഷൻ', AppLang.gu: 'સ્ટેન્ડર્ડ ડિડક્શન', AppLang.pa: 'ਸਟੈਂਡਰਡ ਡਿਡਕਸ਼ਨ', AppLang.or: 'ଷ୍ଟାଣ୍ଡାର୍ଡ ଡିଡକ୍ସନ', AppLang.ur: 'اسٹینڈرڈ ڈیڈکشن', AppLang.as: 'ষ্টেণ্ডার্ড ডিডাকশন',
+  },
+  'cfin_tax_nps_employer_new': {
+    AppLang.en: 'Employer NPS, 80CCD(2)', AppLang.hi: 'नियोक्ता NPS, 80CCD(2)', AppLang.te: 'యజమాని NPS, 80CCD(2)', AppLang.bn: 'নিয়োগকর্তার NPS, 80CCD(2)', AppLang.mr: 'नियोक्ता NPS, 80CCD(2)', AppLang.ta: 'முதலாளி NPS, 80CCD(2)', AppLang.kn: 'ಉದ್ಯೋಗದಾತರ NPS, 80CCD(2)', AppLang.ml: 'തൊഴിലുടമ NPS, 80CCD(2)', AppLang.gu: 'નિયોક્તા NPS, 80CCD(2)', AppLang.pa: 'ਮਾਲਕ NPS, 80CCD(2)', AppLang.or: 'ନିଯୁକ୍ତିଦାତା NPS, 80CCD(2)', AppLang.ur: 'آجر NPS, 80CCD(2)', AppLang.as: 'নিয়োগকৰ্তাৰ NPS, 80CCD(2)',
+  },
+  'cfin_tax_hra': {
+    AppLang.en: 'HRA exemption', AppLang.hi: 'HRA छूट', AppLang.te: 'HRA మినహాయింపు', AppLang.bn: 'HRA ছাড়', AppLang.mr: 'HRA सूट', AppLang.ta: 'HRA விலக்கு', AppLang.kn: 'HRA ವಿನಾಯಿತಿ', AppLang.ml: 'HRA ഇളവ്', AppLang.gu: 'HRA મુક્તિ', AppLang.pa: 'HRA ਛੂਟ', AppLang.or: 'HRA ଛାଡ଼', AppLang.ur: 'HRA چھوٹ', AppLang.as: 'HRA ৰেহাই',
+  },
+  'cfin_tax_prof': {
+    AppLang.en: 'Professional tax', AppLang.hi: 'व्यावसायिक कर', AppLang.te: 'వృత్తి పన్ను', AppLang.bn: 'পেশাগত কর', AppLang.mr: 'व्यावसायिक कर', AppLang.ta: 'தொழில் வரி', AppLang.kn: 'ವೃತ್ತಿ ತೆರಿಗೆ', AppLang.ml: 'പ്രൊഫഷണൽ ടാക്സ്', AppLang.gu: 'વ્યવસાય વેરો', AppLang.pa: 'ਪੇਸ਼ੇਵਰ ਟੈਕਸ', AppLang.or: 'ବୃତ୍ତି କର', AppLang.ur: 'پیشہ ورانہ ٹیکس', AppLang.as: 'বৃত্তি কৰ',
+  },
+  'cfin_tax_80c': {
+    AppLang.en: '80C: PF, insurance, ELSS', AppLang.hi: '80C: PF, बीमा, ELSS', AppLang.te: '80C: PF, బీమా, ELSS', AppLang.bn: '80C: PF, বিমা, ELSS', AppLang.mr: '80C: PF, विमा, ELSS', AppLang.ta: '80C: PF, காப்பீடு, ELSS', AppLang.kn: '80C: PF, ವಿಮೆ, ELSS', AppLang.ml: '80C: PF, ഇൻഷുറൻസ്, ELSS', AppLang.gu: '80C: PF, વીમો, ELSS', AppLang.pa: '80C: PF, ਬੀਮਾ, ELSS', AppLang.or: '80C: PF, ବୀମା, ELSS', AppLang.ur: '80C: PF، انشورنس، ELSS', AppLang.as: '80C: PF, বীমা, ELSS',
+  },
+  'cfin_tax_80d': {
+    AppLang.en: '80D: health insurance', AppLang.hi: '80D: स्वास्थ्य बीमा', AppLang.te: '80D: ఆరోగ్య బీమా', AppLang.bn: '80D: স্বাস্থ্য বিমা', AppLang.mr: '80D: आरोग्य विमा', AppLang.ta: '80D: உடல்நல காப்பீடு', AppLang.kn: '80D: ಆರೋಗ್ಯ ವಿಮೆ', AppLang.ml: '80D: ആരോഗ്യ ഇൻഷുറൻസ്', AppLang.gu: '80D: આરોગ્ય વીમો', AppLang.pa: '80D: ਸਿਹਤ ਬੀਮਾ', AppLang.or: '80D: ସ୍ୱାସ୍ଥ୍ୟ ବୀମା', AppLang.ur: '80D: صحت کا انشورنس', AppLang.as: '80D: স্বাস্থ্য বীমা',
+  },
+  'cfin_tax_24b': {
+    AppLang.en: '24(b): home loan interest', AppLang.hi: '24(b): होम लोन का ब्याज', AppLang.te: '24(b): గృహ రుణ వడ్డీ', AppLang.bn: '24(b): হোম লোনের সুদ', AppLang.mr: '24(b): गृहकर्जाचे व्याज', AppLang.ta: '24(b): வீட்டுக் கடன் வட்டி', AppLang.kn: '24(b): ಗೃಹ ಸಾಲದ ಬಡ್ಡಿ', AppLang.ml: '24(b): ഭവന വായ്പ പലിശ', AppLang.gu: '24(b): હોમ લોનનું વ્યાજ', AppLang.pa: '24(b): ਹੋਮ ਲੋਨ ਦਾ ਵਿਆਜ', AppLang.or: '24(b): ଗୃହ ଋଣ ସୁଧ', AppLang.ur: '24(b): ہوم لون کا سود', AppLang.as: '24(b): গৃহ ঋণৰ সুধ',
+  },
+  'cfin_tax_80ccd1b': {
+    AppLang.en: '80CCD(1B): your NPS', AppLang.hi: '80CCD(1B): आपका NPS', AppLang.te: '80CCD(1B): మీ NPS', AppLang.bn: '80CCD(1B): আপনার NPS', AppLang.mr: '80CCD(1B): तुमचा NPS', AppLang.ta: '80CCD(1B): உங்கள் NPS', AppLang.kn: '80CCD(1B): ನಿಮ್ಮ NPS', AppLang.ml: '80CCD(1B): നിങ്ങളുടെ NPS', AppLang.gu: '80CCD(1B): તમારું NPS', AppLang.pa: '80CCD(1B): ਤੁਹਾਡਾ NPS', AppLang.or: '80CCD(1B): ଆପଣଙ୍କ NPS', AppLang.ur: '80CCD(1B): آپ کا NPS', AppLang.as: '80CCD(1B): আপোনাৰ NPS',
+  },
+  'cfin_tax_80ccd2': {
+    AppLang.en: '80CCD(2): employer NPS', AppLang.hi: '80CCD(2): नियोक्ता NPS', AppLang.te: '80CCD(2): యజమాని NPS', AppLang.bn: '80CCD(2): নিয়োগকর্তার NPS', AppLang.mr: '80CCD(2): नियोक्ता NPS', AppLang.ta: '80CCD(2): முதலாளி NPS', AppLang.kn: '80CCD(2): ಉದ್ಯೋಗದಾತರ NPS', AppLang.ml: '80CCD(2): തൊഴിലുടമ NPS', AppLang.gu: '80CCD(2): નિયોક્તા NPS', AppLang.pa: '80CCD(2): ਮਾਲਕ NPS', AppLang.or: '80CCD(2): ନିଯୁକ୍ତିଦାତା NPS', AppLang.ur: '80CCD(2): آجر NPS', AppLang.as: '80CCD(2): নিয়োগকৰ্তাৰ NPS',
+  },
+  'cfin_tax_80tta': {
+    AppLang.en: '80TTA: savings interest', AppLang.hi: '80TTA: बचत खाते का ब्याज', AppLang.te: '80TTA: పొదుపు వడ్డీ', AppLang.bn: '80TTA: সঞ্চয় সুদ', AppLang.mr: '80TTA: बचत खात्याचे व्याज', AppLang.ta: '80TTA: சேமிப்பு வட்டி', AppLang.kn: '80TTA: ಉಳಿತಾಯ ಬಡ್ಡಿ', AppLang.ml: '80TTA: സേവിംഗ്സ് പലിശ', AppLang.gu: '80TTA: બચત ખાતાનું વ્યાજ', AppLang.pa: '80TTA: ਬੱਚਤ ਖਾਤੇ ਦਾ ਵਿਆਜ', AppLang.or: '80TTA: ସଞ୍ଚୟ ସୁଧ', AppLang.ur: '80TTA: بچت کھاتے کا سود', AppLang.as: '80TTA: সঞ্চয়ৰ সুধ',
+  },
+  'cfin_time_same_day': {
+    AppLang.en: 'Same day', AppLang.hi: 'उसी दिन', AppLang.te: 'అదే రోజు', AppLang.bn: 'একই দিন', AppLang.mr: 'त्याच दिवशी', AppLang.ta: 'அதே நாள்', AppLang.kn: 'ಅದೇ ದಿನ', AppLang.ml: 'അതേ ദിവസം', AppLang.gu: 'એ જ દિવસે', AppLang.pa: 'ਉਸੇ ਦਿਨ', AppLang.or: 'ସେହି ଦିନ', AppLang.ur: 'اسی دن', AppLang.as: 'একে দিনা',
+  },
+  'cfin_time_next_day': {
+    AppLang.en: 'Next day', AppLang.hi: 'अगला दिन', AppLang.te: 'మరుసటి రోజు', AppLang.bn: 'পরের দিন', AppLang.mr: 'पुढचा दिवस', AppLang.ta: 'அடுத்த நாள்', AppLang.kn: 'ಮರುದಿನ', AppLang.ml: 'അടുത്ത ദിവസം', AppLang.gu: 'આવતો દિવસ', AppLang.pa: 'ਅਗਲਾ ਦਿਨ', AppLang.or: 'ପରଦିନ', AppLang.ur: 'اگلا دن', AppLang.as: 'পৰৰ দিনা',
+  },
+  'cfin_time_prev_day': {
+    AppLang.en: 'Previous day', AppLang.hi: 'पिछला दिन', AppLang.te: 'మునుపటి రోజు', AppLang.bn: 'আগের দিন', AppLang.mr: 'मागचा दिवस', AppLang.ta: 'முந்தைய நாள்', AppLang.kn: 'ಹಿಂದಿನ ದಿನ', AppLang.ml: 'മുൻ ദിവസം', AppLang.gu: 'આગલો દિવસ', AppLang.pa: 'ਪਿਛਲਾ ਦਿਨ', AppLang.or: 'ପୂର୍ବ ଦିନ', AppLang.ur: 'پچھلا دن', AppLang.as: 'আগৰ দিনা',
+  },
+  'cfin_time_days_ahead': {
+    AppLang.en: '+{n} days', AppLang.hi: '+{n} दिन', AppLang.te: '+{n} రోజులు', AppLang.bn: '+{n} দিন', AppLang.mr: '+{n} दिवस', AppLang.ta: '+{n} நாட்கள்', AppLang.kn: '+{n} ದಿನಗಳು', AppLang.ml: '+{n} ദിവസം', AppLang.gu: '+{n} દિવસ', AppLang.pa: '+{n} ਦਿਨ', AppLang.or: '+{n} ଦିନ', AppLang.ur: '+{n} دن', AppLang.as: '+{n} দিন',
+  },
+  'cfin_time_days_back': {
+    AppLang.en: '{n} days', AppLang.hi: '{n} दिन', AppLang.te: '{n} రోజులు', AppLang.bn: '{n} দিন', AppLang.mr: '{n} दिवस', AppLang.ta: '{n} நாட்கள்', AppLang.kn: '{n} ದಿನಗಳು', AppLang.ml: '{n} ദിവസം', AppLang.gu: '{n} દિવસ', AppLang.pa: '{n} ਦਿਨ', AppLang.or: '{n} ଦିନ', AppLang.ur: '{n} دن', AppLang.as: '{n} দিন',
+  },
+  'cfin_unit_days': {
+    AppLang.en: 'Days', AppLang.hi: 'दिन', AppLang.te: 'రోజులు', AppLang.bn: 'দিন', AppLang.mr: 'दिवस', AppLang.ta: 'நாட்கள்', AppLang.kn: 'ದಿನಗಳು', AppLang.ml: 'ദിവസങ്ങൾ', AppLang.gu: 'દિવસ', AppLang.pa: 'ਦਿਨ', AppLang.or: 'ଦିନ', AppLang.ur: 'دن', AppLang.as: 'দিন',
+  },
+  'cfin_unit_months': {
+    AppLang.en: 'Months', AppLang.hi: 'महीने', AppLang.te: 'నెలలు', AppLang.bn: 'মাস', AppLang.mr: 'महिने', AppLang.ta: 'மாதங்கள்', AppLang.kn: 'ತಿಂಗಳು', AppLang.ml: 'മാസങ്ങൾ', AppLang.gu: 'મહિના', AppLang.pa: 'ਮਹੀਨੇ', AppLang.or: 'ମାସ', AppLang.ur: 'مہینے', AppLang.as: 'মাহ',
+  },
+  'cfin_unit_years': {
+    AppLang.en: 'Years', AppLang.hi: 'साल', AppLang.te: 'సంవత్సరాలు', AppLang.bn: 'বছর', AppLang.mr: 'वर्षे', AppLang.ta: 'ஆண்டுகள்', AppLang.kn: 'ವರ್ಷಗಳು', AppLang.ml: 'വർഷങ്ങൾ', AppLang.gu: 'વર્ષ', AppLang.pa: 'ਸਾਲ', AppLang.or: 'ବର୍ଷ', AppLang.ur: 'سال', AppLang.as: 'বছৰ',
+  },
+  'cfin_date_mon': {
+    AppLang.en: 'Monday', AppLang.hi: 'सोमवार', AppLang.te: 'సోమవారం', AppLang.bn: 'সোমবার', AppLang.mr: 'सोमवार', AppLang.ta: 'திங்கள்', AppLang.kn: 'ಸೋಮವಾರ', AppLang.ml: 'തിങ്കൾ', AppLang.gu: 'સોમવાર', AppLang.pa: 'ਸੋਮਵਾਰ', AppLang.or: 'ସୋମବାର', AppLang.ur: 'پیر', AppLang.as: 'সোমবাৰ',
+  },
+  'cfin_date_tue': {
+    AppLang.en: 'Tuesday', AppLang.hi: 'मंगलवार', AppLang.te: 'మంగళవారం', AppLang.bn: 'মঙ্গলবার', AppLang.mr: 'मंगळवार', AppLang.ta: 'செவ்வாய்', AppLang.kn: 'ಮಂಗಳವಾರ', AppLang.ml: 'ചൊവ്വ', AppLang.gu: 'મંગળવાર', AppLang.pa: 'ਮੰਗਲਵਾਰ', AppLang.or: 'ମଙ୍ଗଳବାର', AppLang.ur: 'منگل', AppLang.as: 'মংগলবাৰ',
+  },
+  'cfin_date_wed': {
+    AppLang.en: 'Wednesday', AppLang.hi: 'बुधवार', AppLang.te: 'బుధవారం', AppLang.bn: 'বুধবার', AppLang.mr: 'बुधवार', AppLang.ta: 'புதன்', AppLang.kn: 'ಬುಧವಾರ', AppLang.ml: 'ബുധൻ', AppLang.gu: 'બુધવાર', AppLang.pa: 'ਬੁੱਧਵਾਰ', AppLang.or: 'ବୁଧବାର', AppLang.ur: 'بدھ', AppLang.as: 'বুধবাৰ',
+  },
+  'cfin_date_thu': {
+    AppLang.en: 'Thursday', AppLang.hi: 'गुरुवार', AppLang.te: 'గురువారం', AppLang.bn: 'বৃহস্পতিবার', AppLang.mr: 'गुरुवार', AppLang.ta: 'வியாழன்', AppLang.kn: 'ಗುರುವಾರ', AppLang.ml: 'വ്യാഴം', AppLang.gu: 'ગુરુવાર', AppLang.pa: 'ਵੀਰਵਾਰ', AppLang.or: 'ଗୁରୁବାର', AppLang.ur: 'جمعرات', AppLang.as: 'বৃহস্পতিবাৰ',
+  },
+  'cfin_date_fri': {
+    AppLang.en: 'Friday', AppLang.hi: 'शुक्रवार', AppLang.te: 'శుక్రవారం', AppLang.bn: 'শুক্রবার', AppLang.mr: 'शुक्रवार', AppLang.ta: 'வெள்ளி', AppLang.kn: 'ಶುಕ್ರವಾರ', AppLang.ml: 'വെള്ളി', AppLang.gu: 'શુક્રવાર', AppLang.pa: 'ਸ਼ੁੱਕਰਵਾਰ', AppLang.or: 'ଶୁକ୍ରବାର', AppLang.ur: 'جمعہ', AppLang.as: 'শুকুৰবাৰ',
+  },
+  'cfin_date_sat': {
+    AppLang.en: 'Saturday', AppLang.hi: 'शनिवार', AppLang.te: 'శనివారం', AppLang.bn: 'শনিবার', AppLang.mr: 'शनिवार', AppLang.ta: 'சனி', AppLang.kn: 'ಶನಿವಾರ', AppLang.ml: 'ശനി', AppLang.gu: 'શનિવાર', AppLang.pa: 'ਸ਼ਨਿੱਚਰਵਾਰ', AppLang.or: 'ଶନିବାର', AppLang.ur: 'ہفتہ', AppLang.as: 'শনিবাৰ',
+  },
+  'cfin_date_sun': {
+    AppLang.en: 'Sunday', AppLang.hi: 'रविवार', AppLang.te: 'ఆదివారం', AppLang.bn: 'রবিবার', AppLang.mr: 'रविवार', AppLang.ta: 'ஞாயிறு', AppLang.kn: 'ಭಾನುವಾರ', AppLang.ml: 'ഞായർ', AppLang.gu: 'રવિવાર', AppLang.pa: 'ਐਤਵਾਰ', AppLang.or: 'ରବିବାର', AppLang.ur: 'اتوار', AppLang.as: 'দেওবাৰ',
+  },
+  'cfin_date_dob_after': {
+    AppLang.en: 'Date of birth cannot be after the date you calculate on.', AppLang.hi: 'जन्मतिथि उस तारीख के बाद नहीं हो सकती जिस दिन आप गणना कर रहे हैं।', AppLang.te: 'పుట్టిన తేదీ మీరు లెక్కించే తేదీ తర్వాత ఉండకూడదు.', AppLang.bn: 'জন্ম তারিখ যে তারিখে হিসাব করছেন তার পরে হতে পারবে না।', AppLang.mr: 'जन्मतारीख ज्या तारखेनंतर असू शकत नाही ज्या दिवशी तुम्ही हिशोब करत आहात.', AppLang.ta: 'பிறந்த தேதி நீங்கள் கணக்கிடும் தேதிக்குப் பிறகு இருக்க முடியாது.', AppLang.kn: 'ಜನ್ಮ ದಿನಾಂಕ ನೀವು ಲೆಕ್ಕ ಹಾಕುತ್ತಿರುವ ದಿನಾಂಕದ ನಂತರ ಇರಬಾರದು.', AppLang.ml: 'ജനനത്തീയതി നിങ്ങൾ കണക്കാക്കുന്ന തീയതിക്ക് ശേഷമാകരുത്.', AppLang.gu: 'જન્મ તારીખ જે તારીખે ગણતરી કરો છો તેના પછીની ન હોઈ શકે.', AppLang.pa: 'ਜਨਮ ਮਿਤੀ ਉਸ ਮਿਤੀ ਤੋਂ ਬਾਅਦ ਨਹੀਂ ਹੋ ਸਕਦੀ ਜਿਸ ਦਿਨ ਤੁਸੀਂ ਗਿਣਤੀ ਕਰ ਰਹੇ ਹੋ।', AppLang.or: 'ଜନ୍ମ ତାରିଖ ଯେଉଁ ତାରିଖରେ ହିସାବ କରୁଛନ୍ତି ତା ପରେ ହୋଇପାରିବ ନାହିଁ।', AppLang.ur: 'تاریخ پیدائش اس تاریخ کے بعد نہیں ہو سکتی جس پر آپ حساب کر رہے ہیں۔', AppLang.as: 'জন্ম তাৰিখ যি তাৰিখত হিচাপ কৰিছে তাৰ পিছত হ’ব নোৱাৰে।',
+  },
+  'cfin_date_rent_positive': {
+    AppLang.en: 'Monthly rent must be greater than zero.', AppLang.hi: 'मासिक किराया शून्य से अधिक होना चाहिए।', AppLang.te: 'నెలవారీ అద్దె సున్నా కంటే ఎక్కువ ఉండాలి.', AppLang.bn: 'মাসিক ভাড়া শূন্যের বেশি হতে হবে।', AppLang.mr: 'मासिक भाडे शून्यापेक्षा जास्त असावे.', AppLang.ta: 'மாத வாடகை பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்.', AppLang.kn: 'ಮಾಸಿಕ ಬಾಡಿಗೆ ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚಾಗಿರಬೇಕು.', AppLang.ml: 'പ്രതിമാസ വാടക പൂജ്യത്തേക്കാൾ കൂടുതലായിരിക്കണം.', AppLang.gu: 'માસિક ભાડું શૂન્યથી વધુ હોવું જોઈએ.', AppLang.pa: 'ਮਹੀਨੇਵਾਰ ਕਿਰਾਇਆ ਜ਼ੀਰੋ ਤੋਂ ਵੱਧ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।', AppLang.or: 'ମାସିକ ଭଡ଼ା ଶୂନ୍ୟଠାରୁ ଅଧିକ ହେବା ଉଚିତ।', AppLang.ur: 'ماہانہ کرایہ صفر سے زیادہ ہونا چاہیے۔', AppLang.as: 'মাহেকীয়া ভাড়া শূন্যতকৈ বেছি হ’ব লাগিব।',
+  },
+  'cfin_date_period_min': {
+    AppLang.en: 'The rental period must be at least one month.', AppLang.hi: 'किराये की अवधि कम से कम एक महीना होनी चाहिए।', AppLang.te: 'అద్దె కాలం కనీసం ఒక నెల ఉండాలి.', AppLang.bn: 'ভাড়ার মেয়াদ কমপক্ষে এক মাস হতে হবে।', AppLang.mr: 'भाडे कालावधी किमान एक महिना असावा.', AppLang.ta: 'வாடகைக் காலம் குறைந்தது ஒரு மாதமாக இருக்க வேண்டும்.', AppLang.kn: 'ಬಾಡಿಗೆ ಅವಧಿ ಕನಿಷ್ಠ ಒಂದು ತಿಂಗಳಾಗಿರಬೇಕು.', AppLang.ml: 'വാടക കാലാവധി കുറഞ്ഞത് ഒരു മാസമെങ്കിലും ആയിരിക്കണം.', AppLang.gu: 'ભાડાનો સમયગાળો ઓછામાં ઓછો એક મહિનો હોવો જોઈએ.', AppLang.pa: 'ਕਿਰਾਏ ਦੀ ਮਿਆਦ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਮਹੀਨਾ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।', AppLang.or: 'ଭଡ଼ା ଅବଧି ଅତିକମରେ ଗୋଟିଏ ମାସ ହେବା ଉଚିତ।', AppLang.ur: 'کرائے کی مدت کم از کم ایک مہینہ ہونی چاہیے۔', AppLang.as: 'ভাড়াৰ সময়সীমা কমেও এক মাহ হ’ব লাগিব।',
+  },
+  'cfin_date_increase_neg': {
+    AppLang.en: 'The yearly increase cannot be negative.', AppLang.hi: 'वार्षिक वृद्धि ऋणात्मक नहीं हो सकती।', AppLang.te: 'వార్షిక పెంపు ఋణాత్మకంగా ఉండకూడదు.', AppLang.bn: 'বার্ষিক বৃদ্ধি ঋণাত্মক হতে পারবে না।', AppLang.mr: 'वार्षिक वाढ ऋण असू शकत नाही.', AppLang.ta: 'ஆண்டு உயர்வு எதிர்மறையாக இருக்க முடியாது.', AppLang.kn: 'ವಾರ್ಷಿಕ ಏರಿಕೆ ಋಣಾತ್ಮಕವಾಗಿರಬಾರದು.', AppLang.ml: 'വാർഷിക വർധന നെഗറ്റീവ് ആകരുത്.', AppLang.gu: 'વાર્ષિક વધારો ઋણ હોઈ શકે નહીં.', AppLang.pa: 'ਸਾਲਾਨਾ ਵਾਧਾ ਰਿਣਾਤਮਕ ਨਹੀਂ ਹੋ ਸਕਦਾ।', AppLang.or: 'ବାର୍ଷିକ ବୃଦ୍ଧି ଋଣାତ୍ମକ ହୋଇପାରିବ ନାହିଁ।', AppLang.ur: 'سالانہ اضافہ منفی نہیں ہو سکتا۔', AppLang.as: 'বাৰ্ষিক বৃদ্ধি ঋণাত্মক হ’ব নোৱাৰে।',
+  },
+  'cfin_rent_overdue_title': {
+    AppLang.en: 'Rent overdue: {name}', AppLang.hi: 'किराया बकाया: {name}', AppLang.te: 'అద్దె గడువు దాటింది: {name}', AppLang.bn: 'ভাড়া বকেয়া: {name}', AppLang.mr: 'भाडे थकीत: {name}', AppLang.ta: 'வாடகை தாமதம்: {name}', AppLang.kn: 'ಬಾಡಿಗೆ ಬಾಕಿ: {name}', AppLang.ml: 'വാടക കുടിശ്ശിക: {name}', AppLang.gu: 'ભાડું બાકી: {name}', AppLang.pa: 'ਕਿਰਾਇਆ ਬਕਾਇਆ: {name}', AppLang.or: 'ଭଡ଼ା ବକେୟା: {name}', AppLang.ur: 'کرایہ واجب الادا: {name}', AppLang.as: 'ভাড়া বকেয়া: {name}',
+  },
+  'cfin_rent_due_today_title': {
+    AppLang.en: 'Rent due today: {name}', AppLang.hi: 'आज किराया देय: {name}', AppLang.te: 'ఈ రోజు అద్దె చెల్లించాలి: {name}', AppLang.bn: 'আজ ভাড়া দেয়: {name}', AppLang.mr: 'आज भाडे देय: {name}', AppLang.ta: 'இன்று வாடகை செலுத்த வேண்டும்: {name}', AppLang.kn: 'ಇಂದು ಬಾಡಿಗೆ ಪಾವತಿ: {name}', AppLang.ml: 'ഇന്ന് വാടക അടയ്ക്കണം: {name}', AppLang.gu: 'આજે ભાડું ચૂકવવાનું: {name}', AppLang.pa: 'ਅੱਜ ਕਿਰਾਇਆ ਦੇਣਾ ਹੈ: {name}', AppLang.or: 'ଆଜି ଭଡ଼ା ଦେୟ: {name}', AppLang.ur: 'آج کرایہ واجب: {name}', AppLang.as: 'আজি ভাড়া দিব লাগে: {name}',
+  },
+  'cfin_rent_due_on_title': {
+    AppLang.en: 'Rent due {date}: {name}', AppLang.hi: 'किराया {date} को देय: {name}', AppLang.te: 'అద్దె {date} నాటికి చెల్లించాలి: {name}', AppLang.bn: 'ভাড়া {date} তারিখে দেয়: {name}', AppLang.mr: 'भाडे {date} रोजी देय: {name}', AppLang.ta: 'வாடகை {date} அன்று செலுத்த வேண்டும்: {name}', AppLang.kn: 'ಬಾಡಿಗೆ {date} ರಂದು ಪಾವತಿ: {name}', AppLang.ml: 'വാടക {date}ന് അടയ്ക്കണം: {name}', AppLang.gu: 'ભાડું {date}ના રોજ ચૂકવવાનું: {name}', AppLang.pa: 'ਕਿਰਾਇਆ {date} ਨੂੰ ਦੇਣਾ ਹੈ: {name}', AppLang.or: 'ଭଡ଼ା {date} ଦିନ ଦେୟ: {name}', AppLang.ur: 'کرایہ {date} کو واجب: {name}', AppLang.as: 'ভাড়া {date} তাৰিখে দিব লাগে: {name}',
+  },
+  'cfin_rent_owed_due': {
+    AppLang.en: '{amount} due · tap to record or remind', AppLang.hi: '{amount} बकाया · दर्ज करने या याद दिलाने के लिए टैप करें', AppLang.te: '{amount} బాకీ · నమోదు చేయడానికి లేదా గుర్తు చేయడానికి నొక్కండి', AppLang.bn: '{amount} বকেয়া · লিখতে বা মনে করিয়ে দিতে ট্যাপ করুন', AppLang.mr: '{amount} देय · नोंदवण्यासाठी किंवा आठवण देण्यासाठी टॅप करा', AppLang.ta: '{amount} நிலுவை · பதிவு செய்ய அல்லது நினைவூட்ட தட்டவும்', AppLang.kn: '{amount} ಬಾಕಿ · ದಾಖಲಿಸಲು ಅಥವಾ ನೆನಪಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ', AppLang.ml: '{amount} കുടിശ്ശിക · രേഖപ്പെടുത്താനോ ഓർമ്മിപ്പിക്കാനോ ടാപ്പ് ചെയ്യുക', AppLang.gu: '{amount} બાકી · નોંધવા કે યાદ અપાવવા ટૅપ કરો', AppLang.pa: '{amount} ਬਕਾਇਆ · ਦਰਜ ਕਰਨ ਜਾਂ ਯਾਦ ਦਿਵਾਉਣ ਲਈ ਟੈਪ ਕਰੋ', AppLang.or: '{amount} ବାକି · ଲେଖିବା କିମ୍ବା ମନେ ପକାଇବା ପାଇଁ ଟ୍ୟାପ୍ କରନ୍ତୁ', AppLang.ur: '{amount} واجب · درج کرنے یا یاد دلانے کے لیے ٹیپ کریں', AppLang.as: '{amount} বাকী · লিখিবলৈ বা স্মৰণ কৰাবলৈ টেপ কৰক',
+  },
+  'cfin_rent_count_one': {
+    AppLang.en: '{n} rent {what}', AppLang.hi: '{n} किराया {what}', AppLang.te: '{n} అద్దె {what}', AppLang.bn: '{n}টি ভাড়া {what}', AppLang.mr: '{n} भाडे {what}', AppLang.ta: '{n} வாடகை {what}', AppLang.kn: '{n} ಬಾಡಿಗೆ {what}', AppLang.ml: '{n} വാടക {what}', AppLang.gu: '{n} ભાડું {what}', AppLang.pa: '{n} ਕਿਰਾਇਆ {what}', AppLang.or: '{n} ଭଡ଼ା {what}', AppLang.ur: '{n} کرایہ {what}', AppLang.as: '{n}টা ভাড়া {what}',
+  },
+  'cfin_rent_count_many': {
+    AppLang.en: '{n} rents {what}', AppLang.hi: '{n} किराये {what}', AppLang.te: '{n} అద్దెలు {what}', AppLang.bn: '{n}টি ভাড়া {what}', AppLang.mr: '{n} भाडी {what}', AppLang.ta: '{n} வாடகைகள் {what}', AppLang.kn: '{n} ಬಾಡಿಗೆಗಳು {what}', AppLang.ml: '{n} വാടകകൾ {what}', AppLang.gu: '{n} ભાડાં {what}', AppLang.pa: '{n} ਕਿਰਾਏ {what}', AppLang.or: '{n} ଭଡ଼ା {what}', AppLang.ur: '{n} کرائے {what}', AppLang.as: '{n}টা ভাড়া {what}',
+  },
+  'cfin_rent_what_overdue': {
+    AppLang.en: 'overdue', AppLang.hi: 'बकाया', AppLang.te: 'గడువు దాటినవి', AppLang.bn: 'বকেয়া', AppLang.mr: 'थकीत', AppLang.ta: 'தாமதமானவை', AppLang.kn: 'ಬಾಕಿ', AppLang.ml: 'കുടിശ്ശികയുള്ളവ', AppLang.gu: 'બાકી', AppLang.pa: 'ਬਕਾਇਆ', AppLang.or: 'ବକେୟା', AppLang.ur: 'واجب الادا', AppLang.as: 'বকেয়া',
+  },
+  'cfin_rent_what_today': {
+    AppLang.en: 'due today', AppLang.hi: 'आज देय', AppLang.te: 'ఈ రోజు చెల్లించాలి', AppLang.bn: 'আজ দেয়', AppLang.mr: 'आज देय', AppLang.ta: 'இன்று செலுத்த வேண்டியவை', AppLang.kn: 'ಇಂದು ಪಾವತಿ', AppLang.ml: 'ഇന്ന് അടയ്ക്കേണ്ടവ', AppLang.gu: 'આજે ચૂકવવાના', AppLang.pa: 'ਅੱਜ ਦੇਣੇ ਹਨ', AppLang.or: 'ଆଜି ଦେୟ', AppLang.ur: 'آج واجب', AppLang.as: 'আজি দিব লগা',
+  },
+  'cfin_rent_what_soon': {
+    AppLang.en: 'due in the next {days} days', AppLang.hi: 'अगले {days} दिनों में देय', AppLang.te: 'వచ్చే {days} రోజుల్లో చెల్లించాలి', AppLang.bn: 'পরের {days} দিনে দেয়', AppLang.mr: 'पुढील {days} दिवसांत देय', AppLang.ta: 'அடுத்த {days} நாட்களில் செலுத்த வேண்டியவை', AppLang.kn: 'ಮುಂದಿನ {days} ದಿನಗಳಲ್ಲಿ ಪಾವತಿ', AppLang.ml: 'അടുത്ത {days} ദിവസത്തിനുള്ളിൽ അടയ്ക്കേണ്ടവ', AppLang.gu: 'આગામી {days} દિવસમાં ચૂકવવાના', AppLang.pa: 'ਅਗਲੇ {days} ਦਿਨਾਂ ਵਿੱਚ ਦੇਣੇ ਹਨ', AppLang.or: 'ପରବର୍ତ୍ତୀ {days} ଦିନରେ ଦେୟ', AppLang.ur: 'اگلے {days} دنوں میں واجب', AppLang.as: 'পৰৱৰ্তী {days} দিনত দিব লগা',
+  },
+  'cfin_rent_tap_detail': {
+    AppLang.en: 'Tap to see them by property, floor and room', AppLang.hi: 'संपत्ति, मंज़िल और कमरे के हिसाब से देखने के लिए टैप करें', AppLang.te: 'ఆస్తి, అంతస్తు, గది వారీగా చూడటానికి నొక్కండి', AppLang.bn: 'সম্পত্তি, তলা ও ঘর অনুযায়ী দেখতে ট্যাপ করুন', AppLang.mr: 'मालमत्ता, मजला आणि खोलीनुसार पाहण्यासाठी टॅप करा', AppLang.ta: 'சொத்து, தளம், அறை வாரியாகப் பார்க்க தட்டவும்', AppLang.kn: 'ಆಸ್ತಿ, ಮಹಡಿ ಮತ್ತು ಕೊಠಡಿಯ ಪ್ರಕಾರ ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ', AppLang.ml: 'സ്വത്ത്, നില, മുറി എന്നിവ അനുസരിച്ച് കാണാൻ ടാപ്പ് ചെയ്യുക', AppLang.gu: 'મિલકત, માળ અને રૂમ પ્રમાણે જોવા ટૅપ કરો', AppLang.pa: 'ਜਾਇਦਾਦ, ਮੰਜ਼ਿਲ ਅਤੇ ਕਮਰੇ ਅਨੁਸਾਰ ਵੇਖਣ ਲਈ ਟੈਪ ਕਰੋ', AppLang.or: 'ସମ୍ପତ୍ତି, ମହଲା ଓ କୋଠରୀ ଅନୁସାରେ ଦେଖିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ', AppLang.ur: 'جائیداد، منزل اور کمرے کے مطابق دیکھنے کے لیے ٹیپ کریں', AppLang.as: 'সম্পত্তি, মহলা আৰু কোঠাৰ অনুসাৰে চাবলৈ টেপ কৰক',
+  },
+  'cfin_cur_attribution': {
+    AppLang.en: 'Rates by ExchangeRate-API', AppLang.hi: 'दरें ExchangeRate-API से', AppLang.te: 'రేట్లు ExchangeRate-API ద్వారా', AppLang.bn: 'হার ExchangeRate-API-এর', AppLang.mr: 'दर ExchangeRate-API कडून', AppLang.ta: 'விகிதங்கள்: ExchangeRate-API', AppLang.kn: 'ದರಗಳು ExchangeRate-API ಮೂಲಕ', AppLang.ml: 'നിരക്കുകൾ ExchangeRate-API വഴി', AppLang.gu: 'દરો ExchangeRate-API દ્વારા', AppLang.pa: 'ਦਰਾਂ ExchangeRate-API ਰਾਹੀਂ', AppLang.or: 'ହାର ExchangeRate-API ଦ୍ୱାରା', AppLang.ur: 'شرحیں ExchangeRate-API کے ذریعے', AppLang.as: 'হাৰ ExchangeRate-API ৰ যোগেদি',
+  },
+  'cfin_cur_inr': {
+    AppLang.en: 'Indian rupee', AppLang.hi: 'भारतीय रुपया', AppLang.te: 'భారతీయ రూపాయి', AppLang.bn: 'ভারতীয় রুপি', AppLang.mr: 'भारतीय रुपया', AppLang.ta: 'இந்திய ரூபாய்', AppLang.kn: 'ಭಾರತೀಯ ರೂಪಾಯಿ', AppLang.ml: 'ഇന്ത്യൻ രൂപ', AppLang.gu: 'ભારતીય રૂપિયો', AppLang.pa: 'ਭਾਰਤੀ ਰੁਪਈਆ', AppLang.or: 'ଭାରତୀୟ ଟଙ୍କା', AppLang.ur: 'بھارتی روپیہ', AppLang.as: 'ভাৰতীয় টকা',
+  },
+  'cfin_cur_usd': {
+    AppLang.en: 'US dollar', AppLang.hi: 'अमेरिकी डॉलर', AppLang.te: 'అమెరికన్ డాలర్', AppLang.bn: 'মার্কিন ডলার', AppLang.mr: 'अमेरिकन डॉलर', AppLang.ta: 'அமெரிக்க டாலர்', AppLang.kn: 'ಅಮೆರಿಕನ್ ಡಾಲರ್', AppLang.ml: 'യുഎസ് ഡോളർ', AppLang.gu: 'યુએસ ડૉલર', AppLang.pa: 'ਅਮਰੀਕੀ ਡਾਲਰ', AppLang.or: 'ଆମେରିକୀୟ ଡଲାର', AppLang.ur: 'امریکی ڈالر', AppLang.as: 'আমেৰিকান ডলাৰ',
+  },
+  'cfin_cur_eur': {
+    AppLang.en: 'Euro', AppLang.hi: 'यूरो', AppLang.te: 'యూరో', AppLang.bn: 'ইউরো', AppLang.mr: 'युरो', AppLang.ta: 'யூரோ', AppLang.kn: 'ಯೂರೋ', AppLang.ml: 'യൂറോ', AppLang.gu: 'યુરો', AppLang.pa: 'ਯੂਰੋ', AppLang.or: 'ୟୁରୋ', AppLang.ur: 'یورو', AppLang.as: 'য়ুৰো',
+  },
+  'cfin_cur_gbp': {
+    AppLang.en: 'Pound sterling', AppLang.hi: 'पाउंड स्टर्लिंग', AppLang.te: 'పౌండ్ స్టెర్లింగ్', AppLang.bn: 'ব্রিটিশ পাউন্ড', AppLang.mr: 'पौंड स्टर्लिंग', AppLang.ta: 'பவுண்ட் ஸ்டெர்லிங்', AppLang.kn: 'ಪೌಂಡ್ ಸ್ಟರ್ಲಿಂಗ್', AppLang.ml: 'പൗണ്ട് സ്റ്റെർലിംഗ്', AppLang.gu: 'પાઉન્ડ સ્ટર્લિંગ', AppLang.pa: 'ਪਾਊਂਡ ਸਟਰਲਿੰਗ', AppLang.or: 'ପାଉଣ୍ଡ ଷ୍ଟର୍ଲିଂ', AppLang.ur: 'پاؤنڈ سٹرلنگ', AppLang.as: 'পাউণ্ড ষ্টাৰ্লিং',
+  },
+  'cfin_cur_aed': {
+    AppLang.en: 'UAE dirham', AppLang.hi: 'UAE दिरहम', AppLang.te: 'UAE దిర్హామ్', AppLang.bn: 'UAE দিরহাম', AppLang.mr: 'UAE दिरहम', AppLang.ta: 'UAE திர்ஹாம்', AppLang.kn: 'UAE ದಿರ್ಹಾಂ', AppLang.ml: 'UAE ദിർഹം', AppLang.gu: 'UAE દિરહામ', AppLang.pa: 'UAE ਦਿਰਹਮ', AppLang.or: 'UAE ଦିରହାମ', AppLang.ur: 'متحدہ عرب امارات کا درہم', AppLang.as: 'UAE দিৰহাম',
+  },
+  'cfin_cur_sar': {
+    AppLang.en: 'Saudi riyal', AppLang.hi: 'सऊदी रियाल', AppLang.te: 'సౌదీ రియాల్', AppLang.bn: 'সৌদি রিয়াল', AppLang.mr: 'सौदी रियाल', AppLang.ta: 'சவுதி ரியால்', AppLang.kn: 'ಸೌದಿ ರಿಯಾಲ್', AppLang.ml: 'സൗദി റിയാൽ', AppLang.gu: 'સાઉદી રિયાલ', AppLang.pa: 'ਸਾਊਦੀ ਰਿਆਲ', AppLang.or: 'ସାଉଦୀ ରିୟାଲ', AppLang.ur: 'سعودی ریال', AppLang.as: 'সৌদি ৰিয়াল',
+  },
+  'cfin_cur_qar': {
+    AppLang.en: 'Qatari riyal', AppLang.hi: 'क़तरी रियाल', AppLang.te: 'ఖతార్ రియాల్', AppLang.bn: 'কাতারি রিয়াল', AppLang.mr: 'कतारी रियाल', AppLang.ta: 'கத்தார் ரியால்', AppLang.kn: 'ಕತಾರಿ ರಿಯಾಲ್', AppLang.ml: 'ഖത്തർ റിയാൽ', AppLang.gu: 'કતારી રિયાલ', AppLang.pa: 'ਕਤਰੀ ਰਿਆਲ', AppLang.or: 'କତାରି ରିୟାଲ', AppLang.ur: 'قطری ریال', AppLang.as: 'কাতাৰী ৰিয়াল',
+  },
+  'cfin_cur_kwd': {
+    AppLang.en: 'Kuwaiti dinar', AppLang.hi: 'कुवैती दीनार', AppLang.te: 'కువైటీ దినార్', AppLang.bn: 'কুয়েতি দিনার', AppLang.mr: 'कुवैती दिनार', AppLang.ta: 'குவைத் தினார்', AppLang.kn: 'ಕುವೈತ್ ದಿನಾರ್', AppLang.ml: 'കുവൈത്ത് ദിനാർ', AppLang.gu: 'કુવૈતી દિનાર', AppLang.pa: 'ਕੁਵੈਤੀ ਦੀਨਾਰ', AppLang.or: 'କୁଏତୀ ଦିନାର', AppLang.ur: 'کویتی دینار', AppLang.as: 'কুৱেতী দিনাৰ',
+  },
+  'cfin_cur_omr': {
+    AppLang.en: 'Omani rial', AppLang.hi: 'ओमानी रियाल', AppLang.te: 'ఒమానీ రియాల్', AppLang.bn: 'ওমানি রিয়াল', AppLang.mr: 'ओमानी रियाल', AppLang.ta: 'ஓமானி ரியால்', AppLang.kn: 'ಒಮಾನಿ ರಿಯಾಲ್', AppLang.ml: 'ഒമാനി റിയാൽ', AppLang.gu: 'ઓમાની રિયાલ', AppLang.pa: 'ਓਮਾਨੀ ਰਿਆਲ', AppLang.or: 'ଓମାନି ରିୟାଲ', AppLang.ur: 'عمانی ریال', AppLang.as: 'ওমানী ৰিয়াল',
+  },
+  'cfin_cur_bhd': {
+    AppLang.en: 'Bahraini dinar', AppLang.hi: 'बहरीनी दीनार', AppLang.te: 'బహ్రెయిన్ దినార్', AppLang.bn: 'বাহরাইনি দিনার', AppLang.mr: 'बहरेनी दिनार', AppLang.ta: 'பஹ்ரைன் தினார்', AppLang.kn: 'ಬಹರೇನಿ ದಿನಾರ್', AppLang.ml: 'ബഹ്റൈൻ ദിനാർ', AppLang.gu: 'બહરીની દિનાર', AppLang.pa: 'ਬਹਿਰੀਨੀ ਦੀਨਾਰ', AppLang.or: 'ବାହରେନୀ ଦିନାର', AppLang.ur: 'بحرینی دینار', AppLang.as: 'বাহৰেইনী দিনাৰ',
+  },
+  'cfin_cur_sgd': {
+    AppLang.en: 'Singapore dollar', AppLang.hi: 'सिंगापुर डॉलर', AppLang.te: 'సింగపూర్ డాలర్', AppLang.bn: 'সিঙ্গাপুর ডলার', AppLang.mr: 'सिंगापूर डॉलर', AppLang.ta: 'சிங்கப்பூர் டாலர்', AppLang.kn: 'ಸಿಂಗಾಪುರ ಡಾಲರ್', AppLang.ml: 'സിംഗപ്പൂർ ഡോളർ', AppLang.gu: 'સિંગાપોર ડૉલર', AppLang.pa: 'ਸਿੰਗਾਪੁਰ ਡਾਲਰ', AppLang.or: 'ସିଙ୍ଗାପୁର ଡଲାର', AppLang.ur: 'سنگاپوری ڈالر', AppLang.as: 'ছিংগাপুৰ ডলাৰ',
+  },
+  'cfin_cur_myr': {
+    AppLang.en: 'Malaysian ringgit', AppLang.hi: 'मलेशियाई रिंगिट', AppLang.te: 'మలేషియన్ రింగిట్', AppLang.bn: 'মালয়েশীয় রিঙ্গিত', AppLang.mr: 'मलेशियन रिंगिट', AppLang.ta: 'மலேசிய ரிங்கிட்', AppLang.kn: 'ಮಲೇಷ್ಯನ್ ರಿಂಗಿಟ್', AppLang.ml: 'മലേഷ്യൻ റിംഗിറ്റ്', AppLang.gu: 'મલેશિયન રિંગિટ', AppLang.pa: 'ਮਲੇਸ਼ੀਅਨ ਰਿੰਗਿਟ', AppLang.or: 'ମାଲେସିଆ ରିଙ୍ଗିଟ', AppLang.ur: 'ملائیشیائی رنگٹ', AppLang.as: 'মালয়েচীয়া ৰিংগিট',
+  },
+  'cfin_cur_thb': {
+    AppLang.en: 'Thai baht', AppLang.hi: 'थाई बाट', AppLang.te: 'థాయ్ బాట్', AppLang.bn: 'থাই বাথ', AppLang.mr: 'थाई बात', AppLang.ta: 'தாய் பாட்', AppLang.kn: 'ಥಾಯ್ ಬಹ್ತ್', AppLang.ml: 'തായ് ബാറ്റ്', AppLang.gu: 'થાઈ બાહ્ત', AppLang.pa: 'ਥਾਈ ਬਾਠ', AppLang.or: 'ଥାଇ ବାହ୍ଟ', AppLang.ur: 'تھائی بھات', AppLang.as: 'থাই বাট',
+  },
+  'cfin_cur_idr': {
+    AppLang.en: 'Indonesian rupiah', AppLang.hi: 'इंडोनेशियाई रुपिया', AppLang.te: 'ఇండోనేషియన్ రుపియా', AppLang.bn: 'ইন্দোনেশীয় রুপিয়াহ', AppLang.mr: 'इंडोनेशियन रुपिया', AppLang.ta: 'இந்தோனேசிய ரூப்பியா', AppLang.kn: 'ಇಂಡೋನೇಷ್ಯನ್ ರುಪಿಯಾ', AppLang.ml: 'ഇന്തോനേഷ്യൻ റുപ്പിയ', AppLang.gu: 'ઇન્ડોનેશિયન રૂપિયા', AppLang.pa: 'ਇੰਡੋਨੇਸ਼ੀਅਨ ਰੁਪਿਆਹ', AppLang.or: 'ଇଣ୍ଡୋନେସିଆ ରୁପିୟା', AppLang.ur: 'انڈونیشیائی روپیہ', AppLang.as: 'ইন্দোনেচীয়া ৰুপিয়া',
+  },
+  'cfin_cur_php': {
+    AppLang.en: 'Philippine peso', AppLang.hi: 'फ़िलीपींस पेसो', AppLang.te: 'ఫిలిప్పీన్ పెసో', AppLang.bn: 'ফিলিপাইন পেসো', AppLang.mr: 'फिलिपीन पेसो', AppLang.ta: 'பிலிப்பைன் பெசோ', AppLang.kn: 'ಫಿಲಿಪೀನ್ ಪೆಸೊ', AppLang.ml: 'ഫിലിപ്പീൻ പെസോ', AppLang.gu: 'ફિલિપાઇન પેસો', AppLang.pa: 'ਫਿਲੀਪੀਨ ਪੇਸੋ', AppLang.or: 'ଫିଲିପାଇନ୍ ପେସୋ', AppLang.ur: 'فلپائنی پیسو', AppLang.as: 'ফিলিপাইন পেচো',
+  },
+  'cfin_cur_vnd': {
+    AppLang.en: 'Vietnamese dong', AppLang.hi: 'वियतनामी डोंग', AppLang.te: 'వియత్నామీస్ డాంగ్', AppLang.bn: 'ভিয়েতনামি ডং', AppLang.mr: 'व्हिएतनामी डॉंग', AppLang.ta: 'வியட்நாம் டாங்', AppLang.kn: 'ವಿಯೆಟ್ನಾಮೀಸ್ ಡಾಂಗ್', AppLang.ml: 'വിയറ്റ്നാമീസ് ഡോങ്', AppLang.gu: 'વિયેતનામી ડોંગ', AppLang.pa: 'ਵੀਅਤਨਾਮੀ ਡਾਂਗ', AppLang.or: 'ଭିଏତନାମ ଡଙ୍ଗ', AppLang.ur: 'ویتنامی ڈونگ', AppLang.as: 'ভিয়েটনামী ডং',
+  },
+  'cfin_cur_jpy': {
+    AppLang.en: 'Japanese yen', AppLang.hi: 'जापानी येन', AppLang.te: 'జపనీస్ యెన్', AppLang.bn: 'জাপানি ইয়েন', AppLang.mr: 'जपानी येन', AppLang.ta: 'ஜப்பானிய யென்', AppLang.kn: 'ಜಪಾನೀಸ್ ಯೆನ್', AppLang.ml: 'ജാപ്പനീസ് യെൻ', AppLang.gu: 'જાપાની યેન', AppLang.pa: 'ਜਾਪਾਨੀ ਯੇਨ', AppLang.or: 'ଜାପାନୀ ୟେନ', AppLang.ur: 'جاپانی ین', AppLang.as: 'জাপানী ইয়েন',
+  },
+  'cfin_cur_cny': {
+    AppLang.en: 'Chinese yuan', AppLang.hi: 'चीनी युआन', AppLang.te: 'చైనీస్ యువాన్', AppLang.bn: 'চীনা ইউয়ান', AppLang.mr: 'चिनी युआन', AppLang.ta: 'சீன யுவான்', AppLang.kn: 'ಚೀನೀ ಯುವಾನ್', AppLang.ml: 'ചൈനീസ് യുവാൻ', AppLang.gu: 'ચીની યુઆન', AppLang.pa: 'ਚੀਨੀ ਯੂਆਨ', AppLang.or: 'ଚୀନା ୟୁଆନ', AppLang.ur: 'چینی یوآن', AppLang.as: 'চীনা ইউআন',
+  },
+  'cfin_cur_hkd': {
+    AppLang.en: 'Hong Kong dollar', AppLang.hi: 'हांगकांग डॉलर', AppLang.te: 'హాంకాంగ్ డాలర్', AppLang.bn: 'হংকং ডলার', AppLang.mr: 'हाँगकाँग डॉलर', AppLang.ta: 'ஹாங்காங் டாலர்', AppLang.kn: 'ಹಾಂಗ್ ಕಾಂಗ್ ಡಾಲರ್', AppLang.ml: 'ഹോങ്കോങ് ഡോളർ', AppLang.gu: 'હોંગકોંગ ડૉલર', AppLang.pa: 'ਹਾਂਗਕਾਂਗ ਡਾਲਰ', AppLang.or: 'ହଂକଂ ଡଲାର', AppLang.ur: 'ہانگ کانگ ڈالر', AppLang.as: 'হংকং ডলাৰ',
+  },
+  'cfin_cur_krw': {
+    AppLang.en: 'South Korean won', AppLang.hi: 'दक्षिण कोरियाई वॉन', AppLang.te: 'దక్షిణ కొరియా వోన్', AppLang.bn: 'দক্ষিণ কোরিয়ান ওন', AppLang.mr: 'दक्षिण कोरियन वॉन', AppLang.ta: 'தென் கொரிய வோன்', AppLang.kn: 'ದಕ್ಷಿಣ ಕೊರಿಯನ್ ವಾನ್', AppLang.ml: 'ദക്ഷിണ കൊറിയൻ വോൺ', AppLang.gu: 'દક્ષિણ કોરિયન વોન', AppLang.pa: 'ਦੱਖਣੀ ਕੋਰੀਆਈ ਵੌਨ', AppLang.or: 'ଦକ୍ଷିଣ କୋରିଆ ୱନ', AppLang.ur: 'جنوبی کوریائی وون', AppLang.as: 'দক্ষিণ কোৰীয়া ৱন',
+  },
+  'cfin_cur_twd': {
+    AppLang.en: 'New Taiwan dollar', AppLang.hi: 'नया ताइवानी डॉलर', AppLang.te: 'కొత్త తైవాన్ డాలర్', AppLang.bn: 'নতুন তাইওয়ান ডলার', AppLang.mr: 'नवा तैवानी डॉलर', AppLang.ta: 'புதிய தைவான் டாலர்', AppLang.kn: 'ಹೊಸ ತೈವಾನ್ ಡಾಲರ್', AppLang.ml: 'പുതിയ തായ്‌വാൻ ഡോളർ', AppLang.gu: 'નવો તાઇવાન ડૉલર', AppLang.pa: 'ਨਵਾਂ ਤਾਈਵਾਨੀ ਡਾਲਰ', AppLang.or: 'ନୂଆ ତାଇୱାନ ଡଲାର', AppLang.ur: 'نیا تائیوانی ڈالر', AppLang.as: 'নতুন তাইৱান ডলাৰ',
+  },
+  'cfin_cur_aud': {
+    AppLang.en: 'Australian dollar', AppLang.hi: 'ऑस्ट्रेलियाई डॉलर', AppLang.te: 'ఆస్ట్రేలియన్ డాలర్', AppLang.bn: 'অস্ট্রেলিয়ান ডলার', AppLang.mr: 'ऑस्ट्रेलियन डॉलर', AppLang.ta: 'ஆஸ்திரேலிய டாலர்', AppLang.kn: 'ಆಸ್ಟ್ರೇಲಿಯನ್ ಡಾಲರ್', AppLang.ml: 'ഓസ്‌ട്രേലിയൻ ഡോളർ', AppLang.gu: 'ઑસ્ટ્રેલિયન ડૉલર', AppLang.pa: 'ਆਸਟ੍ਰੇਲੀਅਨ ਡਾਲਰ', AppLang.or: 'ଅଷ୍ଟ୍ରେଲିଆ ଡଲାର', AppLang.ur: 'آسٹریلوی ڈالر', AppLang.as: 'অষ্ট্ৰেলীয়ান ডলাৰ',
+  },
+  'cfin_cur_nzd': {
+    AppLang.en: 'New Zealand dollar', AppLang.hi: 'न्यूज़ीलैंड डॉलर', AppLang.te: 'న్యూజిలాండ్ డాలర్', AppLang.bn: 'নিউজিল্যান্ড ডলার', AppLang.mr: 'न्यूझीलंड डॉलर', AppLang.ta: 'நியூசிலாந்து டாலர்', AppLang.kn: 'ನ್ಯೂಜಿಲೆಂಡ್ ಡಾಲರ್', AppLang.ml: 'ന്യൂസിലൻഡ് ഡോളർ', AppLang.gu: 'ન્યૂઝીલેન્ડ ડૉલર', AppLang.pa: 'ਨਿਊਜ਼ੀਲੈਂਡ ਡਾਲਰ', AppLang.or: 'ନ୍ୟୁଜିଲାଣ୍ଡ ଡଲାର', AppLang.ur: 'نیوزی لینڈ ڈالر', AppLang.as: 'নিউজিলেণ্ড ডলাৰ',
+  },
+  'cfin_cur_cad': {
+    AppLang.en: 'Canadian dollar', AppLang.hi: 'कनाडाई डॉलर', AppLang.te: 'కెనడియన్ డాలర్', AppLang.bn: 'কানাডিয়ান ডলার', AppLang.mr: 'कॅनेडियन डॉलर', AppLang.ta: 'கனடா டாலர்', AppLang.kn: 'ಕೆನಡಿಯನ್ ಡಾಲರ್', AppLang.ml: 'കനേഡിയൻ ഡോളർ', AppLang.gu: 'કેનેડિયન ડૉલર', AppLang.pa: 'ਕੈਨੇਡੀਅਨ ਡਾਲਰ', AppLang.or: 'କାନାଡିୟ ଡଲାର', AppLang.ur: 'کینیڈین ڈالر', AppLang.as: 'কানাডিয়ান ডলাৰ',
+  },
+  'cfin_cur_chf': {
+    AppLang.en: 'Swiss franc', AppLang.hi: 'स्विस फ़्रैंक', AppLang.te: 'స్విస్ ఫ్రాంక్', AppLang.bn: 'সুইস ফ্রাঙ্ক', AppLang.mr: 'स्विस फ्रँक', AppLang.ta: 'சுவிஸ் பிராங்க்', AppLang.kn: 'ಸ್ವಿಸ್ ಫ್ರಾಂಕ್', AppLang.ml: 'സ്വിസ് ഫ്രാങ്ക്', AppLang.gu: 'સ્વિસ ફ્રેન્ક', AppLang.pa: 'ਸਵਿਸ ਫ੍ਰੈਂਕ', AppLang.or: 'ସୁଇସ୍ ଫ୍ରାଙ୍କ', AppLang.ur: 'سوئس فرانک', AppLang.as: 'সুইছ ফ্ৰাংক',
+  },
+  'cfin_cur_sek': {
+    AppLang.en: 'Swedish krona', AppLang.hi: 'स्वीडिश क्रोना', AppLang.te: 'స్వీడిష్ క్రోనా', AppLang.bn: 'সুইডিশ ক্রোনা', AppLang.mr: 'स्वीडिश क्रोना', AppLang.ta: 'சுவீடன் குரோனா', AppLang.kn: 'ಸ್ವೀಡಿಶ್ ಕ್ರೋನಾ', AppLang.ml: 'സ്വീഡിഷ് ക്രോണ', AppLang.gu: 'સ્વીડિશ ક્રોના', AppLang.pa: 'ਸਵੀਡਿਸ਼ ਕ੍ਰੋਨਾ', AppLang.or: 'ସ୍ୱିଡିଶ କ୍ରୋନା', AppLang.ur: 'سویڈش کرونا', AppLang.as: 'ছুইডিছ ক্ৰোনা',
+  },
+  'cfin_cur_nok': {
+    AppLang.en: 'Norwegian krone', AppLang.hi: 'नॉर्वेजियन क्रोन', AppLang.te: 'నార్వేజియన్ క్రోన్', AppLang.bn: 'নরওয়েজীয় ক্রোন', AppLang.mr: 'नॉर्वेजियन क्रोन', AppLang.ta: 'நார்வே குரோன்', AppLang.kn: 'ನಾರ್ವೇಜಿಯನ್ ಕ್ರೋನ್', AppLang.ml: 'നോർവീജിയൻ ക്രോൺ', AppLang.gu: 'નોર્વેજિયન ક્રોન', AppLang.pa: 'ਨਾਰਵੇਈ ਕ੍ਰੋਨ', AppLang.or: 'ନରୱେ କ୍ରୋନ୍', AppLang.ur: 'ناروے کرون', AppLang.as: 'নৰৱেজীয়ান ক্ৰোন',
+  },
+  'cfin_cur_dkk': {
+    AppLang.en: 'Danish krone', AppLang.hi: 'डेनिश क्रोन', AppLang.te: 'డానిష్ క్రోన్', AppLang.bn: 'ডেনিশ ক্রোন', AppLang.mr: 'डॅनिश क्रोन', AppLang.ta: 'டேனிஷ் குரோன்', AppLang.kn: 'ಡ್ಯಾನಿಷ್ ಕ್ರೋನ್', AppLang.ml: 'ഡാനിഷ് ക്രോൺ', AppLang.gu: 'ડેનિશ ક્રોન', AppLang.pa: 'ਡੈਨਿਸ਼ ਕ੍ਰੋਨ', AppLang.or: 'ଡେନିସ୍ କ୍ରୋନ୍', AppLang.ur: 'ڈینش کرون', AppLang.as: 'ডেনমাৰ্কী ক্ৰোন',
+  },
+  'cfin_cur_pln': {
+    AppLang.en: 'Polish zloty', AppLang.hi: 'पोलिश ज़्लॉटी', AppLang.te: 'పోలిష్ జ్లోటీ', AppLang.bn: 'পোলিশ জ্লোটি', AppLang.mr: 'पोलिश झ्लोटी', AppLang.ta: 'போலிஷ் ஸ்லோட்டி', AppLang.kn: 'ಪೋಲಿಶ್ ಜ್ಲೋಟಿ', AppLang.ml: 'പോളിഷ് സ്ലോട്ടി', AppLang.gu: 'પોલિશ ઝ્લોટી', AppLang.pa: 'ਪੋਲਿਸ਼ ਜ਼ਲੋਟੀ', AppLang.or: 'ପୋଲିସ୍ ଜ୍ଲୋଟି', AppLang.ur: 'پولش زلوٹی', AppLang.as: 'পোলিছ জ্লটি',
+  },
+  'cfin_cur_czk': {
+    AppLang.en: 'Czech koruna', AppLang.hi: 'चेक कोरुना', AppLang.te: 'చెక్ కోరునా', AppLang.bn: 'চেক কোরুনা', AppLang.mr: 'झेक कोरुना', AppLang.ta: 'செக் கொருனா', AppLang.kn: 'ಜೆಕ್ ಕೊರುನಾ', AppLang.ml: 'ചെക്ക് കൊറൂണ', AppLang.gu: 'ચેક કોરુના', AppLang.pa: 'ਚੈੱਕ ਕੋਰੂਨਾ', AppLang.or: 'ଚେକ କରୁନା', AppLang.ur: 'چیک کورونا', AppLang.as: 'চেক কোৰুনা',
+  },
+  'cfin_cur_huf': {
+    AppLang.en: 'Hungarian forint', AppLang.hi: 'हंगेरियाई फ़ॉरिंट', AppLang.te: 'హంగేరియన్ ఫోరింట్', AppLang.bn: 'হাঙ্গেরীয় ফরিন্ট', AppLang.mr: 'हंगेरियन फोरिंट', AppLang.ta: 'ஹங்கேரிய ஃபோரிண்ட்', AppLang.kn: 'ಹಂಗೇರಿಯನ್ ಫೋರಿಂಟ್', AppLang.ml: 'ഹംഗേറിയൻ ഫോറിന്റ്', AppLang.gu: 'હંગેરિયન ફોરિન્ટ', AppLang.pa: 'ਹੰਗਰੀਆਈ ਫੋਰਿੰਟ', AppLang.or: 'ହଙ୍ଗେରୀ ଫୋରିଣ୍ଟ', AppLang.ur: 'ہنگری فورنٹ', AppLang.as: 'হাংগেৰীয়ান ফৰিণ্ট',
+  },
+  'cfin_cur_ron': {
+    AppLang.en: 'Romanian leu', AppLang.hi: 'रोमानियाई लेउ', AppLang.te: 'రొమేనియన్ లెయూ', AppLang.bn: 'রোমানিয়ান লেউ', AppLang.mr: 'रोमानियन ल्यू', AppLang.ta: 'ருமேனிய லியூ', AppLang.kn: 'ರೊಮೇನಿಯನ್ ಲೆಯು', AppLang.ml: 'റൊമാനിയൻ ലിയു', AppLang.gu: 'રોમાનિયન લેઉ', AppLang.pa: 'ਰੋਮਾਨੀਆਈ ਲਿਊ', AppLang.or: 'ରୋମାନିଆ ଲେୟୁ', AppLang.ur: 'رومانیائی لیو', AppLang.as: 'ৰুমানীয়ান লেউ',
+  },
+  'cfin_cur_try': {
+    AppLang.en: 'Turkish lira', AppLang.hi: 'तुर्की लीरा', AppLang.te: 'టర్కిష్ లిరా', AppLang.bn: 'তুর্কি লিরা', AppLang.mr: 'तुर्की लिरा', AppLang.ta: 'துருக்கிய லிரா', AppLang.kn: 'ಟರ್ಕಿಶ್ ಲಿರಾ', AppLang.ml: 'ടർക്കിഷ് ലിറ', AppLang.gu: 'તુર્કી લિરા', AppLang.pa: 'ਤੁਰਕੀ ਲੀਰਾ', AppLang.or: 'ତୁର୍କୀ ଲିରା', AppLang.ur: 'ترکش لیرا', AppLang.as: 'তুৰস্কী লিৰা',
+  },
+  'cfin_cur_rub': {
+    AppLang.en: 'Russian ruble', AppLang.hi: 'रूसी रूबल', AppLang.te: 'రష్యన్ రూబుల్', AppLang.bn: 'রুশ রুবল', AppLang.mr: 'रशियन रुबल', AppLang.ta: 'ரஷ்ய ரூபிள்', AppLang.kn: 'ರಷ್ಯನ್ ರೂಬಲ್', AppLang.ml: 'റഷ്യൻ റൂബിൾ', AppLang.gu: 'રશિયન રૂબલ', AppLang.pa: 'ਰੂਸੀ ਰੂਬਲ', AppLang.or: 'ରୁଷ ରୁବଲ', AppLang.ur: 'روسی روبل', AppLang.as: 'ৰুছ ৰুবল',
+  },
+  'cfin_cur_uah': {
+    AppLang.en: 'Ukrainian hryvnia', AppLang.hi: 'यूक्रेनी ग्रिव्निया', AppLang.te: 'ఉక్రేనియన్ హ్రివ్నియా', AppLang.bn: 'ইউক্রেনীয় হ্রিভনিয়া', AppLang.mr: 'युक्रेनियन ह्रिव्निया', AppLang.ta: 'உக்ரைன் ஹ்ரிவ்னியா', AppLang.kn: 'ಉಕ್ರೇನಿಯನ್ ಹ್ರಿವ್ನಿಯಾ', AppLang.ml: 'യുക്രേനിയൻ ഹ്രിവ്നിയ', AppLang.gu: 'યુક્રેનિયન હ્રિવ્નિયા', AppLang.pa: 'ਯੂਕਰੇਨੀ ਹ੍ਰਿਵਨੀਆ', AppLang.or: 'ୟୁକ୍ରେନୀୟ ହ୍ରିଭ୍ନିଆ', AppLang.ur: 'یوکرینی ہریونیا', AppLang.as: 'ইউক্ৰেনীয়ান হ্ৰিভনিয়া',
+  },
+  'cfin_cur_ils': {
+    AppLang.en: 'Israeli new shekel', AppLang.hi: 'इज़राइली नया शेकेल', AppLang.te: 'ఇజ్రాయెలీ కొత్త షెకెల్', AppLang.bn: 'ইসরায়েলি নতুন শেকেল', AppLang.mr: 'इस्रायली नवा शेकेल', AppLang.ta: 'இஸ்ரேலிய புதிய ஷெக்கல்', AppLang.kn: 'ಇಸ್ರೇಲಿ ಹೊಸ ಶೆಕೆಲ್', AppLang.ml: 'ഇസ്രായേലി പുതിയ ഷെക്കൽ', AppLang.gu: 'ઇઝરાયેલી નવો શેકેલ', AppLang.pa: 'ਇਜ਼ਰਾਇਲੀ ਨਵਾਂ ਸ਼ੇਕਲ', AppLang.or: 'ଇସ୍ରାଏଲ ନୂଆ ଶେକେଲ', AppLang.ur: 'اسرائیلی نیا شیکل', AppLang.as: 'ইস্ৰাইলী নতুন শেকেল',
+  },
+  'cfin_cur_jod': {
+    AppLang.en: 'Jordanian dinar', AppLang.hi: 'जॉर्डनी दीनार', AppLang.te: 'జోర్డానియన్ దినార్', AppLang.bn: 'জর্ডানি দিনার', AppLang.mr: 'जॉर्डेनियन दिनार', AppLang.ta: 'ஜோர்டான் தினார்', AppLang.kn: 'ಜೋರ್ಡಾನ್ ದಿನಾರ್', AppLang.ml: 'ജോർദാനിയൻ ദിനാർ', AppLang.gu: 'જોર્ડેનિયન દિનાર', AppLang.pa: 'ਜਾਰਡਨੀ ਦੀਨਾਰ', AppLang.or: 'ଜର୍ଡାନ ଦିନାର', AppLang.ur: 'اردنی دینار', AppLang.as: 'জৰ্ডানী দিনাৰ',
+  },
+  'cfin_cur_egp': {
+    AppLang.en: 'Egyptian pound', AppLang.hi: 'मिस्री पाउंड', AppLang.te: 'ఈజిప్టియన్ పౌండ్', AppLang.bn: 'মিশরীয় পাউন্ড', AppLang.mr: 'इजिप्शियन पाउंड', AppLang.ta: 'எகிப்திய பவுண்ட்', AppLang.kn: 'ಈಜಿಪ್ಟಿಯನ್ ಪೌಂಡ್', AppLang.ml: 'ഈജിപ്ഷ്യൻ പൗണ്ട്', AppLang.gu: 'ઇજિપ્તીયન પાઉન્ડ', AppLang.pa: 'ਮਿਸਰੀ ਪਾਊਂਡ', AppLang.or: 'ଇଜିପ୍ଟ ପାଉଣ୍ଡ', AppLang.ur: 'مصری پاؤنڈ', AppLang.as: 'ইজিপ্তীয়ান পাউণ্ড',
+  },
+  'cfin_cur_zar': {
+    AppLang.en: 'South African rand', AppLang.hi: 'दक्षिण अफ़्रीकी रैंड', AppLang.te: 'దక్షిణాఫ్రికా రాండ్', AppLang.bn: 'দক্ষিণ আফ্রিকান র‍্যান্ড', AppLang.mr: 'दक्षिण आफ्रिकन रँड', AppLang.ta: 'தென் ஆப்பிரிக்க ராண்ட்', AppLang.kn: 'ದಕ್ಷಿಣ ಆಫ್ರಿಕನ್ ರ‍್ಯಾಂಡ್', AppLang.ml: 'ദക്ഷിണാഫ്രിക്കൻ റാൻഡ്', AppLang.gu: 'દક્ષિણ આફ્રિકન રેન્ડ', AppLang.pa: 'ਦੱਖਣੀ ਅਫ਼ਰੀਕੀ ਰੈਂਡ', AppLang.or: 'ଦକ୍ଷିଣ ଆଫ୍ରିକା ର‍୍ୟାଣ୍ଡ', AppLang.ur: 'جنوبی افریقی رینڈ', AppLang.as: 'দক্ষিণ আফ্ৰিকান ৰেণ্ড',
+  },
+  'cfin_cur_ngn': {
+    AppLang.en: 'Nigerian naira', AppLang.hi: 'नाइजीरियाई नायरा', AppLang.te: 'నైజీరియన్ నైరా', AppLang.bn: 'নাইজেরিয়ান নায়রা', AppLang.mr: 'नायजेरियन नायरा', AppLang.ta: 'நைஜீரிய நைரா', AppLang.kn: 'ನೈಜೀರಿಯನ್ ನೈರಾ', AppLang.ml: 'നൈജീരിയൻ നൈറ', AppLang.gu: 'નાઇજિરિયન નાયરા', AppLang.pa: 'ਨਾਈਜੀਰੀਅਨ ਨਾਇਰਾ', AppLang.or: 'ନାଇଜେରିଆ ନାଇରା', AppLang.ur: 'نائجیرین نائرا', AppLang.as: 'নাইজেৰীয়ান নাইৰা',
+  },
+  'cfin_cur_kes': {
+    AppLang.en: 'Kenyan shilling', AppLang.hi: 'केन्याई शिलिंग', AppLang.te: 'కెన్యా షిల్లింగ్', AppLang.bn: 'কেনীয় শিলিং', AppLang.mr: 'केनियन शिलिंग', AppLang.ta: 'கென்ய ஷில்லிங்', AppLang.kn: 'ಕೀನ್ಯನ್ ಶಿಲ್ಲಿಂಗ್', AppLang.ml: 'കെനിയൻ ഷില്ലിങ്', AppLang.gu: 'કેન્યન શિલિંગ', AppLang.pa: 'ਕੀਨੀਆਈ ਸ਼ਿਲਿੰਗ', AppLang.or: 'କେନିଆ ସିଲିଙ୍ଗ', AppLang.ur: 'کینیائی شلنگ', AppLang.as: 'কেনিয়ান শিলিং',
+  },
+  'cfin_cur_ghs': {
+    AppLang.en: 'Ghanaian cedi', AppLang.hi: 'घानाई सेडी', AppLang.te: 'ఘనా సెడి', AppLang.bn: 'ঘানীয় সেডি', AppLang.mr: 'घानियन सेडी', AppLang.ta: 'கானா செடி', AppLang.kn: 'ಘಾನಾ ಸೆಡಿ', AppLang.ml: 'ഘാനിയൻ സെഡി', AppLang.gu: 'ઘાનિયન સેડી', AppLang.pa: 'ਘਾਨੀਅਨ ਸੇਡੀ', AppLang.or: 'ଘାନା ସେଡି', AppLang.ur: 'گھانین سیڈی', AppLang.as: 'ঘানীয়ান চেডি',
+  },
+  'cfin_cur_mad': {
+    AppLang.en: 'Moroccan dirham', AppLang.hi: 'मोरक्कन दिरहम', AppLang.te: 'మొరాకన్ దిర్హామ్', AppLang.bn: 'মরক্কান দিরহাম', AppLang.mr: 'मोरोक्कन दिरहॅम', AppLang.ta: 'மொராக்கோ திர்ஹாம்', AppLang.kn: 'ಮೊರೊಕ್ಕನ್ ದಿರ್ಹಾಂ', AppLang.ml: 'മൊറോക്കൻ ദിർഹം', AppLang.gu: 'મોરોક્કન દિરહામ', AppLang.pa: 'ਮੋਰੱਕੀ ਦਿਰਹਮ', AppLang.or: 'ମୋରୋକ୍କୋ ଦିରହାମ', AppLang.ur: 'مراکشی درہم', AppLang.as: 'মৰক্কান দিৰহাম',
+  },
+  'cfin_cur_mxn': {
+    AppLang.en: 'Mexican peso', AppLang.hi: 'मैक्सिकन पेसो', AppLang.te: 'మెక్సికన్ పెసో', AppLang.bn: 'মেক্সিকান পেসো', AppLang.mr: 'मेक्सिकन पेसो', AppLang.ta: 'மெக்சிகன் பெசோ', AppLang.kn: 'ಮೆಕ್ಸಿಕನ್ ಪೆಸೊ', AppLang.ml: 'മെക്സിക്കൻ പെസോ', AppLang.gu: 'મેક્સિકન પેસો', AppLang.pa: 'ਮੈਕਸੀਕਨ ਪੇਸੋ', AppLang.or: 'ମେକ୍ସିକାନ ପେସୋ', AppLang.ur: 'میکسیکن پیسو', AppLang.as: 'মেক্সিকান পেচো',
+  },
+  'cfin_cur_brl': {
+    AppLang.en: 'Brazilian real', AppLang.hi: 'ब्राज़ीलियाई रियल', AppLang.te: 'బ్రెజిలియన్ రియల్', AppLang.bn: 'ব্রাজিলিয়ান রিয়াল', AppLang.mr: 'ब्राझिलियन रियल', AppLang.ta: 'பிரேசிலிய ரியால்', AppLang.kn: 'ಬ್ರೆಜಿಲಿಯನ್ ರಿಯಲ್', AppLang.ml: 'ബ്രസീലിയൻ റിയൽ', AppLang.gu: 'બ્રાઝિલિયન રિયલ', AppLang.pa: 'ਬ੍ਰਾਜ਼ੀਲੀਅਨ ਰੀਅਲ', AppLang.or: 'ବ୍ରାଜିଲିଆନ ରିଆଲ', AppLang.ur: 'برازیلی ریال', AppLang.as: 'ব্ৰাজিলীয়ান ৰিয়েল',
+  },
+  'cfin_cur_ars': {
+    AppLang.en: 'Argentine peso', AppLang.hi: 'अर्जेंटीनी पेसो', AppLang.te: 'అర్జెంటీనా పెసో', AppLang.bn: 'আর্জেন্টাইন পেসো', AppLang.mr: 'अर्जेंटिना पेसो', AppLang.ta: 'அர்ஜென்டினா பெசோ', AppLang.kn: 'ಅರ್ಜೆಂಟೀನಾ ಪೆಸೊ', AppLang.ml: 'അർജന്റീനിയൻ പെസോ', AppLang.gu: 'આર્જેન્ટિનિયન પેસો', AppLang.pa: 'ਅਰਜਨਟੀਨੀ ਪੇਸੋ', AppLang.or: 'ଆର୍ଜେଣ୍ଟିନା ପେସୋ', AppLang.ur: 'ارجنٹائنی پیسو', AppLang.as: 'আৰ্জেণ্টাইন পেচো',
+  },
+  'cfin_cur_clp': {
+    AppLang.en: 'Chilean peso', AppLang.hi: 'चिली पेसो', AppLang.te: 'చిలీ పెసో', AppLang.bn: 'চিলি পেসো', AppLang.mr: 'चिली पेसो', AppLang.ta: 'சிலி பெசோ', AppLang.kn: 'ಚಿಲಿ ಪೆಸೊ', AppLang.ml: 'ചിലി പെസോ', AppLang.gu: 'ચિલી પેસો', AppLang.pa: 'ਚਿਲੀ ਪੇਸੋ', AppLang.or: 'ଚିଲି ପେସୋ', AppLang.ur: 'چلی پیسو', AppLang.as: 'চিলি পেচো',
+  },
+  'cfin_cur_cop': {
+    AppLang.en: 'Colombian peso', AppLang.hi: 'कोलंबियाई पेसो', AppLang.te: 'కొలంబియన్ పెసో', AppLang.bn: 'কলম্বিয়ান পেসো', AppLang.mr: 'कोलंबियन पेसो', AppLang.ta: 'கொலம்பிய பெசோ', AppLang.kn: 'ಕೊಲಂಬಿಯನ್ ಪೆಸೊ', AppLang.ml: 'കൊളംബിയൻ പെസോ', AppLang.gu: 'કોલંબિયન પેસો', AppLang.pa: 'ਕੋਲੰਬੀਆਈ ਪੇਸੋ', AppLang.or: 'କଲମ୍ବିଆ ପେସୋ', AppLang.ur: 'کولمبیائی پیسو', AppLang.as: 'কলম্বিয়ান পেচো',
+  },
+  'cfin_cur_pen': {
+    AppLang.en: 'Peruvian sol', AppLang.hi: 'पेरूवियाई सोल', AppLang.te: 'పెరువియన్ సోల్', AppLang.bn: 'পেরুভিয়ান সোল', AppLang.mr: 'पेरुव्हियन सोल', AppLang.ta: 'பெரு சோல்', AppLang.kn: 'ಪೆರುವಿಯನ್ ಸೋಲ್', AppLang.ml: 'പെറുവിയൻ സോൾ', AppLang.gu: 'પેરુવિયન સોલ', AppLang.pa: 'ਪੇਰੂਵੀਅਨ ਸੋਲ', AppLang.or: 'ପେରୁ ସୋଲ', AppLang.ur: 'پیرووین سول', AppLang.as: 'পেৰুভিয়ান ছল',
+  },
+  'cfin_cur_npr': {
+    AppLang.en: 'Nepalese rupee', AppLang.hi: 'नेपाली रुपैया', AppLang.te: 'నేపాలీ రూపాయి', AppLang.bn: 'নেপালি রুপি', AppLang.mr: 'नेपाळी रुपया', AppLang.ta: 'நேபாள ரூபாய்', AppLang.kn: 'ನೇಪಾಳಿ ರೂಪಾಯಿ', AppLang.ml: 'നേപ്പാളി രൂപ', AppLang.gu: 'નેપાળી રૂપિયો', AppLang.pa: 'ਨੇਪਾਲੀ ਰੁਪਈਆ', AppLang.or: 'ନେପାଳୀ ଟଙ୍କା', AppLang.ur: 'نیپالی روپیہ', AppLang.as: 'নেপালী টকা',
+  },
+  'cfin_cur_lkr': {
+    AppLang.en: 'Sri Lankan rupee', AppLang.hi: 'श्रीलंकाई रुपया', AppLang.te: 'శ్రీలంక రూపాయి', AppLang.bn: 'শ্রীলঙ্কান রুপি', AppLang.mr: 'श्रीलंकन रुपया', AppLang.ta: 'இலங்கை ரூபாய்', AppLang.kn: 'ಶ್ರೀಲಂಕಾ ರೂಪಾಯಿ', AppLang.ml: 'ശ്രീലങ്കൻ രൂപ', AppLang.gu: 'શ્રીલંકન રૂપિયો', AppLang.pa: 'ਸ੍ਰੀਲੰਕਾਈ ਰੁਪਈਆ', AppLang.or: 'ଶ୍ରୀଲଙ୍କା ଟଙ୍କା', AppLang.ur: 'سری لنکن روپیہ', AppLang.as: 'শ্ৰীলংকান টকা',
+  },
+  'cfin_cur_bdt': {
+    AppLang.en: 'Bangladeshi taka', AppLang.hi: 'बांग्लादेशी टका', AppLang.te: 'బంగ్లాదేశ్ టాకా', AppLang.bn: 'বাংলাদেশি টাকা', AppLang.mr: 'बांगलादेशी टका', AppLang.ta: 'வங்கதேச டாகா', AppLang.kn: 'ಬಾಂಗ್ಲಾದೇಶಿ ಟಾಕಾ', AppLang.ml: 'ബംഗ്ലാദേശി ടാക്ക', AppLang.gu: 'બાંગ્લાદેશી ટાકા', AppLang.pa: 'ਬੰਗਲਾਦੇਸ਼ੀ ਟਾਕਾ', AppLang.or: 'ବାଂଲାଦେଶୀ ଟଙ୍କା', AppLang.ur: 'بنگلہ دیشی ٹکا', AppLang.as: 'বাংলাদেশী টকা',
+  },
+  'cfin_cur_pkr': {
+    AppLang.en: 'Pakistani rupee', AppLang.hi: 'पाकिस्तानी रुपया', AppLang.te: 'పాకిస్తానీ రూపాయి', AppLang.bn: 'পাকিস্তানি রুপি', AppLang.mr: 'पाकिस्तानी रुपया', AppLang.ta: 'பாகிஸ்தான் ரூபாய்', AppLang.kn: 'ಪಾಕಿಸ್ತಾನಿ ರೂಪಾಯಿ', AppLang.ml: 'പാകിസ്ഥാനി രൂപ', AppLang.gu: 'પાકિસ્તાની રૂપિયો', AppLang.pa: 'ਪਾਕਿਸਤਾਨੀ ਰੁਪਈਆ', AppLang.or: 'ପାକିସ୍ତାନୀ ଟଙ୍କା', AppLang.ur: 'پاکستانی روپیہ', AppLang.as: 'পাকিস্তানী টকা',
+  },
+  'cfin_cur_afn': {
+    AppLang.en: 'Afghan afghani', AppLang.hi: 'अफ़ग़ानी', AppLang.te: 'ఆఫ్ఘనీ', AppLang.bn: 'আফগানি', AppLang.mr: 'अफगाणी', AppLang.ta: 'ஆப்கானி', AppLang.kn: 'ಅಫ್ಘಾನಿ', AppLang.ml: 'അഫ്ഗാനി', AppLang.gu: 'અફઘાની', AppLang.pa: 'ਅਫ਼ਗ਼ਾਨੀ', AppLang.or: 'ଆଫଗାନି', AppLang.ur: 'افغانی', AppLang.as: 'আফগানী',
+  },
+  'cfin_cur_mmk': {
+    AppLang.en: 'Myanmar kyat', AppLang.hi: 'म्यांमार क्यात', AppLang.te: 'మయన్మార్ క్యాట్', AppLang.bn: 'মিয়ানমার কিয়াত', AppLang.mr: 'म्यानमार क्यात', AppLang.ta: 'மியான்மர் கியாட்', AppLang.kn: 'ಮ್ಯಾನ್ಮಾರ್ ಕ್ಯಾಟ್', AppLang.ml: 'മ്യാൻമർ ക്യാറ്റ്', AppLang.gu: 'મ્યાનમાર ક્યાટ', AppLang.pa: 'ਮਿਆਂਮਾਰ ਕਯਾਤ', AppLang.or: 'ମ୍ୟାନମାର କ୍ୟାଟ', AppLang.ur: 'میانمار کیاط', AppLang.as: 'মিয়ানমাৰ কিয়াট',
+  },
+  'cfin_cur_khr': {
+    AppLang.en: 'Cambodian riel', AppLang.hi: 'कंबोडियाई रील', AppLang.te: 'కంబోడియన్ రియెల్', AppLang.bn: 'কম্বোডিয়ান রিয়েল', AppLang.mr: 'कंबोडियन रियेल', AppLang.ta: 'கம்போடிய ரியல்', AppLang.kn: 'ಕಾಂಬೋಡಿಯನ್ ರಿಯೆಲ್', AppLang.ml: 'കംബോഡിയൻ റിയെൽ', AppLang.gu: 'કંબોડિયન રીઅલ', AppLang.pa: 'ਕੰਬੋਡੀਅਨ ਰੀਲ', AppLang.or: 'କାମ୍ବୋଡିଆ ରିଏଲ', AppLang.ur: 'کمبوڈین ریئل', AppLang.as: 'কম্বোডিয়ান ৰিয়েল',
+  },
+  'cfin_cur_lak': {
+    AppLang.en: 'Lao kip', AppLang.hi: 'लाओ कीप', AppLang.te: 'లావో కిప్', AppLang.bn: 'লাওসীয় কিপ', AppLang.mr: 'लाओ किप', AppLang.ta: 'லாவோ கிப்', AppLang.kn: 'ಲಾವೋ ಕಿಪ್', AppLang.ml: 'ലാവോ കിപ്', AppLang.gu: 'લાઓ કિપ', AppLang.pa: 'ਲਾਓ ਕਿਪ', AppLang.or: 'ଲାଓ କିପ', AppLang.ur: 'لاؤ کپ', AppLang.as: 'লাওচীয়া কিপ',
+  },
+  'cfin_cur_bnd': {
+    AppLang.en: 'Brunei dollar', AppLang.hi: 'ब्रुनेई डॉलर', AppLang.te: 'బ్రూనై డాలర్', AppLang.bn: 'ব্রুনেই ডলার', AppLang.mr: 'ब्रुनेई डॉलर', AppLang.ta: 'புருனே டாலர்', AppLang.kn: 'ಬ್ರೂನೈ ಡಾಲರ್', AppLang.ml: 'ബ്രൂണെ ഡോളർ', AppLang.gu: 'બ્રુનેઈ ડૉલર', AppLang.pa: 'ਬਰੂਨੇਈ ਡਾਲਰ', AppLang.or: 'ବ୍ରୁନେଇ ଡଲାର', AppLang.ur: 'برونائی ڈالر', AppLang.as: 'ব্ৰুনেই ডলাৰ',
+  },
+  'cfin_cur_mvr': {
+    AppLang.en: 'Maldivian rufiyaa', AppLang.hi: 'मालदीवियन रुफ़िया', AppLang.te: 'మాల్దీవియన్ రుఫియా', AppLang.bn: 'মালদ্বীপীয় রুফিয়া', AppLang.mr: 'मालदीवियन रुफिया', AppLang.ta: 'மாலத்தீவு ருஃபியா', AppLang.kn: 'ಮಾಲ್ದೀವಿಯನ್ ರುಫಿಯಾ', AppLang.ml: 'മാലദ്വീപ് റുഫിയ', AppLang.gu: 'માલદીવિયન રુફિયા', AppLang.pa: 'ਮਾਲਦੀਵੀ ਰੂਫੀਆ', AppLang.or: 'ମାଳଦ୍ୱୀପ ରୁଫିୟା', AppLang.ur: 'مالدیپی روفیہ', AppLang.as: 'মালদ্বীপীয়ান ৰুফিয়া',
+  },
+  'cfin_cur_btn': {
+    AppLang.en: 'Bhutanese ngultrum', AppLang.hi: 'भूटानी न्गुलत्रुम', AppLang.te: 'భూటానీ ఎంగుల్ట్రమ్', AppLang.bn: 'ভুটানি এনগুলট্রাম', AppLang.mr: 'भूतानी न्गुलत्रम', AppLang.ta: 'பூட்டான் நுல்ட்ரம்', AppLang.kn: 'ಭೂತಾನೀ ಎಂಗುಲ್ಟ್ರಮ್', AppLang.ml: 'ഭൂട്ടാനീസ് എൻഗുൾട്രം', AppLang.gu: 'ભૂટાની ન્ગુલ્ટ્રમ', AppLang.pa: 'ਭੂਟਾਨੀ ਐਂਗਲਟਰਮ', AppLang.or: 'ଭୁଟାନ ଙ୍ଗୁଲଟ୍ରୁମ', AppLang.ur: 'بھوٹانی انگلٹرم', AppLang.as: 'ভূটানী ংগুলট্ৰাম',
+  },
+  'cfin_cur_mop': {
+    AppLang.en: 'Macanese pataca', AppLang.hi: 'मकाउ पटाका', AppLang.te: 'మకావు పటాకా', AppLang.bn: 'ম্যাকাও পাটাকা', AppLang.mr: 'मकाऊ पटाका', AppLang.ta: 'மக்காவ் படாக்கா', AppLang.kn: 'ಮಕಾವು ಪಟಾಕಾ', AppLang.ml: 'മകാവു പതാക്ക', AppLang.gu: 'મકાઉ પટાકા', AppLang.pa: 'ਮਕਾਉ ਪਟਾਕਾ', AppLang.or: 'ମାକାଓ ପାଟାକା', AppLang.ur: 'مکانی پاتاکا', AppLang.as: 'মকাও পাটাকা',
+  },
+  'cfin_cur_fjd': {
+    AppLang.en: 'Fijian dollar', AppLang.hi: 'फ़िजी डॉलर', AppLang.te: 'ఫిజియన్ డాలర్', AppLang.bn: 'ফিজিয়ান ডলার', AppLang.mr: 'फिजी डॉलर', AppLang.ta: 'ஃபிஜி டாலர்', AppLang.kn: 'ಫಿಜಿಯನ್ ಡಾಲರ್', AppLang.ml: 'ഫിജിയൻ ഡോളർ', AppLang.gu: 'ફિજિયન ડૉલર', AppLang.pa: 'ਫਿਜੀ ਡਾਲਰ', AppLang.or: 'ଫିଜି ଡଲାର', AppLang.ur: 'فجی ڈالر', AppLang.as: 'ফিজীয়ান ডলাৰ',
+  },
+  'cfin_cur_xaf': {
+    AppLang.en: 'Central African CFA franc', AppLang.hi: 'मध्य अफ़्रीकी CFA फ़्रैंक', AppLang.te: 'మధ్య ఆఫ్రికా CFA ఫ్రాంక్', AppLang.bn: 'মধ্য আফ্রিকান CFA ফ্রাঙ্ক', AppLang.mr: 'मध्य आफ्रिकन CFA फ्रँक', AppLang.ta: 'மத்திய ஆப்பிரிக்க CFA ஃப்ராங்க்', AppLang.kn: 'ಮಧ್ಯ ಆಫ್ರಿಕನ್ CFA ಫ್ರಾಂಕ್', AppLang.ml: 'മധ്യ ആഫ്രിക്കൻ CFA ഫ്രാങ്ക്', AppLang.gu: 'મધ્ય આફ્રિકન CFA ફ્રેન્ક', AppLang.pa: 'ਮੱਧ ਅਫ਼ਰੀਕੀ CFA ਫ੍ਰੈਂਕ', AppLang.or: 'ମଧ୍ୟ ଆଫ୍ରିକା CFA ଫ୍ରାଙ୍କ', AppLang.ur: 'وسطی افریقی CFA فرانک', AppLang.as: 'মধ্য আফ্ৰিকান CFA ফ্ৰাংক',
+  },
+  'cfin_cur_xof': {
+    AppLang.en: 'West African CFA franc', AppLang.hi: 'पश्चिम अफ़्रीकी CFA फ़्रैंक', AppLang.te: 'పశ్చిమ ఆఫ్రికా CFA ఫ్రాంక్', AppLang.bn: 'পশ্চিম আফ্রিকান CFA ফ্রাঙ্ক', AppLang.mr: 'पश्चिम आफ्रिकन CFA फ्रँक', AppLang.ta: 'மேற்கு ஆப்பிரிக்க CFA ஃப்ராங்க்', AppLang.kn: 'ಪಶ್ಚಿಮ ಆಫ್ರಿಕನ್ CFA ಫ್ರಾಂಕ್', AppLang.ml: 'പശ്ചിമ ആഫ്രിക്കൻ CFA ഫ്രാങ്ക്', AppLang.gu: 'પશ્ચિમ આફ્રિકન CFA ફ્રેન્ક', AppLang.pa: 'ਪੱਛਮੀ ਅਫ਼ਰੀਕੀ CFA ਫ੍ਰੈਂਕ', AppLang.or: 'ପଶ୍ଚିମ ଆଫ୍ରିକା CFA ଫ୍ରାଙ୍କ', AppLang.ur: 'مغربی افریقی CFA فرانک', AppLang.as: 'পশ্চিম আফ্ৰিকান CFA ফ্ৰাংক',
+  },
+  'cfin_cur_isk': {
+    AppLang.en: 'Icelandic krona', AppLang.hi: 'आइसलैंडिक क्रोना', AppLang.te: 'ఐస్‌లాండిక్ క్రోనా', AppLang.bn: 'আইসল্যান্ডীয় ক্রোনা', AppLang.mr: 'आइसलँडिक क्रोना', AppLang.ta: 'ஐஸ்லாந்து குரோனா', AppLang.kn: 'ಐಸ್ಲ್ಯಾಂಡಿಕ್ ಕ್ರೋನಾ', AppLang.ml: 'ഐസ്‌ലാൻഡിക് ക്രോണ', AppLang.gu: 'આઇસલેન્ડિક ક્રોના', AppLang.pa: 'ਆਈਸਲੈਂਡਿਕ ਕ੍ਰੋਨਾ', AppLang.or: 'ଆଇସଲ୍ୟାଣ୍ଡ କ୍ରୋନା', AppLang.ur: 'آئس لینڈک کرونا', AppLang.as: 'আইচল্যাণ্ডিক ক্ৰোনা',
+  },
+  'cfin_cur_bgn': {
+    AppLang.en: 'Bulgarian lev', AppLang.hi: 'बल्गेरियाई लेव', AppLang.te: 'బల్గేరియన్ లెవ్', AppLang.bn: 'বুলগেরীয় লেভ', AppLang.mr: 'बल्गेरियन लेव्ह', AppLang.ta: 'பல்கேரிய லெவ்', AppLang.kn: 'ಬಲ್ಗೇರಿಯನ್ ಲೆವ್', AppLang.ml: 'ബൾഗേറിയൻ ലെവ്', AppLang.gu: 'બલ્ગેરિયન લેવ', AppLang.pa: 'ਬੁਲਗਾਰੀਆਈ ਲੇਵ', AppLang.or: 'ବୁଲଗେରିଆ ଲେଭ', AppLang.ur: 'بلغاریائی لیو', AppLang.as: 'বুলগেৰীয়ান লেভ',
+  },
+  'cfin_cur_hrk': {
+    AppLang.en: 'Croatian kuna', AppLang.hi: 'क्रोएशियाई कुना', AppLang.te: 'క్రొయేషియన్ కునా', AppLang.bn: 'ক্রোয়েশীয় কুনা', AppLang.mr: 'क्रोएशियन कुना', AppLang.ta: 'குரோஷிய குணா', AppLang.kn: 'ಕ್ರೊಯೇಷಿಯನ್ ಕುನಾ', AppLang.ml: 'ക്രൊയേഷ്യൻ കുന', AppLang.gu: 'ક્રોએશિયન કુના', AppLang.pa: 'ਕ੍ਰੋਏਸ਼ੀਅਨ ਕੂਨਾ', AppLang.or: 'କ୍ରୋଏସିଆ କୁନା', AppLang.ur: 'کروشیائی کونا', AppLang.as: 'ক্ৰোৱেশীয়ান কুনা',
+  },
+  'cfin_unit_millimetre': {
+    AppLang.en: 'Millimetre', AppLang.hi: 'मिलीमीटर', AppLang.te: 'మిల్లీమీటర్', AppLang.bn: 'মিলিমিটার', AppLang.mr: 'मिलीमीटर', AppLang.ta: 'மில்லிமீட்டர்', AppLang.kn: 'ಮಿಲಿಮೀಟರ್', AppLang.ml: 'മില്ലിമീറ്റർ', AppLang.gu: 'મિલિમીટર', AppLang.pa: 'ਮਿਲੀਮੀਟਰ', AppLang.or: 'ମିଲିମିଟର', AppLang.ur: 'ملی میٹر', AppLang.as: 'মিলিমিটাৰ',
+  },
+  'cfin_unit_centimetre': {
+    AppLang.en: 'Centimetre', AppLang.hi: 'सेंटीमीटर', AppLang.te: 'సెంటీమీటర్', AppLang.bn: 'সেন্টিমিটার', AppLang.mr: 'सेंटीमीटर', AppLang.ta: 'சென்டிமீட்டர்', AppLang.kn: 'ಸೆಂಟಿಮೀಟರ್', AppLang.ml: 'സെന്റിമീറ്റർ', AppLang.gu: 'સેન્ટિમીટર', AppLang.pa: 'ਸੈਂਟੀਮੀਟਰ', AppLang.or: 'ସେଣ୍ଟିମିଟର', AppLang.ur: 'سینٹی میٹر', AppLang.as: 'চেন্টিমিটাৰ',
+  },
+  'cfin_unit_metre': {
+    AppLang.en: 'Metre', AppLang.hi: 'मीटर', AppLang.te: 'మీటర్', AppLang.bn: 'মিটার', AppLang.mr: 'मीटर', AppLang.ta: 'மீட்டர்', AppLang.kn: 'ಮೀಟರ್', AppLang.ml: 'മീറ്റർ', AppLang.gu: 'મીટર', AppLang.pa: 'ਮੀਟਰ', AppLang.or: 'ମିଟର', AppLang.ur: 'میٹر', AppLang.as: 'মিটাৰ',
+  },
+  'cfin_unit_kilometre': {
+    AppLang.en: 'Kilometre', AppLang.hi: 'किलोमीटर', AppLang.te: 'కిలోమీటర్', AppLang.bn: 'কিলোমিটার', AppLang.mr: 'किलोमीटर', AppLang.ta: 'கிலோமீட்டர்', AppLang.kn: 'ಕಿಲೋಮೀಟರ್', AppLang.ml: 'കിലോമീറ്റർ', AppLang.gu: 'કિલોમીટર', AppLang.pa: 'ਕਿਲੋਮੀਟਰ', AppLang.or: 'କିଲୋମିଟର', AppLang.ur: 'کلومیٹر', AppLang.as: 'কিলোমিটাৰ',
+  },
+  'cfin_unit_inch': {
+    AppLang.en: 'Inch', AppLang.hi: 'इंच', AppLang.te: 'అంగుళం', AppLang.bn: 'ইঞ্চি', AppLang.mr: 'इंच', AppLang.ta: 'அங்குலம்', AppLang.kn: 'ಇಂಚು', AppLang.ml: 'ഇഞ്ച്', AppLang.gu: 'ઇંચ', AppLang.pa: 'ਇੰਚ', AppLang.or: 'ଇଞ୍ଚ', AppLang.ur: 'انچ', AppLang.as: 'ইঞ্চি',
+  },
+  'cfin_unit_foot': {
+    AppLang.en: 'Foot', AppLang.hi: 'फ़ुट', AppLang.te: 'అడుగు', AppLang.bn: 'ফুট', AppLang.mr: 'फूट', AppLang.ta: 'அடி', AppLang.kn: 'ಅಡಿ', AppLang.ml: 'അടി', AppLang.gu: 'ફૂટ', AppLang.pa: 'ਫੁੱਟ', AppLang.or: 'ଫୁଟ', AppLang.ur: 'فٹ', AppLang.as: 'ফুট',
+  },
+  'cfin_unit_yard': {
+    AppLang.en: 'Yard', AppLang.hi: 'गज', AppLang.te: 'గజం', AppLang.bn: 'ইয়ার্ড', AppLang.mr: 'यार्ड', AppLang.ta: 'யார்டு', AppLang.kn: 'ಗಜ', AppLang.ml: 'യാർഡ്', AppLang.gu: 'યાર્ડ', AppLang.pa: 'ਗਜ਼', AppLang.or: 'ୟାର୍ଡ', AppLang.ur: 'گز', AppLang.as: 'ইয়াৰ্ড',
+  },
+  'cfin_unit_mile': {
+    AppLang.en: 'Mile', AppLang.hi: 'मील', AppLang.te: 'మైలు', AppLang.bn: 'মাইল', AppLang.mr: 'मैल', AppLang.ta: 'மைல்', AppLang.kn: 'ಮೈಲಿ', AppLang.ml: 'മൈൽ', AppLang.gu: 'માઈલ', AppLang.pa: 'ਮੀਲ', AppLang.or: 'ମାଇଲ', AppLang.ur: 'میل', AppLang.as: 'মাইল',
+  },
+  'cfin_unit_nautical_mile': {
+    AppLang.en: 'Nautical mile', AppLang.hi: 'नॉटिकल मील', AppLang.te: 'నాటికల్ మైలు', AppLang.bn: 'নটিক্যাল মাইল', AppLang.mr: 'नॉटिकल मैल', AppLang.ta: 'கடல் மைல்', AppLang.kn: 'ನಾಟಿಕಲ್ ಮೈಲಿ', AppLang.ml: 'നോട്ടിക്കൽ മൈൽ', AppLang.gu: 'નોટિકલ માઈલ', AppLang.pa: 'ਨਾਟੀਕਲ ਮੀਲ', AppLang.or: 'ନଟିକାଲ ମାଇଲ', AppLang.ur: 'بحری میل', AppLang.as: 'নটিকেল মাইল',
+  },
+  'cfin_unit_chain': {
+    AppLang.en: 'Chain', AppLang.hi: 'चेन', AppLang.te: 'చైన్', AppLang.bn: 'চেইন', AppLang.mr: 'चेन', AppLang.ta: 'சங்கிலி', AppLang.kn: 'ಚೈನ್', AppLang.ml: 'ചെയിൻ', AppLang.gu: 'ચેઇન', AppLang.pa: 'ਚੇਨ', AppLang.or: 'ଚେନ', AppLang.ur: 'چین', AppLang.as: 'চেইন',
+  },
+  'cfin_unit_link': {
+    AppLang.en: 'Link', AppLang.hi: 'लिंक', AppLang.te: 'లింక్', AppLang.bn: 'লিংক', AppLang.mr: 'लिंक', AppLang.ta: 'இணைப்பு', AppLang.kn: 'ಲಿಂಕ್', AppLang.ml: 'ലിങ്ക്', AppLang.gu: 'લિંક', AppLang.pa: 'ਲਿੰਕ', AppLang.or: 'ଲିଙ୍କ', AppLang.ur: 'لنک', AppLang.as: 'লিংক',
+  },
+  'cfin_unit_rod': {
+    AppLang.en: 'Rod', AppLang.hi: 'रॉड', AppLang.te: 'రాడ్', AppLang.bn: 'রড', AppLang.mr: 'रॉड', AppLang.ta: 'ரோடு', AppLang.kn: 'ರಾಡ್', AppLang.ml: 'റോഡ്', AppLang.gu: 'રોડ', AppLang.pa: 'ਰਾਡ', AppLang.or: 'ରଡ', AppLang.ur: 'راڈ', AppLang.as: 'ৰড',
+  },
+  'cfin_unit_furlong': {
+    AppLang.en: 'Furlong', AppLang.hi: 'फ़र्लांग', AppLang.te: 'ఫర్లాంగ్', AppLang.bn: 'ফার্লং', AppLang.mr: 'फर्लांग', AppLang.ta: 'ஃபர்லாங்', AppLang.kn: 'ಫರ್ಲಾಂಗ್', AppLang.ml: 'ഫർലോങ്', AppLang.gu: 'ફર્લોંગ', AppLang.pa: 'ਫਰਲਾਂਗ', AppLang.or: 'ଫର୍ଲଙ୍ଗ', AppLang.ur: 'فرلانگ', AppLang.as: 'ফাৰ্লং',
+  },
+  'cfin_unit_square_millimetre': {
+    AppLang.en: 'Square millimetre', AppLang.hi: 'वर्ग मिलीमीटर', AppLang.te: 'చదరపు మిల్లీమీటర్', AppLang.bn: 'বর্গ মিলিমিটার', AppLang.mr: 'चौरस मिलीमीटर', AppLang.ta: 'சதுர மில்லிமீட்டர்', AppLang.kn: 'ಚದರ ಮಿಲಿಮೀಟರ್', AppLang.ml: 'ചതുരശ്ര മില്ലിമീറ്റർ', AppLang.gu: 'ચોરસ મિલિમીટર', AppLang.pa: 'ਵਰਗ ਮਿਲੀਮੀਟਰ', AppLang.or: 'ବର୍ଗ ମିଲିମିଟର', AppLang.ur: 'مربع ملی میٹر', AppLang.as: 'বৰ্গ মিলিমিটাৰ',
+  },
+  'cfin_unit_square_centimetre': {
+    AppLang.en: 'Square centimetre', AppLang.hi: 'वर्ग सेंटीमीटर', AppLang.te: 'చదరపు సెంటీమీటర్', AppLang.bn: 'বর্গ সেন্টিমিটার', AppLang.mr: 'चौरस सेंटीमीटर', AppLang.ta: 'சதுர சென்டிமீட்டர்', AppLang.kn: 'ಚದರ ಸೆಂಟಿಮೀಟರ್', AppLang.ml: 'ചതുരശ്ര സെന്റിമീറ്റർ', AppLang.gu: 'ચોરસ સેન્ટિમીટર', AppLang.pa: 'ਵਰਗ ਸੈਂਟੀਮੀਟਰ', AppLang.or: 'ବର୍ଗ ସେଣ୍ଟିମିଟର', AppLang.ur: 'مربع سینٹی میٹر', AppLang.as: 'বৰ্গ চেন্টিমিটাৰ',
+  },
+  'cfin_unit_square_metre': {
+    AppLang.en: 'Square metre', AppLang.hi: 'वर्ग मीटर', AppLang.te: 'చదరపు మీటర్', AppLang.bn: 'বর্গমিটার', AppLang.mr: 'चौरस मीटर', AppLang.ta: 'சதுர மீட்டர்', AppLang.kn: 'ಚದರ ಮೀಟರ್', AppLang.ml: 'ചതുരശ്ര മീറ്റർ', AppLang.gu: 'ચોરસ મીટર', AppLang.pa: 'ਵਰਗ ਮੀਟਰ', AppLang.or: 'ବର୍ଗ ମିଟର', AppLang.ur: 'مربع میٹر', AppLang.as: 'বৰ্গ মিটাৰ',
+  },
+  'cfin_unit_square_kilometre': {
+    AppLang.en: 'Square kilometre', AppLang.hi: 'वर्ग किलोमीटर', AppLang.te: 'చదరపు కిలోమీటర్', AppLang.bn: 'বর্গ কিলোমিটার', AppLang.mr: 'चौरस किलोमीटर', AppLang.ta: 'சதுர கிலோமீட்டர்', AppLang.kn: 'ಚದರ ಕಿಲೋಮೀಟರ್', AppLang.ml: 'ചതുരശ്ര കിലോമീറ്റർ', AppLang.gu: 'ચોરસ કિલોમીટર', AppLang.pa: 'ਵਰਗ ਕਿਲੋਮੀਟਰ', AppLang.or: 'ବର୍ଗ କିଲୋମିଟର', AppLang.ur: 'مربع کلومیٹر', AppLang.as: 'বৰ্গ কিলোমিটাৰ',
+  },
+  'cfin_unit_square_inch': {
+    AppLang.en: 'Square inch', AppLang.hi: 'वर्ग इंच', AppLang.te: 'చదరపు అంగుళం', AppLang.bn: 'বর্গ ইঞ্চি', AppLang.mr: 'चौरस इंच', AppLang.ta: 'சதுர அங்குலம்', AppLang.kn: 'ಚದರ ಇಂಚು', AppLang.ml: 'ചതുരശ്ര ഇഞ്ച്', AppLang.gu: 'ચોરસ ઇંચ', AppLang.pa: 'ਵਰਗ ਇੰਚ', AppLang.or: 'ବର୍ଗ ଇଞ୍ଚ', AppLang.ur: 'مربع انچ', AppLang.as: 'বৰ্গ ইঞ্চি',
+  },
+  'cfin_unit_square_foot': {
+    AppLang.en: 'Square foot', AppLang.hi: 'वर्ग फ़ुट', AppLang.te: 'చదరపు అడుగు', AppLang.bn: 'বর্গ ফুট', AppLang.mr: 'चौरस फूट', AppLang.ta: 'சதுர அடி', AppLang.kn: 'ಚದರ ಅಡಿ', AppLang.ml: 'ചതുരശ്ര അടി', AppLang.gu: 'ચોરસ ફૂટ', AppLang.pa: 'ਵਰਗ ਫੁੱਟ', AppLang.or: 'ବର୍ଗ ଫୁଟ', AppLang.ur: 'مربع فٹ', AppLang.as: 'বৰ্গ ফুট',
+  },
+  'cfin_unit_square_yard': {
+    AppLang.en: 'Square yard', AppLang.hi: 'वर्ग गज', AppLang.te: 'చదరపు గజం', AppLang.bn: 'বর্গ ইয়ার্ড', AppLang.mr: 'चौरस यार्ड', AppLang.ta: 'சதுர யார்டு', AppLang.kn: 'ಚದರ ಗಜ', AppLang.ml: 'ചതുരശ്ര യാർഡ്', AppLang.gu: 'ચોરસ યાર્ડ', AppLang.pa: 'ਵਰਗ ਗਜ਼', AppLang.or: 'ବର୍ଗ ୟାର୍ଡ', AppLang.ur: 'مربع گز', AppLang.as: 'বৰ্গ ইয়াৰ্ড',
+  },
+  'cfin_unit_cent': {
+    AppLang.en: 'Cent', AppLang.hi: 'सेंट', AppLang.te: 'సెంట్', AppLang.bn: 'সেন্ট', AppLang.mr: 'सेंट', AppLang.ta: 'சென்ட்', AppLang.kn: 'ಸೆಂಟ್', AppLang.ml: 'സെന്റ്', AppLang.gu: 'સેન્ટ', AppLang.pa: 'ਸੈਂਟ', AppLang.or: 'ସେଣ୍ଟ', AppLang.ur: 'سینٹ', AppLang.as: 'চেণ্ট',
+  },
+  'cfin_unit_gunta': {
+    AppLang.en: 'Gunta', AppLang.hi: 'गुंटा', AppLang.te: 'గుంట', AppLang.bn: 'গুন্টা', AppLang.mr: 'गुंठा', AppLang.ta: 'குண்டா', AppLang.kn: 'ಗುಂಟಾ', AppLang.ml: 'ഗുണ്ട', AppLang.gu: 'ગુંટા', AppLang.pa: 'ਗੁੰਟਾ', AppLang.or: 'ଗୁଣ୍ଟା', AppLang.ur: 'گنٹا', AppLang.as: 'গুণ্টা',
+  },
+  'cfin_unit_ground': {
+    AppLang.en: 'Ground', AppLang.hi: 'ग्राउंड', AppLang.te: 'గ్రౌండ్', AppLang.bn: 'গ্রাউন্ড', AppLang.mr: 'ग्राउंड', AppLang.ta: 'கிரவுண்ட்', AppLang.kn: 'ಗ್ರೌಂಡ್', AppLang.ml: 'ഗ്രൗണ്ട്', AppLang.gu: 'ગ્રાઉન્ડ', AppLang.pa: 'ਗਰਾਊਂਡ', AppLang.or: 'ଗ୍ରାଉଣ୍ଡ', AppLang.ur: 'گراؤنڈ', AppLang.as: 'গ্ৰাউণ্ড',
+  },
+  'cfin_unit_acre': {
+    AppLang.en: 'Acre', AppLang.hi: 'एकड़', AppLang.te: 'ఎకరం', AppLang.bn: 'একর', AppLang.mr: 'एकर', AppLang.ta: 'ஏக்கர்', AppLang.kn: 'ಎಕರೆ', AppLang.ml: 'ഏക്കർ', AppLang.gu: 'એકર', AppLang.pa: 'ਏਕੜ', AppLang.or: 'ଏକର', AppLang.ur: 'ایکڑ', AppLang.as: 'একৰ',
+  },
+  'cfin_unit_hectare': {
+    AppLang.en: 'Hectare', AppLang.hi: 'हेक्टेयर', AppLang.te: 'హెక్టారు', AppLang.bn: 'হেক্টর', AppLang.mr: 'हेक्टर', AppLang.ta: 'ஹெக்டேர்', AppLang.kn: 'ಹೆಕ್ಟೇರ್', AppLang.ml: 'ഹെക്ടർ', AppLang.gu: 'હેક્ટર', AppLang.pa: 'ਹੈਕਟੇਅਰ', AppLang.or: 'ହେକ୍ଟର', AppLang.ur: 'ہیکٹر', AppLang.as: 'হেক্টৰ',
+  },
+  'cfin_unit_are': {
+    AppLang.en: 'Are', AppLang.hi: 'आर', AppLang.te: 'ఆర్', AppLang.bn: 'আর', AppLang.mr: 'आर', AppLang.ta: 'ஏர்', AppLang.kn: 'ಏರ್', AppLang.ml: 'ആർ', AppLang.gu: 'આર', AppLang.pa: 'ਆਰ', AppLang.or: 'ଆର', AppLang.ur: 'آر', AppLang.as: 'আৰ',
+  },
+  'cfin_unit_square_chain': {
+    AppLang.en: 'Square chain', AppLang.hi: 'वर्ग चेन', AppLang.te: 'చదరపు చైన్', AppLang.bn: 'বর্গ চেইন', AppLang.mr: 'चौरस चेन', AppLang.ta: 'சதுர சங்கிலி', AppLang.kn: 'ಚದರ ಚೈನ್', AppLang.ml: 'ചതുരശ്ര ചെയിൻ', AppLang.gu: 'ચોરસ ચેઇન', AppLang.pa: 'ਵਰਗ ਚੇਨ', AppLang.or: 'ବର୍ଗ ଚେନ', AppLang.ur: 'مربع چین', AppLang.as: 'বৰ্গ চেইন',
+  },
+  'cfin_unit_milligram': {
+    AppLang.en: 'Milligram', AppLang.hi: 'मिलीग्राम', AppLang.te: 'మిల్లీగ్రాము', AppLang.bn: 'মিলিগ্রাম', AppLang.mr: 'मिलीग्रॅम', AppLang.ta: 'மில்லிகிராம்', AppLang.kn: 'ಮಿಲಿಗ್ರಾಂ', AppLang.ml: 'മില്ലിഗ്രാം', AppLang.gu: 'મિલિગ્રામ', AppLang.pa: 'ਮਿਲੀਗ੍ਰਾਮ', AppLang.or: 'ମିଲିଗ୍ରାମ', AppLang.ur: 'ملی گرام', AppLang.as: 'মিলিগ্ৰাম',
+  },
+  'cfin_unit_gram': {
+    AppLang.en: 'Gram', AppLang.hi: 'ग्राम', AppLang.te: 'గ్రాము', AppLang.bn: 'গ্রাম', AppLang.mr: 'ग्रॅम', AppLang.ta: 'கிராம்', AppLang.kn: 'ಗ್ರಾಂ', AppLang.ml: 'ഗ്രാം', AppLang.gu: 'ગ્રામ', AppLang.pa: 'ਗ੍ਰਾਮ', AppLang.or: 'ଗ୍ରାମ', AppLang.ur: 'گرام', AppLang.as: 'গ্ৰাম',
+  },
+  'cfin_unit_kilogram': {
+    AppLang.en: 'Kilogram', AppLang.hi: 'किलोग्राम', AppLang.te: 'కిలోగ్రాము', AppLang.bn: 'কিলোগ্রাম', AppLang.mr: 'किलोग्रॅम', AppLang.ta: 'கிலோகிராம்', AppLang.kn: 'ಕಿಲೋಗ್ರಾಂ', AppLang.ml: 'കിലോഗ്രാം', AppLang.gu: 'કિલોગ્રામ', AppLang.pa: 'ਕਿਲੋਗ੍ਰਾਮ', AppLang.or: 'କିଲୋଗ୍ରାମ', AppLang.ur: 'کلوگرام', AppLang.as: 'কিলোগ্ৰাম',
+  },
+  'cfin_unit_quintal': {
+    AppLang.en: 'Quintal', AppLang.hi: 'क्विंटल', AppLang.te: 'క్వింటాల్', AppLang.bn: 'কুইন্টাল', AppLang.mr: 'क्विंटल', AppLang.ta: 'குவிண்டால்', AppLang.kn: 'ಕ್ವಿಂಟಾಲ್', AppLang.ml: 'ക്വിന്റൽ', AppLang.gu: 'ક્વિન્ટલ', AppLang.pa: 'ਕੁਇੰਟਲ', AppLang.or: 'କ୍ୱିଣ୍ଟାଲ', AppLang.ur: 'کوئنٹل', AppLang.as: 'কুইণ্টেল',
+  },
+  'cfin_unit_tonne': {
+    AppLang.en: 'Tonne', AppLang.hi: 'टन', AppLang.te: 'టన్ను', AppLang.bn: 'টন', AppLang.mr: 'टन', AppLang.ta: 'டன்', AppLang.kn: 'ಟನ್', AppLang.ml: 'ടൺ', AppLang.gu: 'ટન', AppLang.pa: 'ਟਨ', AppLang.or: 'ଟନ', AppLang.ur: 'ٹن', AppLang.as: 'টন',
+  },
+  'cfin_unit_ounce': {
+    AppLang.en: 'Ounce', AppLang.hi: 'औंस', AppLang.te: 'ఔన్స్', AppLang.bn: 'আউন্স', AppLang.mr: 'औंस', AppLang.ta: 'அவுன்ஸ்', AppLang.kn: 'ಔನ್ಸ್', AppLang.ml: 'ഔൺസ്', AppLang.gu: 'ઔંસ', AppLang.pa: 'ਔਂਸ', AppLang.or: 'ଔନ୍ସ', AppLang.ur: 'اونس', AppLang.as: 'আউন্স',
+  },
+  'cfin_unit_pound': {
+    AppLang.en: 'Pound', AppLang.hi: 'पाउंड', AppLang.te: 'పౌండ్', AppLang.bn: 'পাউন্ড', AppLang.mr: 'पाउंड', AppLang.ta: 'பவுண்ட்', AppLang.kn: 'ಪೌಂಡ್', AppLang.ml: 'പൗണ്ട്', AppLang.gu: 'પાઉન્ડ', AppLang.pa: 'ਪਾਊਂਡ', AppLang.or: 'ପାଉଣ୍ଡ', AppLang.ur: 'پاؤنڈ', AppLang.as: 'পাউণ্ড',
+  },
+  'cfin_unit_tola': {
+    AppLang.en: 'Tola', AppLang.hi: 'तोला', AppLang.te: 'తులం', AppLang.bn: 'তোলা', AppLang.mr: 'तोळा', AppLang.ta: 'தோலா', AppLang.kn: 'ತೊಲ', AppLang.ml: 'തോല', AppLang.gu: 'તોલા', AppLang.pa: 'ਤੋਲਾ', AppLang.or: 'ତୋଲା', AppLang.ur: 'تولہ', AppLang.as: 'তোলা',
+  },
+  'cfin_unit_maund': {
+    AppLang.en: 'Maund', AppLang.hi: 'मन', AppLang.te: 'మణుగు', AppLang.bn: 'মণ', AppLang.mr: 'मण', AppLang.ta: 'மணம்', AppLang.kn: 'ಮಣ', AppLang.ml: 'മൗണ്ട്', AppLang.gu: 'મણ', AppLang.pa: 'ਮਣ', AppLang.or: 'ମଣ', AppLang.ur: 'من', AppLang.as: 'মণ',
+  },
+  'cfin_unit_millilitre': {
+    AppLang.en: 'Millilitre', AppLang.hi: 'मिलीलीटर', AppLang.te: 'మిల్లీలీటర్', AppLang.bn: 'মিলিলিটার', AppLang.mr: 'मिलिलिटर', AppLang.ta: 'மில்லிலிட்டர்', AppLang.kn: 'ಮಿಲಿಲೀಟರ್', AppLang.ml: 'മില്ലിലിറ്റർ', AppLang.gu: 'મિલિલિટર', AppLang.pa: 'ਮਿਲੀਲੀਟਰ', AppLang.or: 'ମିଲିଲିଟର', AppLang.ur: 'ملی لیٹر', AppLang.as: 'মিলিলিটাৰ',
+  },
+  'cfin_unit_litre': {
+    AppLang.en: 'Litre', AppLang.hi: 'लीटर', AppLang.te: 'లీటరు', AppLang.bn: 'লিটার', AppLang.mr: 'लिटर', AppLang.ta: 'லிட்டர்', AppLang.kn: 'ಲೀಟರ್', AppLang.ml: 'ലിറ്റർ', AppLang.gu: 'લિટર', AppLang.pa: 'ਲੀਟਰ', AppLang.or: 'ଲିଟର', AppLang.ur: 'لیٹر', AppLang.as: 'লিটাৰ',
+  },
+  'cfin_unit_cubic_metre': {
+    AppLang.en: 'Cubic metre', AppLang.hi: 'घन मीटर', AppLang.te: 'ఘనపు మీటర్', AppLang.bn: 'ঘন মিটার', AppLang.mr: 'घन मीटर', AppLang.ta: 'கன மீட்டர்', AppLang.kn: 'ಘನ ಮೀಟರ್', AppLang.ml: 'ഘനമീറ്റർ', AppLang.gu: 'ઘન મીટર', AppLang.pa: 'ਘਣ ਮੀਟਰ', AppLang.or: 'ଘନ ମିଟର', AppLang.ur: 'مکعب میٹر', AppLang.as: 'ঘন মিটাৰ',
+  },
+  'cfin_unit_us_fluid_ounce': {
+    AppLang.en: 'US fluid ounce', AppLang.hi: 'यूएस फ़्लुइड औंस', AppLang.te: 'US ఫ్లూయిడ్ ఔన్స్', AppLang.bn: 'মার্কিন ফ্লুইড আউন্স', AppLang.mr: 'यूएस फ्लुइड औंस', AppLang.ta: 'அமெரிக்க திரவ அவுன்ஸ்', AppLang.kn: 'ಅಮೆರಿಕನ್ ದ್ರವ ಔನ್ಸ್', AppLang.ml: 'യുഎസ് ഫ്ലൂയിഡ് ഔൺസ്', AppLang.gu: 'યુએસ ફ્લુઇડ ઔંસ', AppLang.pa: 'ਅਮਰੀਕੀ ਤਰਲ ਔਂਸ', AppLang.or: 'ଆମେରିକୀୟ ଫ୍ଲୁଇଡ୍ ଔନ୍ସ', AppLang.ur: 'امریکی فلوئڈ اونس', AppLang.as: 'আমেৰিকান ফ্লুইড আউন্স',
+  },
+  'cfin_unit_us_cup': {
+    AppLang.en: 'US cup', AppLang.hi: 'यूएस कप', AppLang.te: 'US కప్', AppLang.bn: 'মার্কিন কাপ', AppLang.mr: 'यूएस कप', AppLang.ta: 'அமெரிக்க கோப்பை', AppLang.kn: 'ಅಮೆರಿಕನ್ ಕಪ್', AppLang.ml: 'യുഎസ് കപ്പ്', AppLang.gu: 'યુએસ કપ', AppLang.pa: 'ਅਮਰੀਕੀ ਕੱਪ', AppLang.or: 'ଆମେରିକୀୟ କପ୍', AppLang.ur: 'امریکی کپ', AppLang.as: 'আমেৰিকান কাপ',
+  },
+  'cfin_unit_us_pint': {
+    AppLang.en: 'US pint', AppLang.hi: 'यूएस पिंट', AppLang.te: 'US పింట్', AppLang.bn: 'মার্কিন পাইন্ট', AppLang.mr: 'यूएस पिंट', AppLang.ta: 'அமெரிக்க பைண்ட்', AppLang.kn: 'ಅಮೆರಿಕನ್ ಪಿಂಟ್', AppLang.ml: 'യുഎസ് പൈന്റ്', AppLang.gu: 'યુએસ પિન્ટ', AppLang.pa: 'ਅਮਰੀਕੀ ਪਾਇੰਟ', AppLang.or: 'ଆମେରିକୀୟ ପିଣ୍ଟ', AppLang.ur: 'امریکی پنٹ', AppLang.as: 'আমেৰিকান পাইণ্ট',
+  },
+  'cfin_unit_us_gallon': {
+    AppLang.en: 'US gallon', AppLang.hi: 'यूएस गैलन', AppLang.te: 'US గ్యాలన్', AppLang.bn: 'মার্কিন গ্যালন', AppLang.mr: 'यूएस गॅलन', AppLang.ta: 'அமெரிக்க கேலன்', AppLang.kn: 'ಅಮೆರಿಕನ್ ಗ್ಯಾಲನ್', AppLang.ml: 'യുഎസ് ഗാലൻ', AppLang.gu: 'યુએસ ગેલન', AppLang.pa: 'ਅਮਰੀਕੀ ਗੈਲਨ', AppLang.or: 'ଆମେରିକୀୟ ଗ୍ୟାଲନ', AppLang.ur: 'امریکی گیلن', AppLang.as: 'আমেৰিকান গেলন',
+  },
+  'cfin_unit_uk_gallon': {
+    AppLang.en: 'UK gallon', AppLang.hi: 'यूके गैलन', AppLang.te: 'UK గ్యాలన్', AppLang.bn: 'ব্রিটিশ গ্যালন', AppLang.mr: 'यूके गॅलन', AppLang.ta: 'பிரிட்டிஷ் கேலன்', AppLang.kn: 'ಯುಕೆ ಗ್ಯಾಲನ್', AppLang.ml: 'യുകെ ഗാലൻ', AppLang.gu: 'યુકે ગેલન', AppLang.pa: 'ਯੂਕੇ ਗੈਲਨ', AppLang.or: 'ୟୁକେ ଗ୍ୟାଲନ', AppLang.ur: 'برطانوی گیلن', AppLang.as: 'ব্ৰিটিছ গেলন',
+  },
+  'cfin_unit_metre_per_second': {
+    AppLang.en: 'Metre per second', AppLang.hi: 'मीटर प्रति सेकंड', AppLang.te: 'సెకనుకు మీటర్', AppLang.bn: 'মিটার প্রতি সেকেন্ড', AppLang.mr: 'मीटर प्रति सेकंद', AppLang.ta: 'வினாடிக்கு மீட்டர்', AppLang.kn: 'ಸೆಕೆಂಡಿಗೆ ಮೀಟರ್', AppLang.ml: 'സെക്കൻഡിൽ മീറ്റർ', AppLang.gu: 'મીટર પ્રતિ સેકન્ડ', AppLang.pa: 'ਮੀਟਰ ਪ੍ਰਤੀ ਸਕਿੰਟ', AppLang.or: 'ପ୍ରତି ସେକେଣ୍ଡ ମିଟର', AppLang.ur: 'میٹر فی سیکنڈ', AppLang.as: 'প্ৰতি ছেকেণ্ডত মিটাৰ',
+  },
+  'cfin_unit_kilometre_per_hour': {
+    AppLang.en: 'Kilometre per hour', AppLang.hi: 'किलोमीटर प्रति घंटा', AppLang.te: 'గంటకు కిలోమీటర్', AppLang.bn: 'কিলোমিটার প্রতি ঘণ্টা', AppLang.mr: 'किलोमीटर प्रति तास', AppLang.ta: 'மணிக்கு கிலோமீட்டர்', AppLang.kn: 'ಗಂಟೆಗೆ ಕಿಲೋಮೀಟರ್', AppLang.ml: 'മണിക്കൂറിൽ കിലോമീറ്റർ', AppLang.gu: 'કિલોમીટર પ્રતિ કલાક', AppLang.pa: 'ਕਿਲੋਮੀਟਰ ਪ੍ਰਤੀ ਘੰਟਾ', AppLang.or: 'ପ୍ରତି ଘଣ୍ଟା କିଲୋମିଟର', AppLang.ur: 'کلومیٹر فی گھنٹہ', AppLang.as: 'প্ৰতি ঘণ্টাত কিলোমিটাৰ',
+  },
+  'cfin_unit_mile_per_hour': {
+    AppLang.en: 'Mile per hour', AppLang.hi: 'मील प्रति घंटा', AppLang.te: 'గంటకు మైలు', AppLang.bn: 'মাইল প্রতি ঘণ্টা', AppLang.mr: 'मैल प्रति तास', AppLang.ta: 'மணிக்கு மைல்', AppLang.kn: 'ಗಂಟೆಗೆ ಮೈಲಿ', AppLang.ml: 'മണിക്കൂറിൽ മൈൽ', AppLang.gu: 'માઈલ પ્રતિ કલાક', AppLang.pa: 'ਮੀਲ ਪ੍ਰਤੀ ਘੰਟਾ', AppLang.or: 'ପ୍ରତି ଘଣ୍ଟା ମାଇଲ', AppLang.ur: 'میل فی گھنٹہ', AppLang.as: 'প্ৰতি ঘণ্টাত মাইল',
+  },
+  'cfin_unit_knot': {
+    AppLang.en: 'Knot', AppLang.hi: 'नॉट', AppLang.te: 'నాట్', AppLang.bn: 'নট', AppLang.mr: 'नॉट', AppLang.ta: 'முடிச்சு', AppLang.kn: 'ನಾಟ್', AppLang.ml: 'നോട്ട്', AppLang.gu: 'નોટ', AppLang.pa: 'ਨਾਟ', AppLang.or: 'ନଟ', AppLang.ur: 'ناٹ', AppLang.as: 'নট',
+  },
+  'cfin_unit_celsius': {
+    AppLang.en: 'Celsius', AppLang.hi: 'सेल्सियस', AppLang.te: 'సెల్సియస్', AppLang.bn: 'সেলসিয়াস', AppLang.mr: 'सेल्सिअस', AppLang.ta: 'செல்சியஸ்', AppLang.kn: 'ಸೆಲ್ಶಿಯಸ್', AppLang.ml: 'സെൽഷ്യസ്', AppLang.gu: 'સેલ્સિયસ', AppLang.pa: 'ਸੈਲਸੀਅਸ', AppLang.or: 'ସେଲସିୟସ', AppLang.ur: 'سیلسیس', AppLang.as: 'চেলচিয়াচ',
+  },
+  'cfin_unit_fahrenheit': {
+    AppLang.en: 'Fahrenheit', AppLang.hi: 'फ़ैरनहाइट', AppLang.te: 'ఫారెన్‌హీట్', AppLang.bn: 'ফারেনহাইট', AppLang.mr: 'फॅरेनहाइट', AppLang.ta: 'பாரன்ஹீட்', AppLang.kn: 'ಫ್ಯಾರನ್‌ಹೀಟ್', AppLang.ml: 'ഫാരൻഹീറ്റ്', AppLang.gu: 'ફેરનહીટ', AppLang.pa: 'ਫ਼ਾਰਨਹਾਈਟ', AppLang.or: 'ଫାରେନହିଟ', AppLang.ur: 'فارن ہائیٹ', AppLang.as: 'ফাৰেনহাইট',
+  },
+  'cfin_unit_kelvin': {
+    AppLang.en: 'Kelvin', AppLang.hi: 'केल्विन', AppLang.te: 'కెల్విన్', AppLang.bn: 'কেলভিন', AppLang.mr: 'केल्विन', AppLang.ta: 'கெல்வின்', AppLang.kn: 'ಕೆಲ್ವಿನ್', AppLang.ml: 'കെൽവിൻ', AppLang.gu: 'કેલ્વિન', AppLang.pa: 'ਕੈਲਵਿਨ', AppLang.or: 'କେଲଭିନ', AppLang.ur: 'کیلون', AppLang.as: 'কেলভিন',
+  },
+  'cfin_unit_cat_length': {
+    AppLang.en: 'Length', AppLang.hi: 'लंबाई', AppLang.te: 'పొడవు', AppLang.bn: 'দৈর্ঘ্য', AppLang.mr: 'लांबी', AppLang.ta: 'நீளம்', AppLang.kn: 'ಉದ್ದ', AppLang.ml: 'നീളം', AppLang.gu: 'લંબાઈ', AppLang.pa: 'ਲੰਬਾਈ', AppLang.or: 'ଦୈର୍ଘ୍ୟ', AppLang.ur: 'لمبائی', AppLang.as: 'দৈৰ্ঘ্য',
+  },
+  'cfin_unit_cat_area': {
+    AppLang.en: 'Area and land', AppLang.hi: 'क्षेत्रफल और ज़मीन', AppLang.te: 'వైశాల్యం, భూమి', AppLang.bn: 'ক্ষেত্রফল ও জমি', AppLang.mr: 'क्षेत्रफळ आणि जमीन', AppLang.ta: 'பரப்பளவு மற்றும் நிலம்', AppLang.kn: 'ವಿಸ್ತೀರ್ಣ ಮತ್ತು ಭೂಮಿ', AppLang.ml: 'വിസ്തീർണ്ണവും ഭൂമിയും', AppLang.gu: 'ક્ષેત્રફળ અને જમીન', AppLang.pa: 'ਖੇਤਰਫਲ ਅਤੇ ਜ਼ਮੀਨ', AppLang.or: 'କ୍ଷେତ୍ରଫଳ ଓ ଜମି', AppLang.ur: 'رقبہ اور زمین', AppLang.as: 'ক্ষেত্ৰফল আৰু মাটি',
+  },
+  'cfin_unit_cat_weight': {
+    AppLang.en: 'Weight', AppLang.hi: 'वज़न', AppLang.te: 'బరువు', AppLang.bn: 'ওজন', AppLang.mr: 'वजन', AppLang.ta: 'எடை', AppLang.kn: 'ತೂಕ', AppLang.ml: 'ഭാരം', AppLang.gu: 'વજન', AppLang.pa: 'ਭਾਰ', AppLang.or: 'ଓଜନ', AppLang.ur: 'وزن', AppLang.as: 'ওজন',
+  },
+  'cfin_unit_cat_volume': {
+    AppLang.en: 'Volume', AppLang.hi: 'आयतन', AppLang.te: 'ఘనపరిమాణం', AppLang.bn: 'আয়তন', AppLang.mr: 'आकारमान', AppLang.ta: 'கொள்ளளவு', AppLang.kn: 'ಘನಫಲ', AppLang.ml: 'വ്യാപ്തം', AppLang.gu: 'કદ', AppLang.pa: 'ਆਇਤਨ', AppLang.or: 'ଆୟତନ', AppLang.ur: 'حجم', AppLang.as: 'আয়তন',
+  },
+  'cfin_unit_cat_speed': {
+    AppLang.en: 'Speed', AppLang.hi: 'गति', AppLang.te: 'వేగం', AppLang.bn: 'গতি', AppLang.mr: 'वेग', AppLang.ta: 'வேகம்', AppLang.kn: 'ವೇಗ', AppLang.ml: 'വേഗം', AppLang.gu: 'ઝડપ', AppLang.pa: 'ਰਫ਼ਤਾਰ', AppLang.or: 'ଗତି', AppLang.ur: 'رفتار', AppLang.as: 'বেগ',
+  },
+  'cfin_unit_cat_temperature': {
+    AppLang.en: 'Temperature', AppLang.hi: 'तापमान', AppLang.te: 'ఉష్ణోగ్రత', AppLang.bn: 'তাপমাত্রা', AppLang.mr: 'तापमान', AppLang.ta: 'வெப்பநிலை', AppLang.kn: 'ತಾಪಮಾನ', AppLang.ml: 'താപനില', AppLang.gu: 'તાપમાન', AppLang.pa: 'ਤਾਪਮਾਨ', AppLang.or: 'ତାପମାତ୍ରା', AppLang.ur: 'درجہ حرارت', AppLang.as: 'উষ্ণতা',
+  },
+  'cfin_unit_note_metre': {
+    AppLang.en: 'Base: metre', AppLang.hi: 'आधार: मीटर', AppLang.te: 'ఆధారం: మీటర్', AppLang.bn: 'ভিত্তি: মিটার', AppLang.mr: 'आधार: मीटर', AppLang.ta: 'அடிப்படை: மீட்டர்', AppLang.kn: 'ಆಧಾರ: ಮೀಟರ್', AppLang.ml: 'അടിസ്ഥാനം: മീറ്റർ', AppLang.gu: 'આધાર: મીટર', AppLang.pa: 'ਆਧਾਰ: ਮੀਟਰ', AppLang.or: 'ଆଧାର: ମିଟର', AppLang.ur: 'بنیاد: میٹر', AppLang.as: 'ভিত্তি: মিটাৰ',
+  },
+  'cfin_unit_note_square_metre': {
+    AppLang.en: 'Base: square metre. Cent, gunta, ground and acre use the Indian and standard land sizes.', AppLang.hi: 'आधार: वर्ग मीटर। सेंट, गुंटा, ग्राउंड और एकड़ भारतीय और मानक भूमि आकार उपयोग करते हैं।', AppLang.te: 'ఆధారం: చదరపు మీటర్. సెంట్, గుంట, గ్రౌండ్, ఎకరం భారతీయ, ప్రామాణిక భూమి కొలతలను ఉపయోగిస్తాయి.', AppLang.bn: 'ভিত্তি: বর্গমিটার। সেন্ট, গুন্টা, গ্রাউন্ড ও একর ভারতীয় ও আদর্শ জমির মাপ ব্যবহার করে।', AppLang.mr: 'आधार: चौरस मीटर. सेंट, गुंठा, ग्राउंड आणि एकर भारतीय आणि प्रमाणित जमिनीचे माप वापरतात.', AppLang.ta: 'அடிப்படை: சதுர மீட்டர். சென்ட், குண்டா, கிரவுண்ட், ஏக்கர் இந்திய மற்றும் நிலையான நில அளவுகளைப் பயன்படுத்துகின்றன.', AppLang.kn: 'ಆಧಾರ: ಚದರ ಮೀಟರ್. ಸೆಂಟ್, ಗುಂಟಾ, ಗ್ರೌಂಡ್ ಮತ್ತು ಎಕರೆ ಭಾರತೀಯ ಮತ್ತು ಪ್ರಮಾಣಿತ ಭೂಮಿಯ ಅಳತೆಗಳನ್ನು ಬಳಸುತ್ತವೆ.', AppLang.ml: 'അടിസ്ഥാനം: ചതുരശ്ര മീറ്റർ. സെന്റ്, ഗുണ്ട, ഗ്രൗണ്ട്, ഏക്കർ എന്നിവ ഇന്ത്യൻ, സ്റ്റാൻഡേർഡ് ഭൂമി അളവുകൾ ഉപയോഗിക്കുന്നു.', AppLang.gu: 'આધાર: ચોરસ મીટર. સેન્ટ, ગુંટા, ગ્રાઉન્ડ અને એકર ભારતીય અને પ્રમાણભૂત જમીન માપ વાપરે છે.', AppLang.pa: 'ਆਧਾਰ: ਵਰਗ ਮੀਟਰ। ਸੈਂਟ, ਗੁੰਟਾ, ਗਰਾਊਂਡ ਅਤੇ ਏਕੜ ਭਾਰਤੀ ਅਤੇ ਮਿਆਰੀ ਜ਼ਮੀਨ ਮਾਪ ਵਰਤਦੇ ਹਨ।', AppLang.or: 'ଆଧାର: ବର୍ଗ ମିଟର। ସେଣ୍ଟ, ଗୁଣ୍ଟା, ଗ୍ରାଉଣ୍ଡ ଓ ଏକର ଭାରତୀୟ ଓ ମାନକ ଜମି ମାପ ବ୍ୟବହାର କରେ।', AppLang.ur: 'بنیاد: مربع میٹر۔ سینٹ، گنٹا، گراؤنڈ اور ایکڑ ہندوستانی اور معیاری زمین کے پیمانے استعمال کرتے ہیں۔', AppLang.as: 'ভিত্তি: বৰ্গ মিটাৰ। চেণ্ট, গুণ্টা, গ্ৰাউণ্ড আৰু একৰ ভাৰতীয় আৰু মানক মাটিৰ মাপ ব্যৱহাৰ কৰে।',
+  },
+  'cfin_unit_note_kilogram': {
+    AppLang.en: 'Base: kilogram. Quintal and maund are common for crops and goods.', AppLang.hi: 'आधार: किलोग्राम। क्विंटल और मन फसल और सामान के लिए आम हैं।', AppLang.te: 'ఆధారం: కిలోగ్రాము. క్వింటాల్, మణుగు పంటలు, సరుకులకు సాధారణం.', AppLang.bn: 'ভিত্তি: কিলোগ্রাম। কুইন্টাল ও মণ ফসল ও পণ্যের জন্য সাধারণ।', AppLang.mr: 'आधार: किलोग्रॅम. क्विंटल आणि मण पिकांसाठी आणि मालासाठी सामान्य आहेत.', AppLang.ta: 'அடிப்படை: கிலோகிராம். குவிண்டால் மற்றும் மணம் பயிர்கள், பொருட்களுக்கு பொதுவானவை.', AppLang.kn: 'ಆಧಾರ: ಕಿಲೋಗ್ರಾಂ. ಕ್ವಿಂಟಾಲ್ ಮತ್ತು ಮಣ ಬೆಳೆ ಹಾಗೂ ಸರಕುಗಳಿಗೆ ಸಾಮಾನ್ಯ.', AppLang.ml: 'അടിസ്ഥാനം: കിലോഗ്രാം. ക്വിന്റലും മണും വിളകൾക്കും സാധനങ്ങൾക്കും സാധാരണമാണ്.', AppLang.gu: 'આધાર: કિલોગ્રામ. ક્વિન્ટલ અને મણ પાક અને માલ માટે સામાન્ય છે.', AppLang.pa: 'ਆਧਾਰ: ਕਿਲੋਗ੍ਰਾਮ। ਕੁਇੰਟਲ ਅਤੇ ਮਣ ਫ਼ਸਲਾਂ ਅਤੇ ਵਸਤਾਂ ਲਈ ਆਮ ਹਨ।', AppLang.or: 'ଆଧାର: କିଲୋଗ୍ରାମ। କ୍ୱିଣ୍ଟାଲ ଓ ମଣ ଫସଲ ଓ ଜିନିଷ ପାଇଁ ସାଧାରଣ।', AppLang.ur: 'بنیاد: کلوگرام۔ کوئنٹل اور من فصلوں اور اشیا کے لیے عام ہیں۔', AppLang.as: 'ভিত্তি: কিলোগ্ৰাম। কুইণ্টেল আৰু মণ শস্য আৰু সামগ্ৰীৰ বাবে সাধাৰণ।',
+  },
+  'cfin_unit_note_litre': {
+    AppLang.en: 'Base: litre', AppLang.hi: 'आधार: लीटर', AppLang.te: 'ఆధారం: లీటరు', AppLang.bn: 'ভিত্তি: লিটার', AppLang.mr: 'आधार: लिटर', AppLang.ta: 'அடிப்படை: லிட்டர்', AppLang.kn: 'ಆಧಾರ: ಲೀಟರ್', AppLang.ml: 'അടിസ്ഥാനം: ലിറ്റർ', AppLang.gu: 'આધાર: લિટર', AppLang.pa: 'ਆਧਾਰ: ਲੀਟਰ', AppLang.or: 'ଆଧାର: ଲିଟର', AppLang.ur: 'بنیاد: لیٹر', AppLang.as: 'ভিত্তি: লিটাৰ',
+  },
+  'cfin_unit_note_metre_per_second': {
+    AppLang.en: 'Base: metre per second', AppLang.hi: 'आधार: मीटर प्रति सेकंड', AppLang.te: 'ఆధారం: సెకనుకు మీటర్', AppLang.bn: 'ভিত্তি: মিটার প্রতি সেকেন্ড', AppLang.mr: 'आधार: मीटर प्रति सेकंद', AppLang.ta: 'அடிப்படை: வினாடிக்கு மீட்டர்', AppLang.kn: 'ಆಧಾರ: ಸೆಕೆಂಡಿಗೆ ಮೀಟರ್', AppLang.ml: 'അടിസ്ഥാനം: സെക്കൻഡിൽ മീറ്റർ', AppLang.gu: 'આધાર: મીટર પ્રતિ સેકન્ડ', AppLang.pa: 'ਆਧਾਰ: ਮੀਟਰ ਪ੍ਰਤੀ ਸਕਿੰਟ', AppLang.or: 'ଆଧାର: ପ୍ରତି ସେକେଣ୍ଡ ମିଟର', AppLang.ur: 'بنیاد: میٹر فی سیکنڈ', AppLang.as: 'ভিত্তি: প্ৰতি ছেকেণ্ডত মিটাৰ',
+  },
+  'cfin_unit_note_celsius': {
+    AppLang.en: 'Base: Celsius', AppLang.hi: 'आधार: सेल्सियस', AppLang.te: 'ఆధారం: సెల్సియస్', AppLang.bn: 'ভিত্তি: সেলসিয়াস', AppLang.mr: 'आधार: सेल्सिअस', AppLang.ta: 'அடிப்படை: செல்சியஸ்', AppLang.kn: 'ಆಧಾರ: ಸೆಲ್ಶಿಯಸ್', AppLang.ml: 'അടിസ്ഥാനം: സെൽഷ്യസ്', AppLang.gu: 'આધાર: સેલ્સિયસ', AppLang.pa: 'ਆਧਾਰ: ਸੈਲਸੀਅਸ', AppLang.or: 'ଆଧାର: ସେଲସିୟସ', AppLang.ur: 'بنیاد: سیلسیس', AppLang.as: 'ভিত্তি: চেলচিয়াচ',
+  },
 };

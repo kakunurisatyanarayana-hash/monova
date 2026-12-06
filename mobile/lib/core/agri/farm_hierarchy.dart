@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'agri_model.dart';
 
 /// The farm hierarchy:  Customer -> Field -> Crop/Harvest period -> Lots -> individual bags -> settlement.
@@ -40,8 +41,8 @@ class Field {
 
 /// Returns a problem with the customer's details, or null when they can be saved.
 String? checkCustomer(Customer c) {
-  if (c.name.trim().isEmpty) return 'Enter the customer name.';
-  if (c.mobile.trim().isNotEmpty && !RegExp(r'^[0-9+ ]{10,15}$').hasMatch(c.mobile.trim())) return 'The mobile number does not look right.';
+  if (c.name.trim().isEmpty) return tr('agri_enter_customer_name');
+  if (c.mobile.trim().isNotEmpty && !RegExp(r'^[0-9+ ]{10,15}$').hasMatch(c.mobile.trim())) return tr('agri_mobile_invalid');
   return null;
 }
 
@@ -129,13 +130,14 @@ class Lot {
 
 enum LotStatus { weightsIncomplete, ratePending, due, partlyPaid, settled }
 
-String lotStatusLabel(LotStatus s) => switch (s) {
-      LotStatus.weightsIncomplete => 'Weights incomplete',
-      LotStatus.ratePending => 'Rate pending',
-      LotStatus.due => 'Due',
-      LotStatus.partlyPaid => 'Partly paid',
-      LotStatus.settled => 'Settled',
-    };
+/// The lot status in the current language, for screens.
+String lotStatusLabel(LotStatus s) => tr(switch (s) {
+      LotStatus.weightsIncomplete => 'agri_status_weights_incomplete',
+      LotStatus.ratePending => 'agri_status_rate_pending',
+      LotStatus.due => 'agri_status_due',
+      LotStatus.partlyPaid => 'agri_status_partly_paid',
+      LotStatus.settled => 'agri_status_settled',
+    });
 
 /// An expense or a payment on a lot: amount in paise, a date, and a short label.
 class LotAmount {
@@ -150,30 +152,30 @@ class LotAmount {
 
 /// The crop period's dates must make sense: the end is not before the start, and the harvest is not before the start.
 String? checkPeriodDates({required DateTime start, DateTime? end, DateTime? harvest}) {
-  if (end != null && end.isBefore(start)) return 'The end date cannot be before the start date.';
-  if (harvest != null && harvest.isBefore(start)) return 'The harvest date cannot be before the start date.';
+  if (end != null && end.isBefore(start)) return tr('agri_end_before_start');
+  if (harvest != null && harvest.isBefore(start)) return tr('agri_harvest_before_start');
   return null;
 }
 
 /// Lot numbers must be unique inside one crop period.
 String? checkLotNumber(CropPeriod period, String lotNumber) {
-  if (lotNumber.trim().isEmpty) return 'Enter a lot number.';
+  if (lotNumber.trim().isEmpty) return tr('agri_enter_lot_number');
   if (period.lots.any((l) => l.lotNumber.trim().toLowerCase() == lotNumber.trim().toLowerCase())) {
-    return 'Lot $lotNumber already exists in this crop period.';
+    return trf('agri_lot_exists', {'number': lotNumber});
   }
   return null;
 }
 
 /// Creates a new lot with empty bag weights ready to be entered one by one.
 Lot newLot({required String id, required String lotNumber, required DateTime lotDate, required int bagCount}) {
-  if (bagCount <= 0) throw ArgumentError('A lot needs at least one bag.');
+  if (bagCount <= 0) throw ArgumentError(tr('agri_lot_needs_bag'));
   return Lot(id: id, lotNumber: lotNumber.trim(), lotDate: lotDate, bagCount: bagCount, bagWeights: List<double?>.filled(bagCount, null));
 }
 
 /// Enters the weight of one bag. Bags are numbered from 1. Weights must be positive.
 Lot setBagWeight(Lot lot, int bagNumber, double kg) {
-  if (bagNumber < 1 || bagNumber > lot.bagCount) throw ArgumentError('There is no bag $bagNumber in this lot.');
-  if (kg <= 0) throw ArgumentError('A bag weight must be more than 0 kg.');
+  if (bagNumber < 1 || bagNumber > lot.bagCount) throw ArgumentError(trf('agri_no_bag', {'number': bagNumber}));
+  if (kg <= 0) throw ArgumentError(tr('agri_bag_weight_positive'));
   final weights = List<double?>.from(lot.bagWeights);
   while (weights.length < lot.bagCount) {
     weights.add(null);
@@ -192,12 +194,12 @@ Lot setBagWeight(Lot lot, int bagNumber, double kg) {
     weights.add(null);
   }
   if (parts.length > lot.bagCount) {
-    problems.add('${parts.length} weights were pasted but the lot has ${lot.bagCount} bags. Only the first ${lot.bagCount} were used.');
+    problems.add(trf('agri_paste_too_many', {'pasted': parts.length, 'bags': lot.bagCount}));
   }
   for (var i = 0; i < parts.length && i < lot.bagCount; i++) {
     final v = double.tryParse(parts[i]);
     if (v == null || v <= 0) {
-      problems.add('Bag ${i + 1}: "${parts[i]}" is not a weight.');
+      problems.add(trf('agri_paste_not_weight', {'bag': i + 1, 'value': parts[i]}));
     } else {
       weights[i] = v;
     }
@@ -213,27 +215,27 @@ Lot setLotDeduction(Lot lot, DeductionSetting deduction, {required String reason
     final problem = checkDeduction(deduction, lot.grossKg!, bagWeights: lot.bagWeights);
     if (problem != null) throw ArgumentError(problem);
   }
-  final before = '${deductionLabel(lot.deduction.method)}';
-  final after = '${deductionLabel(deduction.method)}';
+  final before = deductionLabelEnglish(lot.deduction.method);
+  final after = deductionLabelEnglish(deduction.method);
   return _lotCopy(lot, deduction: deduction, edits: [...lot.edits, AgriEdit(at: at, reason: reason.trim(), before: before, after: after)]);
 }
 
 /// Sets the price per kg of net weight. Needs a positive rate.
 Lot setLotRate(Lot lot, int ratePerKgPaise) {
-  if (ratePerKgPaise <= 0) throw ArgumentError('The rate must be more than zero.');
+  if (ratePerKgPaise <= 0) throw ArgumentError(tr('agri_rate_positive'));
   return _lotCopy(lot, ratePerKgPaise: ratePerKgPaise);
 }
 
 Lot addLotExpense(Lot lot, LotAmount e) {
-  if (e.paise <= 0) throw ArgumentError('An expense must be more than zero.');
+  if (e.paise <= 0) throw ArgumentError(tr('agri_expense_positive'));
   return _lotCopy(lot, expenses: [...lot.expenses, e]);
 }
 
 /// A payment cannot be more than what is still owed, so overpayments are refused.
 Lot addLotPayment(Lot lot, LotAmount p) {
-  if (p.paise <= 0) throw ArgumentError('A payment must be more than zero.');
+  if (p.paise <= 0) throw ArgumentError(tr('agri_payment_positive'));
   final owed = lot.balancePaise;
-  if (owed != null && p.paise > owed) throw ArgumentError('The payment is more than the balance still due (${owed / 100}).');
+  if (owed != null && p.paise > owed) throw ArgumentError(trf('agri_payment_over_balance', {'amount': owed / 100}));
   return _lotCopy(lot, payments: [...lot.payments, p]);
 }
 
@@ -242,7 +244,7 @@ CropPeriod withoutLot(CropPeriod p, String lotId, {required String reason, requi
   final why = checkEditReason(reason);
   if (why != null) throw ArgumentError(why);
   final lot = p.lots.where((l) => l.id == lotId).firstOrNull;
-  if (lot == null) throw ArgumentError('That lot is not in this crop period.');
+  if (lot == null) throw ArgumentError(tr('agri_lot_not_in_period'));
   final stamp = dayKey(dayOnly(at));
   final note = 'Lot ${lot.lotNumber} deleted on $stamp: ${reason.trim()}';
   return CropPeriod(

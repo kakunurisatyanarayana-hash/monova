@@ -8,6 +8,7 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'i18n.dart';
 import 'local_store.dart';
 
 const _onlineKey = 'monova.currency_online';
@@ -18,34 +19,37 @@ const _onlineAtKey = 'monova.currency_online_at';
 const fxFeedUrl = 'https://open.er-api.com/v6/latest/USD';
 
 /// Credit the provider on screen, as its free terms ask.
-const fxAttribution = 'Rates by ExchangeRate-API';
+String get fxAttribution => tr('cfin_cur_attribution');
 
-/// Names for common currency codes. Codes without a name here are shown by their code alone.
-const currencyNames = <String, String>{
-  'INR': 'Indian rupee', 'USD': 'US dollar', 'EUR': 'Euro', 'GBP': 'Pound sterling', 'AED': 'UAE dirham',
-  'SAR': 'Saudi riyal', 'QAR': 'Qatari riyal', 'KWD': 'Kuwaiti dinar', 'OMR': 'Omani rial', 'BHD': 'Bahraini dinar',
-  'SGD': 'Singapore dollar', 'MYR': 'Malaysian ringgit', 'THB': 'Thai baht', 'IDR': 'Indonesian rupiah',
-  'PHP': 'Philippine peso', 'VND': 'Vietnamese dong', 'JPY': 'Japanese yen', 'CNY': 'Chinese yuan',
-  'HKD': 'Hong Kong dollar', 'KRW': 'South Korean won', 'TWD': 'New Taiwan dollar', 'AUD': 'Australian dollar',
-  'NZD': 'New Zealand dollar', 'CAD': 'Canadian dollar', 'CHF': 'Swiss franc', 'SEK': 'Swedish krona',
-  'NOK': 'Norwegian krone', 'DKK': 'Danish krone', 'PLN': 'Polish zloty', 'CZK': 'Czech koruna',
-  'HUF': 'Hungarian forint', 'RON': 'Romanian leu', 'TRY': 'Turkish lira', 'RUB': 'Russian ruble',
-  'UAH': 'Ukrainian hryvnia', 'ILS': 'Israeli new shekel', 'JOD': 'Jordanian dinar', 'EGP': 'Egyptian pound',
-  'ZAR': 'South African rand', 'NGN': 'Nigerian naira', 'KES': 'Kenyan shilling', 'GHS': 'Ghanaian cedi',
-  'MAD': 'Moroccan dirham', 'MXN': 'Mexican peso', 'BRL': 'Brazilian real', 'ARS': 'Argentine peso',
-  'CLP': 'Chilean peso', 'COP': 'Colombian peso', 'PEN': 'Peruvian sol', 'NPR': 'Nepalese rupee',
-  'LKR': 'Sri Lankan rupee', 'BDT': 'Bangladeshi taka', 'PKR': 'Pakistani rupee', 'AFN': 'Afghan afghani',
-  'MMK': 'Myanmar kyat', 'KHR': 'Cambodian riel', 'LAK': 'Lao kip', 'BND': 'Brunei dollar', 'MVR': 'Maldivian rufiyaa',
-  'BTN': 'Bhutanese ngultrum', 'MOP': 'Macanese pataca', 'FJD': 'Fijian dollar', 'XAF': 'Central African CFA franc',
-  'XOF': 'West African CFA franc', 'ISK': 'Icelandic krona', 'BGN': 'Bulgarian lev', 'HRK': 'Croatian kuna',
+/// Translation keys for common currency codes. Codes without a name here are shown by their code alone.
+const currencyNameKeys = <String, String>{
+  'INR': 'cfin_cur_inr', 'USD': 'cfin_cur_usd', 'EUR': 'cfin_cur_eur', 'GBP': 'cfin_cur_gbp', 'AED': 'cfin_cur_aed',
+  'SAR': 'cfin_cur_sar', 'QAR': 'cfin_cur_qar', 'KWD': 'cfin_cur_kwd', 'OMR': 'cfin_cur_omr', 'BHD': 'cfin_cur_bhd',
+  'SGD': 'cfin_cur_sgd', 'MYR': 'cfin_cur_myr', 'THB': 'cfin_cur_thb', 'IDR': 'cfin_cur_idr',
+  'PHP': 'cfin_cur_php', 'VND': 'cfin_cur_vnd', 'JPY': 'cfin_cur_jpy', 'CNY': 'cfin_cur_cny',
+  'HKD': 'cfin_cur_hkd', 'KRW': 'cfin_cur_krw', 'TWD': 'cfin_cur_twd', 'AUD': 'cfin_cur_aud',
+  'NZD': 'cfin_cur_nzd', 'CAD': 'cfin_cur_cad', 'CHF': 'cfin_cur_chf', 'SEK': 'cfin_cur_sek',
+  'NOK': 'cfin_cur_nok', 'DKK': 'cfin_cur_dkk', 'PLN': 'cfin_cur_pln', 'CZK': 'cfin_cur_czk',
+  'HUF': 'cfin_cur_huf', 'RON': 'cfin_cur_ron', 'TRY': 'cfin_cur_try', 'RUB': 'cfin_cur_rub',
+  'UAH': 'cfin_cur_uah', 'ILS': 'cfin_cur_ils', 'JOD': 'cfin_cur_jod', 'EGP': 'cfin_cur_egp',
+  'ZAR': 'cfin_cur_zar', 'NGN': 'cfin_cur_ngn', 'KES': 'cfin_cur_kes', 'GHS': 'cfin_cur_ghs',
+  'MAD': 'cfin_cur_mad', 'MXN': 'cfin_cur_mxn', 'BRL': 'cfin_cur_brl', 'ARS': 'cfin_cur_ars',
+  'CLP': 'cfin_cur_clp', 'COP': 'cfin_cur_cop', 'PEN': 'cfin_cur_pen', 'NPR': 'cfin_cur_npr',
+  'LKR': 'cfin_cur_lkr', 'BDT': 'cfin_cur_bdt', 'PKR': 'cfin_cur_pkr', 'AFN': 'cfin_cur_afn',
+  'MMK': 'cfin_cur_mmk', 'KHR': 'cfin_cur_khr', 'LAK': 'cfin_cur_lak', 'BND': 'cfin_cur_bnd', 'MVR': 'cfin_cur_mvr',
+  'BTN': 'cfin_cur_btn', 'MOP': 'cfin_cur_mop', 'FJD': 'cfin_cur_fjd', 'XAF': 'cfin_cur_xaf',
+  'XOF': 'cfin_cur_xof', 'ISK': 'cfin_cur_isk', 'BGN': 'cfin_cur_bgn', 'HRK': 'cfin_cur_hrk',
 };
 
 /// The name shown for [code], or the code itself when no name is known.
-String currencyName(String code) => currencyNames[code] ?? code;
+String currencyName(String code) {
+  final key = currencyNameKeys[code];
+  return key == null ? code : tr(key);
+}
 
 /// Every currency code the converter offers: the named ones, plus any code the online feed has.
 List<String> allCurrencyCodes(Iterable<String> online) {
-  final codes = {...currencyNames.keys, ...online, 'INR', 'USD'}.toList()..sort();
+  final codes = {...currencyNameKeys.keys, ...online, 'INR', 'USD'}.toList()..sort();
   return codes;
 }
 

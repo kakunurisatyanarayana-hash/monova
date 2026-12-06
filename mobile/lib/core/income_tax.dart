@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'i18n.dart';
+
 /// Indian income tax estimate for an individual, from salary, rent, house property and other income.
 ///
 /// Rules are kept per tax year in [taxYears]. Old-regime slabs, rebate and deduction limits are the same
@@ -303,10 +305,10 @@ RegimeResult _finish({required bool isNew, required int income, required List<Li
 RegimeResult newRegimeResult(TaxInputs i, {TaxYear? year}) {
   final y = year ?? taxYears.first;
   final items = <LineItem>[
-    if (i.salary > 0) LineItem('Standard deduction', y.newStandardDeduction),
+    if (i.salary > 0) LineItem(tr('cfin_tax_standard'), y.newStandardDeduction),
   ];
   final nps = _least(i.employerNps, _employerNpsLimit(i.basic, newRegime: true));
-  if (nps > 0) items.add(LineItem('Employer NPS, 80CCD(2)', nps));
+  if (nps > 0) items.add(LineItem(tr('cfin_tax_nps_employer_new'), nps));
   return _finish(isNew: true, income: _incomeOf(i), items: items, year: y);
 }
 
@@ -314,23 +316,23 @@ RegimeResult newRegimeResult(TaxInputs i, {TaxYear? year}) {
 RegimeResult oldRegimeResult(TaxInputs i, {TaxYear? year}) {
   final y = year ?? taxYears.first;
   final items = <LineItem>[];
-  if (i.salary > 0) items.add(const LineItem('Standard deduction', 50000));
+  if (i.salary > 0) items.add(LineItem(tr('cfin_tax_standard'), 50000));
   final hra = hraExemption(basic: i.basic, hraReceived: i.hraReceived, rentPaid: i.rentPaid, metroCity: i.metroCity);
-  if (hra > 0) items.add(LineItem('HRA exemption', hra));
+  if (hra > 0) items.add(LineItem(tr('cfin_tax_hra'), hra));
   final tax = _least(i.professionalTax, 2500);
-  if (tax > 0) items.add(LineItem('Professional tax', tax));
+  if (tax > 0) items.add(LineItem(tr('cfin_tax_prof'), tax));
   final c80 = _least(i.section80c, 150000);
-  if (c80 > 0) items.add(LineItem('80C: PF, insurance, ELSS', c80));
+  if (c80 > 0) items.add(LineItem(tr('cfin_tax_80c'), c80));
   final d80 = _least(i.section80d, 25000);
-  if (d80 > 0) items.add(LineItem('80D: health insurance', d80));
+  if (d80 > 0) items.add(LineItem(tr('cfin_tax_80d'), d80));
   final homeLoan = _least(i.homeLoanInterest, 200000);
-  if (homeLoan > 0) items.add(LineItem('24(b): home loan interest', homeLoan));
+  if (homeLoan > 0) items.add(LineItem(tr('cfin_tax_24b'), homeLoan));
   final npsSelf = _least(i.npsSelf, 50000);
-  if (npsSelf > 0) items.add(LineItem('80CCD(1B): your NPS', npsSelf));
+  if (npsSelf > 0) items.add(LineItem(tr('cfin_tax_80ccd1b'), npsSelf));
   final npsEmployer = _least(i.employerNps, _employerNpsLimit(i.basic, newRegime: false));
-  if (npsEmployer > 0) items.add(LineItem('80CCD(2): employer NPS', npsEmployer));
+  if (npsEmployer > 0) items.add(LineItem(tr('cfin_tax_80ccd2'), npsEmployer));
   final savings = _least(i.savingsInterest, 10000);
-  if (savings > 0) items.add(LineItem('80TTA: savings interest', savings));
+  if (savings > 0) items.add(LineItem(tr('cfin_tax_80tta'), savings));
   return _finish(isNew: false, income: _incomeOf(i), items: items, year: y);
 }
 

@@ -1,5 +1,6 @@
 import 'attention.dart';
 import 'format.dart';
+import 'i18n.dart';
 import 'property_store.dart';
 
 /// Add [months] to [d], keeping the same day of the month where the month has it (27 Nov + 1 = 27 Dec; 31 Jan + 1 = 28 Feb).
@@ -82,11 +83,11 @@ List<AttentionItem> rentAttentionItems(
     items.add(
       AttentionItem(
         title: overdue
-            ? 'Rent overdue: ${t.name}'
+            ? trf('cfin_rent_overdue_title', {'name': t.name})
             : (dueToday
-                  ? 'Rent due today: ${t.name}'
-                  : 'Rent due ${dayShort(s.dueOn)}: ${t.name}'),
-        detail: '${money(s.owedCents / 100)} due · tap to record or remind',
+                  ? trf('cfin_rent_due_today_title', {'name': t.name})
+                  : trf('cfin_rent_due_on_title', {'date': dayShort(s.dueOn), 'name': t.name})),
+        detail: trf('cfin_rent_owed_due', {'amount': money(s.owedCents / 100)}),
         route: t.personId.isEmpty
             ? '/property/${t.propertyId}'
             : '/person/${t.personId}',
@@ -153,16 +154,16 @@ List<AttentionItem> rentSummaryItems(
     if (n == 0) return;
     items.add(
       AttentionItem(
-        title: '$n ${n == 1 ? 'rent' : 'rents'} $what',
-        detail: 'Tap to see them by property, floor and room',
+        title: trf(n == 1 ? 'cfin_rent_count_one' : 'cfin_rent_count_many', {'n': n, 'what': what}),
+        detail: tr('cfin_rent_tap_detail'),
         route: '/rent-due',
         urgent: urgent,
       ),
     );
   }
 
-  add(RentDueKind.overdue, 'overdue', true);
-  add(RentDueKind.today, 'due today', true);
-  add(RentDueKind.soon, 'due in the next $windowDays days', false);
+  add(RentDueKind.overdue, tr('cfin_rent_what_overdue'), true);
+  add(RentDueKind.today, tr('cfin_rent_what_today'), true);
+  add(RentDueKind.soon, trf('cfin_rent_what_soon', {'days': windowDays}), false);
   return items;
 }

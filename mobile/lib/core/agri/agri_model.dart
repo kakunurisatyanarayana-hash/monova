@@ -1,3 +1,5 @@
+import '../i18n.dart';
+
 /// Agriculture and daily labour rules: crop weight deductions (tare), optional wages, actual attendance,
 /// job closing and reopening, and edit history for money records. Pure Dart. Money is whole paise; weights are kg.
 
@@ -16,14 +18,24 @@ class AgriEdit {
 
 /// Editing needs a real reason, as in the customer book.
 String? checkEditReason(String reason) => reason.trim().replaceAll(RegExp(r'[^A-Za-z]'), '').length < 8
-    ? 'Write the reason for this change (at least 8 letters).'
+    ? tr('agri_reason_too_short')
     : null;
 
 // ---------------------------------------------------------------- Crop weight and tare deduction
 
 enum DeductionMethod { none, perBag, per100Kg, manual, overLimit }
 
-String deductionLabel(DeductionMethod m) => switch (m) {
+/// The deduction method name in the current language, for screens.
+String deductionLabel(DeductionMethod m) => tr(switch (m) {
+      DeductionMethod.none => 'agri_deduction_none',
+      DeductionMethod.perBag => 'agri_deduction_per_bag',
+      DeductionMethod.per100Kg => 'agri_deduction_per_100',
+      DeductionMethod.manual => 'agri_deduction_manual',
+      DeductionMethod.overLimit => 'agri_deduction_over_limit',
+    });
+
+/// The same name always in English. Used for the change history, which is stored, and for PDF reports.
+String deductionLabelEnglish(DeductionMethod m) => switch (m) {
       DeductionMethod.none => 'No deduction',
       DeductionMethod.perBag => 'Per bag (empty bag weight)',
       DeductionMethod.per100Kg => 'Per 100 kg of gross',
@@ -80,15 +92,17 @@ double deductionKg(DeductionSetting s, double grossKg, {List<double?> bagWeights
 
 /// The first problem with this setting for this gross weight, or null when it is usable.
 String? checkDeduction(DeductionSetting s, double grossKg, {List<double?> bagWeights = const []}) {
-  if (grossKg <= 0) return 'Gross weight must be more than 0 kg.';
-  if (s.bags < 0 || s.bagWeightKg < 0 || s.kgPer100 < 0 || s.manualKg < 0 || s.limitKg < 0 || s.cutKg < 0) return 'Deduction values cannot be negative.';
-  if (s.bagWeights.any((w) => w < 0)) return 'A bag weight cannot be negative.';
+  if (grossKg <= 0) return tr('agri_check_gross_zero');
+  if (s.bags < 0 || s.bagWeightKg < 0 || s.kgPer100 < 0 || s.manualKg < 0 || s.limitKg < 0 || s.cutKg < 0) return tr('agri_check_deduction_negative');
+  if (s.bagWeights.any((w) => w < 0)) return tr('agri_check_bag_negative');
   if (s.method == DeductionMethod.perBag && s.bagWeights.isEmpty && s.bags == 0 && s.bagWeightKg == 0) {
     return null; // an empty per-bag setting is simply no deduction yet
   }
-  if (s.method == DeductionMethod.overLimit && (s.limitKg <= 0 || s.cutKg <= 0)) return 'Enter the bag weight limit and the kg to cut.';
+  if (s.method == DeductionMethod.overLimit && (s.limitKg <= 0 || s.cutKg <= 0)) return tr('agri_check_limit_missing');
   final d = deductionKg(s, grossKg, bagWeights: bagWeights);
-  if (d > grossKg) return 'The deduction (${d.toStringAsFixed(2)} kg) cannot be more than the gross weight (${grossKg.toStringAsFixed(2)} kg).';
+  if (d > grossKg) {
+    return trf('agri_check_deduction_too_big', {'deduction': d.toStringAsFixed(2), 'gross': grossKg.toStringAsFixed(2)});
+  }
   return null;
 }
 
@@ -125,8 +139,8 @@ CropLot editLot(CropLot lot, {required DeductionSetting deduction, double? gross
   final gross = grossKg ?? lot.grossKg;
   final problem = checkDeduction(deduction, gross);
   if (problem != null) throw ArgumentError(problem);
-  final before = 'gross ${lot.grossKg} kg, ${deductionLabel(lot.deduction.method)} ${deductionKg(lot.deduction, lot.grossKg)} kg, rate ${lot.ratePerKgPaise ?? 'pending'}';
-  final after = 'gross $gross kg, ${deductionLabel(deduction.method)} ${deductionKg(deduction, gross)} kg, rate ${ratePerKgPaise ?? lot.ratePerKgPaise ?? 'pending'}';
+  final before = 'gross ${lot.grossKg} kg, ${deductionLabelEnglish(lot.deduction.method)} ${deductionKg(lot.deduction, lot.grossKg)} kg, rate ${lot.ratePerKgPaise ?? 'pending'}';
+  final after = 'gross $gross kg, ${deductionLabelEnglish(deduction.method)} ${deductionKg(deduction, gross)} kg, rate ${ratePerKgPaise ?? lot.ratePerKgPaise ?? 'pending'}';
   return CropLot(
     id: lot.id,
     crop: lot.crop,
@@ -175,7 +189,7 @@ class Attendance {
 /// Sets the team on a job to exactly these workers: the people who usually work on this field.
 /// Removing someone here does not delete their past attendance.
 Job setJobTeam(Job job, List<String> workerIds) {
-  if (job.closed) throw StateError('This job is closed. Reopen it to change the team.');
+  if (job.closed) throw StateError(tr('agri_job_closed_team'));
   return _copy(job, workerIds: workerIds.toSet().toList());
 }
 
@@ -285,7 +299,7 @@ class Job {
 
 /// Adds a worker to the job. Refused on a closed job.
 Job addWorkerToJob(Job job, String workerId) {
-  if (job.closed) throw StateError('This job is closed. Reopen it to change the team.');
+  if (job.closed) throw StateError(tr('agri_job_closed_team'));
   if (job.workerIds.contains(workerId)) return job;
   return _copy(job, workerIds: [...job.workerIds, workerId]);
 }
@@ -302,14 +316,14 @@ Job recordAttendance(
   int people = 1,
   double dayFraction = 1,
 }) {
-  if (job.closed) throw StateError('This job is closed. Reopen it to record attendance.');
+  if (job.closed) throw StateError(tr('agri_job_closed_attendance'));
   final d = dayOnly(date);
-  if (d.isAfter(dayOnly(today))) throw ArgumentError('Attendance cannot be recorded for a future date.');
-  if (!job.workerIds.contains(workerId)) throw ArgumentError('Add this worker to the job first.');
-  if (wagePaise != null && wagePaise < 0) throw ArgumentError('A wage cannot be negative.');
-  if (additionsPaise < 0) throw ArgumentError('Additional payments cannot be negative.');
-  if (people < 1) throw ArgumentError('The number of people must be at least 1.');
-  if (dayFraction <= 0 || dayFraction > 1) throw ArgumentError('A day must be more than 0 and at most a full day.');
+  if (d.isAfter(dayOnly(today))) throw ArgumentError(tr('agri_att_future'));
+  if (!job.workerIds.contains(workerId)) throw ArgumentError(tr('agri_att_add_worker_first'));
+  if (wagePaise != null && wagePaise < 0) throw ArgumentError(tr('agri_att_wage_negative'));
+  if (additionsPaise < 0) throw ArgumentError(tr('agri_att_additions_negative'));
+  if (people < 1) throw ArgumentError(tr('agri_people_min'));
+  if (dayFraction <= 0 || dayFraction > 1) throw ArgumentError(tr('agri_day_fraction'));
   final key = dayKey(d);
   final day = Map<String, Attendance>.from(job.days[key] ?? const {});
   day[workerId] = Attendance(present: present, wagePaise: wagePaise, additionsPaise: additionsPaise, people: people, dayFraction: dayFraction);
@@ -333,7 +347,7 @@ Job editAttendance(
   if (why != null) throw ArgumentError(why);
   final key = dayKey(dayOnly(date));
   final current = job.days[key]?[workerId];
-  if (current == null) throw ArgumentError('No attendance is recorded for this worker on this day.');
+  if (current == null) throw ArgumentError(tr('agri_att_none_worker'));
   final updated = Attendance(
     present: present ?? current.present,
     wagePaise: wagePaise ?? current.wagePaise,
@@ -368,16 +382,16 @@ Job correctAttendance(
   required DateTime at,
   required Attendance next,
 }) {
-  if (job.closed) throw StateError('This job is closed. Reopen it to change a day.');
+  if (job.closed) throw StateError(tr('agri_job_closed_day'));
   final why = checkEditReason(reason);
   if (why != null) throw ArgumentError(why);
-  if (next.dayFraction <= 0 || next.dayFraction > 1) throw ArgumentError('A day must be more than 0 and at most a full day.');
-  if (next.people < 1) throw ArgumentError('The number of people must be at least 1.');
+  if (next.dayFraction <= 0 || next.dayFraction > 1) throw ArgumentError(tr('agri_day_fraction'));
+  if (next.people < 1) throw ArgumentError(tr('agri_people_min'));
   final d = dayOnly(date);
-  if (d.isAfter(dayOnly(today))) throw ArgumentError('Attendance cannot be changed for a future date.');
+  if (d.isAfter(dayOnly(today))) throw ArgumentError(tr('agri_att_future_change'));
   final key = dayKey(d);
   final current = job.days[key]?[workerId];
-  if (current == null) throw ArgumentError('No attendance is recorded for this person on this day.');
+  if (current == null) throw ArgumentError(tr('agri_att_none_person'));
   final day = Map<String, Attendance>.from(job.days[key]!);
   day[workerId] = next;
   return _copy(
@@ -389,12 +403,12 @@ Job correctAttendance(
 
 /// Deletes one person's attendance on one day. Needs a reason, which is kept in the job's history.
 Job removeAttendance(Job job, {required DateTime date, required String workerId, required String reason, required DateTime at}) {
-  if (job.closed) throw StateError('This job is closed. Reopen it to delete a day.');
+  if (job.closed) throw StateError(tr('agri_job_closed_delete'));
   final why = checkEditReason(reason);
   if (why != null) throw ArgumentError(why);
   final key = dayKey(dayOnly(date));
   final current = job.days[key]?[workerId];
-  if (current == null) throw ArgumentError('No attendance is recorded for this person on this day.');
+  if (current == null) throw ArgumentError(tr('agri_att_none_person'));
   final day = Map<String, Attendance>.from(job.days[key]!)..remove(workerId);
   final days = Map<String, Map<String, Attendance>>.from(job.days);
   if (day.isEmpty) {
@@ -415,13 +429,16 @@ String _describeAttendance(Attendance a) => a.present
 
 /// Closes the job on the day the work actually ended. The end date cannot be before the start or in the future.
 Job closeJob(Job job, {required DateTime endDate, required DateTime today}) {
-  if (job.closed) throw StateError('This job is already closed.');
+  if (job.closed) throw StateError(tr('agri_job_already_closed'));
   final end = dayOnly(endDate);
-  if (end.isAfter(dayOnly(today))) throw ArgumentError('The end date cannot be in the future.');
-  if (job.actualStart != null && end.isBefore(job.actualStart!)) throw ArgumentError('The end date cannot be before the start date.');
-  if (job.pendingWageCount > 0) throw ArgumentError('${job.pendingWageCount} wage${job.pendingWageCount == 1 ? ' is' : 's are'} still pending. Enter ${job.pendingWageCount == 1 ? 'it' : 'them'} before closing the bill.');
+  if (end.isAfter(dayOnly(today))) throw ArgumentError(tr('agri_job_end_future'));
+  if (job.actualStart != null && end.isBefore(job.actualStart!)) throw ArgumentError(tr('agri_end_before_start'));
+  final pending = job.pendingWageCount;
+  if (pending > 0) {
+    throw ArgumentError(trf(pending == 1 ? 'agri_job_pending_one' : 'agri_job_pending_many', {'count': pending}));
+  }
   final owed = amountStillOwed(job);
-  if (owed > 0) throw ArgumentError('Rs. ${(owed / 100).toStringAsFixed(2)} is still owed. Pay it before closing the bill.');
+  if (owed > 0) throw ArgumentError(trf('agri_job_still_owed', {'amount': (owed / 100).toStringAsFixed(2)}));
   return _copy(job, closed: true, actualEnd: end);
 }
 
@@ -447,20 +464,20 @@ int amountStillOwed(Job job) {
 
 /// Records a payment to one person. Refused when more than is owed is paid, on a closed bill, or for someone with no work here.
 Job addPayout(Job job, {required String workerId, required int paise, required DateTime date, required DateTime today, String note = ''}) {
-  if (job.closed) throw StateError('This bill is closed. Reopen it to pay.');
-  if (paise <= 0) throw ArgumentError('The payment must be more than zero.');
-  if (dayOnly(date).isAfter(dayOnly(today))) throw ArgumentError('The payment date cannot be in the future.');
+  if (job.closed) throw StateError(tr('agri_pay_closed'));
+  if (paise <= 0) throw ArgumentError(tr('agri_pay_zero'));
+  if (dayOnly(date).isAfter(dayOnly(today))) throw ArgumentError(tr('agri_pay_future'));
   final worked = job.workerIds.contains(workerId) || job.days.values.any((d) => d.containsKey(workerId));
-  if (!worked) throw ArgumentError('This person has no work on this bill.');
+  if (!worked) throw ArgumentError(tr('agri_pay_no_work'));
   final owed = balanceForWorker(job, workerId);
-  if (paise > owed) throw ArgumentError('The payment is more than the Rs. ${(owed / 100).toStringAsFixed(2)} still owed to them.');
+  if (paise > owed) throw ArgumentError(trf('agri_pay_too_much', {'amount': (owed / 100).toStringAsFixed(2)}));
   final payout = Payout(id: '${DateTime.now().microsecondsSinceEpoch}-$workerId', workerId: workerId, paise: paise, date: dayOnly(date), note: note.trim());
   return _copy(job, payouts: [...job.payouts, payout]);
 }
 
 /// Reopens a closed job for corrections. Needs a reason, which is kept in the history.
 Job reopenJob(Job job, {required String reason, required DateTime at}) {
-  if (!job.closed) throw StateError('This job is already open.');
+  if (!job.closed) throw StateError(tr('agri_job_already_open'));
   final why = checkEditReason(reason);
   if (why != null) throw ArgumentError(why);
   return _copy(job, closed: false, edits: [...job.edits, AgriEdit(at: at, reason: reason.trim(), before: 'closed', after: 'reopened')]);
@@ -500,10 +517,10 @@ Job _copy(
 /// Sets the team leader (mestri) and how the commission is worked out. The leader must be on the team.
 /// Setting the leader to null removes the commission.
 Job setJobLeader(Job job, {String? leaderId, double percent = 0, int perPersonPaise = 0}) {
-  if (job.closed) throw StateError('This job is closed. Reopen it to change the leader.');
-  if (percent < 0 || percent > 100) throw ArgumentError('The commission percent must be between 0 and 100.');
-  if (perPersonPaise < 0) throw ArgumentError('The commission per person cannot be negative.');
-  if (leaderId != null && !job.workerIds.contains(leaderId)) throw ArgumentError('The leader must be on the team first.');
+  if (job.closed) throw StateError(tr('agri_job_closed_leader'));
+  if (percent < 0 || percent > 100) throw ArgumentError(tr('agri_commission_percent'));
+  if (perPersonPaise < 0) throw ArgumentError(tr('agri_commission_person_negative'));
+  if (leaderId != null && !job.workerIds.contains(leaderId)) throw ArgumentError(tr('agri_leader_not_on_team'));
   if (leaderId == null) return _copy(job, leaderId: '', leaderPercent: 0, leaderPerPersonPaise: 0);
   return _copy(job, leaderId: leaderId, leaderPercent: percent, leaderPerPersonPaise: perPersonPaise);
 }

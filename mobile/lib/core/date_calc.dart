@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'i18n.dart';
+
 /// Calendar-based date maths: age, time between dates, and loan or rent terms in days, months or years.
 /// Dates are compared by calendar day only (time of day is ignored).
 class DateCalc {
@@ -45,9 +47,9 @@ enum TermUnit { days, months, years }
 
 extension TermUnitLabel on TermUnit {
   String get label => switch (this) {
-        TermUnit.days => 'Days',
-        TermUnit.months => 'Months',
-        TermUnit.years => 'Years',
+        TermUnit.days => tr('cfin_unit_days'),
+        TermUnit.months => tr('cfin_unit_months'),
+        TermUnit.years => tr('cfin_unit_years'),
       };
 }
 
@@ -79,13 +81,13 @@ class AgeResult {
 class AgeCalc {
   AgeCalc._();
 
-  static const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const _weekdayKeys = ['cfin_date_mon', 'cfin_date_tue', 'cfin_date_wed', 'cfin_date_thu', 'cfin_date_fri', 'cfin_date_sat', 'cfin_date_sun'];
 
   /// Throws [ArgumentError] when the birth date is after the calculation date.
   static AgeResult between({required DateTime birth, required DateTime on}) {
     final b = DateCalc.dayOnly(birth);
     final o = DateCalc.dayOnly(on);
-    if (b.isAfter(o)) throw ArgumentError('Date of birth cannot be after the date you calculate on.');
+    if (b.isAfter(o)) throw ArgumentError(tr('cfin_date_dob_after'));
 
     var years = o.year - b.year;
     final anniversaryThisYear = DateTime(o.year, b.month, math.min(b.day, DateCalc.daysInMonth(o.year, b.month)));
@@ -114,7 +116,7 @@ class AgeCalc {
       totalMonths: totalMonths,
       nextBirthday: next,
       daysToNextBirthday: next.difference(o).inDays,
-      bornOn: _weekdays[b.weekday - 1],
+      bornOn: tr(_weekdayKeys[b.weekday - 1]),
     );
   }
 }
@@ -148,9 +150,9 @@ class RentCalc {
     required double yearlyIncreasePercent,
     required int months,
   }) {
-    if (monthlyRent <= 0) throw ArgumentError('Monthly rent must be greater than zero.');
-    if (months <= 0) throw ArgumentError('The rental period must be at least one month.');
-    if (yearlyIncreasePercent < 0) throw ArgumentError('The yearly increase cannot be negative.');
+    if (monthlyRent <= 0) throw ArgumentError(tr('cfin_date_rent_positive'));
+    if (months <= 0) throw ArgumentError(tr('cfin_date_period_min'));
+    if (yearlyIncreasePercent < 0) throw ArgumentError(tr('cfin_date_increase_neg'));
 
     var total = 0.0;
     var rent = monthlyRent;

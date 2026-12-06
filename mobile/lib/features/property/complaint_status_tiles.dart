@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/complaints.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 
 /// Complaint counts by status, one tile each. Statuses still needing work are red while they have any.
@@ -22,11 +23,11 @@ class ComplaintStatusTiles extends StatelessWidget {
     final c = context.monova;
     final counts = ComplaintCounts.of(complaints);
     final items = <(ComplaintStatus, String, int)>[
-      (ComplaintStatus.open, 'New (open)', counts.open),
-      (ComplaintStatus.acknowledged, 'Acknowledged', counts.acknowledged),
-      (ComplaintStatus.inProgress, 'In progress', counts.inProgress),
-      (ComplaintStatus.resolved, 'Resolved', counts.resolved),
-      (ComplaintStatus.closed, 'Closed', counts.closed),
+      (ComplaintStatus.open, tr('cprop_status_new_open'), counts.open),
+      (ComplaintStatus.acknowledged, tr('cprop_status_acknowledged'), counts.acknowledged),
+      (ComplaintStatus.inProgress, tr('cprop_status_in_progress'), counts.inProgress),
+      (ComplaintStatus.resolved, tr('cprop_status_resolved'), counts.resolved),
+      (ComplaintStatus.closed, tr('cprop_status_closed'), counts.closed),
     ];
     final tileWidth = MediaQuery.sizeOf(context).width >= 600 ? 150.0 : 132.0;
     return Wrap(

@@ -8,6 +8,7 @@
 import 'dart:math' as math;
 
 import 'complaints.dart';
+import 'i18n.dart';
 
 const complaintFormRoute = '/complain';
 const trackRoute = '/track';
@@ -34,13 +35,13 @@ String? publicComplaintProblem({
   required String description,
 }) {
   if (room.trim().isEmpty || room.trim().length > 12)
-    return 'The room number is missing.';
-  if (!complaintCategories.contains(category)) return 'Choose a category.';
+    return tr('cgrp_problem_room_missing');
+  if (!complaintCategories.contains(category)) return tr('cgrp_problem_category');
   final d = description.trim();
-  if (d.length < 5) return 'Describe the problem in a few words.';
-  if (d.length > 1000) return 'Keep the description under 1000 characters.';
+  if (d.length < 5) return tr('cgrp_problem_describe');
+  if (d.length > 1000) return trf('cgrp_problem_too_long', {'max': 1000});
   if (RegExp(r'(.)\1{7,}').hasMatch(d))
-    return 'That text looks like a mistake. Please write it again.';
+    return tr('cgrp_problem_mistake');
   return null;
 }
 

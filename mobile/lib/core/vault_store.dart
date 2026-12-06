@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'i18n.dart';
+
 enum VaultKind { password, note }
 
 extension VaultKindLabel on VaultKind {
   String get label => switch (this) {
-        VaultKind.password => 'Password',
-        VaultKind.note => 'Note',
+        VaultKind.password => tr('cvault_kind_password'),
+        VaultKind.note => tr('cvault_kind_note'),
       };
 }
 
@@ -61,7 +63,7 @@ class VaultEntry {
   String get preview {
     if (kind == VaultKind.password && username.isNotEmpty) return username;
     final firstLine = notes.trim().split('\n').first;
-    return firstLine.isEmpty ? (url.isEmpty ? 'No details' : url) : firstLine;
+    return firstLine.isEmpty ? (url.isEmpty ? tr('cvault_no_details') : url) : firstLine;
   }
 
   bool matches(String query) {

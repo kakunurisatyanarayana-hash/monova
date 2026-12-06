@@ -69,9 +69,9 @@ const _strings = <String, Map<AppLang, String>>{
   'sign_in': {AppLang.en: 'Sign in', AppLang.hi: 'साइन इन', AppLang.te: 'సైన్ ఇన్'},
   'settings_language': {AppLang.en: 'Language', AppLang.hi: 'भाषा', AppLang.te: 'భాష'},
   'settings_language_note': {
-    AppLang.en: 'Menus and main labels change at once. Some pages stay in English for now.',
-    AppLang.hi: 'मेनू और मुख्य लेबल तुरंत बदल जाते हैं। कुछ पेज अभी अंग्रेज़ी में हैं।',
-    AppLang.te: 'మెనూలు మరియు ప్రధాన లేబుళ్ళు వెంటనే మారతాయి. కొన్ని పేజీలు ఇంకా ఇంగ్లీష్‌లో ఉన్నాయి.',
+    AppLang.en: 'The whole app changes to this language at once.',
+    AppLang.hi: 'पूरा ऐप एक साथ इसी भाषा में बदल जाता है।',
+    AppLang.te: 'మొత్తం యాప్ ఒకేసారి ఈ భాషలోకి మారుతుంది.',
   },
   'nav_money': {AppLang.en: 'Money', AppLang.te: 'డబ్బు'},
   'nav_explore': {AppLang.en: 'Explore', AppLang.te: 'అన్వేషించు'},

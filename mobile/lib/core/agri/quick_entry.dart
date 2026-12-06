@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'agri_model.dart';
 import 'farm_hierarchy.dart';
 import 'farm_store_json.dart';
@@ -41,12 +42,12 @@ Future<String?> saveQuickEntry(FarmStore store, QuickEntry e, {required String F
   final customerName = e.customerName.trim();
   final fieldName = e.fieldName.trim();
   final crop = e.crop.trim();
-  if (customerName.isEmpty) return 'Enter the customer name.';
-  if (fieldName.isEmpty) return 'Enter the field name.';
-  if (crop.isEmpty) return 'Choose the crop.';
-  if (e.bagCount <= 0) return 'Enter how many bags there are.';
-  if (e.lotNumber.trim().isEmpty) return 'Enter the lot number.';
-  if (e.paidPaise < 0) return 'The payment cannot be negative.';
+  if (customerName.isEmpty) return tr('agri_enter_customer_name');
+  if (fieldName.isEmpty) return tr('agri_enter_field_name');
+  if (crop.isEmpty) return tr('agri_choose_crop');
+  if (e.bagCount <= 0) return tr('agri_enter_bag_count');
+  if (e.lotNumber.trim().isEmpty) return tr('agri_quick_lot_number');
+  if (e.paidPaise < 0) return tr('agri_payment_negative');
 
   final customers = [...await store.customers()];
   var customer = _findByName(customers, customerName, (c) => c.name);

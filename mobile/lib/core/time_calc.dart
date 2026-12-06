@@ -5,6 +5,8 @@
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'i18n.dart';
+
 const minutesPerDay = 1440;
 
 bool _zonesReady = false;
@@ -42,10 +44,10 @@ String clockText(int minutes) {
 
 /// What a day shift means in words: "Same day", "Next day", "Previous day", or "+2 days" and so on.
 String dayShiftText(int days) {
-  if (days == 0) return 'Same day';
-  if (days == 1) return 'Next day';
-  if (days == -1) return 'Previous day';
-  return days > 0 ? '+$days days' : '$days days';
+  if (days == 0) return tr('cfin_time_same_day');
+  if (days == 1) return tr('cfin_time_next_day');
+  if (days == -1) return tr('cfin_time_prev_day');
+  return days > 0 ? trf('cfin_time_days_ahead', {'n': days}) : trf('cfin_time_days_back', {'n': days});
 }
 
 /// Every time zone name in the bundled database, sorted, for example "Asia/Kolkata".

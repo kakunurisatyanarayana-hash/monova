@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'hostel_publish.dart';
+import 'i18n.dart';
 import 'local_store.dart';
 
 const propertiesKey = 'monova.properties';
@@ -510,9 +511,10 @@ class Tenancy {
 /// The label people read for a floor: Basement, Ground floor, 1st Floor, 2nd Floor, 3rd Floor, 4th Floor and so on.
 /// Floors are stored as numbers: 0 is ground, 1 is the first floor, and negative numbers are basements (-1 is Basement).
 String floorLabel(int floor) {
-  if (floor == 0) return 'Ground floor';
-  if (floor < 0) return floor == -1 ? 'Basement' : 'Basement ${-floor}';
-  return '${ordinal(floor)} Floor';
+  if (floor == 0) return tr('cprop_floor_ground');
+  if (floor < 0) return floor == -1 ? tr('cprop_floor_basement') : trf('cprop_floor_basement_n', {'n': -floor});
+  // English writes 1st, 2nd, 3rd; other languages get the plain number.
+  return trf('cprop_floor_numbered', {'n': currentLang == AppLang.en ? ordinal(floor) : floor});
 }
 
 /// The floors offered in the room form: only the floors the owner registered for the property.
@@ -543,13 +545,13 @@ String ordinal(int n) {
 enum RoomStatus { available, partiallyOccupied, fullyOccupied, reserved, vacatingSoon, underMaintenance, temporarilyUnavailable }
 
 String roomStatusLabel(RoomStatus s) => switch (s) {
-      RoomStatus.available => 'Available',
-      RoomStatus.partiallyOccupied => 'Partially occupied',
-      RoomStatus.fullyOccupied => 'Fully occupied',
-      RoomStatus.reserved => 'Reserved',
-      RoomStatus.vacatingSoon => 'Vacating soon',
-      RoomStatus.underMaintenance => 'Under maintenance',
-      RoomStatus.temporarilyUnavailable => 'Temporarily unavailable',
+      RoomStatus.available => tr('cprop_room_available'),
+      RoomStatus.partiallyOccupied => tr('cprop_room_partial'),
+      RoomStatus.fullyOccupied => tr('cprop_room_full'),
+      RoomStatus.reserved => tr('cprop_room_reserved'),
+      RoomStatus.vacatingSoon => tr('cprop_room_vacating'),
+      RoomStatus.underMaintenance => tr('cprop_room_maint'),
+      RoomStatus.temporarilyUnavailable => tr('cprop_room_unavail'),
     };
 
 /// The state of one room on a given day, worked out from its stays. Nothing here is stored.
@@ -668,21 +670,21 @@ String? checkInProblem({
   required DateTime checkIn,
   DateTime? expectedCheckout,
 }) {
-  if (name.trim().isEmpty) return 'Enter the name of the person.';
-  if (room.archived) return 'This room has been deleted.';
-  if (room.maintenance) return 'This room is under maintenance. Mark the maintenance as finished before allocating it.';
-  if (room.unavailable) return 'This room is marked temporarily unavailable.';
+  if (name.trim().isEmpty) return tr('cprop_err_name');
+  if (room.archived) return tr('cprop_err_room_deleted');
+  if (room.maintenance) return tr('cprop_err_room_maint');
+  if (room.unavailable) return tr('cprop_err_room_unavail');
   final start = dayOnly(checkIn);
   final end = expectedCheckout == null ? null : dayOnly(expectedCheckout);
-  if (end != null && !end.isAfter(start)) return 'The expected checkout must be after the check-in date.';
+  if (end != null && !end.isAfter(start)) return tr('cprop_err_checkout_after');
   final whole = room.wholeRoomRental;
-  if (!whole && (bed < 1 || bed > room.beds)) return 'Choose a bed from 1 to ${room.beds}.';
+  if (!whole && (bed < 1 || bed > room.beds)) return trf('cprop_err_bed_range', {'max': room.beds});
   for (final t in tenancies) {
     if (t.roomId != room.id) continue;
     if (!_overlaps(start, end, t.checkIn, t.rangeEnd)) continue;
     final sameBed = whole || t.wholeRoom || t.bed == bed;
     if (sameBed) {
-      return '${t.name} already holds this ${whole ? 'room' : 'bed'} for those dates. Choose other dates or another bed.';
+      return trf('cprop_err_bed_taken', {'name': t.name, 'unit': tr(whole ? 'cprop_unit_room' : 'cprop_unit_bed')});
     }
   }
   return null;
@@ -705,10 +707,10 @@ Tenancy checkOutTenancy(Tenancy t, DateTime on, {int deductionCents = 0, String 
 /// Why a room cannot be deleted today, or null when it can (nobody is in it and nothing is booked).
 String? roomDeletionProblem(PropertyBook book, String roomId, DateTime today) {
   final room = book.roomById(roomId);
-  if (room == null) return 'Room not found.';
+  if (room == null) return tr('cprop_err_room_not_found');
   final snap = snapshotRoom(room, book.tenancies, today);
-  if (snap.hasOccupants) return 'Check out everyone in this room before deleting it.';
-  if (snap.bookings.isNotEmpty) return 'Cancel the bookings for this room before deleting it.';
+  if (snap.hasOccupants) return tr('cprop_err_checkout_first');
+  if (snap.bookings.isNotEmpty) return tr('cprop_err_cancel_bookings');
   return null;
 }
 
@@ -728,7 +730,7 @@ PropertyBook deleteProperty(PropertyBook book, String propertyId) {
 String? personDeletionProblem(PropertyBook book, String personId, DateTime today) {
   final day = dayOnly(today);
   final staying = book.tenancies.any((t) => t.personId == personId && t.isActiveOn(day));
-  return staying ? 'This person is staying now. Check them out before deleting the record.' : null;
+  return staying ? tr('cprop_err_person_staying') : null;
 }
 
 /// Removes a person and their stay history.
@@ -767,7 +769,7 @@ PropertyBook deletePerson(PropertyBook book, String personId) => book.copyWith(
   final taken = {for (final t in book.tenancies) if (t.roomId == room.id && !t.wholeRoom && !t.vacated) t.bed};
   final free = [for (var b = 1; b <= room.beds; b++) if (!taken.contains(b)) b];
   if (free.length < wholeStays.length) {
-    return (book, 'There are ${wholeStays.length} people in this room, but only ${free.length} free beds. Make the room bigger or move someone first.');
+    return (book, trf('cprop_err_not_enough_beds', {'people': wholeStays.length, 'free': free.length}));
   }
   final bedFor = {for (var i = 0; i < wholeStays.length; i++) wholeStays[i].id: free[i]};
   return (

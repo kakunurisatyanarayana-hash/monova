@@ -2,6 +2,9 @@ import 'i18n.dart';
 
 /// Labels for one group of screens (see the group's keys prefix). Every key lists all 13 languages.
 const ledgerStrings = <String, Map<AppLang, String>>{
+  'cvault_kind_password': {AppLang.en: 'Password', AppLang.hi: 'पासवर्ड', AppLang.te: 'పాస్‌వర్డ్', AppLang.bn: 'পাসওয়ার্ড', AppLang.mr: 'पासवर्ड', AppLang.ta: 'கடவுச்சொல்', AppLang.kn: 'ಪಾಸ್‌ವರ್ಡ್', AppLang.ml: 'പാസ്‌വേഡ്', AppLang.gu: 'પાસવર્ડ', AppLang.pa: 'ਪਾਸਵਰਡ', AppLang.or: 'ପାସୱାର୍ଡ', AppLang.ur: 'پاس ورڈ', AppLang.as: 'পাছৱৰ্ড'},
+  'cvault_kind_note': {AppLang.en: 'Note', AppLang.hi: 'नोट', AppLang.te: 'నోట్', AppLang.bn: 'নোট', AppLang.mr: 'नोंद', AppLang.ta: 'குறிப்பு', AppLang.kn: 'ಟಿಪ್ಪಣಿ', AppLang.ml: 'കുറിപ്പ്', AppLang.gu: 'નોંધ', AppLang.pa: 'ਨੋਟ', AppLang.or: 'ନୋଟ୍', AppLang.ur: 'نوٹ', AppLang.as: 'টোকা'},
+  'cvault_no_details': {AppLang.en: 'No details', AppLang.hi: 'कोई विवरण नहीं', AppLang.te: 'వివరాలు లేవు', AppLang.bn: 'কোনো বিবরণ নেই', AppLang.mr: 'तपशील नाही', AppLang.ta: 'விவரங்கள் இல்லை', AppLang.kn: 'ಯಾವುದೇ ವಿವರಗಳಿಲ್ಲ', AppLang.ml: 'വിവരങ്ങളൊന്നുമില്ല', AppLang.gu: 'કોઈ વિગત નથી', AppLang.pa: 'ਕੋਈ ਵੇਰਵਾ ਨਹੀਂ', AppLang.or: 'କୌଣସି ବିବରଣୀ ନାହିଁ', AppLang.ur: 'کوئی تفصیل نہیں', AppLang.as: 'কোনো বিৱৰণ নাই'},
   'ledger_act_title': {
     AppLang.en: 'Activity log',
     AppLang.hi: 'गतिविधि लॉग',

@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'agri_model.dart';
 import 'farm_hierarchy.dart';
 import 'farm_store_json.dart';
@@ -34,18 +35,18 @@ Future<String?> saveLabourDay(
 }) async {
   final cName = customerName.trim();
   final fName = fieldName.trim();
-  if (cName.isEmpty) return 'Enter the customer name.';
-  if (fName.isEmpty) return 'Enter the field name.';
-  if (people.isEmpty) return 'Add at least one person who worked.';
-  if (dayOnly(day).isAfter(dayOnly(today))) return 'The day cannot be in the future.';
+  if (cName.isEmpty) return tr('agri_enter_customer_name');
+  if (fName.isEmpty) return tr('agri_enter_field_name');
+  if (people.isEmpty) return tr('agri_add_one_worker');
+  if (dayOnly(day).isAfter(dayOnly(today))) return tr('agri_day_future');
   final seen = <String>{};
   for (final p in people) {
     final n = p.name.trim().toLowerCase();
-    if (n.isEmpty) return 'A person has no name.';
-    if (!seen.add(n)) return '${p.name.trim()} is listed twice.';
-    if (p.wagePaise != null && p.wagePaise! < 0) return 'The wage for ${p.name} cannot be negative.';
-    if (p.people < 1) return 'The number of people for ${p.name} must be at least 1.';
-    if (p.dayFraction <= 0 || p.dayFraction > 1) return 'The day for ${p.name} must be more than 0 and at most a full day.';
+    if (n.isEmpty) return tr('agri_person_no_name');
+    if (!seen.add(n)) return trf('agri_listed_twice', {'name': p.name.trim()});
+    if (p.wagePaise != null && p.wagePaise! < 0) return trf('agri_wage_for_negative', {'name': p.name});
+    if (p.people < 1) return trf('agri_people_for_min', {'name': p.name});
+    if (p.dayFraction <= 0 || p.dayFraction > 1) return trf('agri_day_for_range', {'name': p.name});
   }
 
   final customers = [...await store.customers()];
@@ -75,7 +76,7 @@ Future<String?> saveLabourDay(
     final existing = _byName(employees, p.name.trim(), (w) => w.name);
     final id = existing?.id ?? _byName(newEmployees, p.name.trim(), (w) => w.name)?.id;
     if (id != null && job.days[key]?[id] != null) {
-      return '${p.name.trim()} already has a wage or attendance entry for this day. Change it from All records.';
+      return trf('agri_already_has_day', {'name': p.name.trim()});
     }
     if (id == null) {
       final worker = Worker(id: newId(), name: p.name.trim(), defaultWagePaise: p.wagePaise, headcount: p.people);
@@ -107,7 +108,7 @@ Future<String?> saveLabourDay(
     // Only changed when a leader is given. A normal daily save leaves the leader as it was set on the team screen.
     if (leaderName != null) {
       final i = people.indexWhere((p) => p.name.trim().toLowerCase() == leaderName.trim().toLowerCase());
-      if (i < 0) throw ArgumentError('The leader must be one of the people on the team.');
+      if (i < 0) throw ArgumentError(tr('agri_leader_on_team'));
       job = setJobLeader(job, leaderId: workerIds[i], percent: leaderPercent, perPersonPaise: leaderPerPersonPaise);
     }
   } on ArgumentError catch (err) {
@@ -143,18 +144,18 @@ Future<String?> saveFieldTeam(
 }) async {
   final cName = customerName.trim();
   final fName = fieldName.trim();
-  if (cName.isEmpty) return 'Enter the customer name.';
-  if (fName.isEmpty) return 'Enter the field name.';
+  if (cName.isEmpty) return tr('agri_enter_customer_name');
+  if (fName.isEmpty) return tr('agri_enter_field_name');
   final seen = <String>{};
   for (final w in team) {
     final n = w.name.trim().toLowerCase();
-    if (n.isEmpty) return 'A person has no name.';
-    if (!seen.add(n)) return '${w.name.trim()} is on the team twice.';
-    if (w.headcount < 1) return 'The head count for ${w.name} must be at least 1.';
-    if (w.defaultWagePaise != null && w.defaultWagePaise! < 0) return 'The usual wage for ${w.name} cannot be negative.';
+    if (n.isEmpty) return tr('agri_person_no_name');
+    if (!seen.add(n)) return trf('agri_on_team_twice', {'name': w.name.trim()});
+    if (w.headcount < 1) return trf('agri_headcount_for_min', {'name': w.name});
+    if (w.defaultWagePaise != null && w.defaultWagePaise! < 0) return trf('agri_usual_wage_for_negative', {'name': w.name});
   }
-  if (leaderPercent < 0 || leaderPercent > 100) return 'The commission percent must be between 0 and 100.';
-  if (leaderPerPersonPaise < 0) return 'The commission per person cannot be negative.';
+  if (leaderPercent < 0 || leaderPercent > 100) return tr('agri_commission_percent');
+  if (leaderPerPersonPaise < 0) return tr('agri_commission_person_negative');
 
   final customers = [...await store.customers()];
   var customer = _byName(customers, cName, (c) => c.name);
@@ -195,7 +196,7 @@ Future<String?> saveFieldTeam(
       job = setJobLeader(job, leaderId: null);
     } else {
       final i = team.indexWhere((w) => w.name.trim().toLowerCase() == leaderName.trim().toLowerCase());
-      if (i < 0) return 'The leader must be one of the people on the team.';
+      if (i < 0) return tr('agri_leader_on_team');
       job = setJobLeader(job, leaderId: ids[i], percent: leaderPercent, perPersonPaise: leaderPerPersonPaise);
     }
     labour = labour.withJob(job);
@@ -225,10 +226,10 @@ Future<String?> saveTeamAsGroup(
   required String Function() newId,
 }) async {
   final n = name.trim();
-  if (n.isEmpty) return 'Name the group first, for example Ravi team.';
-  if (team.isEmpty) return 'Add people to the team first.';
+  if (n.isEmpty) return tr('agri_name_group_first');
+  if (team.isEmpty) return tr('agri_add_people_first');
   final groups = [...await store.groups()];
-  if (groups.any((g) => g.name.trim().toLowerCase() == n.toLowerCase())) return 'A group called $n already exists. Choose another name.';
+  if (groups.any((g) => g.name.trim().toLowerCase() == n.toLowerCase())) return trf('agri_group_exists', {'name': n});
   final people = [...await store.employees()];
   final ids = <String>[];
   for (final w in team) {

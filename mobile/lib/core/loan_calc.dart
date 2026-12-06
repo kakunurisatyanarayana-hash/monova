@@ -1,37 +1,42 @@
 import 'dart:math' as math;
 
 import 'finance_calc.dart';
+import 'i18n.dart';
 
 /// Indian loan products with indicative defaults. Rates, tenures and fees vary by lender, profile and month:
 /// every default is editable in the calculator and must be checked against the lender's sanction letter.
 class LoanProduct {
   const LoanProduct({
-    required this.name,
+    required this.nameKey,
     required this.icon,
     required this.ratePercent,
     required this.tenureMonths,
     required this.processingFeePercent,
     required this.maxTenureMonths,
-    required this.note,
+    required this.noteKey,
   });
 
-  final String name;
+  /// Translation keys; [name] and [note] are read in the current language when used.
+  final String nameKey;
   final String icon;
   final double ratePercent;
   final int tenureMonths;
   final double processingFeePercent;
   final int maxTenureMonths;
-  final String note;
+  final String noteKey;
+
+  String get name => tr(nameKey);
+  String get note => tr(noteKey);
 
   static const all = <LoanProduct>[
-    LoanProduct(name: 'Home loan', icon: 'home', ratePercent: 7.25, tenureMonths: 240, processingFeePercent: 0.5, maxTenureMonths: 360, note: 'Starting rates at SBI, HDFC and ICICI (Nov 2026). Processing fee 0.25% to 2% plus GST. Stamp duty is extra.'),
-    LoanProduct(name: 'Personal loan', icon: 'person', ratePercent: 12.0, tenureMonths: 60, processingFeePercent: 2.0, maxTenureMonths: 72, note: 'Bank rates typically 10% to 16%; NBFCs can be higher. Processing fee 0.5% to 3% plus GST.'),
-    LoanProduct(name: 'Car loan', icon: 'car', ratePercent: 8.5, tenureMonths: 84, processingFeePercent: 1.0, maxTenureMonths: 96, note: 'New car rates about 7.6% to 11.5%. Used cars are higher.'),
-    LoanProduct(name: 'Two-wheeler loan', icon: 'bike', ratePercent: 10.5, tenureMonths: 36, processingFeePercent: 1.0, maxTenureMonths: 48, note: 'Bank rates typically 8.75% to 14.5%. Your credit score matters most.'),
-    LoanProduct(name: 'Education loan', icon: 'school', ratePercent: 9.5, tenureMonths: 120, processingFeePercent: 1.0, maxTenureMonths: 180, note: 'NOT YET CHECKED against current listings. Confirm the rate and fee with the lender.'),
-    LoanProduct(name: 'Business loan', icon: 'business', ratePercent: 13.0, tenureMonths: 60, processingFeePercent: 2.0, maxTenureMonths: 84, note: 'NOT YET CHECKED against current listings. Confirm the rate and fee with the lender.'),
-    LoanProduct(name: 'Loan against property', icon: 'property', ratePercent: 10.0, tenureMonths: 180, processingFeePercent: 1.0, maxTenureMonths: 240, note: 'NOT YET CHECKED against current listings. Confirm the rate and fee with the lender.'),
-    LoanProduct(name: 'Gold loan', icon: 'gold', ratePercent: 9.5, tenureMonths: 12, processingFeePercent: 1.0, maxTenureMonths: 36, note: 'NOT YET CHECKED against current listings. Confirm the rate and fee with the lender.'),
+    LoanProduct(nameKey: 'cfin_loan_home', icon: 'home', ratePercent: 7.25, tenureMonths: 240, processingFeePercent: 0.5, maxTenureMonths: 360, noteKey: 'cfin_loan_home_note'),
+    LoanProduct(nameKey: 'cfin_loan_personal', icon: 'person', ratePercent: 12.0, tenureMonths: 60, processingFeePercent: 2.0, maxTenureMonths: 72, noteKey: 'cfin_loan_personal_note'),
+    LoanProduct(nameKey: 'cfin_loan_car', icon: 'car', ratePercent: 8.5, tenureMonths: 84, processingFeePercent: 1.0, maxTenureMonths: 96, noteKey: 'cfin_loan_car_note'),
+    LoanProduct(nameKey: 'cfin_loan_two_wheeler', icon: 'bike', ratePercent: 10.5, tenureMonths: 36, processingFeePercent: 1.0, maxTenureMonths: 48, noteKey: 'cfin_loan_two_wheeler_note'),
+    LoanProduct(nameKey: 'cfin_loan_education', icon: 'school', ratePercent: 9.5, tenureMonths: 120, processingFeePercent: 1.0, maxTenureMonths: 180, noteKey: 'cfin_loan_unchecked_note'),
+    LoanProduct(nameKey: 'cfin_loan_business', icon: 'business', ratePercent: 13.0, tenureMonths: 60, processingFeePercent: 2.0, maxTenureMonths: 84, noteKey: 'cfin_loan_unchecked_note'),
+    LoanProduct(nameKey: 'cfin_loan_against_property', icon: 'property', ratePercent: 10.0, tenureMonths: 180, processingFeePercent: 1.0, maxTenureMonths: 240, noteKey: 'cfin_loan_unchecked_note'),
+    LoanProduct(nameKey: 'cfin_loan_gold', icon: 'gold', ratePercent: 9.5, tenureMonths: 12, processingFeePercent: 1.0, maxTenureMonths: 36, noteKey: 'cfin_loan_unchecked_note'),
   ];
 }
 
@@ -127,7 +132,7 @@ class LoanCalculator {
     final p = input.principal;
     final n = input.tenureMonths;
     if (p <= 0 || n <= 0 || input.annualRatePercent < 0) {
-      throw ArgumentError('Amount and tenure must be positive, and the rate cannot be negative.');
+      throw ArgumentError(tr('cfin_loan_bad_input'));
     }
     final c = input.charges;
 

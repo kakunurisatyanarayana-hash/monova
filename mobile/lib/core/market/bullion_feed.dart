@@ -1,5 +1,7 @@
 // Pure parsing and merging for the snapdata.dev bullion feed (gold and silver benchmarks, from IBJA).
-// No Flutter or network code in this file, so it can be tested directly against saved responses.
+// No network code in this file, so it can be tested directly against saved responses. Labels go through tr() (i18n.dart).
+
+import '../i18n.dart';
 
 /// Gold and silver are daily benchmark prices, not live exchange quotes.
 const snapdataBaseUrl = 'https://snapdata.dev/api/v1';
@@ -270,11 +272,11 @@ class DayComparison {
 List<DayComparison> dayComparisons(List<StoredPrice> prices, String productId, String unit, DateTime reference) {
   final ref = DateTime(reference.year, reference.month, reference.day);
   final steps = <(String, DateTime)>[
-    ('Previous day', ref.subtract(const Duration(days: 1))),
-    ('A week earlier', ref.subtract(const Duration(days: 7))),
-    ('A month earlier', monthsBefore(ref, 1)),
-    ('Three months earlier', monthsBefore(ref, 3)),
-    ('A year earlier', monthsBefore(ref, 12)),
+    (tr('cgrp_mkt_prev_day'), ref.subtract(const Duration(days: 1))),
+    (tr('cgrp_mkt_week_earlier'), ref.subtract(const Duration(days: 7))),
+    (tr('cgrp_mkt_month_earlier'), monthsBefore(ref, 1)),
+    (tr('cgrp_mkt_three_months_earlier'), monthsBefore(ref, 3)),
+    (tr('cgrp_mkt_year_earlier'), monthsBefore(ref, 12)),
   ];
   return [
     for (final (label, date) in steps)
@@ -324,7 +326,7 @@ String? sourceBehindMessage({required DateTime? latestDate, required DateTime to
     expected = expected.subtract(const Duration(days: 1));
   }
   if (!latestDate.isBefore(expected)) return null;
-  return 'The newest national rate is for ${_dayText(latestDate)}. Newer days are not in the source yet, so this may not be today\'s rate.';
+  return trf('cgrp_mkt_source_behind', {'date': _dayText(latestDate)});
 }
 
 /// The day as YYYY-MM-DD, the form the feed uses in its file names.

@@ -49,7 +49,7 @@ Future<Uint8List> buildLotReportPdf(CropLot lot, {required DateTime date}) async
       pw.Text('Report date: ${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}'),
       _section('Weight'),
       _line('Gross weight', '${lot.grossKg.toStringAsFixed(2)} kg'),
-      _line('Deduction method', deductionLabel(lot.deduction.method)),
+      _line('Deduction method', deductionLabelEnglish(lot.deduction.method)),
       _line('Deduction', '${lot.deductionTotalKg.toStringAsFixed(2)} kg'),
       _line('Net weight', '${lot.netKg.toStringAsFixed(2)} kg'),
       _section('Value'),
