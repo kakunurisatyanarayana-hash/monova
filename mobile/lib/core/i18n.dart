@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'i18n_indic.dart';
 import 'i18n_auth.dart';
+import 'i18n_calendar.dart';
 import 'i18n_core_home.dart';
 import 'i18n_misc.dart';
 import 'i18n_farm.dart';
@@ -130,6 +131,7 @@ const screenTables = <Map<String, Map<AppLang, String>>>[
   healthStrings,
   authStrings,
   miscStrings,
+  calendarStrings,
 ];
 
 /// Like [tr], then fills in `{name}` placeholders from [args], for sentences that carry a value.
