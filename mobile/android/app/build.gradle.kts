@@ -28,6 +28,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Phones use 64-bit ARM. Dropping the other CPU types removes about 27 MB of native libraries from the APK.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     // The image picker's lint check crashes on the build machine. Lint is a code-quality check, not needed to build the APK.
@@ -50,6 +54,13 @@ android {
         }
     }
 
+    // Leaves out the 32-bit and x86 native libraries that plugins bundle, so phones get only the 64-bit ARM code.
+    packaging {
+        jniLibs {
+            excludes += setOf("lib/x86/**", "lib/x86_64/**", "lib/armeabi-v7a/**")
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (System.getenv("ANDROID_KEYSTORE_PATH") != null) {
@@ -57,9 +68,10 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            // The ML Kit text plugin refers to optional language recognisers that are not bundled; shrinking would stop on them.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Shrinks and removes unused code. The ML Kit optional recognisers are excluded in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

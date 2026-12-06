@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/local_store.dart';
@@ -8,6 +9,7 @@ import '../../core/panchang/daily.dart';
 import '../../core/panchang/elements.dart';
 import '../../core/panchang/festivals/archive.dart';
 import '../../core/panchang/festivals/engine.dart';
+import '../../core/panchang/festivals/logos.dart';
 import '../../core/panchang/festivals/photos.dart';
 import '../../core/panchang/festivals/traditions.dart';
 import '../../core/theme.dart';
@@ -55,6 +57,25 @@ const _festivalEmoji = <String, String>{
 
 /// The emoji for a festival on the calendar. Falls back to a calendar mark for any festival not listed.
 String festivalEmoji(String id) => _festivalEmoji[id] ?? '📅';
+
+/// A festival's logo, drawn in [color] at [size] pixels square.
+class FestivalLogo extends StatelessWidget {
+  const FestivalLogo({super.key, required this.id, required this.size, required this.color});
+
+  final String id;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.string(
+      festivalLogo(id),
+      width: size,
+      height: size,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    );
+  }
+}
 
 IconData festivalIcon(String id) {
   switch (id) {
@@ -724,10 +745,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                     if (shown == null)
                       const SizedBox(height: 12)
                     else
-                      Text(
-                        festivalEmoji(shown.id),
-                        maxLines: 1,
-                        style: const TextStyle(fontSize: 15, height: 1.1),
+                      FestivalLogo(
+                        id: shown.id,
+                        size: 18,
+                        color: selected ? scheme.onPrimary : markerColor,
                       ),
                   ],
                 ),
@@ -997,7 +1018,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           CircleAvatar(
             radius: 24,
             backgroundColor: Colors.white.withValues(alpha: 0.25),
-            child: Text(festivalEmoji(first), style: const TextStyle(fontSize: 24)),
+            child: FestivalLogo(id: first, size: 28, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Expanded(child: text),
@@ -1070,11 +1091,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 22,
-                      child: Text(
-                        festivalEmoji(e.id),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 17),
+                      width: 26,
+                      child: Center(
+                        child: FestivalLogo(id: e.id, size: 20, color: _entryColor(e, scheme)),
                       ),
                     ),
                     const SizedBox(width: 10),
