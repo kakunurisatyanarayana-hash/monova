@@ -11,6 +11,7 @@ import '../../core/panchang/festivals/archive.dart';
 import '../../core/panchang/festivals/engine.dart';
 import '../../core/panchang/festivals/logos.dart';
 import '../../core/panchang/festivals/photos.dart';
+import '../../core/panchang/festivals/emoji.dart';
 import '../../core/panchang/festivals/traditions.dart';
 import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
@@ -68,6 +69,11 @@ class FestivalLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Colour icons (Twemoji) where a festival has one; the outline drawing is the fallback.
+    final colourIcon = festivalEmojiAsset[id];
+    if (colourIcon != null) {
+      return SvgPicture.asset(colourIcon, width: size, height: size);
+    }
     return SvgPicture.string(
       festivalLogo(id),
       width: size,
@@ -661,16 +667,22 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           );
         }(),
     ];
-    return CalcCard(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-      child: GridView.count(
-        crossAxisCount: 7,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 2,
-        crossAxisSpacing: 2,
-        childAspectRatio: 0.95,
-        children: cells,
+    // Capped and centred, so the dates stay compact on wide screens instead of spreading across them.
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: CalcCard(
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+          child: GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 2,
+            crossAxisSpacing: 2,
+            childAspectRatio: 1.0,
+            children: cells,
+          ),
+        ),
       ),
     );
   }
@@ -700,6 +712,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       }
     }
     final shown = main ?? (entries.isNotEmpty ? entries.first : null);
+    final moonDay = entries.any((e) => e.id == 'purnima' || e.id == 'amavasya');
     final markerColor = shown == null
         ? Colors.transparent
         : _entryColor(shown, scheme);
@@ -709,8 +722,23 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       waitDuration: const Duration(milliseconds: 300),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
+        // Taps and hover use the theme colour, not the default grey.
+        splashColor: scheme.primary.withValues(alpha: 0.18),
+        highlightColor: scheme.primary.withValues(alpha: 0.10),
+        hoverColor: scheme.primary.withValues(alpha: 0.08),
+        focusColor: scheme.primary.withValues(alpha: 0.12),
         onTap: () => _select(d),
         child: Container(
+          decoration: BoxDecoration(
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.18)
+                : moonDay
+                    ? scheme.tertiary.withValues(alpha: 0.14)
+                    : null,
+            borderRadius: BorderRadius.circular(10),
+            // Purnima (full moon) and Amavasya (new moon) days get an outline in the accent colour.
+            border: moonDay && !selected ? Border.all(color: scheme.tertiary, width: 1.5) : null,
+          ),
           child: Stack(
             children: [
               Center(
@@ -719,8 +747,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                   children: [
                     // The chosen day is a filled circle; today is a thin ring. Both are the same size, so rows stay even.
                     Container(
-                      width: 26,
-                      height: 26,
+                      width: 24,
+                      height: 24,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -745,9 +773,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                     if (shown == null)
                       const SizedBox(height: 12)
                     else
+                      // The festival's logo in its tradition's colour. The name shows on hover and in the day card.
                       FestivalLogo(
                         id: shown.id,
-                        size: 18,
+                        size: 20,
                         color: selected ? scheme.onPrimary : markerColor,
                       ),
                   ],
@@ -973,9 +1002,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
+                  // The whole photo is shown (not cropped), on a dark background for any side spaces.
+                  const ColoredBox(color: Color(0xFF0B1F1C)),
                   Image.asset(
                     photo.asset,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => Container(
                       decoration: BoxDecoration(gradient: c.aurora),
                     ),
@@ -1015,10 +1046,16 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       decoration: BoxDecoration(gradient: c.aurora, borderRadius: box),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: Colors.white.withValues(alpha: 0.25),
-            child: FestivalLogo(id: first, size: 28, color: Colors.white),
+          // No photo for this festival: the logo is shown large, on a tile, so the day still has a clear picture.
+          Container(
+            width: 84,
+            height: 84,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: FestivalLogo(id: first, size: 60, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Expanded(child: text),
@@ -1093,7 +1130,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                     SizedBox(
                       width: 26,
                       child: Center(
-                        child: FestivalLogo(id: e.id, size: 20, color: _entryColor(e, scheme)),
+                        child: FestivalLogo(id: e.id, size: 24, color: _entryColor(e, scheme)),
                       ),
                     ),
                     const SizedBox(width: 10),

@@ -97,6 +97,7 @@ flutter:
   assets:
     - assets/panchang/
     - assets/festival_photos/
+    - assets/emoji/
 
   # Telugu and Devanagari (Hindi) glyphs. The default font has none of them, so these are fallbacks for those scripts.
   # Noto Sans, SIL Open Font License.

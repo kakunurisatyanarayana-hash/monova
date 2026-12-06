@@ -144,6 +144,16 @@
    "g": false
   },
   {
+   "r": "masik_shivaratri",
+   "d": 1896134400000,
+   "t": 1896139081488,
+   "k": 29,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "amavasya",
    "d": 1896220800000,
    "t": 1896225466107,
@@ -444,6 +454,16 @@
    "g": false
   },
   {
+   "r": "sankashti_chaturthi",
+   "d": 1902873600000,
+   "t": 1902934587986,
+   "k": 19,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1903564800000,
    "t": 1903566117153,
@@ -534,7 +554,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1905206400000,
    "t": 1905207213961,
    "k": 15,
@@ -544,7 +564,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1905206400000,
    "t": 1905207213961,
    "k": 15,
@@ -1014,6 +1034,16 @@
    "g": false
   },
   {
+   "r": "amavasya",
+   "d": 1916697600000,
+   "t": 1916699739361,
+   "k": 30,
+   "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "bathukamma",
    "d": 1916697600000,
    "t": 1916699739361,
@@ -1025,16 +1055,6 @@
   },
   {
    "r": "mahalaya_amavasya",
-   "d": 1916697600000,
-   "t": 1916699739361,
-   "k": 30,
-   "m": "Bhadrapada",
-   "a": false,
-   "x": false,
-   "g": false
-  },
-  {
-   "r": "amavasya",
    "d": 1916697600000,
    "t": 1916699739361,
    "k": 30,
@@ -1224,6 +1244,16 @@
    "g": false
   },
   {
+   "r": "guru_nanak_jayanti",
+   "d": 1920499200000,
+   "t": 1920502100659,
+   "k": 15,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "purnima",
    "d": 1920499200000,
    "t": 1920502100659,
@@ -1244,16 +1274,6 @@
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
-   "d": 1920499200000,
-   "t": 1920502100659,
-   "k": 15,
-   "m": "Kartika",
-   "a": false,
-   "x": false,
-   "g": false
-  },
-  {
    "r": "karthika_deepam",
    "d": 1920499200000,
    "t": 1920502100659,
@@ -1264,7 +1284,7 @@
    "g": false
   },
   {
-   "r": "karva_chauth",
+   "r": "sankashti_chaturthi",
    "d": 1920758400000,
    "t": 1920811340079,
    "k": 19,
@@ -1274,7 +1294,7 @@
    "g": false
   },
   {
-   "r": "sankashti_chaturthi",
+   "r": "karva_chauth",
    "d": 1920758400000,
    "t": 1920811340079,
    "k": 19,
@@ -1334,7 +1354,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1922659200000,
    "t": 1922662934301,
    "k": 11,
@@ -1344,7 +1364,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1922659200000,
    "t": 1922662934301,
    "k": 11,
@@ -1364,7 +1384,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "dattatreya_jayanti",
    "d": 1923004800000,
    "t": 1923008676222,
    "k": 15,
@@ -1374,7 +1394,7 @@
    "g": false
   },
   {
-   "r": "dattatreya_jayanti",
+   "r": "purnima",
    "d": 1923004800000,
    "t": 1923008676222,
    "k": 15,

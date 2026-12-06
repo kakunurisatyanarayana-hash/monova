@@ -1,4 +1,4 @@
-/// Festival photos bundled with the app (assets/festival_photos). Each photo is from Wikimedia Commons, used unchanged,
+﻿/// Festival photos bundled with the app (assets/festival_photos). Each photo is from Wikimedia Commons, resized to 800 px and re-saved as JPEG,
 /// with the author and licence shown on screen as the licence requires. Full credits are in assets/festival_photos/CREDITS.md.
 class FestivalPhoto {
   const FestivalPhoto({required this.asset, required this.author, required this.license});
@@ -7,7 +7,7 @@ class FestivalPhoto {
   final String author;
   final String license;
 
-  String get credit => 'Photo: $author · $license (Wikimedia Commons)';
+  String get credit => 'Photo: $author Â· $license (Wikimedia Commons)';
 }
 
 const festivalPhotos = <String, FestivalPhoto>{
@@ -161,4 +161,31 @@ const festivalPhotos = <String, FestivalPhoto>{
     author: 'Annieekk',
     license: 'CC BY-SA 4.0',
   ),
+  'kanuma': FestivalPhoto(
+    asset: 'assets/festival_photos/kanuma.jpg',
+    author: ';lkjhj',
+    license: 'CC BY-SA 4.0',
+  ),
+  'navroz': FestivalPhoto(
+    asset: 'assets/festival_photos/navroz.jpg',
+    author: 'LastElement',
+    license: 'CC BY-SA 4.0',
+  ),
+  'ascension': FestivalPhoto(
+    asset: 'assets/festival_photos/ascension.jpg',
+    author: 'MrPanyGoff',
+    license: 'CC BY-SA 3.0',
+  ),
+  'world_blood_donor_day': FestivalPhoto(
+    asset: 'assets/festival_photos/world_blood_donor_day.jpg',
+    author: 'Vegasjon',
+    license: 'CC BY-SA 4.0',
+  ),
+  'childrens_day': FestivalPhoto(
+    asset: 'assets/festival_photos/childrens_day.jpg',
+    author: 'Timothy A. Gonsalves',
+    license: 'CC BY-SA 4.0',
+  ),
 };
+
+

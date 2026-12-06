@@ -54,7 +54,17 @@
    "g": false
   },
   {
-   "r": "thai_pongal",
+   "r": "sankashti_chaturthi",
+   "d": 1831420800000,
+   "t": 1831484955813,
+   "k": 19,
+   "m": "Pausha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "makar_sankranti",
    "d": 1831420800000,
    "t": 1831498890912,
    "k": 0,
@@ -64,7 +74,7 @@
    "g": false
   },
   {
-   "r": "makar_sankranti",
+   "r": "thai_pongal",
    "d": 1831420800000,
    "t": 1831498890912,
    "k": 0,
@@ -204,7 +214,7 @@
    "g": false
   },
   {
-   "r": "maha_shivaratri",
+   "r": "masik_shivaratri",
    "d": 1834876800000,
    "t": 1834945155984,
    "k": 29,
@@ -214,7 +224,7 @@
    "g": false
   },
   {
-   "r": "masik_shivaratri",
+   "r": "maha_shivaratri",
    "d": 1834876800000,
    "t": 1834945155984,
    "k": 29,
@@ -258,6 +268,16 @@
    "d": 1836345600000,
    "t": 1836349020349,
    "k": 15,
+   "m": "Phalguna",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "holi",
+   "d": 1836345600000,
+   "t": 1836350819399,
+   "k": 16,
    "m": "Phalguna",
    "a": false,
    "x": false,
@@ -314,7 +334,7 @@
    "g": false
   },
   {
-   "r": "gudi_padwa",
+   "r": "ugadi",
    "d": 1837728000000,
    "t": 1837730668174,
    "k": 1,
@@ -324,7 +344,7 @@
    "g": false
   },
   {
-   "r": "ugadi",
+   "r": "gudi_padwa",
    "d": 1837728000000,
    "t": 1837730668174,
    "k": 1,
@@ -338,6 +358,16 @@
    "d": 1838332800000,
    "t": 1838357361635,
    "k": 9,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1838505600000,
+   "t": 1838515041115,
+   "k": 11,
    "m": "Chaitra",
    "a": false,
    "x": false,
@@ -498,6 +528,16 @@
    "d": 1841356800000,
    "t": 1841357799502,
    "k": 15,
+   "m": "Vaishakha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1841616000000,
+   "t": 1841676310216,
+   "k": 19,
    "m": "Vaishakha",
    "a": false,
    "x": false,
@@ -964,7 +1004,7 @@
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "amavasya",
    "d": 1852848000000,
    "t": 1852850069776,
    "k": 30,
@@ -974,7 +1014,7 @@
    "g": false
   },
   {
-   "r": "amavasya",
+   "r": "mahalaya_amavasya",
    "d": 1852848000000,
    "t": 1852850069776,
    "k": 30,
@@ -1064,6 +1104,26 @@
    "g": false
   },
   {
+   "r": "pradosham",
+   "d": 1855180800000,
+   "t": 1855231759571,
+   "k": 28,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "dhanteras",
+   "d": 1855180800000,
+   "t": 1855231759571,
+   "k": 28,
+   "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "masik_shivaratri",
    "d": 1855267200000,
    "t": 1855333893709,
@@ -1089,6 +1149,16 @@
    "t": 1855442398185,
    "k": 30,
    "m": "Ashvina",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "govardhan_puja",
+   "d": 1855440000000,
+   "t": 1855451399925,
+   "k": 1,
+   "m": "Kartika",
    "a": false,
    "x": false,
    "g": false
@@ -1144,10 +1214,10 @@
    "g": false
   },
   {
-   "r": "karthika_deepam",
+   "r": "guru_nanak_jayanti",
    "d": 1856736000000,
    "t": 1856738702831,
-   "k": 0,
+   "k": 15,
    "m": "Kartika",
    "a": false,
    "x": false,
@@ -1164,17 +1234,17 @@
    "g": false
   },
   {
-   "r": "kartika_purnima",
+   "r": "karthika_deepam",
    "d": 1856736000000,
    "t": 1856738702831,
-   "k": 15,
+   "k": 0,
    "m": "Kartika",
    "a": false,
    "x": false,
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
+   "r": "kartika_purnima",
    "d": 1856736000000,
    "t": 1856738702831,
    "k": 15,
@@ -1234,6 +1304,16 @@
    "g": false
   },
   {
+   "r": "masik_shivaratri",
+   "d": 1857859200000,
+   "t": 1857862265898,
+   "k": 29,
+   "m": "Kartika",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "amavasya",
    "d": 1857945600000,
    "t": 1857948697447,
@@ -1244,7 +1324,7 @@
    "g": false
   },
   {
-   "r": "ekadashi",
+   "r": "vaikuntha_ekadashi",
    "d": 1858896000000,
    "t": 1858899468249,
    "k": 11,
@@ -1254,7 +1334,7 @@
    "g": false
   },
   {
-   "r": "vaikuntha_ekadashi",
+   "r": "ekadashi",
    "d": 1858896000000,
    "t": 1858899468249,
    "k": 11,
@@ -1274,7 +1354,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "dattatreya_jayanti",
    "d": 1859328000000,
    "t": 1859331645610,
    "k": 15,
@@ -1284,7 +1364,7 @@
    "g": false
   },
   {
-   "r": "dattatreya_jayanti",
+   "r": "purnima",
    "d": 1859328000000,
    "t": 1859331645610,
    "k": 15,

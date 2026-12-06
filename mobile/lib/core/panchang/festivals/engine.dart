@@ -103,9 +103,13 @@ class FestivalEngine {
         out.addAll(_nakshatra(rule, sankrantis, days, months));
         continue;
       }
-      out.addAll(rule.solarRashi != null
-          ? _solar(rule, sankrantis, days, months)
-          : _lunar(rule, days));
+      if (rule.solarRashi != null) {
+        out.addAll(_solar(rule, sankrantis, days, months));
+      } else {
+        final found = _lunar(rule, days);
+        out.addAll(found);
+        out.addAll(_skippedTithi(rule, days, months, found));
+      }
     }
     // Festivals fixed relative to another (for example Bhogi, the day before Makar Sankranti) follow their anchor.
     for (final rule in rules) {
@@ -234,6 +238,63 @@ class FestivalEngine {
       }
     }
     return out;
+  }
+
+  /// A lunar day can be skipped at the rule's observance instant: it starts and ends between two sunrises (Ugadi 2026),
+  /// or between two midnights (Janmashtami 2026). For each lunar month with no match for one of the rule's tithis,
+  /// the rule goes on the day that holds that tithi. Sunrise rules take the first such day; midnight rules take the last.
+  static List<FestivalOccurrence> _skippedTithi(
+    FestivalRule rule,
+    List<_HinduDay?> days,
+    List<LunarMonth> months,
+    List<FestivalOccurrence> found,
+  ) {
+    final out = <FestivalOccurrence>[];
+    for (final m in months) {
+      if (m.adhika && !rule.allowAdhika) continue;
+      if (rule.month != null && m.name != rule.month) continue;
+      for (final t in rule.tithis) {
+        final matched = found.any((o) =>
+            o.rule.id == rule.id &&
+            o.tithi == t &&
+            HinduCalendar.monthAt(months, julianEphemerisDay(o.observanceTime)).startJde == m.startJde);
+        if (matched) continue;
+        final holds = <(_HinduDay, DateTime)>[];
+        for (final d in days) {
+          if (d == null) continue;
+          final at = _tithiWithin(d.sunrise, d.nextSunrise, t);
+          // The tithi itself must fall in this month: a day can straddle the new moon.
+          if (at == null) continue;
+          final atJde = julianEphemerisDay(at);
+          if (atJde < m.startJde || atJde >= m.endJde) continue;
+          holds.add((d, at));
+        }
+        if (holds.isEmpty) continue;
+        final pick = rule.observance == Observance.nishita ? holds.last : holds.first;
+        out.add(FestivalOccurrence(
+          rule: rule,
+          civilDate: pick.$1.civil,
+          observanceTime: pick.$2,
+          tithi: t,
+          monthName: m.name,
+          adhika: m.adhika,
+          kshaya: m.kshaya,
+          ambiguous: false,
+        ));
+      }
+    }
+    return out;
+  }
+
+  /// The first instant in [from, to) when the tithi is [t] (sampled every 1/48 of the span), or null if it does not occur.
+  static DateTime? _tithiWithin(DateTime from, DateTime to, int t) {
+    final span = to.difference(from).inMicroseconds;
+    const steps = 48;
+    for (var k = 0; k <= steps; k++) {
+      final at = from.add(Duration(microseconds: (span * k / steps).round()));
+      if (Elements.tithi(julianEphemerisDay(at)) == t) return at;
+    }
+    return null;
   }
 
   /// Occurrences of [rule]: one for each found occurrence of its anchor, moved by [FestivalRule.dayOffset] days.

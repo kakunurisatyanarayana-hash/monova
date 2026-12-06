@@ -111,6 +111,11 @@ class MonovaTheme {
       scaffoldBackgroundColor: Colors.transparent,
       canvasColor: c.base,
       dividerColor: c.border,
+      // Hover, tap and focus use the theme's accent colour, not the default grey.
+      hoverColor: c.accentStart.withValues(alpha: 0.08),
+      highlightColor: c.accentStart.withValues(alpha: 0.10),
+      splashColor: c.accentStart.withValues(alpha: 0.16),
+      focusColor: c.accentStart.withValues(alpha: 0.12),
       appBarTheme: AppBarTheme(
         backgroundColor: c.base,
         foregroundColor: c.ink,

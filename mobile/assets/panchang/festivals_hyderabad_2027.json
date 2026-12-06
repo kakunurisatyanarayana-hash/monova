@@ -214,6 +214,26 @@
    "g": false
   },
   {
+   "r": "purnima",
+   "d": 1803081600000,
+   "t": 1803091215017,
+   "k": 15,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "sankashti_chaturthi",
+   "d": 1803340800000,
+   "t": 1803400688610,
+   "k": 19,
+   "m": "Magha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "ekadashi",
    "d": 1804032000000,
    "t": 1804035801272,
@@ -244,7 +264,7 @@
    "g": false
   },
   {
-   "r": "maha_shivaratri",
+   "r": "masik_shivaratri",
    "d": 1804291200000,
    "t": 1804359428847,
    "k": 29,
@@ -254,7 +274,7 @@
    "g": false
   },
   {
-   "r": "masik_shivaratri",
+   "r": "maha_shivaratri",
    "d": 1804291200000,
    "t": 1804359428847,
    "k": 29,
@@ -364,7 +384,7 @@
    "g": false
   },
   {
-   "r": "ugadi",
+   "r": "gudi_padwa",
    "d": 1807056000000,
    "t": 1807058187765,
    "k": 1,
@@ -374,7 +394,7 @@
    "g": false
   },
   {
-   "r": "gudi_padwa",
+   "r": "ugadi",
    "d": 1807056000000,
    "t": 1807058187765,
    "k": 1,
@@ -474,6 +494,16 @@
    "g": false
   },
   {
+   "r": "pradosham",
+   "d": 1809302400000,
+   "t": 1809355744253,
+   "k": 28,
+   "m": "Chaitra",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
    "r": "masik_shivaratri",
    "d": 1809388800000,
    "t": 1809456164621,
@@ -544,7 +574,7 @@
    "g": false
   },
   {
-   "r": "purnima",
+   "r": "buddha_purnima",
    "d": 1810771200000,
    "t": 1810771968235,
    "k": 15,
@@ -554,7 +584,7 @@
    "g": false
   },
   {
-   "r": "buddha_purnima",
+   "r": "purnima",
    "d": 1810771200000,
    "t": 1810771968235,
    "k": 15,
@@ -758,6 +788,16 @@
    "d": 1816214400000,
    "t": 1816271068385,
    "k": 19,
+   "m": "Ashadha",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "ekadashi",
+   "d": 1816819200000,
+   "t": 1816827860919,
+   "k": 26,
    "m": "Ashadha",
    "a": false,
    "x": false,
@@ -1024,20 +1064,20 @@
    "g": false
   },
   {
-   "r": "bathukamma",
+   "r": "mahalaya_amavasya",
    "d": 1822262400000,
    "t": 1822264564263,
-   "k": 0,
+   "k": 30,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
    "g": false
   },
   {
-   "r": "mahalaya_amavasya",
+   "r": "bathukamma",
    "d": 1822262400000,
    "t": 1822264564263,
-   "k": 30,
+   "k": 0,
    "m": "Bhadrapada",
    "a": false,
    "x": false,
@@ -1049,6 +1089,16 @@
    "t": 1822264564263,
    "k": 30,
    "m": "Bhadrapada",
+   "a": false,
+   "x": false,
+   "g": false
+  },
+  {
+   "r": "navaratri",
+   "d": 1822262400000,
+   "t": 1822271765061,
+   "k": 1,
+   "m": "Ashvina",
    "a": false,
    "x": false,
    "g": false
@@ -1254,20 +1304,20 @@
    "g": false
   },
   {
-   "r": "karthika_deepam",
+   "r": "guru_nanak_jayanti",
    "d": 1826150400000,
    "t": 1826153411103,
-   "k": 0,
+   "k": 15,
    "m": "Kartika",
    "a": false,
    "x": false,
    "g": false
   },
   {
-   "r": "guru_nanak_jayanti",
+   "r": "karthika_deepam",
    "d": 1826150400000,
    "t": 1826153411103,
-   "k": 15,
+   "k": 0,
    "m": "Kartika",
    "a": false,
    "x": false,
