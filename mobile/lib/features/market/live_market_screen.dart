@@ -902,7 +902,9 @@ class _StatusLine extends StatelessWidget {
     final text = updating
         ? 'Updating the national rate…'
         : rateDate == null && checked == null
-            ? 'The national rate appears when you have an internet connection.'
+            ? (kNationalFeedPaused
+                ? 'National rate paused until a licensed source is connected.'
+                : 'The national rate appears when you have an internet connection.')
             : [
                 if (rateDate != null) 'Rate for ${dayLabel(rateDate!)}',
                 if (checked != null) 'last checked $checked',
