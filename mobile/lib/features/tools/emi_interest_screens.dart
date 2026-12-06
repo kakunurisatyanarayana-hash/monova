@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/calc_ui.dart';
 import '../../core/finance_calc.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 
 /// EMI calculator, in the same look as the loan calculator: a big amount, sliders for rate and tenure,
@@ -33,11 +34,11 @@ class _EmiCalculatorScreenState extends State<EmiCalculatorScreen> {
 
   /// The EMI for the inputs, or null with a message when they cannot be used.
   ({EmiResult? result, String? error}) _compute() {
-    if (_amount <= 0) return (result: null, error: 'Type the loan amount.');
+    if (_amount <= 0) return (result: null, error: tr('fin_int_err_amount'));
     try {
       return (result: FinanceCalc.emi(principal: _amount, annualRatePercent: _rate, months: _months), error: null);
     } catch (_) {
-      return (result: null, error: 'Check the amount, rate and term.');
+      return (result: null, error: tr('fin_int_err_check'));
     }
   }
 
@@ -55,14 +56,14 @@ class _EmiCalculatorScreenState extends State<EmiCalculatorScreen> {
     final calc = _compute();
     final r = calc.result;
     return CalcPage(
-      title: 'EMI calculator',
-      bottom: CalcButton(label: 'New calculation', outlined: true, onTap: _reset),
+      title: tr('fin_int_emi_title'),
+      bottom: CalcButton(label: tr('fin_int_new_calc'), outlined: true, onTap: _reset),
       children: [
-        CalcBigInput(controller: _principal, label: 'Loan amount', onChanged: () => setState(() {})),
+        CalcBigInput(controller: _principal, label: tr('fin_lc_loan_amount'), onChanged: () => setState(() {})),
         const SizedBox(height: 12),
         CalcSlider(
-          label: 'Interest rate',
-          valueText: '${_rate.toStringAsFixed(1)}% a year',
+          label: tr('fin_lc_interest_rate'),
+          valueText: trf('fin_lc_rate_year', {'rate': _rate.toStringAsFixed(1)}),
           value: _rate,
           min: 0,
           max: 20,
@@ -73,32 +74,32 @@ class _EmiCalculatorScreenState extends State<EmiCalculatorScreen> {
         ),
         const SizedBox(height: 12),
         CalcSlider(
-          label: 'Loan tenure',
+          label: tr('fin_int_tenure_slider'),
           valueText: _tenureText(_months),
           value: _months.toDouble(),
           min: 12,
           max: 360,
           divisions: 348,
-          minLabel: '1 year',
-          maxLabel: '30 years',
+          minLabel: tr('fin_lc_year1'),
+          maxLabel: trf('fin_lc_years_n', {'n': 30}),
           onChanged: (v) => setState(() => _months = v.round()),
         ),
         const SizedBox(height: 16),
         if (r != null) ...[
           CalcSummaryCard(
-            title: 'EMI result',
-            highlight: ('EMI amount', money(r.emi)),
+            title: tr('fin_int_emi_result'),
+            highlight: (tr('fin_int_emi_amount'), money(r.emi)),
             rows: [
-              ('Total amount', money(r.totalPayable)),
-              ('Total interest', money(r.totalInterest)),
+              (tr('fin_int_total_amount'), money(r.totalPayable)),
+              (tr('fin_lc_total_interest'), money(r.totalInterest)),
             ],
           ),
           const SizedBox(height: 16),
           CalcStatGrid(items: [
-            ('Loan amount', money(_amount)),
-            ('Interest rate', '${_rate.toStringAsFixed(1)}%'),
-            ('Tenure', _tenureText(_months)),
-            ('Loan type', 'Reducing balance'),
+            (tr('fin_lc_loan_amount'), money(_amount)),
+            (tr('fin_lc_interest_rate'), '${_rate.toStringAsFixed(1)}%'),
+            (tr('fin_int_tenure'), _tenureText(_months)),
+            (tr('fin_lc_loan_type'), tr('fin_int_reducing')),
           ]),
         ] else
           Container(
@@ -107,7 +108,7 @@ class _EmiCalculatorScreenState extends State<EmiCalculatorScreen> {
             child: Text(calc.error ?? '', style: TextStyle(color: c.muted)),
           ),
         const SizedBox(height: 16),
-        Text('Estimate for planning. Your bank\'s schedule may round differently.', style: TextStyle(color: c.muted, fontSize: 12)),
+        Text(tr('fin_int_estimate_note'), style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );
   }
@@ -151,20 +152,20 @@ class _InterestCalculatorScreenState extends State<InterestCalculatorScreen> {
     final c = context.monova;
     final r = _compute();
     return CalcPage(
-      title: 'Interest calculator',
+      title: tr('fin_int_title'),
       children: [
         SegmentedButton<bool>(
-          segments: const [ButtonSegment(value: true, label: Text('Compound (monthly)')), ButtonSegment(value: false, label: Text('Simple'))],
+          segments: [ButtonSegment(value: true, label: Text(tr('fin_int_compound'))), ButtonSegment(value: false, label: Text(tr('fin_int_simple')))],
           selected: {_compound},
           showSelectedIcon: false,
           onSelectionChanged: (s) => setState(() => _compound = s.first),
         ),
         const SizedBox(height: 12),
-        CalcBigInput(controller: _principal, label: 'Amount', onChanged: () => setState(() {})),
+        CalcBigInput(controller: _principal, label: tr('fin_int_amount'), onChanged: () => setState(() {})),
         const SizedBox(height: 12),
         CalcSlider(
-          label: 'Interest rate',
-          valueText: '${_rate.toStringAsFixed(1)}% a year',
+          label: tr('fin_lc_interest_rate'),
+          valueText: trf('fin_lc_rate_year', {'rate': _rate.toStringAsFixed(1)}),
           value: _rate,
           min: 0,
           max: 30,
@@ -175,31 +176,31 @@ class _InterestCalculatorScreenState extends State<InterestCalculatorScreen> {
         ),
         const SizedBox(height: 12),
         CalcSlider(
-          label: 'Time',
-          valueText: _years == 1 ? '1 year' : '$_years years',
+          label: tr('fin_int_time'),
+          valueText: _years == 1 ? tr('fin_lc_year1') : trf('fin_lc_years_n', {'n': _years}),
           value: _years.toDouble(),
           min: 1,
           max: 40,
           divisions: 39,
-          minLabel: '1 year',
-          maxLabel: '40 years',
+          minLabel: tr('fin_lc_year1'),
+          maxLabel: trf('fin_lc_years_n', {'n': 40}),
           onChanged: (v) => setState(() => _years = v.round()),
         ),
         const SizedBox(height: 16),
         if (r != null) ...[
-          CalcHeroTile(label: _compound ? 'Interest earned or owed (compound)' : 'Interest earned or owed (simple)', value: money(r.interest)),
+          CalcHeroTile(label: _compound ? tr('fin_int_earned_compound') : tr('fin_int_earned_simple'), value: money(r.interest)),
           const SizedBox(height: 16),
           CalcStatGrid(items: [
-            ('Amount', money(_amount)),
-            ('Total after $_years ${_years == 1 ? 'year' : 'years'}', money(r.total)),
-            ('Rate', '${_rate.toStringAsFixed(1)}% a year'),
-            ('Method', _compound ? 'Compound, monthly' : 'Simple'),
+            (tr('fin_int_amount'), money(_amount)),
+            (trf('fin_int_total_after', {'time': _years == 1 ? tr('fin_lc_year1') : trf('fin_lc_years_n', {'n': _years})}), money(r.total)),
+            (tr('fin_int_rate'), trf('fin_lc_rate_year', {'rate': _rate.toStringAsFixed(1)})),
+            (tr('fin_int_method'), _compound ? tr('fin_int_compound_monthly') : tr('fin_int_simple')),
           ]),
         ] else
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
-            child: Text('Type the amount to see the interest.', style: TextStyle(color: c.muted)),
+            child: Text(tr('fin_int_type_amount'), style: TextStyle(color: c.muted)),
           ),
       ],
     );
@@ -207,9 +208,9 @@ class _InterestCalculatorScreenState extends State<InterestCalculatorScreen> {
 }
 
 String _tenureText(int months) {
-  if (months < 12) return '$months months';
+  if (months < 12) return trf('fin_lc_months_n', {'n': months});
   final years = months ~/ 12;
   final rest = months % 12;
-  if (rest == 0) return years == 1 ? '1 year' : '$years years';
-  return '$years years $rest months';
+  if (rest == 0) return years == 1 ? tr('fin_lc_year1') : trf('fin_lc_years_n', {'n': years});
+  return trf('fin_lc_years_months', {'y': years, 'm': rest});
 }

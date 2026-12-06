@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/health_history.dart';
 import '../../core/theme.dart';
+import '../../core/i18n.dart';
 
 /// A simple line chart of weight over time, drawn without any chart package.
 /// Shows nothing useful with fewer than two checks, so it shows a short note instead.
@@ -14,7 +15,7 @@ class WeightChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     if (entries.length < 2) {
-      return Text('Your weight chart appears after two saved checks.', style: TextStyle(color: c.muted, fontSize: 12));
+      return Text(tr('health_chart_after_two'), style: TextStyle(color: c.muted, fontSize: 12));
     }
     final ordered = [...entries]..sort((a, b) => a.savedAt.compareTo(b.savedAt));
     return SizedBox(

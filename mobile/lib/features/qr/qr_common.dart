@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/qr_parts.dart';
 import '../../core/qr_payloads.dart';
+import '../../core/i18n.dart';
 
 /// A QR code on a white card, with a title. The card can be captured as a picture with [captureQrPng].
 class QrCard extends StatelessWidget {
@@ -54,12 +55,12 @@ extension on QrCard {
     return [
       for (var i = 0; i < codes.length; i++) ...[
         if (i > 0) const SizedBox(height: 14),
-        Text('Code ${i + 1} of ${codes.length}', style: const TextStyle(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w700)),
+        Text(trf('grp_qr_code_n_of', {'i': i + 1, 'n': codes.length}), style: const TextStyle(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         QrImageView(data: codes[i], size: size, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
       ],
       const SizedBox(height: 10),
-      const Text('Scan all the codes, in order, with MONOVA\'s Scan a code.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 12)),
+      Text(tr('grp_qr_scan_all'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 12)),
     ];
   }
 }

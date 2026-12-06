@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/farm_hierarchy.dart';
 import '../../core/agri/farm_manage.dart';
@@ -67,22 +69,22 @@ class _HarvestHistoryViewState extends State<HarvestHistoryView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: Text('Delete lot ${r.lot.lotNumber}?'),
+          title: Text(trf('farm_hh_delete_title', {'n': r.lot.lotNumber})),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${r.customer} · ${r.field}. Its bags, payments and expenses are removed. The reason is kept in the crop period notes.'),
+              Text(trf('farm_hh_delete_body', {'customer': r.customer, 'field': r.field})),
               const SizedBox(height: 12),
               TextField(
                 controller: reason,
                 autofocus: true,
-                decoration: InputDecoration(labelText: 'Why is it being deleted?', errorText: error),
+                decoration: InputDecoration(labelText: tr('farm_why_deleted'), errorText: error),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('farm_keep_it'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
               onPressed: () {
@@ -92,7 +94,7 @@ class _HarvestHistoryViewState extends State<HarvestHistoryView> {
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('Delete'),
+              child: Text(tr('common_delete')),
             ),
           ],
         ),
@@ -114,7 +116,7 @@ class _HarvestHistoryViewState extends State<HarvestHistoryView> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('No lots saved yet. Enter a lot on the first tab.', style: TextStyle(color: c.muted, fontSize: 16), textAlign: TextAlign.center),
+          child: Text(tr('farm_hh_empty'), style: TextStyle(color: c.muted, fontSize: 16), textAlign: TextAlign.center),
         ),
       );
     }
@@ -126,10 +128,10 @@ class _HarvestHistoryViewState extends State<HarvestHistoryView> {
         final l = r.lot;
         final due = l.balancePaise;
         final status = due == null
-            ? (l.weightsComplete ? 'Rate pending' : '${l.bagWeights.where((w) => w != null).length} of ${l.bagCount} bags weighed')
+            ? (l.weightsComplete ? tr('farm_status_rate_pending') : trf('farm_status_bags_weighed', {'done': l.bagWeights.where((w) => w != null).length, 'total': l.bagCount}))
             : due <= 0
-                ? 'Settled'
-                : 'Still due ₹ ${(due / 100).toStringAsFixed(2)}';
+                ? tr('farm_status_settled')
+                : trf('farm_status_still_due', {'amt': (due / 100).toStringAsFixed(2)});
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
           elevation: 0,
@@ -145,17 +147,17 @@ class _HarvestHistoryViewState extends State<HarvestHistoryView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Lot ${l.lotNumber} · ${r.period.crop}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink)),
+                        Text(trf('farm_lot_title', {'n': l.lotNumber, 'crop': r.period.crop}), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink)),
                         Text('${r.customer} · ${r.field}', style: TextStyle(color: c.muted)),
-                        Text('${_dayText(l.lotDate)}  ·  ${l.netKg == null ? 'weights not complete' : '${l.netKg!.toStringAsFixed(1)} kg net'}', style: TextStyle(color: c.muted)),
+                        Text('${_dayText(l.lotDate)}  ·  ${l.netKg == null ? tr('farm_weights_incomplete') : trf('farm_kg_net', {'kg': l.netKg!.toStringAsFixed(1)})}', style: TextStyle(color: c.muted)),
                         const SizedBox(height: 4),
                         Text(status, style: TextStyle(fontWeight: FontWeight.w700, color: due != null && due > 0 ? c.expense : c.ink)),
                       ],
                     ),
                   ),
                 ),
-                IconButton(tooltip: 'Edit', onPressed: () => _edit(r), icon: const Icon(Icons.edit_outlined)),
-                IconButton(tooltip: 'Delete', onPressed: () => _delete(r), icon: Icon(Icons.delete_outline, color: c.expense)),
+                IconButton(tooltip: tr('farm_edit'), onPressed: () => _edit(r), icon: const Icon(Icons.edit_outlined)),
+                IconButton(tooltip: tr('common_delete'), onPressed: () => _delete(r), icon: Icon(Icons.delete_outline, color: c.expense)),
               ],
             ),
           ),

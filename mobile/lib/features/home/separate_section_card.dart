@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 
 import '../../core/card_store.dart';
 import '../../core/data_revision.dart';
@@ -47,20 +48,20 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Shown separately', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(tr('home_shown_sep'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: MonovaStatTile(label: 'Loans to repay', value: money(w.loanOutstandingCents / 100), color: c.expense)),
+            Expanded(child: MonovaStatTile(label: tr('home_loans_to_repay'), value: money(w.loanOutstandingCents / 100), color: c.expense)),
             const SizedBox(width: 8),
-            Expanded(child: MonovaStatTile(label: 'Loans open', value: '${w.loanCount}')),
+            Expanded(child: MonovaStatTile(label: tr('home_loans_open'), value: '${w.loanCount}')),
             const SizedBox(width: 8),
-            Expanded(child: MonovaStatTile(label: 'Cards saved', value: '${w.cardCount}')),
+            Expanded(child: MonovaStatTile(label: tr('home_cards_saved'), value: '${w.cardCount}')),
           ],
         ),
         const SizedBox(height: 6),
         Text(
-          'Not counted in Your position. Bank accounts and a full credit summary will be added here later.',
+          tr('home_not_counted'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/i18n.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/workspace.dart';
@@ -42,9 +43,9 @@ class HomeScreen extends ConsumerWidget {
     return Column(children: [
       ListTile(
         leading: Icon(role.icon),
-        title: Text('${role.label} dashboard'),
+        title: Text(trf('home_dashboard_of', {'role': role.label})),
         trailing: PopupMenuButton<Workspace>(
-          tooltip: 'Change dashboard',
+          tooltip: tr('home_change_dashboard'),
           icon: const Icon(Icons.tune),
           initialValue: role,
           onSelected: (role) => selectWorkspace(ref, role),
@@ -83,13 +84,13 @@ class _PersonalHome extends ConsumerWidget {
               96,
             ),
             children: [
-              _Header(name: user?.displayName ?? 'there'),
+              _Header(name: user?.displayName ?? tr('home_name_fallback')),
               const SizedBox(height: 16),
               MonovaActionRow(
-                primary: MonovaAction(label: 'Record spending', icon: Icons.north_east_rounded, onPressed: () => showLocalMoneyEntry(context, income: false)),
+                primary: MonovaAction(label: tr('shell_record_spending'), icon: Icons.north_east_rounded, onPressed: () => showLocalMoneyEntry(context, income: false)),
                 secondary: [
-                  MonovaAction(label: 'Record income', icon: Icons.south_west_rounded, onPressed: () => showLocalMoneyEntry(context, income: true)),
-                  MonovaAction(label: 'History', icon: Icons.bar_chart_rounded, onPressed: () => context.push('/monthly-review')),
+                  MonovaAction(label: tr('shell_record_income'), icon: Icons.south_west_rounded, onPressed: () => showLocalMoneyEntry(context, income: true)),
+                  MonovaAction(label: tr('shell_history'), icon: Icons.bar_chart_rounded, onPressed: () => context.push('/monthly-review')),
                 ],
               ),
               const SizedBox(height: 16),
@@ -111,7 +112,7 @@ class _PersonalHome extends ConsumerWidget {
                     border: Border.all(color: c.border),
                   ),
                   child: Text(
-                    'Net worth ${money(d.netWorth)}',
+                    trf('home_net_worth', {'amount': money(d.netWorth)}),
                     style: TextStyle(
                       color: d.netWorth >= 0 ? c.income : c.expense,
                       fontWeight: FontWeight.w700,
@@ -124,8 +125,9 @@ class _PersonalHome extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _Kpi(
-                      label:
-                          'Income · ${monthLabel(d.budget.year, d.budget.month)}',
+                      label: trf('home_income_month', {
+                        'month': monthLabel(d.budget.year, d.budget.month),
+                      }),
                       value: money(d.monthIncome),
                       tone: AmountTone.income,
                     ),
@@ -133,7 +135,7 @@ class _PersonalHome extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _Kpi(
-                      label: 'Spent this month',
+                      label: tr('home_spent_month'),
                       value: money(d.monthExpenses),
                       tone: AmountTone.expense,
                     ),
@@ -142,8 +144,8 @@ class _PersonalHome extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               SectionTitle(
-                'Cards',
-                action: 'See all',
+                tr('home_cards'),
+                action: tr('home_see_all'),
                 onAction: () => context.push('/cards'),
               ),
               const SizedBox(height: 8),
@@ -152,17 +154,15 @@ class _PersonalHome extends ConsumerWidget {
               if (d.cardLimit == 0)
                 MonovaCard(
                   onTap: () => context.push('/cards'),
-                  child: const Text(
-                    'Add a credit card to track limits, bills and due dates.',
-                  ),
+                  child: Text(tr('home_add_card_hint')),
                 ),
               const SizedBox(height: 20),
-              SectionTitle('Due soon'),
+              SectionTitle(tr('home_due_soon')),
               const SizedBox(height: 8),
               if (d.upcoming.isEmpty)
                 MonovaCard(
                   child: Text(
-                    'Nothing due in the next 30 days.',
+                    tr('home_nothing_due'),
                     style: TextStyle(color: c.muted),
                   ),
                 )
@@ -176,7 +176,7 @@ class _PersonalHome extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 20),
-              SectionTitle('Spending · last 6 months'),
+              SectionTitle(tr('home_spending_6m')),
               const SizedBox(height: 8),
               MonovaCard(
                 child: SizedBox(
@@ -186,32 +186,32 @@ class _PersonalHome extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               SectionTitle(
-                'Where it went',
-                action: 'Insights',
+                tr('home_where_went'),
+                action: tr('nav_insights'),
                 onAction: () => context.go('/insights'),
               ),
               const SizedBox(height: 8),
               MonovaCard(child: _CategoryBars(items: d.categories)),
               const SizedBox(height: 20),
               SectionTitle(
-                'Budget',
-                action: 'Plan',
+                tr('home_budget'),
+                action: tr('home_plan'),
                 onAction: () => context.push('/planning'),
               ),
               const SizedBox(height: 8),
               _BudgetCard(budget: d.budget),
               const SizedBox(height: 20),
               SectionTitle(
-                'Recent',
-                action: 'Activity',
+                tr('home_recent'),
+                action: tr('nav_activity'),
                 onAction: () => context.go('/activity'),
               ),
               const SizedBox(height: 8),
               if (d.recent.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.receipt_long_rounded,
-                  title: 'No activity yet',
-                  message: 'Tap + to record your first expense or income.',
+                  title: tr('home_no_activity'),
+                  message: tr('home_tap_plus'),
                 )
               else
                 MonovaCard(
@@ -226,27 +226,27 @@ class _PersonalHome extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   ActionChip(
-                    label: const Text('Accounts'),
+                    label: Text(tr('nav_accounts')),
                     onPressed: () => context.push('/accounts'),
                   ),
                   ActionChip(
-                    label: const Text('Credit manager'),
+                    label: Text(tr('shell_credit_manager')),
                     onPressed: () => context.push('/credit-manager'),
                   ),
                   ActionChip(
-                    label: const Text('Loans & EMI'),
+                    label: Text(tr('nav_loans')),
                     onPressed: () => context.push('/loans'),
                   ),
                   ActionChip(
-                    label: const Text('Savings goals'),
+                    label: Text(tr('home_savings_goals')),
                     onPressed: () => context.push('/planning'),
                   ),
                   ActionChip(
-                    label: const Text('Property and rooms'),
+                    label: Text(tr('home_property_rooms')),
                     onPressed: () => context.push('/property'),
                   ),
                   ActionChip(
-                    label: const Text('Calculators & bill split'),
+                    label: Text(tr('home_calc_split')),
                     onPressed: () => context.push('/tools'),
                   ),
                 ],
@@ -271,8 +271,8 @@ class _Header extends ConsumerWidget {
     final profile = ref.watch(profileProvider).profile;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good morning'
-        : (hour < 17 ? 'Good afternoon' : 'Good evening');
+        ? tr('home_good_morning')
+        : (hour < 17 ? tr('home_good_afternoon') : tr('home_good_evening'));
     final shownName = (profile?.name ?? '').trim().isNotEmpty ? profile!.name.trim() : name;
     final first = shownName.split(' ').first;
     return Row(
@@ -286,14 +286,14 @@ class _Header extends ConsumerWidget {
                 style: TextStyle(color: c.muted, fontWeight: FontWeight.w600),
               ),
               Text(
-                '$greeting, $first',
+                trf('home_greeting', {'greeting': greeting, 'name': first}),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ],
           ),
         ),
         IconButton(
-          tooltip: 'Settings',
+          tooltip: tr('nav_settings'),
           onPressed: () => context.push('/settings'),
           icon: ProfileAvatar(name: profile?.name ?? '', photo: profile?.photo ?? '', radius: 18),
         ),
@@ -336,7 +336,7 @@ class _Halo extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Liquid cash',
+                tr('home_liquid_cash'),
                 style: TextStyle(
                   color: c.muted,
                   fontSize: 12,
@@ -356,7 +356,7 @@ class _Halo extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Receivable ${moneyCompact(d.groupOwedToYou + d.receivablesOutstanding)}',
+                trf('home_receivable', {'amount': moneyCompact(d.groupOwedToYou + d.receivablesOutstanding)}),
                 style: TextStyle(
                   color: c.income,
                   fontSize: 12,
@@ -364,7 +364,7 @@ class _Halo extends StatelessWidget {
                 ),
               ),
               Text(
-                'Payable ${moneyCompact(d.groupYouOwe + d.debtsOutstanding + d.loansOutstanding)}',
+                trf('home_payable', {'amount': moneyCompact(d.groupYouOwe + d.debtsOutstanding + d.loansOutstanding)}),
                 style: TextStyle(
                   color: c.expense,
                   fontSize: 12,
@@ -566,7 +566,7 @@ class _CardStrip extends ConsumerWidget {
                       color: warn ? c.warning : c.accentStart,
                     ),
                     Text(
-                      '${card.utilizationPercent.toStringAsFixed(0)}% used · due ${dayShort(card.nextDueDate)}',
+                      trf('home_card_used_due', {'pct': card.utilizationPercent.toStringAsFixed(0), 'date': dayShort(card.nextDueDate)}),
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                   ],
@@ -675,20 +675,7 @@ class _TrendChart extends StatelessWidget {
               getTitlesWidget: (value, meta) {
                 final i = value.toInt();
                 if (i < 0 || i >= points.length) return const SizedBox.shrink();
-                const names = [
-                  'Jan',
-                  'Feb',
-                  'Mar',
-                  'Apr',
-                  'May',
-                  'Jun',
-                  'Jul',
-                  'Aug',
-                  'Sep',
-                  'Oct',
-                  'Nov',
-                  'Dec',
-                ];
+                final names = [for (var m = 1; m <= 12; m++) tr('home_mon_$m')];
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
@@ -733,7 +720,7 @@ class _CategoryBars extends StatelessWidget {
     final c = context.monova;
     if (items.isEmpty)
       return Text(
-        'No spending recorded this month.',
+        tr('home_no_spend_month'),
         style: TextStyle(color: c.muted),
       );
     return Column(
@@ -785,7 +772,7 @@ class _BudgetCard extends StatelessWidget {
       return MonovaCard(
         onTap: () => context.push('/planning'),
         child: Text(
-          'Set a monthly budget to see how much room you have left.',
+          tr('home_set_budget'),
           style: TextStyle(color: c.muted),
         ),
       );
@@ -802,7 +789,7 @@ class _BudgetCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${money(budget.overallSpent)} of ${money(budget.overallBudget)}',
+                  trf('home_budget_of', {'spent': money(budget.overallSpent), 'total': money(budget.overallBudget)}),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -857,10 +844,10 @@ class _GuestHome extends StatelessWidget {
           const SizedBox(height: 22),
           // The offline build has no accounts, so the sign-in prompt is hidden there.
           if (!ApiConfig.offline)
-            const SignInGate(
-              title: 'Track everything in one place',
-              message: 'Accounts, credit cards, groups, loans, budgets and insights sync to your account. Create one in under a minute.',
-              actionLabel: 'Create account or sign in',
+            SignInGate(
+              title: tr('home_track_title'),
+              message: tr('home_track_msg'),
+              actionLabel: tr('home_create_or_signin'),
             ),
         ],
       ),
@@ -899,22 +886,22 @@ class _QuickActions extends StatelessWidget {
       children: [
         _ActionCircle(
           icon: Icons.call_split_rounded,
-          label: 'Split',
+          label: tr('shell_split'),
           onTap: () => context.push('/tools/split'),
         ),
         _ActionCircle(
           icon: Icons.menu_book_rounded,
-          label: 'Customers',
+          label: tr('nav_credit_book'),
           onTap: () => context.push('/ledger'),
         ),
         _ActionCircle(
           icon: Icons.account_balance_wallet_rounded,
-          label: 'Credit manager',
+          label: tr('shell_credit_manager'),
           onTap: () => context.push('/credit-manager'),
         ),
         _ActionCircle(
           icon: Icons.lock_rounded,
-          label: 'Vault',
+          label: tr('shell_vault'),
           onTap: () => context.push('/vault-hub'),
         ),
       ],
@@ -973,27 +960,27 @@ class _ActionCircle extends StatelessWidget {
 class _FreeToolsGrid extends StatelessWidget {
   const _FreeToolsGrid();
 
-  static const _tools = [
-    (icon: Icons.calculate_rounded, label: 'EMI', route: '/tools/emi'),
-    (icon: Icons.percent_rounded, label: 'Interest', route: '/tools/interest'),
-    (icon: Icons.receipt_long_rounded, label: 'GST', route: '/tools/gst'),
+  static List<({IconData icon, String label, String route})> get _tools => [
+    (icon: Icons.calculate_rounded, label: tr('home_tool_emi'), route: '/tools/emi'),
+    (icon: Icons.percent_rounded, label: tr('home_tool_interest'), route: '/tools/interest'),
+    (icon: Icons.receipt_long_rounded, label: tr('home_tool_gst'), route: '/tools/gst'),
     (
       icon: Icons.request_quote_rounded,
-      label: 'Income tax',
+      label: tr('home_tool_tax'),
       route: '/tools/tax',
     ),
     (
       icon: Icons.call_split_rounded,
-      label: 'Split a bill',
+      label: tr('shell_split_bill'),
       route: '/tools/split',
     ),
     (
       icon: Icons.calculate_outlined,
-      label: 'Scientific',
+      label: tr('home_tool_scientific'),
       route: '/tools/calculator',
     ),
-    (icon: Icons.cake_rounded, label: 'Age', route: '/tools/age'),
-    (icon: Icons.house_rounded, label: 'Rent', route: '/tools/rent'),
+    (icon: Icons.cake_rounded, label: tr('home_tool_age'), route: '/tools/age'),
+    (icon: Icons.house_rounded, label: tr('home_tool_rent'), route: '/tools/rent'),
   ];
 
   @override
@@ -1062,7 +1049,7 @@ class ProfileGreeting extends ConsumerWidget {
     final name = ref.watch(profileProvider).profile?.name ?? '';
     if (name.isEmpty) return const SizedBox.shrink();
     return Text(
-      'Hello, $name',
+      trf('home_hello', {'name': name}),
       style: TextStyle(
         color: color ?? c.ink,
         fontSize: 18,

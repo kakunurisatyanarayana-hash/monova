@@ -10,6 +10,7 @@ import '../../data/finance_repository.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../tools/tools_screens.dart';
+import '../../core/i18n.dart';
 
 /// Groups you split bills with. Balances are calculated by the server, so every device shows the same numbers.
 class GroupsScreen extends ConsumerWidget {
@@ -20,7 +21,7 @@ class GroupsScreen extends ConsumerWidget {
     final c = context.monova;
     if (!ref.watch(sessionProvider).isSignedIn) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Groups')),
+        appBar: AppBar(title: Text(tr('nav_groups'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
@@ -30,16 +31,16 @@ class GroupsScreen extends ConsumerWidget {
                 children: [
                   Icon(Icons.call_split_rounded, color: c.accentStart),
                   const SizedBox(width: 12),
-                  const Expanded(child: Text('Split a bill now', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(tr('grp_split_bill_now'), style: const TextStyle(fontWeight: FontWeight.w700))),
                   Icon(Icons.chevron_right_rounded, color: c.muted),
                 ],
               ),
             ),
             const SizedBox(height: 16),
             SignInGate(
-              title: 'Save groups and balances',
-              message: 'Sign in to keep your groups, settle up with friends and see balances on every device.',
-              actionLabel: 'Sign in to save groups',
+              title: tr('grp_save_title'),
+              message: tr('grp_save_msg'),
+              actionLabel: tr('grp_save_action'),
             ),
           ],
         ),
@@ -47,13 +48,13 @@ class GroupsScreen extends ConsumerWidget {
     }
     final groups = ref.watch(groupsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Groups')),
+      appBar: AppBar(title: Text(tr('nav_groups'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
-        onPressed: () => FormSheet.show<void>(context, title: 'New group', child: const _NewGroupForm()),
+        onPressed: () => FormSheet.show<void>(context, title: tr('grp_new_group'), child: const _NewGroupForm()),
         icon: const Icon(Icons.group_add_rounded),
-        label: const Text('Group'),
+        label: Text(tr('grp_group')),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.refresh(groupsProvider.future),
@@ -66,10 +67,10 @@ class GroupsScreen extends ConsumerWidget {
               if (list.isEmpty)
                 EmptyState(
                   icon: Icons.groups_rounded,
-                  title: 'Split bills without the awkward chase',
-                  message: 'Create a group for a trip, a flat or a dinner. Add who shares, and MONOVA works out who owes whom.',
-                  actionLabel: 'Create a group',
-                  onAction: () => FormSheet.show<void>(context, title: 'New group', child: const _NewGroupForm()),
+                  title: tr('grp_empty_title'),
+                  message: tr('grp_empty_msg'),
+                  actionLabel: tr('grp_create_a_group'),
+                  onAction: () => FormSheet.show<void>(context, title: tr('grp_new_group'), child: const _NewGroupForm()),
                 ),
               for (final g in list)
                 Padding(
@@ -91,7 +92,7 @@ class GroupsScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                              Text('${g.memberCount} people', style: TextStyle(color: c.muted, fontSize: 12)),
+                              Text(trf('grp_people_count', {'n': g.memberCount}), style: TextStyle(color: c.muted, fontSize: 12)),
                             ],
                           ),
                         ),
@@ -116,12 +117,12 @@ class _NetBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    if (net.abs() < 0.005) return Text('Settled', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600));
+    if (net.abs() < 0.005) return Text(tr('grp_settled'), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600));
     final owed = net > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(owed ? 'you are owed' : 'you owe', style: TextStyle(color: c.muted, fontSize: 11)),
+        Text(owed ? tr('grp_you_are_owed') : tr('grp_you_owe'), style: TextStyle(color: c.muted, fontSize: 11)),
         AmountText(money(net.abs()), tone: owed ? AmountTone.income : AmountTone.expense, size: 14),
       ],
     );
@@ -156,7 +157,7 @@ class _NewGroupFormState extends ConsumerState<_NewGroupForm> {
       final group = await ref.read(repositoryProvider).createGroup(_name.text.trim(), emoji: _emoji.text.trim());
       newId = group.id;
       ref.invalidate(groupsProvider);
-    }, success: 'Group created');
+    }, success: tr('grp_created'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok && newId != null) {
@@ -172,11 +173,11 @@ class _NewGroupFormState extends ConsumerState<_NewGroupForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Group name (e.g. Goa trip)'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('grp_name_label')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('grp_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _emoji, decoration: const InputDecoration(labelText: 'Emoji')),
+          TextFormField(controller: _emoji, decoration: InputDecoration(labelText: tr('grp_emoji'))),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Create group')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('grp_create_btn'))),
         ],
       ),
     );
@@ -205,12 +206,12 @@ class GroupDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(detail.maybeWhen(data: (d) => '${d.emoji ?? ''} ${d.name}'.trim(), orElse: () => 'Group')),
+        title: Text(detail.maybeWhen(data: (d) => '${d.emoji ?? ''} ${d.name}'.trim(), orElse: () => tr('grp_group'))),
         actions: [
           IconButton(
-            tooltip: 'Add a person',
+            tooltip: tr('grp_add_person'),
             icon: const Icon(Icons.person_add_alt_1_rounded),
-            onPressed: () => FormSheet.show<void>(context, title: 'Add a person', child: _AddMemberForm(groupId: id)),
+            onPressed: () => FormSheet.show<void>(context, title: tr('grp_add_person'), child: _AddMemberForm(groupId: id)),
           ),
         ],
       ),
@@ -218,9 +219,9 @@ class GroupDetailScreen extends ConsumerWidget {
         data: (d) => FloatingActionButton.extended(
           backgroundColor: c.accentStart,
           foregroundColor: c.onAccent,
-          onPressed: () => FormSheet.show<void>(context, title: 'Split an expense', child: _GroupExpenseForm(groupId: id, members: d.members)),
+          onPressed: () => FormSheet.show<void>(context, title: tr('grp_split_expense'), child: _GroupExpenseForm(groupId: id, members: d.members)),
           icon: const Icon(Icons.receipt_long_rounded),
-          label: const Text('Expense'),
+          label: Text(tr('add_expense')),
         ),
         orElse: () => null,
       ),
@@ -240,20 +241,20 @@ class GroupDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Your position', style: TextStyle(color: c.onAccent.withValues(alpha: 0.8), fontWeight: FontWeight.w600)),
+                        Text(tr('grp_your_position'), style: TextStyle(color: c.onAccent.withValues(alpha: 0.8), fontWeight: FontWeight.w600)),
                         const SizedBox(height: 4),
                         Text(
-                          b.yourNet.abs() < 0.005 ? 'All settled up' : (b.yourNet > 0 ? '+${money(b.yourNet)} owed to you' : '−${money(-b.yourNet)} you owe'),
+                          b.yourNet.abs() < 0.005 ? tr('grp_all_settled') : (b.yourNet > 0 ? trf('grp_owed_to_you', {'amt': money(b.yourNet)}) : trf('grp_you_owe_amt', {'amt': money(-b.yourNet)})),
                           style: TextStyle(color: c.onAccent, fontSize: 24, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const SectionTitle('Who pays whom'),
+                  SectionTitle(tr('grp_who_pays_whom')),
                   const SizedBox(height: 8),
                   if (b.suggestions.isEmpty)
-                    MonovaCard(child: Text('Everyone is settled.', style: TextStyle(color: c.muted)))
+                    MonovaCard(child: Text(tr('grp_everyone_settled'), style: TextStyle(color: c.muted)))
                   else
                     for (final s in b.suggestions)
                       Padding(
@@ -266,8 +267,8 @@ class GroupDetailScreen extends ConsumerWidget {
                               if (detail.maybeWhen(data: (d) => d.members.any((m) => m.isSelf && (m.id == s.fromMemberId || m.id == s.toMemberId)), orElse: () => false)) ...[
                                 const SizedBox(width: 8),
                                 FilledButton.tonal(
-                                  onPressed: () => FormSheet.show<void>(context, title: 'Settle up', child: _SettleForm(groupId: id, suggestion: s)),
-                                  child: const Text('Settle'),
+                                  onPressed: () => FormSheet.show<void>(context, title: tr('grp_settle_up'), child: _SettleForm(groupId: id, suggestion: s)),
+                                  child: Text(tr('grp_settle')),
                                 ),
                               ],
                             ],
@@ -275,7 +276,7 @@ class GroupDetailScreen extends ConsumerWidget {
                         ),
                       ),
                   const SizedBox(height: 16),
-                  const SectionTitle('Members'),
+                  SectionTitle(tr('grp_members')),
                   const SizedBox(height: 8),
                   MonovaCard(
                     child: Wrap(
@@ -285,7 +286,7 @@ class GroupDetailScreen extends ConsumerWidget {
                         for (final m in b.members)
                           Chip(
                             avatar: CircleAvatar(child: Text(m.name.isEmpty ? '?' : m.name[0].toUpperCase(), style: const TextStyle(fontSize: 12))),
-                            label: Text(m.isSelf ? 'You' : m.name),
+                            label: Text(m.isSelf ? tr('grp_you') : m.name),
                           ),
                       ],
                     ),
@@ -294,13 +295,13 @@ class GroupDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const SectionTitle('Expenses'),
+            SectionTitle(tr('grp_expenses')),
             const SizedBox(height: 8),
             expenses.when(
               loading: () => const LoadingBox(),
               error: (e, _) => ErrorState(error: e, onRetry: refreshAll),
               data: (page) => page.items.isEmpty
-                  ? const EmptyState(icon: Icons.receipt_long_rounded, title: 'No shared expenses', message: 'Add the first bill and choose how it is split.')
+                  ? EmptyState(icon: Icons.receipt_long_rounded, title: tr('grp_no_shared_title'), message: tr('grp_no_shared_msg'))
                   : MonovaCard(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(
@@ -311,26 +312,26 @@ class GroupDetailScreen extends ConsumerWidget {
                                 final ok = await showDialog<bool>(
                                   context: context,
                                   builder: (ctx) => AlertDialog(
-                                    title: const Text('Delete this expense?'),
-                                    content: const Text('Balances will be recalculated for everyone.'),
+                                    title: Text(tr('grp_delete_expense_q')),
+                                    content: Text(tr('grp_delete_expense_msg')),
                                     actions: [
-                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+                                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('common_delete'))),
                                     ],
                                   ),
                                 );
                                 if (ok != true) return;
-                                await runAction(context, () => ref.read(repositoryProvider).deleteGroupExpense(id, e.id), success: 'Deleted');
+                                await runAction(context, () => ref.read(repositoryProvider).deleteGroupExpense(id, e.id), success: tr('grp_deleted'));
                                 refreshAll();
                               },
                               title: Text(e.description, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text('Paid by ${e.payerNames.join(', ')} · ${relativeDay(e.occurredOn)}', style: TextStyle(color: c.muted)),
+                              subtitle: Text(trf('grp_paid_by_when', {'names': e.payerNames.join(', '), 'when': relativeDay(e.occurredOn)}), style: TextStyle(color: c.muted)),
                               trailing: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   AmountText(money(e.amount), size: 14),
-                                  Text('your share ${money(e.yourShare)}', style: TextStyle(color: c.muted, fontSize: 11)),
+                                  Text(trf('grp_your_share', {'amt': money(e.yourShare)}), style: TextStyle(color: c.muted, fontSize: 11)),
                                 ],
                               ),
                             ),
@@ -372,7 +373,7 @@ class _AddMemberFormState extends ConsumerState<_AddMemberForm> {
       await ref.read(repositoryProvider).addMember(widget.groupId, _name.text.trim());
       ref.invalidate(groupDetailProvider(widget.groupId));
       ref.invalidate(groupBalancesProvider(widget.groupId));
-    }, success: 'Added');
+    }, success: tr('grp_added'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -385,11 +386,11 @@ class _AddMemberFormState extends ConsumerState<_AddMemberForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Name'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('grp_name')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('grp_required') : null),
           const SizedBox(height: 8),
-          Text('People are added by name for now. They do not need an account.', style: TextStyle(color: context.monova.muted, fontSize: 12)),
+          Text(tr('grp_member_note'), style: TextStyle(color: context.monova.muted, fontSize: 12)),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Add')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('grp_add_btn'))),
         ],
       ),
     );
@@ -434,7 +435,7 @@ class _SettleFormState extends ConsumerState<_SettleForm> {
       ref.invalidate(groupsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Settlement recorded');
+    }, success: tr('grp_settlement_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -448,24 +449,24 @@ class _SettleFormState extends ConsumerState<_SettleForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${widget.suggestion.fromName} → ${widget.suggestion.toName}. You can settle part of it now.', style: TextStyle(color: context.monova.muted)),
+          Text(trf('grp_settle_part', {'from': widget.suggestion.fromName, 'to': widget.suggestion.toName}), style: TextStyle(color: context.monova.muted)),
           const SizedBox(height: 12),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Could not load accounts'),
+            error: (_, __) => Text(tr('grp_accounts_load_err')),
             data: (list) => DropdownButtonFormField<String>(
               initialValue: _accountId,
-              decoration: const InputDecoration(labelText: 'Account the money moves through'),
+              decoration: InputDecoration(labelText: tr('grp_account_moves')),
               menuMaxHeight: 260,
               items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${money(a.currentBalance)}'))],
               onChanged: (v) => setState(() => _accountId = v),
-              validator: (v) => v == null ? 'Choose an account' : null,
+              validator: (v) => v == null ? tr('grp_choose_account') : null,
             ),
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('grp_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Record settlement')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('grp_record_settlement'))),
         ],
       ),
     );
@@ -519,11 +520,11 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
     final amount = parseAmount(_amount.text)!;
     final participants = widget.members.where((m) => _included.contains(m.id)).toList();
     if (participants.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose who shares this expense')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('grp_choose_sharers'))));
       return;
     }
     if (_payerIsSelf && _accountId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose the account you paid from')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('grp_choose_paid_account'))));
       return;
     }
 
@@ -554,7 +555,7 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
       ref.invalidate(groupsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Expense split');
+    }, success: tr('grp_expense_split_done'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -565,10 +566,10 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
     final c = context.monova;
     final accounts = ref.watch(accountsProvider);
     final hint = switch (_mode) {
-      'Exact' => 'Enter each person\'s exact share. They must add up to the total.',
-      'Percent' => 'Enter each person\'s percentage. They must add up to 100.',
-      'Shares' => 'Enter relative shares, e.g. 2 for two adults and 1 for a child.',
-      _ => 'Split evenly between the people you select.',
+      'Exact' => tr('grp_hint_exact'),
+      'Percent' => tr('grp_hint_percent'),
+      'Shares' => tr('grp_hint_shares'),
+      _ => tr('grp_hint_equal'),
     };
 
     return Form(
@@ -576,25 +577,25 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _description, decoration: const InputDecoration(labelText: 'What was it for?'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _description, decoration: InputDecoration(labelText: tr('grp_what_for')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('grp_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Total amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('grp_total_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _payerId,
-            decoration: const InputDecoration(labelText: 'Paid by'),
+            decoration: InputDecoration(labelText: tr('grp_paid_by_label')),
             menuMaxHeight: 260,
-            items: [for (final m in widget.members) DropdownMenuItem(value: m.id, child: Text(m.isSelf ? 'You' : m.name))],
+            items: [for (final m in widget.members) DropdownMenuItem(value: m.id, child: Text(m.isSelf ? tr('grp_you') : m.name))],
             onChanged: (v) => setState(() => _payerId = v!),
           ),
           if (_payerIsSelf) ...[
             const SizedBox(height: 12),
             accounts.when(
               loading: () => const LinearProgressIndicator(),
-              error: (_, __) => const Text('Could not load accounts'),
+              error: (_, __) => Text(tr('grp_accounts_load_err')),
               data: (list) => DropdownButtonFormField<String>(
                 initialValue: _accountId,
-                decoration: const InputDecoration(labelText: 'Paid from account'),
+                decoration: InputDecoration(labelText: tr('grp_paid_from_account')),
                 menuMaxHeight: 260,
                 items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${money(a.currentBalance)}'))],
                 onChanged: (v) => setState(() => _accountId = v),
@@ -603,11 +604,11 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
           ],
           const SizedBox(height: 16),
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'Equal', label: Text('Equal')),
-              ButtonSegment(value: 'Exact', label: Text('Exact')),
+            segments: [
+              ButtonSegment(value: 'Equal', label: Text(tr('grp_mode_equal'))),
+              ButtonSegment(value: 'Exact', label: Text(tr('grp_mode_exact'))),
               ButtonSegment(value: 'Percent', label: Text('%')),
-              ButtonSegment(value: 'Shares', label: Text('Shares')),
+              ButtonSegment(value: 'Shares', label: Text(tr('grp_mode_shares'))),
             ],
             selected: {_mode},
             showSelectedIcon: false,
@@ -629,7 +630,7 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
                     }
                   }),
                 ),
-                Expanded(child: Text(m.isSelf ? 'You' : m.name)),
+                Expanded(child: Text(m.isSelf ? tr('grp_you') : m.name)),
                 if (_mode != 'Equal')
                   SizedBox(
                     width: 110,
@@ -637,13 +638,13 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
                       controller: _values[m.id],
                       enabled: _included.contains(m.id),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-                      decoration: InputDecoration(labelText: _mode == 'Percent' ? '%' : (_mode == 'Shares' ? 'Shares' : 'Amount')),
+                      decoration: InputDecoration(labelText: _mode == 'Percent' ? '%' : (_mode == 'Shares' ? tr('grp_mode_shares') : tr('grp_amount'))),
                     ),
                   ),
               ],
             ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save expense')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('grp_save_expense'))),
         ],
       ),
     );

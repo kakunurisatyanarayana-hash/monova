@@ -4,12 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 
-const _accountTypes = {'Bank': 'Bank account', 'Savings': 'Savings', 'Cash': 'Cash', 'Wallet': 'Wallet'};
+Map<String, String> get _accountTypes => {
+      'Bank': tr('ledger_acc_type_bank'),
+      'Savings': tr('ledger_acc_type_savings'),
+      'Cash': tr('ledger_acc_type_cash'),
+      'Wallet': tr('ledger_acc_type_wallet'),
+    };
 
 /// Bank accounts and cash with calculated balances. Balances come from the ledger, never typed in directly.
 class AccountsScreen extends ConsumerWidget {
@@ -21,15 +27,15 @@ class AccountsScreen extends ConsumerWidget {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Accounts'),
-        actions: [IconButton(tooltip: 'Credit cards', icon: const Icon(Icons.credit_card_rounded), onPressed: () => context.push('/cards'))],
+        title: Text(tr('ledger_acc_title')),
+        actions: [IconButton(tooltip: tr('nav_credit_cards'), icon: const Icon(Icons.credit_card_rounded), onPressed: () => context.push('/cards'))],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
-        onPressed: () => FormSheet.show<void>(context, title: 'New account', child: const _AccountForm()),
+        onPressed: () => FormSheet.show<void>(context, title: tr('ledger_acc_new_account'), child: const _AccountForm()),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Account'),
+        label: Text(tr('ledger_acc_fab')),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.refresh(accountsProvider.future),
@@ -46,7 +52,7 @@ class AccountsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Total across accounts', style: TextStyle(color: c.onAccent.withValues(alpha: 0.8), fontWeight: FontWeight.w600)),
+                      Text(tr('ledger_acc_total'), style: TextStyle(color: c.onAccent.withValues(alpha: 0.8), fontWeight: FontWeight.w600)),
                       const SizedBox(height: 6),
                       Text(money(total), style: TextStyle(color: c.onAccent, fontSize: 30, fontWeight: FontWeight.w800)),
                     ],
@@ -56,10 +62,10 @@ class AccountsScreen extends ConsumerWidget {
                 if (list.isEmpty)
                   EmptyState(
                     icon: Icons.account_balance_rounded,
-                    title: 'Add your first account',
-                    message: 'Enter the opening balance. Every later movement updates it automatically.',
-                    actionLabel: 'Add account',
-                    onAction: () => FormSheet.show<void>(context, title: 'New account', child: const _AccountForm()),
+                    title: tr('ledger_acc_empty_title'),
+                    message: tr('ledger_acc_empty_msg'),
+                    actionLabel: tr('ledger_acc_add_account'),
+                    onAction: () => FormSheet.show<void>(context, title: tr('ledger_acc_new_account'), child: const _AccountForm()),
                   ),
                 for (final a in list)
                   Padding(
@@ -79,7 +85,7 @@ class AccountsScreen extends ConsumerWidget {
                               children: [
                                 Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                 Text(
-                                  '${_accountTypes[a.type] ?? a.type}${a.bankName.isEmpty ? '' : ' · ${a.bankName}'}${a.isActive ? '' : ' · inactive'}',
+                                  '${_accountTypes[a.type] ?? a.type}${a.bankName.isEmpty ? '' : ' · ${a.bankName}'}${a.isActive ? '' : ' · ${tr('ledger_acc_inactive')}'}',
                                   style: TextStyle(color: c.muted, fontSize: 12),
                                 ),
                               ],
@@ -134,7 +140,7 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
           );
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Account added');
+    }, success: tr('ledger_acc_account_added'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -147,13 +153,13 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Account name'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('ledger_acc_name')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('ledger_acc_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _bank, decoration: const InputDecoration(labelText: 'Bank (optional)')),
+          TextFormField(controller: _bank, decoration: InputDecoration(labelText: tr('ledger_acc_bank'))),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _type,
-            decoration: const InputDecoration(labelText: 'Type'),
+            decoration: InputDecoration(labelText: tr('ledger_acc_type')),
             menuMaxHeight: 260,
             items: [for (final e in _accountTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) => setState(() => _type = v ?? 'Bank'),
@@ -162,11 +168,11 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
           TextFormField(
             controller: _opening,
             keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), inputFormatters: signedDecimalFormatters,
-            decoration: const InputDecoration(labelText: 'Opening balance', prefixText: '₹ '),
-            validator: (v) => double.tryParse((v ?? '').replaceAll(',', '')) == null ? 'Enter a number' : null,
+            decoration: InputDecoration(labelText: tr('ledger_acc_opening'), prefixText: '₹ '),
+            validator: (v) => double.tryParse((v ?? '').replaceAll(',', '')) == null ? tr('ledger_acc_err_number') : null,
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save account')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('ledger_acc_save_account'))),
         ],
       ),
     );
@@ -193,7 +199,7 @@ class AccountDetailScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(account?.name ?? 'Account')),
+      appBar: AppBar(title: Text(account?.name ?? tr('ledger_acc_fab'))),
       body: history.when(
         loading: () => const LoadingBox(),
         error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(accountHistoryProvider(id))),
@@ -205,19 +211,19 @@ class AccountDetailScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Current balance', style: TextStyle(color: c.muted)),
+                    Text(tr('ledger_acc_current_balance'), style: TextStyle(color: c.muted)),
                     const SizedBox(height: 4),
                     Text(money(account.currentBalance), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    Text('Opening ${money(account.openingBalance)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                    Text(trf('ledger_acc_opening_line', {'amount': money(account.openingBalance)}), style: TextStyle(color: c.muted, fontSize: 12)),
                   ],
                 ),
               ),
             const SizedBox(height: 16),
-            const SectionTitle('Activity'),
+            SectionTitle(tr('ledger_acc_activity')),
             const SizedBox(height: 8),
             if (page.items.isEmpty)
-              const EmptyState(icon: Icons.timeline_rounded, title: 'No movements yet', message: 'Money in and out of this account will be listed here.')
+              EmptyState(icon: Icons.timeline_rounded, title: tr('ledger_acc_no_moves'), message: tr('ledger_acc_no_moves_msg'))
             else
               MonovaCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -252,13 +258,13 @@ class CardsScreen extends ConsumerWidget {
     final cards = ref.watch(cardsProvider);
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: const Text('Credit cards')),
+      appBar: AppBar(title: Text(tr('nav_credit_cards'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
-        onPressed: () => FormSheet.show<void>(context, title: 'Add credit card', child: const _CardForm()),
+        onPressed: () => FormSheet.show<void>(context, title: tr('ledger_acc_add_card_title'), child: const _CardForm()),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Card'),
+        label: Text(tr('ledger_acc_card_fab')),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.refresh(cardsProvider.future),
@@ -271,10 +277,10 @@ class CardsScreen extends ConsumerWidget {
               if (list.isEmpty)
                 EmptyState(
                   icon: Icons.credit_card_rounded,
-                  title: 'No cards yet',
-                  message: 'Add a card to see your outstanding balance and due dates.',
-                  actionLabel: 'Add card',
-                  onAction: () => FormSheet.show<void>(context, title: 'Add credit card', child: const _CardForm()),
+                  title: tr('ledger_acc_no_cards'),
+                  message: tr('ledger_acc_no_cards_msg'),
+                  actionLabel: tr('ledger_acc_add_card'),
+                  onAction: () => FormSheet.show<void>(context, title: tr('ledger_acc_add_card_title'), child: const _CardForm()),
                 ),
               for (final card in list)
                 Padding(
@@ -293,14 +299,14 @@ class CardsScreen extends ConsumerWidget {
                         const SizedBox(height: 14),
                         Row(
                           children: [
-                            Expanded(child: _Stat(label: 'Outstanding', value: money(card.outstanding), tone: AmountTone.expense)),
-                            Expanded(child: _Stat(label: 'Available', value: money(card.availableCredit), tone: AmountTone.income)),
+                            Expanded(child: _Stat(label: tr('ledger_acc_outstanding'), value: money(card.outstanding), tone: AmountTone.expense)),
+                            Expanded(child: _Stat(label: tr('ledger_acc_available'), value: money(card.availableCredit), tone: AmountTone.income)),
                           ],
                         ),
                         const SizedBox(height: 14),
                         ProgressBar(value: card.utilizationPercent, color: card.utilizationPercent >= 70 ? c.warning : c.accentStart),
                         const SizedBox(height: 6),
-                        Text('${card.utilizationPercent.toStringAsFixed(1)}% of ${money(card.creditLimit)} limit', style: TextStyle(color: c.muted, fontSize: 12)),
+                        Text(trf('ledger_acc_limit_line', {'pct': card.utilizationPercent.toStringAsFixed(1), 'limit': money(card.creditLimit)}), style: TextStyle(color: c.muted, fontSize: 12)),
                         const SizedBox(height: 12),
                         Row(
                           children: [
@@ -308,7 +314,7 @@ class CardsScreen extends ConsumerWidget {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'Next due ${dayLabel(card.nextDueDate)} · statement day ${card.statementDay}',
+                                trf('ledger_acc_next_due', {'date': dayLabel(card.nextDueDate), 'day': card.statementDay}),
                                 style: TextStyle(color: c.muted, fontSize: 12),
                               ),
                             ),
@@ -318,8 +324,8 @@ class CardsScreen extends ConsumerWidget {
                         Align(
                           alignment: Alignment.centerRight,
                           child: FilledButton.tonal(
-                            onPressed: card.outstanding <= 0 ? null : () => FormSheet.show<void>(context, title: 'Pay card bill', child: _PayCardForm(card: card)),
-                            child: const Text('Pay bill'),
+                            onPressed: card.outstanding <= 0 ? null : () => FormSheet.show<void>(context, title: tr('ledger_acc_pay_card_title'), child: _PayCardForm(card: card)),
+                            child: Text(tr('ledger_acc_pay_bill')),
                           ),
                         ),
                       ],
@@ -394,7 +400,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
           );
       ref.invalidate(cardsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Card added');
+    }, success: tr('ledger_acc_card_added'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -402,7 +408,7 @@ class _CardFormState extends ConsumerState<_CardForm> {
 
   String? _day(String? v) {
     final n = int.tryParse(v ?? '');
-    return (n == null || n < 1 || n > 28) ? 'Use a day from 1 to 28' : null;
+    return (n == null || n < 1 || n > 28) ? tr('ledger_acc_err_day') : null;
   }
 
   @override
@@ -412,23 +418,23 @@ class _CardFormState extends ConsumerState<_CardForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _issuer, decoration: const InputDecoration(labelText: 'Issuer (e.g. HDFC)'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _issuer, decoration: InputDecoration(labelText: tr('ledger_acc_issuer')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('ledger_acc_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Card name'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('ledger_acc_card_name')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('ledger_acc_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _last4, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, maxLength: 4, decoration: const InputDecoration(labelText: 'Last four digits', counterText: ''), validator: (v) => (v == null || v.length != 4 || int.tryParse(v) == null) ? 'Enter four digits' : null),
+          TextFormField(controller: _last4, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, maxLength: 4, decoration: InputDecoration(labelText: tr('ledger_acc_last4'), counterText: ''), validator: (v) => (v == null || v.length != 4 || int.tryParse(v) == null) ? tr('ledger_acc_err_last4') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Credit limit', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_acc_credit_limit'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: TextFormField(controller: _statement, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: const InputDecoration(labelText: 'Statement day'), validator: _day)),
+              Expanded(child: TextFormField(controller: _statement, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_acc_statement_day')), validator: _day)),
               const SizedBox(width: 12),
-              Expanded(child: TextFormField(controller: _due, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: const InputDecoration(labelText: 'Due day'), validator: _day)),
+              Expanded(child: TextFormField(controller: _due, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_acc_due_day')), validator: _day)),
             ],
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save card')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('ledger_acc_save_card'))),
         ],
       ),
     );
@@ -470,7 +476,7 @@ class _PayCardFormState extends ConsumerState<_PayCardForm> {
       ref.invalidate(cardsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Bill paid');
+    }, success: tr('ledger_acc_bill_paid'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -484,25 +490,25 @@ class _PayCardFormState extends ConsumerState<_PayCardForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Outstanding ${money(widget.card.outstanding)}. A bill payment moves money from your account and is not counted as an expense.',
+          Text(trf('ledger_acc_pay_explain', {'amount': money(widget.card.outstanding)}),
               style: TextStyle(color: context.monova.muted)),
           const SizedBox(height: 16),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Could not load accounts'),
+            error: (_, __) => Text(tr('ledger_acc_load_err')),
             data: (list) => DropdownButtonFormField<String>(
               initialValue: _accountId,
-              decoration: const InputDecoration(labelText: 'Pay from'),
+              decoration: InputDecoration(labelText: tr('ledger_acc_pay_from')),
               menuMaxHeight: 260,
               items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${money(a.currentBalance)}'))],
               onChanged: (v) => setState(() => _accountId = v),
-              validator: (v) => v == null ? 'Choose an account' : null,
+              validator: (v) => v == null ? tr('ledger_acc_choose_account') : null,
             ),
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_acc_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Pay')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('ledger_acc_pay'))),
         ],
       ),
     );

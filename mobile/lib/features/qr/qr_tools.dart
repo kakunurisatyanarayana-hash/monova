@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../property/map_picker.dart';
 import 'qr_common.dart';
+import '../../core/i18n.dart';
 
 /// Monova QR: wedding invitations, location codes, guest entry, any code, and scanning.
 class QrHubScreen extends StatelessWidget {
@@ -52,15 +53,15 @@ class QrHubScreen extends StatelessWidget {
           MonovaCard(
             padding: const EdgeInsets.all(14),
             child: Text(
-              'Make and scan QR codes on this phone. Nothing needs an account or an internet connection, except opening a map or a web link.',
+              tr('grp_qr_intro'),
               style: TextStyle(color: c.muted, height: 1.4),
             ),
           ),
           const SizedBox(height: 14),
-          tile(Icons.celebration_outlined, 'Wedding invitations', 'Invitation card with a QR code, shared as a picture or PDF', '/qr/invites'),
-          tile(Icons.place_rounded, 'Location code', 'A map code for a venue, hotel or meeting place', '/qr/location'),
-          tile(Icons.qr_code_2_rounded, 'Make any code', 'Text, web link, contact card, Wi-Fi, business or payment link', '/qr/make'),
-          tile(Icons.qr_code_scanner_rounded, 'Scan a code', 'Read a code with the camera. Links open only when you confirm', '/qr/scan'),
+          tile(Icons.celebration_outlined, tr('grp_qr_wedding_title'), tr('grp_qr_wedding_sub'), '/qr/invites'),
+          tile(Icons.place_rounded, tr('grp_qr_location_title'), tr('grp_qr_location_sub'), '/qr/location'),
+          tile(Icons.qr_code_2_rounded, tr('grp_qr_make_title'), tr('grp_qr_make_sub'), '/qr/make'),
+          tile(Icons.qr_code_scanner_rounded, tr('grp_qr_scan_title'), tr('grp_qr_scan_sub'), '/qr/scan'),
         ],
       ),
     );
@@ -113,20 +114,20 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
     final payload = _payload();
     final problem = payload == null ? null : payloadProblem(payload);
     final info = [
-      if (_directions.text.trim().isNotEmpty) 'Directions: ${_directions.text.trim()}',
-      if (_parking.text.trim().isNotEmpty) 'Parking: ${_parking.text.trim()}',
+      if (_directions.text.trim().isNotEmpty) trf('grp_qr_directions_line', {'text': _directions.text.trim()}),
+      if (_parking.text.trim().isNotEmpty) trf('grp_qr_parking_line', {'text': _parking.text.trim()}),
     ].join('\n');
     return Scaffold(
-      appBar: AppBar(title: const Text('Location code')),
+      appBar: AppBar(title: Text(tr('grp_qr_location_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Place name (for example Garden Hall)'), onChanged: (_) => setState(() {})),
+          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_qr_place_name')), onChanged: (_) => setState(() {})),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _pick,
             icon: const Icon(Icons.map_rounded, size: 18),
-            label: Text(_point == null ? 'Pick the place on the map' : 'Place chosen · change'),
+            label: Text(_point == null ? tr('grp_qr_pick_place') : tr('grp_qr_place_chosen')),
           ),
           if (_point != null)
             Padding(
@@ -137,14 +138,14 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
               ),
             ),
           const SizedBox(height: 12),
-          TextField(controller: _directions, minLines: 1, maxLines: 3, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Directions (optional)'), onChanged: (_) => setState(() {})),
+          TextField(controller: _directions, minLines: 1, maxLines: 3, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('grp_qr_directions_opt')), onChanged: (_) => setState(() {})),
           const SizedBox(height: 12),
-          TextField(controller: _parking, decoration: const InputDecoration(labelText: 'Parking (optional)'), onChanged: (_) => setState(() {})),
+          TextField(controller: _parking, decoration: InputDecoration(labelText: tr('grp_qr_parking_opt')), onChanged: (_) => setState(() {})),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('Map link')),
-              ButtonSegment(value: false, label: Text('Map app code')),
+            segments: [
+              ButtonSegment(value: true, label: Text(tr('grp_qr_map_link'))),
+              ButtonSegment(value: false, label: Text(tr('grp_qr_map_code'))),
             ],
             selected: {_mapLink},
             onSelectionChanged: (s) => setState(() => _mapLink = s.first),
@@ -152,8 +153,8 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
           const SizedBox(height: 6),
           Text(
             _mapLink
-                ? 'A map link opens in the map app the guest uses.'
-                : 'A location code is read directly by map apps that support it.',
+                ? tr('grp_qr_note_link')
+                : tr('grp_qr_note_code'),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           if (problem != null) ...[
@@ -162,15 +163,15 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
           ],
           if (payload != null && problem == null) ...[
             const SizedBox(height: 16),
-            QrCard(payload: payload, boundaryKey: _cardKey, title: _name.text.trim().isEmpty ? 'Location' : _name.text.trim(), subtitle: info, size: 220),
+            QrCard(payload: payload, boundaryKey: _cardKey, title: _name.text.trim().isEmpty ? tr('grp_qr_location') : _name.text.trim(), subtitle: info, size: 220),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () async {
                 final png = await captureQrPng(_cardKey);
-                if (png != null) await shareQrPng(png, fileName: 'location.png', text: 'Location: ${_name.text.trim()}');
+                if (png != null) await shareQrPng(png, fileName: 'location.png', text: trf('grp_qr_location_share', {'name': _name.text.trim()}));
               },
               icon: const Icon(Icons.share_rounded),
-              label: const Text('Share as picture'),
+              label: Text(tr('grp_qr_share_picture')),
             ),
           ],
           if (_error != null) Text(_error!, style: TextStyle(color: c.expense)),
@@ -218,12 +219,23 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
   }
 
   String get _label => switch (_kind) {
-        'Text' => 'Text',
-        'Web link' || 'Personal profile link' || 'Property or service listing link' || 'Payment link' => 'Web address (https://…)',
-        'Contact card' => 'Name',
-        'Wi-Fi' => 'Network name (SSID)',
-        'Business details' => 'Business name',
+        'Text' => tr('grp_qr_k_text'),
+        'Web link' || 'Personal profile link' || 'Property or service listing link' || 'Payment link' => tr('grp_qr_l_web'),
+        'Contact card' => tr('grp_name'),
+        'Wi-Fi' => tr('grp_qr_l_ssid'),
+        'Business details' => tr('grp_qr_l_business'),
         _ => '',
+      };
+
+  String _kindLabel(String k) => switch (k) {
+        'Text' => tr('grp_qr_k_text'),
+        'Web link' => tr('grp_qr_k_web'),
+        'Contact card' => tr('grp_qr_k_contact'),
+        'Business details' => tr('grp_qr_k_business'),
+        'Personal profile link' => tr('grp_qr_k_profile'),
+        'Property or service listing link' => tr('grp_qr_k_listing'),
+        'Payment link' => tr('grp_qr_k_payment'),
+        _ => k,
       };
 
   void _make() {
@@ -232,23 +244,23 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
     final a = _a.text.trim();
     switch (_kind) {
       case 'Text':
-        if (a.isEmpty) problem = 'Type the text to put in the code.';
+        if (a.isEmpty) problem = tr('grp_qr_e_text');
         payload = a;
       case 'Web link' || 'Personal profile link' || 'Property or service listing link' || 'Payment link':
         final uri = Uri.tryParse(a);
         if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) {
-          problem = 'Enter a full web address that starts with https://';
+          problem = tr('grp_qr_e_url');
         }
         payload = a;
       case 'Contact card':
-        if (a.isEmpty) problem = 'Enter the name.';
+        if (a.isEmpty) problem = tr('grp_qr_e_name');
         payload = contactPayload(name: a, phone: _b.text.trim(), email: _c.text.trim());
       case 'Wi-Fi':
-        if (a.isEmpty) problem = 'Enter the network name.';
-        if (_security != 'nopass' && _b.text.isEmpty) problem = 'Enter the Wi-Fi password, or choose Open network.';
+        if (a.isEmpty) problem = tr('grp_qr_e_ssid');
+        if (_security != 'nopass' && _b.text.isEmpty) problem = tr('grp_qr_e_wifi_pw');
         payload = wifiPayload(ssid: a, password: _b.text, security: _security);
       case 'Business details':
-        if (a.isEmpty) problem = 'Enter the business name.';
+        if (a.isEmpty) problem = tr('grp_qr_e_business');
         payload = contactPayload(name: a, phone: _b.text.trim(), email: _c.text.trim(), organisation: a);
     }
     if (problem == null && payload != null) problem = payloadProblem(payload);
@@ -263,20 +275,20 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
     final c = context.monova;
     final showSecond = _kind == 'Contact card' || _kind == 'Business details' || _kind == 'Wi-Fi';
     final secondLabel = switch (_kind) {
-      'Wi-Fi' => 'Password',
-      'Contact card' || 'Business details' => 'Phone',
+      'Wi-Fi' => tr('grp_qr_l_password'),
+      'Contact card' || 'Business details' => tr('grp_qr_l_phone'),
       _ => '',
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Make a code')),
+      appBar: AppBar(title: Text(tr('grp_qr_make_a_code'))),
       body: ListView(
         // Extra top space so the floating label of the first field is not touching the app bar.
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
           DropdownButtonFormField<String>(
             initialValue: _kind,
-            decoration: const InputDecoration(labelText: 'What is the code for?'),
-            items: [for (final k in _kinds) DropdownMenuItem(value: k, child: Text(k))],
+            decoration: InputDecoration(labelText: tr('grp_qr_what_for')),
+            items: [for (final k in _kinds) DropdownMenuItem(value: k, child: Text(_kindLabel(k)))],
             onChanged: (v) => setState(() {
               _kind = v ?? _kind;
               _payload = null;
@@ -292,17 +304,17 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
           ],
           if (_kind == 'Contact card' || _kind == 'Business details') ...[
             const SizedBox(height: 12),
-            TextField(controller: _c, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email (optional)')),
+            TextField(controller: _c, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tr('grp_qr_l_email_opt'))),
           ],
           if (_kind == 'Wi-Fi') ...[
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _security,
-              decoration: const InputDecoration(labelText: 'Security'),
-              items: const [
-                DropdownMenuItem(value: 'WPA', child: Text('WPA or WPA2 (most networks)')),
-                DropdownMenuItem(value: 'WEP', child: Text('WEP (old networks)')),
-                DropdownMenuItem(value: 'nopass', child: Text('Open network (no password)')),
+              decoration: InputDecoration(labelText: tr('grp_qr_security')),
+              items: [
+                DropdownMenuItem(value: 'WPA', child: Text(tr('grp_qr_sec_wpa'))),
+                DropdownMenuItem(value: 'WEP', child: Text(tr('grp_qr_sec_wep'))),
+                DropdownMenuItem(value: 'nopass', child: Text(tr('grp_qr_sec_open'))),
               ],
               onChanged: (v) => setState(() => _security = v ?? _security),
             ),
@@ -311,12 +323,12 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Use a web page that takes the payment (https). Payment apps\' own links (upi://) are not made into codes, because scanners refuse them.',
+                tr('grp_qr_payment_note'),
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
               ),
             ),
           const SizedBox(height: 14),
-          FilledButton(onPressed: _make, child: const Text('Make the code')),
+          FilledButton(onPressed: _make, child: Text(tr('grp_qr_make_btn'))),
           if (_error != null) ...[
             const SizedBox(height: 10),
             Text(_error!, style: TextStyle(color: c.expense)),
@@ -331,7 +343,7 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
                 if (png != null) await shareQrPng(png, fileName: 'monova-code.png');
               },
               icon: const Icon(Icons.share_rounded),
-              label: const Text('Share as picture'),
+              label: Text(tr('grp_qr_share_picture')),
             ),
           ],
         ],

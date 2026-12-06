@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/farm_hierarchy.dart';
 import '../../core/agri/farm_store_json.dart';
@@ -51,7 +53,7 @@ class _SettleScreenState extends State<SettleScreen> {
     });
   }
 
-  String _personName(String id) => _people.where((p) => p.id == id).map((p) => p.name).firstOrNull ?? 'Unknown person';
+  String _personName(String id) => _people.where((p) => p.id == id).map((p) => p.name).firstOrNull ?? tr('farm_unknown_person');
 
   String _fieldName(String id) => _fields.where((f) => f.id == id).map((f) => f.name).firstOrNull ?? '-';
 
@@ -76,26 +78,26 @@ class _SettleScreenState extends State<SettleScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Pay ${_personName(workerId)}'),
+        title: Text(trf('farm_pay_title', {'name': _personName(workerId)})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Still owed: ${_rs(owed)}'),
+            Text(trf('farm_still_owed', {'amt': _rs(owed)})),
             const SizedBox(height: 12),
             TextField(
               controller: amount,
               autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-              decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Paid now'),
+              decoration: InputDecoration(prefixText: '₹ ', labelText: tr('farm_paid_now')),
             ),
             const SizedBox(height: 8),
-            TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)', hintText: 'For example: cash, advance')),
+            TextField(controller: note, decoration: InputDecoration(labelText: tr('farm_note_opt'), hintText: tr('farm_note_cash_hint'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save payment')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('farm_save_payment'))),
         ],
       ),
     );
@@ -107,7 +109,7 @@ class _SettleScreenState extends State<SettleScreen> {
     });
     if (ok != true) return;
     if (value == null) {
-      setState(() => _error = 'Type the amount paid.');
+      setState(() => _error = tr('farm_type_amount_paid'));
       return;
     }
     try {
@@ -138,11 +140,11 @@ class _SettleScreenState extends State<SettleScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reopen this bill?'),
-        content: TextField(controller: reason, autofocus: true, decoration: const InputDecoration(labelText: 'Why? (at least 8 letters)')),
+        title: Text(tr('farm_reopen_title')),
+        content: TextField(controller: reason, autofocus: true, decoration: InputDecoration(labelText: tr('farm_why_8'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reopen')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('farm_reopen'))),
         ],
       ),
     );
@@ -175,11 +177,11 @@ class _SettleScreenState extends State<SettleScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settle bills')),
+      appBar: AppBar(title: Text(tr('farm_settle_title'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : withJobs.isEmpty
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('No labour bills yet. Save a day on the Labour tab first.', style: TextStyle(color: c.muted), textAlign: TextAlign.center)))
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(tr('farm_settle_empty'), style: TextStyle(color: c.muted), textAlign: TextAlign.center)))
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
@@ -206,12 +208,12 @@ class _SettleScreenState extends State<SettleScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text('Total for this customer', style: TextStyle(color: c.muted)),
+                            Text(tr('farm_total_customer'), style: TextStyle(color: c.muted)),
                             const SizedBox(height: 8),
-                            _line(c, 'Earned (wages and commission)', _rs(earned)),
-                            _line(c, 'Paid so far', _rs(paid)),
+                            _line(c, tr('farm_earned_label'), _rs(earned)),
+                            _line(c, tr('farm_paid_so_far'), _rs(paid)),
                             const Divider(),
-                            _line(c, 'Still to pay', _rs(owed), strong: true),
+                            _line(c, tr('farm_still_to_pay'), _rs(owed), strong: true),
                           ],
                         ),
                       ),
@@ -240,31 +242,31 @@ class _SettleScreenState extends State<SettleScreen> {
             Row(
               children: [
                 Expanded(child: Text(_fieldName(lj.fieldId), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink))),
-                Chip(label: Text(job.closed ? 'Closed' : 'Open'), backgroundColor: job.closed ? c.border : c.accentStart.withValues(alpha: 0.18)),
+                Chip(label: Text(job.closed ? tr('farm_closed') : tr('farm_open')), backgroundColor: job.closed ? c.border : c.accentStart.withValues(alpha: 0.18)),
               ],
             ),
-            Text('${job.actualDays} work days', style: TextStyle(color: c.muted)),
+            Text(trf('farm_work_days', {'n': job.actualDays}), style: TextStyle(color: c.muted)),
             const SizedBox(height: 8),
             for (final id in _peopleOn(job)) _personRow(c, lj, id),
             const Divider(height: 22),
             if (job.closed)
               Row(
                 children: [
-                  Expanded(child: Text(job.actualEnd == null ? 'Bill closed.' : 'Closed on ${_dayText(job.actualEnd!)}.', style: TextStyle(color: c.muted))),
-                  TextButton(onPressed: () => _reopen(lj), child: const Text('Reopen')),
+                  Expanded(child: Text(job.actualEnd == null ? tr('farm_bill_closed') : trf('farm_closed_on', {'date': _dayText(job.actualEnd!)}), style: TextStyle(color: c.muted))),
+                  TextButton(onPressed: () => _reopen(lj), child: Text(tr('farm_reopen'))),
                 ],
               )
             else ...[
               if (pendingTotal > 0)
-                Text('$pendingTotal wage${pendingTotal == 1 ? '' : 's'} still to enter. Enter ${pendingTotal == 1 ? 'it' : 'them'} on the Labour tab before closing.', style: TextStyle(color: c.expense)),
-              if (owed > 0) Text('${_rs(owed)} still owed. Pay before closing.', style: TextStyle(color: c.expense)),
+                Text(trf(pendingTotal == 1 ? 'farm_wages_to_enter_one' : 'farm_wages_to_enter_many', {'n': pendingTotal}), style: TextStyle(color: c.expense)),
+              if (owed > 0) Text(trf('farm_owed_pay_first', {'amt': _rs(owed)}), style: TextStyle(color: c.expense)),
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: FilledButton(
                   onPressed: pendingTotal == 0 && owed == 0 ? () => _close(lj) : null,
-                  child: const Text('Close this bill', style: TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text(tr('farm_close_bill'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -288,10 +290,10 @@ class _SettleScreenState extends State<SettleScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_personName(id)}${isLeader ? '  (mestri)' : ''}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+                Text('${_personName(id)}${isLeader ? '  ${tr('farm_mestri_tag')}' : ''}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
                 Text(
-                  '${job.daysFor(id)} days · earned ${_rs(earnedByWorker(job, id))} · paid ${_rs(paidToWorker(job, id))}${pending > 0 ? ' · $pending pending' : ''}'
-                  '${isLeader && job.leaderCommissionTotal > 0 ? '\nwages ${_rs(job.confirmedFor(id))} + commission ${_rs(job.leaderCommissionTotal)} from the team' : ''}',
+                  '${trf('farm_person_summary', {'days': job.daysFor(id), 'earned': _rs(earnedByWorker(job, id)), 'paid': _rs(paidToWorker(job, id))})}${pending > 0 ? ' · ${trf('farm_person_pending', {'n': pending})}' : ''}'
+                  '${isLeader && job.leaderCommissionTotal > 0 ? '\n${trf('farm_leader_breakdown', {'wages': _rs(job.confirmedFor(id)), 'commission': _rs(job.leaderCommissionTotal)})}' : ''}',
                   style: TextStyle(color: c.muted, fontSize: 13),
                 ),
               ],
@@ -299,7 +301,7 @@ class _SettleScreenState extends State<SettleScreen> {
           ),
           Text(_rs(owed < 0 ? 0 : owed), style: TextStyle(fontWeight: FontWeight.w800, color: owed > 0 ? c.expense : c.ink)),
           if (!job.closed && owed > 0)
-            TextButton(onPressed: () => _pay(lj, id), child: const Text('Pay')),
+            TextButton(onPressed: () => _pay(lj, id), child: Text(tr('farm_pay'))),
         ],
       ),
     );

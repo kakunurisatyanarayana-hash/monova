@@ -10,6 +10,7 @@ import '../../core/contacts_picker.dart';
 import '../tools/contact_picker_sheet.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/rate_input.dart';
 import '../../core/rate_units.dart';
 import '../../core/share_text.dart';
@@ -28,24 +29,10 @@ String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 String _dateText(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-const _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
 String _monthLabel(String key) {
   final parts = key.split('-');
-  return '${_monthNames[int.parse(parts[1]) - 1]} ${parts[0]}';
+  final month = int.parse(parts[1]);
+  return '${tr('mcal_m_$month')} ${parts[0]}';
 }
 
 /// Credit book for shops: customers, the bills given on credit, payments, and interest calculated day by day.
@@ -83,7 +70,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   Future<void> _newCustomer() async {
     final account = await FormSheet.show<CreditAccount>(
       context,
-      title: 'Add customer or supplier',
+      title: tr('ledger_led_add_title'),
       child: const _AccountForm(),
     );
     if (account == null) return;
@@ -124,10 +111,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Customers'),
+        title: Text(tr('ledger_led_title')),
         actions: [
           IconButton(
-            tooltip: 'Activity log',
+            tooltip: tr('ledger_led_activity_log'),
             icon: const Icon(Icons.history_rounded),
             onPressed: () => context.push('/ledger-activity'),
           ),
@@ -136,7 +123,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
             child: FilledButton.icon(
               onPressed: _loaded ? _newCustomer : null,
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-              label: const Text('Add person'),
+              label: Text(tr('ledger_led_add_person')),
             ),
           ),
         ],
@@ -147,30 +134,30 @@ class _LedgerScreenState extends State<LedgerScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
                 MonovaHeroFigure(
-                  label: 'Outstanding credit today, with interest',
+                  label: tr('ledger_led_outstanding'),
                   value: money(totalOutstanding / 100),
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: MonovaStatTile(label: 'Pending', value: money(pendingCents / 100), color: c.accentStart)),
+                    Expanded(child: MonovaStatTile(label: tr('ledger_led_pending'), value: money(pendingCents / 100), color: c.accentStart)),
                     const SizedBox(width: 8),
-                    Expanded(child: MonovaStatTile(label: 'Overdue', value: money(overdueCents / 100), color: c.expense)),
+                    Expanded(child: MonovaStatTile(label: tr('ledger_led_overdue'), value: money(overdueCents / 100), color: c.expense)),
                     const SizedBox(width: 8),
-                    Expanded(child: MonovaStatTile(label: 'Settled', value: '$settledCount ${settledCount == 1 ? 'person' : 'people'}')),
+                    Expanded(child: MonovaStatTile(label: tr('ledger_led_settled'), value: '$settledCount ${settledCount == 1 ? tr('ledger_led_person') : tr('ledger_led_people')}')),
                   ],
                 ),
                 const SizedBox(height: 12),
                 MonovaActionRow(
-                  primary: MonovaAction(label: 'Add person', icon: Icons.person_add_alt_1_rounded, onPressed: _loaded ? _newCustomer : null),
-                  secondary: [MonovaAction(label: 'Activity', icon: Icons.history_rounded, onPressed: () => context.push('/ledger-activity'))],
+                  primary: MonovaAction(label: tr('ledger_led_add_person'), icon: Icons.person_add_alt_1_rounded, onPressed: _loaded ? _newCustomer : null),
+                  secondary: [MonovaAction(label: tr('ledger_led_activity'), icon: Icons.history_rounded, onPressed: () => context.push('/ledger-activity'))],
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: [
                     ChoiceChip(
-                      label: const Text('All'),
+                      label: Text(tr('ledger_ent_all')),
                       selected: _filter == null,
                       onSelected: (_) => setState(() => _filter = null),
                     ),
@@ -187,18 +174,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   TextField(
                     textInputAction: TextInputAction.next,
                     onChanged: (v) => setState(() => _query = v),
-                    decoration: const InputDecoration(
-                      hintText: 'Search people',
-                      prefixIcon: Icon(Icons.search_rounded),
+                    decoration: InputDecoration(
+                      hintText: tr('ledger_led_search'),
+                      prefixIcon: const Icon(Icons.search_rounded),
                     ),
                   ),
                 const SizedBox(height: 12),
                 if (_accounts.isEmpty)
                   EmptyState(
                     icon: Icons.menu_book_rounded,
-                    title: 'No people yet',
-                    message: 'Add a customer you sell to on credit, or a supplier you buy from on credit. Then record each bill and each payment. Interest is worked out for every day.',
-                    actionLabel: 'Add the first person',
+                    title: tr('ledger_led_none'),
+                    message: tr('ledger_led_none_msg'),
+                    actionLabel: tr('ledger_led_add_first'),
                     onAction: _newCustomer,
                   )
                 else
@@ -208,7 +195,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         MonovaRecordRow(
                           letter: a.name.isEmpty ? '?' : a.name[0],
                           title: a.name,
-                          subtitle: '${accountStatusLabel(accountStatusOn(a, today))} · interest ${money(computeStatement(a, today).interestCents / 100)}',
+                          subtitle: '${accountStatusLabel(accountStatusOn(a, today))} · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}',
                           amount: money(computeStatement(a, today).totalCents / 100),
                           amountColor: accountStatusOn(a, today) == AccountStatus.overdue ? c.expense : c.ink,
                           onTap: () async {
@@ -216,7 +203,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             await _reload();
                           },
                           trailing: IconButton(
-                            tooltip: 'Delete this person',
+                            tooltip: tr('ledger_led_del_tip'),
                             visualDensity: VisualDensity.compact,
                             icon: Icon(Icons.delete_outline_rounded, color: c.muted, size: 20),
                             onPressed: () async {
@@ -287,7 +274,12 @@ class _CustomerTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${account.iOwe ? 'Supplier' : 'Customer'} · billed ${money(s.totalBilledCents / 100)} · paid ${money(s.totalPaidCents / 100)} · interest ${money(s.interestCents / 100)}',
+                  trf('ledger_led_tile_line', {
+                    'kind': account.iOwe ? tr('ledger_led_supplier') : tr('ledger_led_customer'),
+                    'billed': money(s.totalBilledCents / 100),
+                    'paid': money(s.totalPaidCents / 100),
+                    'interest': money(s.interestCents / 100),
+                  }),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],
@@ -305,16 +297,16 @@ class _CustomerTile extends StatelessWidget {
               ),
               Text(
                 total > 0
-                    ? (account.iOwe ? 'to pay' : 'to receive')
+                    ? (account.iOwe ? tr('ledger_led_to_pay') : tr('ledger_led_to_receive'))
                     : (total < 0
-                          ? (account.iOwe ? 'extra paid' : 'advance')
-                          : 'settled'),
+                          ? (account.iOwe ? tr('ledger_led_extra_paid') : tr('ledger_led_advance'))
+                          : tr('ledger_led_settled_word')),
                 style: TextStyle(color: c.muted, fontSize: 11),
               ),
             ],
           ),
           IconButton(
-            tooltip: 'Delete customer',
+            tooltip: tr('ledger_led_del_customer'),
             icon: Icon(Icons.delete_outline_rounded, color: c.muted),
             onPressed: () => onDelete(),
           ),
@@ -347,13 +339,13 @@ class _AccountFormState extends State<_AccountForm> {
       await showContactsProblem(context, e.message);
       return;
     } catch (e) {
-      await showContactsProblem(context, 'Contacts could not be opened. $e');
+      await showContactsProblem(context, trf('ledger_led_contacts_err', {'e': e}));
       return;
     }
     if (!mounted) return;
     final picked = await FormSheet.show<List<PickedContact>>(
       context,
-      title: 'Pick a person',
+      title: tr('ledger_led_pick_person'),
       child: ContactPickerSheet(contacts: contacts, singleSelect: true),
     );
     if (picked == null || picked.isEmpty || !mounted) return;
@@ -377,8 +369,8 @@ class _AccountFormState extends State<_AccountForm> {
   String _rateHelp() {
     final r = _annualRate;
     if (r == null)
-      return 'Charged every day on the amount owed, divided by 365.';
-    return 'Per day: ${(r / 365).toStringAsFixed(4)}% of the amount owed.';
+      return tr('ledger_led_rate_help0');
+    return trf('ledger_led_rate_help1', {'r': (r / 365).toStringAsFixed(4)});
   }
 
   late int _creditDays = widget.initial?.creditDays ?? 0;
@@ -398,11 +390,11 @@ class _AccountFormState extends State<_AccountForm> {
   void _save() {
     final rate = _annualRate;
     if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Enter the name.');
+      setState(() => _error = tr('ledger_led_err_name'));
       return;
     }
     if (rate == null || rate < 0 || rate > 120) {
-      setState(() => _error = 'Enter the yearly interest rate, from 0 to 120.');
+      setState(() => _error = tr('ledger_led_err_rate'));
       return;
     }
     final initial = widget.initial;
@@ -441,7 +433,7 @@ class _AccountFormState extends State<_AccountForm> {
         OutlinedButton.icon(
           onPressed: _pickContact,
           icon: const Icon(Icons.contacts_rounded, size: 18),
-          label: const Text('Pick from contacts'),
+          label: Text(tr('ledger_led_pick_contacts')),
         ),
 
         const SizedBox(height: 12),
@@ -449,7 +441,7 @@ class _AccountFormState extends State<_AccountForm> {
           textInputAction: TextInputAction.next,
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: tr('ledger_led_name')),
         ),
         const SizedBox(height: 12),
 
@@ -458,7 +450,7 @@ class _AccountFormState extends State<_AccountForm> {
           controller: _phone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
-          decoration: const InputDecoration(labelText: 'Phone (optional)'),
+          decoration: InputDecoration(labelText: tr('ledger_led_phone_opt')),
         ),
         const SizedBox(height: 12),
         if (_unit == RateUnit.percentYear) ...[
@@ -476,7 +468,7 @@ class _AccountFormState extends State<_AccountForm> {
         const SizedBox(height: 8),
         const SizedBox(height: 4),
         Text(
-          'When does an unpaid bill become overdue?',
+          tr('ledger_led_due_q'),
           style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
@@ -485,12 +477,12 @@ class _AccountFormState extends State<_AccountForm> {
             Expanded(
               child: DropdownButtonFormField<int>(
                 initialValue: _creditMonths,
-                decoration: const InputDecoration(labelText: 'Months'),
+                decoration: InputDecoration(labelText: tr('ledger_led_months')),
                 items: [
                   for (var m = 0; m <= 24; m++)
                     DropdownMenuItem(
                       value: m,
-                      child: Text('$m ${m == 1 ? 'month' : 'months'}'),
+                      child: Text('$m ${m == 1 ? tr('ledger_led_w_month') : tr('ledger_led_w_months')}'),
                     ),
                 ],
                 onChanged: (v) => setState(() => _creditMonths = v ?? 0),
@@ -500,12 +492,12 @@ class _AccountFormState extends State<_AccountForm> {
             Expanded(
               child: DropdownButtonFormField<int>(
                 initialValue: _creditDays,
-                decoration: const InputDecoration(labelText: 'Days'),
+                decoration: InputDecoration(labelText: tr('ledger_led_days')),
                 items: [
                   for (var d = 0; d <= 30; d++)
                     DropdownMenuItem(
                       value: d,
-                      child: Text('$d ${d == 1 ? 'day' : 'days'}'),
+                      child: Text('$d ${d == 1 ? tr('ledger_led_w_day') : tr('ledger_led_w_days')}'),
                     ),
                 ],
                 onChanged: (v) => setState(() => _creditDays = v ?? 0),
@@ -520,7 +512,7 @@ class _AccountFormState extends State<_AccountForm> {
         ),
         const SizedBox(height: 12),
         Text(
-          'How interest is worked out',
+          tr('ledger_led_how_interest'),
           style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
@@ -528,19 +520,19 @@ class _AccountFormState extends State<_AccountForm> {
           spacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('Each bill by days'),
+              label: Text(tr('ledger_led_m_bill_days')),
               selected: _method == CreditAccount.perBillInterest,
               onSelected: (_) =>
                   setState(() => _method = CreditAccount.perBillInterest),
             ),
             ChoiceChip(
-              label: const Text('On the whole bill'),
+              label: Text(tr('ledger_led_m_whole')),
               selected: _method == CreditAccount.wholeBillInterest,
               onSelected: (_) =>
                   setState(() => _method = CreditAccount.wholeBillInterest),
             ),
             ChoiceChip(
-              label: const Text('At each bill date'),
+              label: Text(tr('ledger_led_m_dates')),
               selected: _method == CreditAccount.atBillDatesInterest,
               onSelected: (_) =>
                   setState(() => _method = CreditAccount.atBillDatesInterest),
@@ -550,10 +542,10 @@ class _AccountFormState extends State<_AccountForm> {
         const SizedBox(height: 4),
         Text(
           _method == CreditAccount.wholeBillInterest
-              ? 'Interest is worked out once on the full bill, from the bill date to the settlement date. Payments reduce what is owed.'
+              ? tr('ledger_led_expl_whole')
               : _method == CreditAccount.atBillDatesInterest
-              ? 'Interest runs from one bill date to the next. At each new bill, it is added to the balance, so the next period earns interest on it too. The final settlement adds interest to the settlement date.'
-              : 'Each bill earns simple interest every day on what is still owed, from its own date. Give 0% for no interest.',
+              ? tr('ledger_led_expl_dates')
+              : tr('ledger_led_expl_bill_days'),
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         if (_error != null) ...[
@@ -563,7 +555,7 @@ class _AccountFormState extends State<_AccountForm> {
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
-          child: Text(widget.initial == null ? 'Save person' : 'Save changes'),
+          child: Text(widget.initial == null ? tr('ledger_led_save_person') : tr('ledger_ent_save_changes')),
         ),
       ],
     );
@@ -615,8 +607,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final bill = await FormSheet.show<CreditBill>(
       context,
       title: account.iOwe
-          ? 'Bill received from supplier'
-          : 'Bill given to customer',
+          ? tr('ledger_led_bill_from_supplier')
+          : tr('ledger_led_bill_to_customer'),
       child: _BillForm(defaultBiller: account.name),
     );
     if (bill == null) return;
@@ -640,8 +632,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final payment = await FormSheet.show<CreditPayment>(
       context,
       title: account.iOwe
-          ? 'Money paid to supplier'
-          : 'Money received from customer',
+          ? tr('ledger_led_pay_to_supplier')
+          : tr('ledger_led_pay_from_customer'),
       child: _PaymentForm(bills: account.bills),
     );
     if (payment == null) return;
@@ -665,7 +657,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     if (account == null) return;
     final updated = await FormSheet.show<CreditAccount>(
       context,
-      title: 'Edit person',
+      title: tr('ledger_led_edit_person'),
       child: _AccountForm(initial: account),
     );
     if (updated != null) await _save(updated);
@@ -694,21 +686,21 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final account = _account;
     return Scaffold(
       appBar: AppBar(
-        title: Text(account?.name ?? 'Person'),
+        title: Text(account?.name ?? tr('ledger_led_person_default')),
         actions: [
           if (account != null) ...[
             IconButton(
-              tooltip: 'Share statement',
+              tooltip: tr('ledger_led_share'),
               icon: const Icon(Icons.share_rounded),
               onPressed: () => _shareStatement(account),
             ),
             IconButton(
-              tooltip: 'Edit interest and details',
+              tooltip: tr('ledger_led_edit_terms_tip'),
               icon: const Icon(Icons.tune_rounded),
               onPressed: _editTerms,
             ),
             IconButton(
-              tooltip: 'Delete person',
+              tooltip: tr('ledger_led_del_person_tip'),
               icon: Icon(Icons.delete_outline_rounded, color: c.expense),
               onPressed: _deleteCustomer,
             ),
@@ -725,24 +717,24 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                   heroTag: 'payment',
                   onPressed: _addPayment,
                   icon: const Icon(Icons.payments_rounded),
-                  label: Text(account.iOwe ? 'Money paid' : 'Money received'),
+                  label: Text(account.iOwe ? tr('ledger_led_money_paid') : tr('ledger_led_money_received')),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton.extended(
                   heroTag: 'bill',
                   onPressed: _addBill,
                   icon: const Icon(Icons.receipt_long_rounded),
-                  label: Text(account.iOwe ? 'Bill received' : 'Bill given'),
+                  label: Text(account.iOwe ? tr('ledger_led_bill_received') : tr('ledger_led_bill_given')),
                 ),
               ],
             ),
       body: !_loaded
           ? const LoadingBox()
           : account == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.menu_book_rounded,
-              title: 'Person not found',
-              message: 'It may have been deleted.',
+              title: tr('ledger_led_not_found'),
+              message: tr('ledger_led_not_found_msg'),
             )
           : _body(context, account),
     );
@@ -803,7 +795,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Final amount on ${_dateText(_asOf)}',
+                      trf('ledger_led_final_on', {'d': _dateText(_asOf)}),
                       style: TextStyle(
                         color: c.onAccent.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w600,
@@ -818,7 +810,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                       size: 18,
                     ),
                     label: Text(
-                      'Change date',
+                      tr('ledger_led_change_date'),
                       style: TextStyle(color: c.onAccent),
                     ),
                   ),
@@ -838,7 +830,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Copy final amount',
+                    tooltip: tr('ledger_led_copy_final'),
                     icon: Icon(Icons.copy_rounded, color: c.onAccent),
                     onPressed: () {
                       Clipboard.setData(
@@ -848,28 +840,28 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                         ),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Final amount copied')),
+                        SnackBar(content: Text(tr('ledger_led_copied'))),
                       );
                     },
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              _sum('Bills', money(billsNow / 100), c),
+              _sum(tr('ledger_led_bills'), money(billsNow / 100), c),
               _sum(
                 whole
-                    ? 'Interest on whole bills (${account.annualRatePercent}% a year)'
-                    : 'Interest so far (${account.annualRatePercent}% a year)',
+                    ? trf('ledger_led_int_whole', {'rate': account.annualRatePercent})
+                    : trf('ledger_led_int_so_far', {'rate': account.annualRatePercent}),
                 money(interestNow / 100),
                 c,
               ),
-              _sum('Paid so far', money(paidNow / 100), c),
+              _sum(tr('ledger_led_paid_so_far'), money(paidNow / 100), c),
               _sum(
-                'How interest is worked out',
+                tr('ledger_led_how_interest'),
                 switch (account.interestMethod) {
-                  CreditAccount.wholeBillInterest => 'On the whole bill',
-                  CreditAccount.atBillDatesInterest => 'At each bill date',
-                  _ => 'Each bill by days',
+                  CreditAccount.wholeBillInterest => tr('ledger_led_m_whole'),
+                  CreditAccount.atBillDatesInterest => tr('ledger_led_m_dates'),
+                  _ => tr('ledger_led_m_bill_days'),
                 },
                 c,
               ),
@@ -881,8 +873,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           padding: const EdgeInsets.all(14),
           child: Text(
             account.compound
-                ? 'Interest is simple: worked out every day on what is still open, from the date of each bill.'
-                : 'Payments clear the interest first, then the oldest open bill.',
+                ? tr('ledger_led_simple_note')
+                : tr('ledger_led_pay_order'),
             style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
           ),
         ),
@@ -890,30 +882,30 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         OutlinedButton.icon(
           onPressed: () => FormSheet.show<void>(
             context,
-            title: 'Estimate settlement',
+            title: tr('ledger_led_estimate_title'),
             child: SettlementEstimateSheet(
               account: account,
               initialDate: _asOf,
             ),
           ),
           icon: const Icon(Icons.calculate_rounded),
-          label: const Text('Estimate settlement on a date'),
+          label: Text(tr('ledger_led_estimate_btn')),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(
           onPressed: () => _settleAll(account, onDate: DateTime.now()),
           icon: const Icon(Icons.bolt_rounded),
-          label: const Text('Settle now (today)'),
+          label: Text(tr('ledger_led_settle_now')),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => _settleAll(account),
           icon: const Icon(Icons.event_available_rounded),
-          label: const Text('Settle on another date (you choose)'),
+          label: Text(tr('ledger_led_settle_other')),
         ),
         const SizedBox(height: 16),
         if (atDates && account.bills.isNotEmpty) ...[
-          Text('Bills', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('ledger_led_bills'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final b in ([
             ...account.bills,
@@ -942,7 +934,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           const SizedBox(height: 16),
         ],
         if (account.payments.isNotEmpty) ...[
-          Text('Payments', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('ledger_led_payments'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final p in ([
             ...account.payments,
@@ -957,12 +949,11 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${dayLabel(p.date)} · ${p.note.isEmpty ? 'Payment' : p.note}',
+                          '${dayLabel(p.date)} · ${p.note.isEmpty ? tr('ledger_led_payment_word') : p.note}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          '${p.billId.isEmpty ? 'Against the oldest open bill' : 'Against: ${account.bills.where((b) => b.id == p.billId).map((b) => b.billerName.isEmpty ? b.description : b.billerName).firstOrNull ?? 'a bill'}'}'
-                          '${p.edits.isEmpty ? '' : ' · edited ${p.edits.length} ${p.edits.length == 1 ? 'time' : 'times'}'}',
+                          _paymentSubtitle(account, p),
                           style: TextStyle(color: c.muted, fontSize: 12),
                         ),
                       ],
@@ -973,7 +964,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   IconButton(
-                    tooltip: 'Delete payment',
+                    tooltip: tr('ledger_led_del_payment'),
                     icon: Icon(Icons.delete_outline_rounded, color: c.muted),
                     onPressed: () => _deletePayment(account, p),
                   ),
@@ -986,7 +977,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         ],
         if (atDates && steps.isNotEmpty) ...[
           Text(
-            'Settlement steps',
+            tr('ledger_led_steps'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -1005,15 +996,15 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                         ),
                         Text(
                           st.amountCents != 0
-                              ? 'Amount ${money(st.amountCents.abs() / 100)}'
-                              : 'Interest added ${money(st.interestCents / 100)}',
+                              ? trf('ledger_led_amount_line', {'v': money(st.amountCents.abs() / 100)})
+                              : trf('ledger_led_interest_added', {'v': money(st.interestCents / 100)}),
                           style: TextStyle(color: c.muted, fontSize: 12),
                         ),
                       ],
                     ),
                   ),
                   Text(
-                    'Balance ${money(st.balanceCents / 100)}',
+                    trf('ledger_led_balance', {'v': money(st.balanceCents / 100)}),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -1024,7 +1015,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           const SizedBox(height: 16),
         ],
         if (account.bills.isNotEmpty && !atDates) ...[
-          Text('Each bill', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('ledger_led_each_bill'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final b in (whole ? wb : billBreakdowns(account, _asOf, s))) ...[
             MonovaCard(
@@ -1042,7 +1033,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                       ),
                       Text(
                         b.closedOn != null
-                            ? 'Settled ${dayLabel(b.closedOn!)}'
+                            ? trf('ledger_led_settled_on', {'d': dayLabel(b.closedOn!)})
                             : accountStatusLabel(
                                 billStatusOn(account, b, _asOf),
                               ),
@@ -1061,11 +1052,19 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Bill ${money(b.bill.finalCents / 100)} · paid ${money(b.paidCents / 100)} · still open ${money(b.openCents / 100)}',
+                    trf('ledger_led_bill_line', {
+                      'bill': money(b.bill.finalCents / 100),
+                      'paid': money(b.paidCents / 100),
+                      'open': money(b.openCents / 100),
+                    }),
                     style: TextStyle(color: c.muted, fontSize: 12),
                   ),
                   Text(
-                    '${b.daysOpen} days · interest so far ${money(b.interestCents / 100)} at ${account.annualRatePercent}% a year',
+                    trf('ledger_led_days_line', {
+                      'days': b.daysOpen,
+                      'i': money(b.interestCents / 100),
+                      'rate': account.annualRatePercent,
+                    }),
                     style: TextStyle(color: c.muted, fontSize: 12),
                   ),
                 ],
@@ -1076,11 +1075,11 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           const SizedBox(height: 16),
         ],
         if (!whole && !atDates) ...[
-          Text('Day by day', style: Theme.of(context).textTheme.titleMedium),
+          Text(tr('ledger_led_day_by_day'), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           if (s.days.where((d) => !d.date.isAfter(_asOf)).isEmpty)
             Text(
-              'No bills or payments yet. Tap the button below to start.',
+              tr('ledger_led_no_entries'),
               style: TextStyle(color: c.muted),
             )
           else
@@ -1090,18 +1089,18 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
             ],
           const SizedBox(height: 8),
           Text(
-            'Tap a bill or payment to read or edit its notes.',
+            tr('ledger_led_tap_hint'),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 16),
           Text(
-            'Interest by month',
+            tr('ledger_led_int_by_month'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           if (months.isEmpty)
             Text(
-              'Interest starts the day after the first bill.',
+              tr('ledger_led_int_starts'),
               style: TextStyle(color: c.muted),
             )
           else
@@ -1126,24 +1125,47 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     );
   }
 
+  /// Subtitle of a payment tile: which bill it is against, and how often it was edited.
+  String _paymentSubtitle(CreditAccount account, CreditPayment p) {
+    final against = p.billId.isEmpty
+        ? tr('ledger_led_against_oldest')
+        : trf('ledger_led_against', {'bill': _billNameFor(account, p.billId) ?? tr('ledger_led_a_bill')});
+    final edited = p.edits.isEmpty
+        ? ''
+        : ' · ${trf('ledger_led_edited', {'n': p.edits.length, 'times': p.edits.length == 1 ? tr('ledger_led_w_time') : tr('ledger_led_w_times')})}';
+    return '$against$edited';
+  }
+
+  /// The biller (or description) of the bill with this id, or null when no such bill exists.
+  String? _billNameFor(CreditAccount account, String billId) {
+    for (final b in account.bills) {
+      if (b.id == billId) return b.billerName.isEmpty ? b.description : b.billerName;
+    }
+    return null;
+  }
+
   Future<void> _shareStatement(CreditAccount account) async {
     final s = computeStatement(account, _asOf);
     final b = StringBuffer()
-      ..writeln('Statement: ${account.name}')
-      ..writeln('As of ${_dateText(s.asOf)}')
+      ..writeln(trf('ledger_led_stmt_title', {'name': account.name}))
+      ..writeln(trf('ledger_led_stmt_asof', {'d': _dateText(s.asOf)}))
       ..writeln(
-        'Final amount: ${money(accountTotalCents(account, _asOf) / 100)} (bills ${money(s.principalCents / 100)} + interest ${money(s.interestCents / 100)})',
+        trf('ledger_led_stmt_final', {
+          'total': money(accountTotalCents(account, _asOf) / 100),
+          'bills': money(s.principalCents / 100),
+          'interest': money(s.interestCents / 100),
+        }),
       )
       ..writeln();
     for (final d in s.days.where((d) => !d.date.isAfter(s.asOf))) {
-      b.write('${_dateText(d.date)}: owed ${money(d.balanceCents / 100)}');
-      if (d.billedCents > 0) b.write(', bills +${money(d.billedCents / 100)}');
-      if (d.paidCents > 0) b.write(', paid -${money(d.paidCents / 100)}');
+      b.write('${_dateText(d.date)}: ${tr('ledger_led_stmt_owed')} ${money(d.balanceCents / 100)}');
+      if (d.billedCents > 0) b.write(', ${tr('ledger_led_stmt_bills')} +${money(d.billedCents / 100)}');
+      if (d.paidCents > 0) b.write(', ${tr('ledger_led_stmt_paid')} -${money(d.paidCents / 100)}');
       if (d.interestCents > 0)
-        b.write(', interest +${money(d.interestCents / 100)}');
+        b.write(', ${tr('ledger_led_stmt_interest')} +${money(d.interestCents / 100)}');
       b.writeln();
     }
-    await shareText(b.toString(), subject: 'Statement: ${account.name}');
+    await shareText(b.toString(), subject: trf('ledger_led_stmt_title', {'name': account.name}));
   }
 
   Widget _dayCard(CreditAccount account, DayRow day, MonovaColors c) {
@@ -1161,7 +1183,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                 ),
               ),
               Text(
-                'Balance ${money(day.balanceCents / 100)}',
+                trf('ledger_led_balance', {'v': money(day.balanceCents / 100)}),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ],
@@ -1169,7 +1191,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           for (final b in day.bills)
             _entryRow(
               title: b.billerName.isEmpty
-                  ? (b.description.isEmpty ? 'Bill' : b.description)
+                  ? (b.description.isEmpty ? tr('ledger_led_bill_word') : b.description)
                   : '${b.billerName}${b.description.isEmpty ? '' : ' - ${b.description}'}',
               notes: b.notes,
               amount: '+ ${money(b.finalCents / 100)}',
@@ -1179,7 +1201,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
             ),
           for (final p in day.payments)
             _entryRow(
-              title: p.note.isEmpty ? 'Payment' : 'Payment: ${p.note}',
+              title: p.note.isEmpty ? tr('ledger_led_payment_word') : trf('ledger_led_payment_note', {'n': p.note}),
               notes: p.note.isEmpty ? '' : '',
               amount: '- ${money(p.cents / 100)}',
               color: c.income,
@@ -1188,8 +1210,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
             ),
           if (day.interestCents > 0)
             _entryRow(
-              title: 'Interest since the previous entry',
-              notes: '${account.annualRatePercent}% a year, worked out per day',
+              title: tr('ledger_led_int_prev'),
+              notes: trf('ledger_led_rate_per_day', {'rate': account.annualRatePercent}),
               amount: '+ ${money(day.interestCents / 100)}',
               color: c.warning,
               onTap: null,
@@ -1261,7 +1283,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final initial = bill?.notes ?? payment?.note ?? '';
     final result = await FormSheet.show<({String notes, bool delete})>(
       context,
-      title: bill != null ? 'Bill notes' : 'Payment note',
+      title: bill != null ? tr('ledger_led_bill_notes') : tr('ledger_led_payment_note_title'),
       child: _NotesForm(initial: initial, isBill: bill != null),
     );
     if (result == null) return;
@@ -1269,21 +1291,21 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Delete this entry?'),
-          content: const Text(
-            'It will be removed from the statement and from the interest calculation.',
+          title: Text(tr('ledger_ent_del_title')),
+          content: Text(
+            tr('ledger_led_del_stmt'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(tr('common_cancel')),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: context.monova.expense,
               ),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete'),
+              child: Text(tr('common_delete')),
             ),
           ],
         ),
@@ -1337,9 +1359,9 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => _ReasonDialog(
-        title: 'Delete this $kind?',
-        message: 'It will be removed from the statement and from the interest calculation. The deletion stays in the activity log.',
-        confirmLabel: 'Delete',
+        title: kind == 'bill' ? tr('ledger_led_del_bill_q') : tr('ledger_led_del_payment_q'),
+        message: tr('ledger_led_del_log'),
+        confirmLabel: tr('common_delete'),
         danger: true,
       ),
     );
@@ -1362,7 +1384,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   Future<void> _editBill(CreditAccount account, CreditBill bill) async {
     final r = await FormSheet.show<Object>(
       context,
-      title: 'Edit bill',
+      title: tr('ledger_led_edit_bill'),
       child: _BillEditForm(bill: bill),
     );
     if (r == null) return;
@@ -1402,7 +1424,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   ) async {
     final r = await FormSheet.show<Object>(
       context,
-      title: 'Edit payment',
+      title: tr('ledger_led_edit_payment'),
       child: _PaymentEditForm(payment: payment, bills: account.bills),
     );
     if (r == null) return;
@@ -1454,7 +1476,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           initialDate: dateOnly(_asOf),
           firstDate: DateTime(2000),
           lastDate: DateTime(2100),
-          helpText: 'Settlement date',
+          helpText: tr('ledger_led_settle_date'),
         );
     if (picked == null || !mounted) return;
     final settleOn = dateOnly(picked);
@@ -1465,7 +1487,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final total = accountTotalCents(dueNow, settleOn);
     if (total <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Nothing is owed on ${_dateText(settleOn)}.')),
+        SnackBar(content: Text(trf('ledger_led_nothing_owed', {'d': _dateText(settleOn)}))),
       );
       return;
     }
@@ -1520,7 +1542,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     }
     final action = await FormSheet.show<String>(
       context,
-      title: 'Bill details',
+      title: tr('ledger_led_bill_details'),
       child: _BillDetail(bill: bill, info: info),
     );
     if (action == 'edit') {
@@ -1622,17 +1644,17 @@ class _BillFormState extends State<_BillForm> {
         }
       });
       final found = [
-        if (parsed.date != null) 'date',
-        if (parsed.billerName != null) 'biller',
-        if (parsed.amountRupees != null) 'amount',
+        if (parsed.date != null) tr('ledger_led_f_date'),
+        if (parsed.billerName != null) tr('ledger_led_f_biller'),
+        if (parsed.amountRupees != null) tr('ledger_led_f_amount'),
       ];
       note = found.isEmpty
-          ? 'Nothing could be read from this photo. Type the details by hand.'
-          : 'Read from the bill: ${found.join(', ')}. Check them before saving.';
+          ? tr('ledger_led_scan_none')
+          : trf('ledger_led_scan_found', {'found': found.join(', ')});
     } on BillScanException catch (e) {
       note = e.message;
     } catch (e) {
-      note = 'The photo could not be read. $e';
+      note = trf('ledger_led_scan_err', {'e': e});
     }
     if (mounted) setState(() => _scanNote = note);
   }
@@ -1642,21 +1664,19 @@ class _BillFormState extends State<_BillForm> {
     final gross = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (finalAmount == null || finalAmount <= 0) {
       setState(
-        () => _error = 'Enter the final price to be paid for this bill.',
+        () => _error = tr('ledger_led_err_final'),
       );
       return;
     }
     if (gross != null && gross < finalAmount) {
       setState(
-        () => _error =
-            'The final price cannot be more than the amount before discount.',
+        () => _error = tr('ledger_led_err_gross'),
       );
       return;
     }
     if (_description.text.trim().isEmpty) {
       setState(
-        () => _error =
-            'Say what was bought, for example "Urea 2 bags" or "Pesticide".',
+        () => _error = tr('ledger_led_err_what'),
       );
       return;
     }
@@ -1683,7 +1703,7 @@ class _BillFormState extends State<_BillForm> {
         OutlinedButton.icon(
           onPressed: _scan,
           icon: const Icon(Icons.document_scanner_rounded, size: 18),
-          label: const Text('Scan a bill photo'),
+          label: Text(tr('ledger_led_scan_btn')),
         ),
         if (_scanNote != null) ...[
           const SizedBox(height: 6),
@@ -1694,7 +1714,7 @@ class _BillFormState extends State<_BillForm> {
         ],
         const SizedBox(height: 12),
         DateSelector(
-          label: 'Date of purchase',
+          label: tr('ledger_led_date_purchase'),
           value: _date,
           firstYear: 2000,
           onChanged: (d) => setState(() => _date = d),
@@ -1704,8 +1724,8 @@ class _BillFormState extends State<_BillForm> {
           textInputAction: TextInputAction.next,
           controller: _biller,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Customer or supplier name',
+          decoration: InputDecoration(
+            labelText: tr('ledger_led_cust_name'),
           ),
         ),
         const SizedBox(height: 12),
@@ -1713,9 +1733,9 @@ class _BillFormState extends State<_BillForm> {
           textInputAction: TextInputAction.next,
           controller: _description,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'What was bought',
-            hintText: 'Urea 2 bags, pesticide',
+          decoration: InputDecoration(
+            labelText: tr('ledger_led_what_bought'),
+            hintText: tr('ledger_led_what_hint'),
           ),
         ),
         const SizedBox(height: 12),
@@ -1724,9 +1744,9 @@ class _BillFormState extends State<_BillForm> {
           minLines: 2,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Notes (optional)',
-            hintText: 'Paid half in cash, balance after harvest',
+          decoration: InputDecoration(
+            labelText: tr('ledger_ent_notes'),
+            hintText: tr('ledger_led_notes_hint'),
             alignLabelWithHint: true,
           ),
         ),
@@ -1736,8 +1756,8 @@ class _BillFormState extends State<_BillForm> {
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Amount (before discount, optional)',
+          decoration: InputDecoration(
+            labelText: tr('ledger_led_amount_gross'),
             prefixText: '₹ ',
           ),
         ),
@@ -1747,8 +1767,8 @@ class _BillFormState extends State<_BillForm> {
           controller: _final,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Final price (to be paid)',
+          decoration: InputDecoration(
+            labelText: tr('ledger_led_final_price'),
             prefixText: '₹ ',
           ),
         ),
@@ -1757,10 +1777,10 @@ class _BillFormState extends State<_BillForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save bill')),
+        FilledButton(onPressed: _save, child: Text(tr('ledger_led_save_bill'))),
         const SizedBox(height: 6),
         Text(
-          'Interest is counted from the day of purchase.',
+          tr('ledger_led_purchase_interest'),
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
@@ -1796,7 +1816,7 @@ class _PaymentFormState extends State<_PaymentForm> {
   void _save() {
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) {
-      setState(() => _error = 'Enter the amount paid.');
+      setState(() => _error = tr('ledger_led_err_paid'));
       return;
     }
     Navigator.of(context).pop(
@@ -1819,13 +1839,13 @@ class _PaymentFormState extends State<_PaymentForm> {
         if (widget.bills.isNotEmpty) ...[
           DropdownButtonFormField<String>(
             initialValue: _billId,
-            decoration: const InputDecoration(
-              labelText: 'Pay against which bill?',
+            decoration: InputDecoration(
+              labelText: tr('ledger_led_pay_which'),
             ),
             items: [
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: '',
-                child: Text('Oldest open bill (default)'),
+                child: Text(tr('ledger_led_oldest_default')),
               ),
               for (final b in widget.bills)
                 DropdownMenuItem(
@@ -1841,7 +1861,7 @@ class _PaymentFormState extends State<_PaymentForm> {
           const SizedBox(height: 12),
         ],
         DateSelector(
-          label: 'Date paid',
+          label: tr('ledger_led_date_paid'),
           value: _date,
           firstYear: 2000,
           onChanged: (d) => setState(() => _date = d),
@@ -1852,8 +1872,8 @@ class _PaymentFormState extends State<_PaymentForm> {
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Amount paid',
+          decoration: InputDecoration(
+            labelText: tr('ledger_led_amount_paid'),
             prefixText: '₹ ',
           ),
         ),
@@ -1861,8 +1881,8 @@ class _PaymentFormState extends State<_PaymentForm> {
         TextField(
           textInputAction: TextInputAction.next,
           controller: _note,
-          decoration: const InputDecoration(
-            labelText: 'How (cash, UPI, cheque)',
+          decoration: InputDecoration(
+            labelText: tr('ledger_led_how_paid'),
           ),
         ),
         if (_error != null) ...[
@@ -1870,7 +1890,7 @@ class _PaymentFormState extends State<_PaymentForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Record payment')),
+        FilledButton(onPressed: _save, child: Text(tr('ledger_led_record_payment'))),
       ],
     );
   }
@@ -1910,10 +1930,10 @@ class _NotesFormState extends State<_NotesForm> {
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
             labelText: widget.isBill
-                ? 'Notes for this bill'
-                : 'Note for this payment',
+                ? tr('ledger_led_notes_for_bill')
+                : tr('ledger_led_note_for_payment'),
             alignLabelWithHint: true,
-            hintText: 'Anything to remember about it',
+            hintText: tr('ledger_led_remember_hint'),
           ),
         ),
         const SizedBox(height: 14),
@@ -1921,13 +1941,13 @@ class _NotesFormState extends State<_NotesForm> {
           onPressed: () =>
               Navigator.of(context)
                   .pop((notes: _controller.text.trim(), delete: false)),
-          child: const Text('Save notes'),
+          child: Text(tr('ledger_led_save_notes')),
         ),
         const SizedBox(height: 8),
         TextButton.icon(
           onPressed: () => Navigator.of(context).pop((notes: '', delete: true)),
           icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-          label: Text('Delete this entry', style: TextStyle(color: c.expense)),
+          label: Text(tr('ledger_led_del_entry_btn'), style: TextStyle(color: c.expense)),
         ),
       ],
     );
@@ -1975,9 +1995,9 @@ class _BillEditFormState extends State<_BillEditForm> {
     final reason = _reason.text.trim();
     String? problem;
     if (amount == null) {
-      problem = 'Enter the final amount, for example 1500 or 999.50.';
+      problem = tr('ledger_led_err_bill_final');
     } else if (reason.length < 8) {
-      problem = 'Give a reason for the change (at least 8 letters), for example "Wrong amount written, bill was 1,200".';
+      problem = tr('ledger_led_err_reason_bill');
     }
     if (problem != null) {
       setState(() => _error = problem);
@@ -2025,7 +2045,7 @@ class _BillEditFormState extends State<_BillEditForm> {
         children: [
           if (history.isNotEmpty) ...[
             Text(
-              'Change history (${history.length})',
+              trf('ledger_led_change_hist', {'n': history.length}),
               style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
@@ -2033,48 +2053,48 @@ class _BillEditFormState extends State<_BillEditForm> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  '${dayLabel(e.at)}: ${e.reason}\nWas: ${e.before}\nNow: ${e.after}',
+                  trf('ledger_led_hist', {'d': dayLabel(e.at), 'r': e.reason, 'b': e.before, 'a': e.after}),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ),
             const Divider(),
           ],
           DateSelector(
-            label: 'Bill date',
+            label: tr('ledger_led_bill_date'),
             value: _date,
             onChanged: (d) => setState(() => _date = d),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _biller,
-            decoration: const InputDecoration(
-              labelText: 'Name of customer or supplier',
+            decoration: InputDecoration(
+              labelText: tr('ledger_led_name_cs'),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _description,
-            decoration: const InputDecoration(labelText: 'What was bought'),
+            decoration: InputDecoration(labelText: tr('ledger_led_what_bought')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Final amount (₹)'),
+            decoration: InputDecoration(labelText: tr('ledger_led_final_amt')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
-            decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            decoration: InputDecoration(labelText: tr('ledger_ent_notes')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _reason,
             minLines: 2,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Reason for this change (required)',
-              hintText: 'For example: wrong amount written, customer confirmed the correct bill',
+            decoration: InputDecoration(
+              labelText: tr('ledger_led_reason_req'),
+              hintText: tr('ledger_led_reason_hint_bill'),
             ),
           ),
           if (_error != null) ...[
@@ -2082,14 +2102,14 @@ class _BillEditFormState extends State<_BillEditForm> {
             Text(_error!, style: TextStyle(color: c.expense)),
           ],
           const SizedBox(height: 14),
-          FilledButton(onPressed: _save, child: const Text('Save with reason')),
+          FilledButton(onPressed: _save, child: Text(tr('ledger_led_save_reason'))),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: c.expense),
             onPressed: () =>
                 Navigator.pop(context, _LedgerAccountScreenStateDelete.signal),
             icon: const Icon(Icons.delete_outline_rounded),
-            label: const Text('Delete this bill'),
+            label: Text(tr('ledger_led_del_this_bill')),
           ),
         ],
       ),
@@ -2143,9 +2163,9 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
     final reason = _reason.text.trim();
     String? problem;
     if (amount == null) {
-      problem = 'Enter the amount paid.';
+      problem = tr('ledger_led_err_paid');
     } else if (reason.length < 8) {
-      problem = 'Give a reason for the change (at least 8 letters), for example "Customer paid cash, wrong amount entered".';
+      problem = tr('ledger_led_err_reason_pay');
     }
     if (problem != null) {
       setState(() => _error = problem);
@@ -2193,14 +2213,14 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
         children: [
           if (history.isNotEmpty) ...[
             Text(
-              'Change history (${history.length})',
+              trf('ledger_led_change_hist', {'n': history.length}),
               style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
             ),
             for (final e in history)
               Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
                 child: Text(
-                  '${dayLabel(e.at)} · Reason: ${e.reason}\nWas: ${e.before}\nNow: ${e.after}',
+                  trf('ledger_led_hist', {'d': dayLabel(e.at), 'r': e.reason, 'b': e.before, 'a': e.after}),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ),
@@ -2209,13 +2229,13 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
           if (widget.bills.isNotEmpty) ...[
             DropdownButtonFormField<String>(
               initialValue: billIds.contains(_billId) ? _billId : '',
-              decoration: const InputDecoration(
-                labelText: 'Pay against which bill?',
+              decoration: InputDecoration(
+                labelText: tr('ledger_led_pay_which'),
               ),
               items: [
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: '',
-                  child: Text('Oldest open bill (default)'),
+                  child: Text(tr('ledger_led_oldest_default')),
                 ),
                 for (final b in widget.bills)
                   DropdownMenuItem(
@@ -2231,7 +2251,7 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
             const SizedBox(height: 12),
           ],
           DateSelector(
-            label: 'Date paid',
+            label: tr('ledger_led_date_paid'),
             value: _date,
             onChanged: (d) => setState(() => _date = d),
           ),
@@ -2239,21 +2259,21 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Amount paid (₹)'),
+            decoration: InputDecoration(labelText: tr('ledger_led_amount_paid_rs')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _note,
-            decoration: const InputDecoration(labelText: 'Note (optional)'),
+            decoration: InputDecoration(labelText: tr('ledger_led_note_opt')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _reason,
             minLines: 2,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Reason for this change (required)',
-              hintText: 'For example: wrong amount entered, customer confirmed the correct amount',
+            decoration: InputDecoration(
+              labelText: tr('ledger_led_reason_req'),
+              hintText: tr('ledger_led_reason_hint_pay'),
             ),
           ),
           if (_error != null) ...[
@@ -2261,14 +2281,14 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
             Text(_error!, style: TextStyle(color: c.expense)),
           ],
           const SizedBox(height: 14),
-          FilledButton(onPressed: _save, child: const Text('Save with reason')),
+          FilledButton(onPressed: _save, child: Text(tr('ledger_led_save_reason'))),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: c.expense),
             onPressed: () =>
                 Navigator.pop(context, _LedgerAccountScreenStateDelete.signal),
             icon: const Icon(Icons.delete_outline_rounded),
-            label: const Text('Delete this payment'),
+            label: Text(tr('ledger_led_del_this_payment')),
           ),
         ],
       ),
@@ -2298,40 +2318,40 @@ class _BillDetail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _line('Date', dayLabel(bill.date), c),
-          _line('Customer or supplier', name, c),
+          _line(tr('ledger_ent_date'), dayLabel(bill.date), c),
+          _line(tr('ledger_led_cust_or_sup'), name, c),
           _line(
-            'What was bought',
+            tr('ledger_led_what_bought'),
             bill.description.isEmpty ? '-' : bill.description,
             c,
           ),
-          _line('Bill amount', money(bill.finalCents / 100), c),
+          _line(tr('ledger_led_bill_amount'), money(bill.finalCents / 100), c),
           if (info != null) ...[
-            _line('Paid so far', money(info!.paidCents / 100), c),
-            _line('Still owed', money(info!.openCents / 100), c),
-            _line('Interest on this bill', money(info!.interestCents / 100), c),
-            _line('Days open', '${info!.daysOpen}', c),
+            _line(tr('ledger_led_paid_so_far'), money(info!.paidCents / 100), c),
+            _line(tr('ledger_led_still_owed'), money(info!.openCents / 100), c),
+            _line(tr('ledger_led_int_this_bill'), money(info!.interestCents / 100), c),
+            _line(tr('ledger_led_days_open'), '${info!.daysOpen}', c),
             _line(
-              'Status',
+              tr('ledger_led_status'),
               info!.closedOn == null
-                  ? 'Open'
-                  : 'Cleared ${dayLabel(info!.closedOn!)}',
+                  ? tr('ledger_led_open')
+                  : trf('ledger_led_cleared_on', {'d': dayLabel(info!.closedOn!)}),
               c,
             ),
           ],
-          if (bill.notes.isNotEmpty) _line('Notes', bill.notes, c),
+          if (bill.notes.isNotEmpty) _line(tr('ledger_led_notes_lbl'), bill.notes, c),
           const SizedBox(height: 12),
           Text(
             history.isEmpty
-                ? 'No changes since it was entered.'
-                : 'Change history (${history.length})',
+                ? tr('ledger_led_no_changes')
+                : trf('ledger_led_change_hist', {'n': history.length}),
             style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
           ),
           for (final e in history)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '${dayLabel(e.at)} · Reason: ${e.reason}\nWas: ${e.before}\nNow: ${e.after}',
+                trf('ledger_led_hist', {'d': dayLabel(e.at), 'r': e.reason, 'b': e.before, 'a': e.after}),
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
             ),
@@ -2339,14 +2359,14 @@ class _BillDetail extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, 'edit'),
             icon: const Icon(Icons.edit_rounded),
-            label: const Text('Edit this bill (reason needed)'),
+            label: Text(tr('ledger_led_edit_this_bill')),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: c.expense),
             onPressed: () => Navigator.pop(context, 'delete'),
             icon: const Icon(Icons.delete_outline_rounded),
-            label: const Text('Delete this bill'),
+            label: Text(tr('ledger_led_del_this_bill')),
           ),
         ],
       ),
@@ -2420,7 +2440,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             minLines: 2,
             maxLines: 3,
             decoration: InputDecoration(
-              labelText: 'Reason (required)',
+              labelText: tr('ledger_led_reason_req_dlg'),
               errorText: _error,
             ),
           ),
@@ -2429,7 +2449,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('common_cancel')),
         ),
         FilledButton(
           style: widget.danger
@@ -2438,7 +2458,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           onPressed: () {
             final reason = _reason.text.trim();
             if (reason.length < 8) {
-              setState(() => _error = 'Give a reason of at least 8 letters.');
+              setState(() => _error = tr('ledger_led_reason_dlg_err'));
               return;
             }
             Navigator.pop(context, reason);
@@ -2458,10 +2478,13 @@ Future<bool> confirmDeleteCustomer(
   final reason = await showDialog<String>(
     context: context,
     builder: (ctx) => _ReasonDialog(
-      title: 'Delete this customer?',
-      message:
-          '"${account.name}" with all ${account.bills.length} bills and ${account.payments.length} payments will be removed from this phone. The deletion stays in the activity log.',
-      confirmLabel: 'Delete',
+      title: tr('ledger_led_del_customer_q'),
+      message: trf('ledger_led_del_customer_msg', {
+        'name': account.name,
+        'bills': account.bills.length,
+        'payments': account.payments.length,
+      }),
+      confirmLabel: tr('common_delete'),
       danger: true,
     ),
   );

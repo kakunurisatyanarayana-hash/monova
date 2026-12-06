@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -90,67 +91,67 @@ class _DashboardViewState extends State<DashboardView> {
     final c = context.monova;
 
     final net = MonovaHeroFigure(
-      label: 'Net position',
+      label: tr('home_net_position'),
       value: money(p.netCents / 100),
       color: p.netCents >= 0 ? c.accentStart : c.expense,
     );
     final flow = Row(
       children: [
-        Expanded(child: MonovaStatTile(label: 'Income', icon: Icons.south_west_rounded, value: money(p.monthIncomeCents / 100), color: c.income)),
+        Expanded(child: MonovaStatTile(label: tr('add_income'), icon: Icons.south_west_rounded, value: money(p.monthIncomeCents / 100), color: c.income)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Spent', icon: Icons.north_east_rounded, value: money(p.monthSpentCents / 100), color: c.expense)),
+        Expanded(child: MonovaStatTile(label: tr('home_spent'), icon: Icons.north_east_rounded, value: money(p.monthSpentCents / 100), color: c.expense)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Left', icon: Icons.drag_handle_rounded, value: money(p.monthLeftCents / 100), color: p.monthLeftCents >= 0 ? c.income : c.expense)),
+        Expanded(child: MonovaStatTile(label: tr('home_left'), icon: Icons.drag_handle_rounded, value: money(p.monthLeftCents / 100), color: p.monthLeftCents >= 0 ? c.income : c.expense)),
       ],
     );
     final money2 = _card(
       c,
-      title: 'Money position',
-      subtitle: 'Who owes you and whom you owe',
+      title: tr('home_money_position'),
+      subtitle: tr('home_who_owes'),
       child: Row(
         children: [
-          Expanded(child: MonovaStatTile(label: 'To receive', icon: Icons.group_outlined, value: money(p.receivableCents / 100), color: c.income)),
+          Expanded(child: MonovaStatTile(label: tr('home_to_receive'), icon: Icons.group_outlined, value: money(p.receivableCents / 100), color: c.income)),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'To pay', icon: Icons.person_outline_rounded, value: money(p.payableCents / 100), color: c.expense)),
+          Expanded(child: MonovaStatTile(label: tr('home_to_pay'), icon: Icons.person_outline_rounded, value: money(p.payableCents / 100), color: c.expense)),
         ],
       ),
     );
     final trend = _card(
       c,
-      title: 'Spending this month',
-      subtitle: 'Each day, as recorded',
+      title: tr('home_spending_this_month'),
+      subtitle: tr('home_each_day'),
       child: _dailySpend.every((v) => v == 0)
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text('No spending recorded this month yet.', style: TextStyle(color: c.muted)),
+              child: Text(tr('home_no_spend_yet'), style: TextStyle(color: c.muted)),
             )
           : SizedBox(height: 150, child: _trendChart(c)),
     );
     final liabilities = _card(
       c,
-      title: 'Liabilities and cards',
-      subtitle: 'Loans, repayments and saved cards. Not in your net position.',
+      title: tr('home_liabilities'),
+      subtitle: tr('home_liabilities_sub'),
       child: Row(
         children: [
-          Expanded(child: MonovaStatTile(label: 'Loans to repay', icon: Icons.account_balance_outlined, value: money(_loansOutstanding / 100), color: c.expense)),
+          Expanded(child: MonovaStatTile(label: tr('home_loans_to_repay'), icon: Icons.account_balance_outlined, value: money(_loansOutstanding / 100), color: c.expense)),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'Loans open', icon: Icons.receipt_long_outlined, value: '$_loansOpen')),
+          Expanded(child: MonovaStatTile(label: tr('home_loans_open'), icon: Icons.receipt_long_outlined, value: '$_loansOpen')),
           const SizedBox(width: 8),
-          Expanded(child: MonovaStatTile(label: 'Cards saved', icon: Icons.credit_card_outlined, value: '$_cards')),
+          Expanded(child: MonovaStatTile(label: tr('home_cards_saved'), icon: Icons.credit_card_outlined, value: '$_cards')),
         ],
       ),
     );
     final splits = _card(
       c,
-      title: 'Split balances',
-      subtitle: 'Shared expenses with friends, family or groups',
+      title: tr('home_split_balances'),
+      subtitle: tr('home_split_sub'),
       action: TextButton.icon(
         onPressed: () => context.push('/tools/split'),
         icon: const Icon(Icons.add_circle_outline, size: 18),
-        label: const Text('Split a bill'),
+        label: Text(tr('shell_split_bill')),
       ),
       child: Text(
-        _splitBills == 0 ? 'No split bills yet. Create one to track shared expenses.' : '$_splitBills split bills saved.',
+        _splitBills == 0 ? tr('home_no_split_bills') : trf('home_n_split_bills_saved', {'n': _splitBills}),
         style: TextStyle(color: c.muted),
       ),
     );
@@ -200,21 +201,21 @@ class _DashboardViewState extends State<DashboardView> {
     return Column(
       children: [
         Row(children: [
-          Expanded(child: action(Icons.north_east_rounded, 'Record spending', '/entries', primary: true)),
+          Expanded(child: action(Icons.north_east_rounded, tr('shell_record_spending'), '/entries', primary: true)),
           const SizedBox(width: 8),
-          Expanded(child: action(Icons.south_west_rounded, 'Record income', '/entries')),
+          Expanded(child: action(Icons.south_west_rounded, tr('shell_record_income'), '/entries')),
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: action(Icons.call_split_rounded, 'Split a bill', '/tools/split')),
+          Expanded(child: action(Icons.call_split_rounded, tr('shell_split_bill'), '/tools/split')),
           const SizedBox(width: 8),
-          Expanded(child: action(Icons.lock_rounded, 'Open vault', '/vault-hub')),
+          Expanded(child: action(Icons.lock_rounded, tr('home_open_vault'), '/vault-hub')),
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: action(Icons.grid_view_rounded, 'All services', '/services')),
+          Expanded(child: action(Icons.grid_view_rounded, tr('nav_all_services'), '/services')),
           const SizedBox(width: 8),
-          Expanded(child: action(Icons.bar_chart_rounded, 'History', '/monthly-review')),
+          Expanded(child: action(Icons.bar_chart_rounded, tr('shell_history'), '/monthly-review')),
         ]),
       ],
     );

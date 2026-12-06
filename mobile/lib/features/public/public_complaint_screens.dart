@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/cloud.dart';
 import '../../core/complaints.dart';
+import '../../core/i18n.dart';
 import '../../core/property_store.dart';
 import '../../core/public_complaints.dart';
 import '../../core/theme.dart';
@@ -144,7 +145,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
     final link = whatsappLink(widget.phone, text);
     if (link == null) {
       setState(
-        () => _error = 'The hostel\'s WhatsApp number is not set. Use the direct option, or tell the hostel in person.',
+        () => _error = tr('grp_complaint_err_no_wa'),
       );
       return;
     }
@@ -170,7 +171,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
     final owner = _ownerUid ?? '';
     if (owner.isEmpty) {
       setState(
-        () => _error = 'This hostel is not set up for direct complaints yet. Use WhatsApp instead.',
+        () => _error = tr('grp_complaint_err_no_direct'),
       );
       return;
     }
@@ -209,8 +210,8 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
       setState(() {
         _sending = false;
         _error = e.code == 'resource-exhausted'
-            ? 'The complaint service is busy today. Please try again later, or use WhatsApp.'
-            : 'The complaint was not sent. Check your connection and try again, or use WhatsApp.';
+            ? tr('grp_complaint_err_busy')
+            : tr('grp_complaint_err_failed');
       });
     }
   }
@@ -219,7 +220,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: const Text('Submit a complaint')),
+      appBar: AppBar(title: Text(tr('grp_complaint_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
@@ -233,7 +234,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
           ),
           const SizedBox(height: 4),
           if (_rooms.isNotEmpty)
-            Text('Choose your room below', style: TextStyle(color: c.muted)),
+            Text(tr('grp_complaint_choose_room'), style: TextStyle(color: c.muted)),
           const SizedBox(height: 16),
           if (_loading)
             const Padding(
@@ -242,7 +243,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             )
           else if (_ticket != null) ...[
             Text(
-              'Thank you. Your complaint was sent.',
+              tr('grp_complaint_thanks'),
               style: TextStyle(
                 color: c.ink,
                 fontWeight: FontWeight.w800,
@@ -251,16 +252,16 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              'Reference: $_ticket',
+              trf('grp_complaint_reference', {'ticket': _ticket}),
               style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
             ),
             Text(
-              'Room $_chosenRoom · ${floorLabel(_chosenFloor)}',
+              trf('grp_complaint_room_floor', {'room': _chosenRoom, 'floor': floorLabel(_chosenFloor)}),
               style: TextStyle(color: c.muted),
             ),
             const SizedBox(height: 6),
             Text(
-              'Keep this link to check the status later:',
+              tr('grp_complaint_keep_link'),
               style: TextStyle(color: c.muted, height: 1.4),
             ),
             const SizedBox(height: 6),
@@ -275,24 +276,24 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                   await Clipboard.setData(ClipboardData(text: _trackUrl!));
                 if (context.mounted)
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Status link copied')),
+                    SnackBar(content: Text(tr('grp_complaint_link_copied'))),
                   );
               },
               icon: const Icon(Icons.copy_rounded, size: 18),
-              label: const Text('Copy status link'),
+              label: Text(tr('grp_complaint_copy_link')),
             ),
           ] else if (_route == null) ...[
             Text(
-              'How would you like to send it?',
+              tr('grp_complaint_how_send'),
               style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             _RouteTile(
               icon: Icons.chat_rounded,
-              title: 'Send by WhatsApp',
+              title: tr('grp_complaint_by_wa'),
               text: widget.phone.isEmpty
-                  ? 'Not available yet: the hostel has not added its WhatsApp number. Ask the hostel to add it, then reprint the room code.'
-                  : 'Opens WhatsApp to the hostel with your message filled in. You press Send there. Works on phones and on computers.',
+                  ? tr('grp_complaint_wa_unavailable')
+                  : tr('grp_complaint_wa_desc'),
               onTap: widget.phone.isEmpty
                   ? null
                   : () => setState(() {
@@ -303,8 +304,8 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             const SizedBox(height: 10),
             _RouteTile(
               icon: Icons.send_rounded,
-              title: 'Send directly to Monova',
-              text: 'The complaint goes to the hostel\'s list at once. Your name and phone are not sent.',
+              title: tr('grp_complaint_direct_title'),
+              text: tr('grp_complaint_direct_desc'),
               onTap: _directAvailable
                   ? () => setState(() {
                       _route = _Route.direct;
@@ -322,13 +323,13 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                     _whatsAppOpened = false;
                   }),
                   icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Change'),
+                  label: Text(tr('grp_complaint_change')),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   _route == _Route.whatsapp
-                      ? 'Via WhatsApp'
-                      : 'Directly to Monova',
+                      ? tr('grp_complaint_via_wa')
+                      : tr('grp_complaint_direct_short'),
                   style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
                 ),
               ],
@@ -339,12 +340,12 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                 key: ValueKey('room-$_room'),
                 initialValue: _room.isEmpty ? null : _room,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Your room'),
+                decoration: InputDecoration(labelText: tr('grp_complaint_your_room')),
                 items: [
                   for (final r in _rooms)
                     DropdownMenuItem(
                       value: r.number,
-                      child: Text('Room ${r.number} · ${floorLabel(r.floor)}'),
+                      child: Text(trf('grp_complaint_room_item', {'number': r.number, 'floor': floorLabel(r.floor)})),
                     ),
                 ],
                 onChanged: (v) => setState(() {
@@ -356,17 +357,17 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
               TextField(
                 controller: _roomText,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Your room number',
-                  helperText: 'Type the room number written on the door',
+                decoration: InputDecoration(
+                  labelText: tr('grp_complaint_room_number'),
+                  helperText: tr('grp_complaint_room_helper'),
                 ),
               ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'What is the problem about?',
+              decoration: InputDecoration(
+                labelText: tr('grp_complaint_category'),
               ),
               items: [
                 for (final cat in complaintCategories)
@@ -378,9 +379,9 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             TextField(
               controller: _description,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Describe the problem',
-                hintText: 'For example: water leaking under the bathroom tap',
+              decoration: InputDecoration(
+                labelText: tr('grp_complaint_describe'),
+                hintText: tr('grp_complaint_describe_hint'),
               ),
             ),
             if (_route == _Route.whatsapp) ...[
@@ -388,23 +389,23 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
               TextField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Your name (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('grp_complaint_your_name'),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _contact,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Your phone (optional)',
-                  helperText: 'Included only in the WhatsApp message',
+                decoration: InputDecoration(
+                  labelText: tr('grp_complaint_your_phone'),
+                  helperText: tr('grp_complaint_phone_helper'),
                 ),
               ),
             ] else ...[
               const SizedBox(height: 8),
               Text(
-                'Your name and phone are not sent with a direct complaint. The hostel knows the room.',
+                tr('grp_complaint_direct_privacy'),
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
               ),
             ],
@@ -415,7 +416,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             if (_route == _Route.whatsapp && _whatsAppOpened) ...[
               const SizedBox(height: 10),
               Text(
-                'WhatsApp is open with your message. Press Send there to finish. Nothing is sent until you do.',
+                tr('grp_complaint_wa_open'),
                 style: TextStyle(color: c.ink, height: 1.4),
               ),
             ],
@@ -426,8 +427,8 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                   : (_route == _Route.whatsapp ? _sendWhatsApp : _sendDirect),
               child: Text(
                 _route == _Route.whatsapp
-                    ? 'Open WhatsApp'
-                    : (_sending ? 'Sending…' : 'Send to Monova'),
+                    ? tr('grp_complaint_open_wa')
+                    : (_sending ? tr('grp_complaint_sending') : tr('grp_complaint_send_btn')),
               ),
             ),
           ],
@@ -526,7 +527,7 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
     if (!cloudReady || widget.token.length < 20) {
       setState(() {
         _loading = false;
-        _error = 'This status link is not valid.';
+        _error = tr('grp_complaint_err_bad_link');
       });
       return;
     }
@@ -539,14 +540,14 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
       setState(() {
         _loading = false;
         _data = snap.data();
-        if (_data == null) _error = 'No complaint was found for this link.';
+        if (_data == null) _error = tr('grp_complaint_err_not_found');
       });
     } catch (e) {
       debugPrint('Status page could not load: $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'The status could not be loaded. Check your connection and try again.';
+        _error = tr('grp_complaint_err_load');
       });
     }
   }
@@ -556,7 +557,7 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
     final c = context.monova;
     final d = _data;
     return Scaffold(
-      appBar: AppBar(title: const Text('Complaint status')),
+      appBar: AppBar(title: Text(tr('grp_complaint_status_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
@@ -569,7 +570,7 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
             Text(_error!, style: TextStyle(color: c.ink, height: 1.45))
           else if (d != null) ...[
             Text(
-              'Reference ${d['ticket'] ?? ''}',
+              trf('grp_complaint_ref_line', {'ticket': d['ticket'] ?? ''}),
               style: TextStyle(
                 color: c.ink,
                 fontWeight: FontWeight.w800,
@@ -578,23 +579,23 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Status: ${_statusText('${d['status'] ?? ''}')}',
+              trf('grp_complaint_status_line', {'status': _statusText('${d['status'] ?? ''}')}),
               style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
-              'Room ${d['room'] ?? ''} · ${d['category'] ?? ''}',
+              trf('grp_complaint_room_cat', {'room': d['room'] ?? '', 'category': d['category'] ?? ''}),
               style: TextStyle(color: c.muted),
             ),
             const SizedBox(height: 4),
             Text(
-              'Reported ${_shortDate('${d['createdAt'] ?? ''}')} · Last update ${_shortDate('${d['updatedAt'] ?? ''}')}',
+              trf('grp_complaint_dates', {'created': _shortDate('${d['createdAt'] ?? ''}'), 'updated': _shortDate('${d['updatedAt'] ?? ''}')}),
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
             if ('${d['resolution'] ?? ''}'.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'What was done',
+                tr('grp_complaint_what_done'),
                 style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
@@ -612,7 +613,7 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
                 });
                 _load();
               },
-              child: const Text('Refresh status'),
+              child: Text(tr('grp_complaint_refresh')),
             ),
           ],
         ],
@@ -621,11 +622,11 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
   }
 
   static String _statusText(String s) => switch (s) {
-    'open' => 'Received',
-    'acknowledged' => 'Acknowledged by the hostel',
-    'inProgress' => 'Being worked on',
-    'resolved' => 'Resolved',
-    'closed' => 'Closed',
+    'open' => tr('grp_complaint_st_received'),
+    'acknowledged' => tr('grp_complaint_st_ack'),
+    'inProgress' => tr('grp_complaint_st_progress'),
+    'resolved' => tr('grp_complaint_st_resolved'),
+    'closed' => tr('grp_complaint_st_closed'),
     _ => s,
   };
 

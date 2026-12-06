@@ -11,6 +11,7 @@ import '../../core/profile_store.dart';
 import '../../core/theme.dart';
 import '../../core/ui/profile_avatar.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Asked once, on the first open: your name and contact details. Also used to edit the profile later.
 class SetupScreen extends ConsumerStatefulWidget {
@@ -67,11 +68,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     final name = _name.text.trim();
     final email = _email.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Enter your name. It is used as "you" in bills and groups.');
+      setState(() => _error = tr('setup_name_required'));
       return;
     }
     if (email.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      setState(() => _error = 'That email does not look right. Check it, or leave it empty.');
+      setState(() => _error = tr('setup_email_bad'));
       return;
     }
     await ref.read(profileProvider.notifier).set(LocalProfile(name: name, phone: _phone.text.trim(), email: email, photo: _photo));
@@ -97,11 +98,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             child: Icon(Icons.account_balance_wallet_rounded, color: c.onAccent, size: 30),
           ),
           const SizedBox(height: 18),
-          Text('Welcome to MONOVA', style: Theme.of(context).textTheme.headlineMedium),
+          Text(tr('setup_welcome'), style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 8),
           Text(
-            'Tell us your name and contact details once. They are used for you in splits, groups and bills, '
-            'and they stay on this device.',
+            tr('setup_intro'),
             style: TextStyle(color: c.muted, height: 1.45),
           ),
           const SizedBox(height: 24),
@@ -113,9 +113,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             child: Wrap(
               spacing: 8,
               children: [
-                OutlinedButton.icon(onPressed: _pickPhoto, icon: const Icon(Icons.photo_camera_outlined, size: 18), label: Text(_photo.isEmpty ? 'Add photo' : 'Change photo')),
+                OutlinedButton.icon(onPressed: _pickPhoto, icon: const Icon(Icons.photo_camera_outlined, size: 18), label: Text(_photo.isEmpty ? tr('setup_add_photo') : tr('setup_change_photo'))),
                 if (_photo.isNotEmpty)
-                  TextButton(onPressed: () => setState(() => _photo = ''), child: const Text('Remove photo')),
+                  TextButton(onPressed: () => setState(() => _photo = ''), child: Text(tr('setup_remove_photo'))),
               ],
             ),
           ),
@@ -131,34 +131,34 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 onChanged: (_) => setState(() {}),
                 autofocus: !widget.editing,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Your name', prefixIcon: Icon(Icons.person_outline_rounded)),
+                decoration: InputDecoration(labelText: tr('setup_your_name'), prefixIcon: const Icon(Icons.person_outline_rounded)),
               ),
               const SizedBox(height: 12),
               TextField(textInputAction: TextInputAction.next, 
                 controller: _phone,
                 keyboardType: TextInputType.phone, inputFormatters: phoneFormatters,
-                decoration: const InputDecoration(labelText: 'Phone (optional)', prefixIcon: Icon(Icons.phone_outlined)),
+                decoration: InputDecoration(labelText: tr('setup_phone_optional'), prefixIcon: const Icon(Icons.phone_outlined)),
               ),
               const SizedBox(height: 12),
               TextField(textInputAction: TextInputAction.next, 
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
-                decoration: const InputDecoration(labelText: 'Email (optional)', prefixIcon: Icon(Icons.mail_outline_rounded)),
+                decoration: InputDecoration(labelText: tr('setup_email_optional'), prefixIcon: const Icon(Icons.mail_outline_rounded)),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(_error!, style: TextStyle(color: c.expense)),
               ],
               const SizedBox(height: 16),
-              FilledButton(onPressed: _save, child: Text(widget.editing ? 'Save profile' : 'Continue')),
+              FilledButton(onPressed: _save, child: Text(widget.editing ? tr('setup_save_profile') : tr('setup_continue'))),
             ],
           ),
         ),
         if (!widget.editing) ...[
           const SizedBox(height: 14),
           Text(
-            'You can change these later in Settings.',
+            tr('setup_change_later'),
             textAlign: TextAlign.center,
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
@@ -166,7 +166,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       ],
     );
     if (widget.editing) {
-      return Scaffold(appBar: AppBar(title: const Text('Your profile')), body: body);
+      return Scaffold(appBar: AppBar(title: Text(tr('setup_your_profile'))), body: body);
     }
     return Scaffold(
       body: SafeArea(

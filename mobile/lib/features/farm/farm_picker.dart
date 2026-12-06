@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../core/agri/farm_hierarchy.dart';
 import '../../core/agri/farm_store_json.dart';
 import '../../core/theme.dart';
@@ -87,11 +89,11 @@ class _FarmPickerSheetState extends State<_FarmPickerSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Choose a saved farm', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
+                Text(tr('farm_choose_saved'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _search,
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search by name, village or location', isDense: true),
+                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: tr('farm_picker_search'), isDense: true),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 10),
@@ -101,7 +103,7 @@ class _FarmPickerSheetState extends State<_FarmPickerSheet> {
                       : shown.isEmpty
                           ? Center(
                               child: Text(
-                                _all.isEmpty ? 'No farms saved yet. Type the customer and field on the form.' : 'No farm matches.',
+                                _all.isEmpty ? tr('farm_picker_empty') : tr('farm_picker_nomatch'),
                                 style: TextStyle(color: c.muted),
                                 textAlign: TextAlign.center,
                               ),
@@ -121,8 +123,8 @@ class _FarmPickerSheetState extends State<_FarmPickerSheet> {
                                         [
                                           if (e.field.village.isNotEmpty) e.field.village,
                                           if (e.field.location.isNotEmpty) e.field.location,
-                                          if (e.field.areaAcres != null) '${e.field.areaAcres} acres',
-                                          if (e.crops.isNotEmpty) 'Crops: ${e.crops.join(', ')}',
+                                          if (e.field.areaAcres != null) trf('farm_acres', {'n': e.field.areaAcres}),
+                                          if (e.crops.isNotEmpty) trf('farm_crops_list', {'list': e.crops.join(', ')}),
                                         ].join('  ·  '),
                                         style: TextStyle(color: c.muted, fontSize: 12),
                                       ),

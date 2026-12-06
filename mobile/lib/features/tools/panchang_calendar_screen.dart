@@ -15,6 +15,7 @@ import '../../core/panchang/festivals/emoji.dart';
 import '../../core/panchang/festivals/traditions.dart';
 import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
+import '../../core/i18n.dart';
 
 /// Festival icons, chosen by what the day is. Fasting and moon days use a different colour from festivals.
 /// One emoji per festival, chosen for what people recognise it by. Festivals that share an image
@@ -270,29 +271,54 @@ const _tithiOnly = {
   'masik_shivaratri',
 };
 
-const _weekdays = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
-const _monthShort = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+/// Weekday name for a date (Sunday first), in the app language.
+String _weekdayName(DateTime d) => tr('cal_wd_${d.weekday % 7}');
+
+/// Short month name for month 1 to 12, in the app language.
+String _monthShortName(int month) => tr('home_mon_$month');
+
+/// Panchang term as shown on screen. The English term is the lookup id, so it stays in logic.
+const _termKeys = <String, String>{
+  'Tithi': 'cal_term_tithi',
+  'Nakshatra': 'cal_term_nakshatra',
+  'Yoga': 'cal_term_yoga',
+  'Karana': 'cal_term_karana',
+  'Sunrise': 'cal_term_sunrise',
+  'Sunset': 'cal_term_sunset',
+  'Moonrise': 'cal_term_moonrise',
+  'Moonset': 'cal_term_moonset',
+  'Brahma': 'cal_term_brahma',
+  'Abhijit': 'cal_term_abhijit',
+  'Rahu': 'cal_term_rahu',
+  'Yamagandam': 'cal_term_yamagandam',
+  'Gulika': 'cal_term_gulika',
+};
+
+String _termLabel(String term) {
+  final key = _termKeys[term];
+  return key == null ? term : tr(key);
+}
+
+String? _termHelp(String term) {
+  switch (term) {
+    case 'Tithi':
+    case 'Nakshatra':
+    case 'Yoga':
+    case 'Karana':
+    case 'Sunrise':
+    case 'Sunset':
+    case 'Moonrise':
+    case 'Moonset':
+    case 'Brahma':
+    case 'Abhijit':
+      return tr('cal_help_${term.toLowerCase()}');
+    case 'Rahu':
+    case 'Yamagandam':
+    case 'Gulika':
+      return trf('cal_help_avoid', {'name': _termLabel(term)});
+  }
+  return null;
+}
 
 /// Location used until the regional profile (P5) and location choice (P6) exist.
 const panchangLocation = PanchangLocation(
@@ -347,7 +373,7 @@ class _Entry {
   /// Islamic dates from the tabular calendar can differ by a day or two.
   final bool approx;
 
-  String get label => approx ? '$name (approximate)' : name;
+  String get label => approx ? trf('cal_approx', {'name': name}) : name;
 }
 
 class _DayInfo {
@@ -513,7 +539,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(text.isEmpty ? 'Note removed' : 'Note saved')),
+        SnackBar(content: Text(text.isEmpty ? tr('cal_note_removed') : tr('cal_note_saved'))),
       );
     }
   }
@@ -565,11 +591,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return CalcPage(
-      title: 'Hindu calendar',
+      title: tr('cal_title'),
       maxWidth: 440,
       children: [
         Text(
-          'Hyderabad, IST. Dates are calculated and approximate.',
+          tr('cal_location_note'),
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
@@ -585,7 +611,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           future: _monthFuture,
           builder: (context, snap) {
             if (snap.hasError)
-              return _error('Could not calculate the festivals: ${snap.error}');
+              return _error(trf('cal_festivals_failed', {'err': snap.error}));
             final loading = !snap.hasData;
             final entries = _entriesFor(
               snap.data ?? const <FestivalOccurrence>[],
@@ -742,7 +768,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           child: Stack(
             children: [
               Center(
-                child: Column(
+                // Scales the day down only when a narrow phone cell is shorter than the circle and logo.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     // The chosen day is a filled circle; today is a thin ring. Both are the same size, so rows stay even.
@@ -781,6 +810,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                       ),
                   ],
                 ),
+                ),
               ),
               if (hasNote)
                 Positioned(
@@ -804,7 +834,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
 
   String _tooltip(DateTime d, List<_Entry> entries, bool hasNote) {
     final lines = <String>[
-      '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]}',
+      '${_weekdayName(d)}, ${d.day} ${_monthShortName(d.month)}',
     ];
     for (final e in entries) {
       lines.add(e.label);
@@ -812,7 +842,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     // A day with a note shows the note on hover. A day without one invites a note.
     final note = _notes[_dayKey(d)];
     lines.add(
-      hasNote && note != null ? 'Note: $note' : 'Tap the day to add a note',
+      hasNote && note != null ? trf('cal_tip_note', {'note': note}) : tr('cal_tip_add_note'),
     );
     return lines.join('\n');
   }
@@ -828,11 +858,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       future: _dayFuture,
       builder: (context, snap) {
         if (snap.hasError)
-          return _error('Could not calculate this day: ${snap.error}');
+          return _error(trf('cal_day_failed', {'err': snap.error}));
         if (!snap.hasData) {
           return CalcCard(
             child: Text(
-              'Calculating the Panchang…',
+              tr('cal_calculating'),
               style: TextStyle(color: c.muted),
             ),
           );
@@ -842,7 +872,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           padding: const EdgeInsets.all(14),
           child: info == null
               ? Text(
-                  'The Sun does not rise on this date here, so no Panchang is shown.',
+                  tr('cal_no_sunrise'),
                   style: TextStyle(color: c.muted),
                 )
               : _dayBody(context, info, dayEntries),
@@ -862,10 +892,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final h = info.hindu;
     final d = _selected;
     final tiles = <(String, String)>[
-      ('Tithi', '${Elements.tithiName(h.tithi)} · ends at ${_till(p.tithis)}'),
-      ('Nakshatra', '${_first(p.nakshatras)} · ends at ${_till(p.nakshatras)}'),
-      ('Yoga', '${_first(p.yogas)} · ends at ${_till(p.yogas)}'),
-      ('Karana', '${_first(p.karanas)} · ends at ${_till(p.karanas)}'),
+      ('Tithi', trf('cal_ends_at', {'name': Elements.tithiName(h.tithi), 'time': _till(p.tithis)})),
+      ('Nakshatra', trf('cal_ends_at', {'name': _first(p.nakshatras), 'time': _till(p.nakshatras)})),
+      ('Yoga', trf('cal_ends_at', {'name': _first(p.yogas), 'time': _till(p.yogas)})),
+      ('Karana', trf('cal_ends_at', {'name': _first(p.karanas), 'time': _till(p.karanas)})),
       ('Sunrise', _hm(p.sunrise, p)),
       ('Sunset', _hm(p.sunset, p)),
       ('Moonrise', p.moonrise == null ? '–' : _hm(p.moonrise!, p)),
@@ -901,7 +931,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${_weekdays[d.weekday % 7]}\n${_monthShort[d.month - 1]} ${d.year}',
+                '${_weekdayName(d)}\n${_monthShortName(d.month)} ${d.year}',
                 style: TextStyle(color: c.muted, height: 1.2, fontSize: 13),
               ),
             ),
@@ -930,7 +960,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          '${p.vara} · Vikram ${h.vikramSamvat} · Shaka ${h.shakaSamvat}',
+          trf('cal_samvat', {'vara': p.vara, 'v': h.vikramSamvat, 's': h.shakaSamvat}),
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
         const SizedBox(height: 8),
@@ -938,7 +968,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         _twoColumn(context, tiles.sublist(1)),
         const SizedBox(height: 8),
         Text(
-          'Muhurta',
+          tr('cal_muhurta'),
           style: TextStyle(
             fontWeight: FontWeight.w700,
             color: c.ink,
@@ -970,7 +1000,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final photo = festivalPhotos[first];
     final names = [for (final e in entries) e.name].join(' · ');
     final subtitle =
-        '${_weekdays[d.weekday % 7]}, ${d.day} ${_monthShort[d.month - 1]} ${d.year} · dates unverified';
+        trf('cal_dates_unverified', {'date': '${_weekdayName(d)}, ${d.day} ${_monthShortName(d.month)} ${d.year}'});
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1071,7 +1101,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Note for this day',
+          tr('cal_note_title'),
           style: TextStyle(fontWeight: FontWeight.w700, color: c.ink),
         ),
         const SizedBox(height: 6),
@@ -1082,7 +1112,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           // Room for a long note or a short story. The limit keeps one note within the sync size cap.
           maxLength: 20000,
           decoration: InputDecoration(
-            hintText: 'Puja plans, fasting, reminders for this day',
+            hintText: tr('cal_note_hint'),
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
@@ -1097,9 +1127,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                   _noteController.clear();
                   _saveNote();
                 },
-                child: const Text('Delete note'),
+                child: Text(tr('cal_delete_note')),
               ),
-            FilledButton(onPressed: _saveNote, child: const Text('Save note')),
+            FilledButton(onPressed: _saveNote, child: Text(tr('cal_save_note'))),
           ],
         ),
       ],
@@ -1115,7 +1145,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     ];
     if (inMonth.isEmpty) return const SizedBox.shrink();
     return CalcCard(
-      title: 'Festivals in ${monthLongNames[_month.month - 1]}',
+      title: trf('cal_festivals_in', {'month': monthLongNames[_month.month - 1]}),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
       child: Column(
         children: [
@@ -1145,7 +1175,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                       ),
                     ),
                     Text(
-                      '${e.date.day} ${_monthShort[e.date.month - 1]}',
+                      '${e.date.day} ${_monthShortName(e.date.month)}',
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                   ],
@@ -1163,8 +1193,8 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     String label, {
     required TextStyle style,
   }) {
-    final help = panchangGlossary[label];
-    final text = Text(label, style: style);
+    final help = _termHelp(label);
+    final text = Text(_termLabel(label), style: style);
     if (help == null) return text;
     return Tooltip(
       message: help,

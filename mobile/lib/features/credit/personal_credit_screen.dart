@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/personal_credit_store.dart';
 import '../../core/rate_presets.dart';
 import '../../core/theme.dart';
@@ -49,7 +50,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
   Future<void> _add() async {
     final item = await FormSheet.show<CreditAccount>(
       context,
-      title: 'Add lending or borrowing',
+      title: tr('ledger_pc_add_title'),
       child: const _PersonalForm(),
     );
     if (item == null) return;
@@ -86,12 +87,12 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
         if (a.iOwe) a,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Credit manager')),
+      appBar: AppBar(title: Text(tr('ledger_pc_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add'),
+              label: Text(tr('nav_add')),
             )
           : null,
       body: !_loaded
@@ -106,7 +107,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Net balance',
+                        tr('ledger_pc_net'),
                         style: TextStyle(
                           color: c.onAccent.withValues(alpha: 0.9),
                           fontWeight: FontWeight.w600,
@@ -125,14 +126,14 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                         children: [
                           Expanded(
                             child: _figure(
-                              'To receive (I lent)',
+                              tr('ledger_pc_to_receive'),
                               money(t.toReceive / 100),
                               c,
                             ),
                           ),
                           Expanded(
                             child: _figure(
-                              'To pay (I borrowed)',
+                              tr('ledger_pc_to_pay'),
                               money(t.toPay / 100),
                               c,
                             ),
@@ -143,11 +144,11 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const SectionTitle('Money I lent'),
+                SectionTitle(tr('ledger_pc_money_lent')),
                 const SizedBox(height: 8),
                 if (lent.isEmpty)
                   Text(
-                    'Nothing lent yet. Tap Add to record money you gave someone.',
+                    tr('ledger_pc_nothing_lent'),
                     style: TextStyle(color: c.muted),
                   )
                 else
@@ -156,11 +157,11 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                     const SizedBox(height: 8),
                   ],
                 const SizedBox(height: 16),
-                const SectionTitle('Money I borrowed'),
+                SectionTitle(tr('ledger_pc_money_borrowed')),
                 const SizedBox(height: 8),
                 if (borrowed.isEmpty)
                   Text(
-                    'Nothing borrowed yet. Tap Add to record money you took from someone.',
+                    tr('ledger_pc_nothing_borrowed'),
                     style: TextStyle(color: c.muted),
                   )
                 else
@@ -172,7 +173,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                 const _ServerBalances(),
                 const SizedBox(height: 12),
                 Text(
-                  'Kept on this phone. Bank, FD, SIP and savings balances come from the server and are never copied into the lent and borrowed totals.',
+                  tr('ledger_pc_footer'),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],
@@ -199,10 +200,10 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
 
   Widget _tile(CreditAccount a, DateTime today, MonovaColors c) {
     final total = accountTotalCents(a, today);
-    final party = a.partyType == 'thirdParty' ? 'Third party' : 'Person';
+    final party = a.partyType == 'thirdParty' ? tr('ledger_pc_party_third') : tr('ledger_pc_party_person');
     final rate = a.annualRatePercent == 0
-        ? 'no interest'
-        : '${a.annualRatePercent}% a year simple';
+        ? tr('ledger_pc_no_interest')
+        : trf('ledger_pc_rate_simple', {'rate': a.annualRatePercent});
     return MonovaCard(
       padding: const EdgeInsets.all(12),
       onTap: () => _open(a),
@@ -278,11 +279,11 @@ class _PersonalFormState extends State<_PersonalForm> {
     final rate = double.tryParse(_rate.text.trim());
     String? problem;
     if (name.isEmpty) {
-      problem = 'Enter the name of the person or business.';
+      problem = tr('ledger_pc_err_name');
     } else if (amount == null) {
-      problem = 'Enter a positive amount.';
+      problem = tr('ledger_pc_err_amount');
     } else if (rate == null || rate < 0) {
-      problem = 'Enter the yearly interest. Use 0 for no interest.';
+      problem = tr('ledger_pc_err_rate');
     }
     if (problem != null) {
       setState(() => _error = problem);
@@ -331,12 +332,12 @@ class _PersonalFormState extends State<_PersonalForm> {
             spacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('I lent money'),
+                label: Text(tr('ledger_pc_i_lent')),
                 selected: _iLent,
                 onSelected: (_) => setState(() => _iLent = true),
               ),
               ChoiceChip(
-                label: const Text('I borrowed money'),
+                label: Text(tr('ledger_pc_i_borrowed')),
                 selected: !_iLent,
                 onSelected: (_) => setState(() => _iLent = false),
               ),
@@ -347,12 +348,12 @@ class _PersonalFormState extends State<_PersonalForm> {
             spacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('A person'),
+                label: Text(tr('ledger_pc_a_person')),
                 selected: _party == 'person',
                 onSelected: (_) => setState(() => _party = 'person'),
               ),
               ChoiceChip(
-                label: const Text('A third party (vendor, shop, business)'),
+                label: Text(tr('ledger_pc_a_third')),
                 selected: _party == 'thirdParty',
                 onSelected: (_) => setState(() => _party = 'thirdParty'),
               ),
@@ -364,21 +365,21 @@ class _PersonalFormState extends State<_PersonalForm> {
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               labelText: _party == 'person'
-                  ? 'Person\'s name'
-                  : 'Business or vendor name',
+                  ? tr('ledger_pc_name_person')
+                  : tr('ledger_pc_name_business'),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Amount (₹)'),
+            decoration: InputDecoration(labelText: tr('ledger_pc_amount_inr')),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _pickDate,
             icon: const Icon(Icons.event_rounded, size: 18),
-            label: Text('Date: ${dayLabel(_date)}'),
+            label: Text(trf('ledger_pc_date', {'date': dayLabel(_date)})),
           ),
           const SizedBox(height: 12),
           RatePresets(controller: _rate),
@@ -386,21 +387,21 @@ class _PersonalFormState extends State<_PersonalForm> {
           TextField(
             controller: _rate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Interest % a year (0 for no interest)',
+            decoration: InputDecoration(
+              labelText: tr('ledger_pc_interest_label'),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
-            decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            decoration: InputDecoration(labelText: tr('ledger_pc_notes')),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, style: TextStyle(color: c.expense)),
           ],
           const SizedBox(height: 14),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          FilledButton(onPressed: _save, child: Text(tr('common_save'))),
         ],
       ),
     );
@@ -429,8 +430,8 @@ class _PersonalDetailState extends State<_PersonalDetail> {
     final p = await FormSheet.show<CreditPayment>(
       context,
       title: _account.iOwe
-          ? 'Record payment I made'
-          : 'Record money received back',
+          ? tr('ledger_pc_rec_paid')
+          : tr('ledger_pc_rec_received'),
       child: const _RepaymentForm(),
     );
     if (p == null) return;
@@ -443,18 +444,18 @@ class _PersonalDetailState extends State<_PersonalDetail> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this entry?'),
+        title: Text(tr('ledger_pc_del_title')),
         content: Text(
-          '"${_account.name}" and its payments will be removed from this phone.',
+          trf('ledger_pc_del_msg', {'name': _account.name}),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -480,16 +481,19 @@ class _PersonalDetailState extends State<_PersonalDetail> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${_account.iOwe ? 'I borrowed' : 'I lent'} · ${_account.partyType == 'thirdParty' ? 'third party' : 'person'} · '
-            '${_account.annualRatePercent == 0 ? 'no interest' : '${_account.annualRatePercent}% a year simple'}',
+            trf('ledger_pc_summary_line', {
+              'kind': _account.iOwe ? tr('ledger_pc_kind_borrowed') : tr('ledger_pc_kind_lent'),
+              'party': _account.partyType == 'thirdParty' ? tr('ledger_pc_party_third') : tr('ledger_pc_party_person'),
+              'rate': _account.annualRatePercent == 0 ? tr('ledger_pc_no_interest') : trf('ledger_pc_rate_simple', {'rate': _account.annualRatePercent}),
+            }),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 10),
-          _row('Amount', money(principal / 100), c),
-          _row('Repaid so far', money(repaid / 100), c),
-          _row('Interest so far', money(s.interestCents / 100), c),
+          _row(tr('ledger_acc_amount'), money(principal / 100), c),
+          _row(tr('ledger_pc_repaid'), money(repaid / 100), c),
+          _row(tr('ledger_pc_interest_so_far'), money(s.interestCents / 100), c),
           _row(
-            _account.iOwe ? 'I still owe' : 'Still to receive',
+            _account.iOwe ? tr('ledger_pc_still_owe') : tr('ledger_pc_still_receive'),
             money(outstanding / 100),
             c,
             strong: true,
@@ -504,13 +508,13 @@ class _PersonalDetailState extends State<_PersonalDetail> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Repayments',
+            tr('ledger_pc_repayments'),
             style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
           ),
           if (payments.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text('None yet.', style: TextStyle(color: c.muted)),
+              child: Text(tr('ledger_pc_none'), style: TextStyle(color: c.muted)),
             )
           else
             for (final p in payments)
@@ -528,8 +532,8 @@ class _PersonalDetailState extends State<_PersonalDetail> {
             icon: const Icon(Icons.payments_rounded),
             label: Text(
               _account.iOwe
-                  ? 'Record payment I made'
-                  : 'Record money received back',
+                  ? tr('ledger_pc_rec_paid')
+                  : tr('ledger_pc_rec_received'),
             ),
           ),
           const SizedBox(height: 8),
@@ -537,7 +541,7 @@ class _PersonalDetailState extends State<_PersonalDetail> {
             onPressed: _delete,
             style: OutlinedButton.styleFrom(foregroundColor: c.expense),
             icon: const Icon(Icons.delete_outline_rounded),
-            label: const Text('Delete this entry'),
+            label: Text(tr('ledger_pc_delete_entry')),
           ),
         ],
       ),
@@ -590,7 +594,7 @@ class _RepaymentFormState extends State<_RepaymentForm> {
   void _save() {
     final amount = parseAmount(_amount.text);
     if (amount == null) {
-      setState(() => _error = 'Enter a positive amount.');
+      setState(() => _error = tr('ledger_pc_err_amount'));
       return;
     }
     Navigator.pop(
@@ -614,7 +618,7 @@ class _RepaymentFormState extends State<_RepaymentForm> {
         TextField(
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Amount (₹)'),
+          decoration: InputDecoration(labelText: tr('ledger_pc_amount_inr')),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -628,19 +632,19 @@ class _RepaymentFormState extends State<_RepaymentForm> {
             if (picked != null) setState(() => _date = picked);
           },
           icon: const Icon(Icons.event_rounded, size: 18),
-          label: Text('Date: ${dayLabel(_date)}'),
+          label: Text(trf('ledger_pc_date', {'date': dayLabel(_date)})),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _note,
-          decoration: const InputDecoration(labelText: 'Note (optional)'),
+          decoration: InputDecoration(labelText: tr('ledger_pc_note')),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('common_save'))),
       ],
     );
   }
@@ -655,7 +659,7 @@ class _ServerBalances extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.monova;
     final header = Text(
-      'Banks, FD, SIP and savings (from the server)',
+      tr('ledger_pc_server_header'),
       style: Theme.of(context).textTheme.titleMedium,
     );
     if (ApiConfig.offline) {
@@ -667,7 +671,7 @@ class _ServerBalances extends ConsumerWidget {
             header,
             const SizedBox(height: 6),
             Text(
-              'These balances come from the server. This offline build has no server connection, so they cannot be shown here.',
+              tr('ledger_pc_offline_msg'),
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
           ],
@@ -688,12 +692,12 @@ class _ServerBalances extends ConsumerWidget {
               child: LinearProgressIndicator(),
             ),
             error: (e, _) => Text(
-              'Could not load balances from the server. $e',
+              trf('ledger_pc_load_err', {'error': e}),
               style: TextStyle(color: c.expense, fontSize: 12),
             ),
             data: (list) => list.isEmpty
                 ? Text(
-                    'No bank or savings accounts on the server yet.',
+                    tr('ledger_pc_no_server_accounts'),
                     style: TextStyle(color: c.muted, fontSize: 12),
                   )
                 : Column(

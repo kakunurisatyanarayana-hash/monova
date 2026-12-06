@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'i18n_indic.dart';
+import 'i18n_auth.dart';
+import 'i18n_core_home.dart';
+import 'i18n_misc.dart';
+import 'i18n_farm.dart';
+import 'i18n_finance.dart';
+import 'i18n_groups.dart';
+import 'i18n_health.dart';
+import 'i18n_ledger.dart';
+import 'i18n_property.dart';
+import 'i18n_screens.dart';
 import 'local_store.dart';
 
 const langKey = 'monova.lang';
@@ -97,7 +107,36 @@ String tr(String key) {
   if (inRow != null) return inRow;
   final extra = indicStrings[key]?[currentLang];
   if (extra != null) return extra;
+  for (final table in screenTables) {
+    final inTable = table[key]?[currentLang];
+    if (inTable != null) return inTable;
+  }
+  for (final table in screenTables) {
+    final english = table[key]?[AppLang.en];
+    if (english != null) return english;
+  }
   return row?[AppLang.en] ?? key;
+}
+
+/// Every screen table. Each group of screens has its own file, so groups can be translated in parallel.
+const screenTables = <Map<String, Map<AppLang, String>>>[
+  screenStrings,
+  coreHomeStrings,
+  ledgerStrings,
+  financeStrings,
+  propertyStrings,
+  farmStrings,
+  groupsStrings,
+  healthStrings,
+  authStrings,
+  miscStrings,
+];
+
+/// Like [tr], then fills in `{name}` placeholders from [args], for sentences that carry a value.
+String trf(String key, Map<String, Object?> args) {
+  var text = tr(key);
+  args.forEach((name, value) => text = text.replaceAll('{$name}', '$value'));
+  return text;
 }
 
 class LanguageController extends Notifier<AppLang> {

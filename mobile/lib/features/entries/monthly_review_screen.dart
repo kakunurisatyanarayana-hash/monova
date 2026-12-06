@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/data_revision.dart';
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/ui/monova_components.dart';
 
@@ -57,11 +58,12 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     setState(() => _anchor = DateTime(_anchor.year, _anchor.month + dir * step));
   }
 
+  String get _periodWord => _period == 'quarter' ? tr('ledger_review_word_quarter') : (_period == 'year' ? tr('ledger_review_word_year') : tr('ledger_review_word_month'));
+
   String get _periodLabel {
-    const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     if (_period == 'year') return '${_anchor.year}';
-    if (_period == 'quarter') return 'Quarter ${(_startMonth - 1) ~/ 3 + 1} · ${_anchor.year}';
-    return '${names[_anchor.month - 1]} ${_anchor.year}';
+    if (_period == 'quarter') return trf('ledger_review_quarter_label', {'q': (_startMonth - 1) ~/ 3 + 1, 'year': _anchor.year});
+    return '${tr('mcal_m_${_anchor.month}')} ${_anchor.year}';
   }
 
   /// Income and spending in the period, from the saved entries.
@@ -94,14 +96,14 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     final c = context.monova;
     final entries = _entries;
     return Scaffold(
-      appBar: AppBar(title: const Text('Monthly review')),
+      appBar: AppBar(title: Text(tr('ledger_review_title'))),
       body: entries == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
                 MonovaSegmentedTabs<String>(
-                  segments: const [('month', 'Month'), ('quarter', 'Quarter'), ('year', 'Year')],
+                  segments: [('month', tr('mcal_label_month')), ('quarter', tr('ledger_review_word_quarter_cap')), ('year', tr('ledger_review_word_year_cap'))],
                   selected: _period,
                   onChanged: (v) => setState(() => _period = v),
                 ),
@@ -111,7 +113,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
                 _summary(c, entries),
                 const SizedBox(height: 12),
                 MonovaSegmentedTabs<String>(
-                  segments: const [('spent', 'Spent'), ('income', 'Income'), ('history', 'History')],
+                  segments: [('spent', tr('ledger_review_spent')), ('income', tr('ledger_review_income')), ('history', tr('ledger_review_history'))],
                   selected: _tab,
                   onChanged: (v) => setState(() => _tab = v),
                 ),
@@ -152,10 +154,9 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
   }
 
   String _periodName(DateTime d) {
-    const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     if (_period == 'year') return '${d.year}';
-    if (_period == 'quarter') return 'Quarter ${(d.month - 1) ~/ 3 + 1} · ${d.year}';
-    return '${names[d.month - 1]} ${d.year}';
+    if (_period == 'quarter') return trf('ledger_review_quarter_label', {'q': (d.month - 1) ~/ 3 + 1, 'year': d.year});
+    return '${tr('mcal_m_${d.month}')} ${d.year}';
   }
 
   Widget _periodPicker(MonovaColors c, List<MoneyEntry> entries) {
@@ -169,7 +170,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
       initialValue: current,
       isExpanded: true,
       menuMaxHeight: 320,
-      decoration: InputDecoration(labelText: 'Choose a ${_period == 'quarter' ? 'quarter' : (_period == 'year' ? 'year' : 'month')}', isDense: true),
+      decoration: InputDecoration(labelText: _period == 'quarter' ? tr('ledger_review_choose_quarter') : (_period == 'year' ? tr('ledger_review_choose_year') : tr('ledger_review_choose_month')), isDense: true),
       items: [for (final d in starts) DropdownMenuItem(value: d, child: Text(_periodName(d)))],
       onChanged: (d) {
         if (d != null) setState(() => _anchor = d);
@@ -182,11 +183,11 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     final left = t.income - t.spent;
     return Row(
       children: [
-        Expanded(child: MonovaStatTile(label: 'Income', value: money(t.income / 100), color: c.income)),
+        Expanded(child: MonovaStatTile(label: tr('ledger_review_income'), value: money(t.income / 100), color: c.income)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Spent', value: money(t.spent / 100), color: c.expense)),
+        Expanded(child: MonovaStatTile(label: tr('ledger_review_spent'), value: money(t.spent / 100), color: c.expense)),
         const SizedBox(width: 8),
-        Expanded(child: MonovaStatTile(label: 'Left over', value: money(left / 100), color: left >= 0 ? c.income : c.expense)),
+        Expanded(child: MonovaStatTile(label: tr('ledger_review_left_over'), value: money(left / 100), color: left >= 0 ? c.income : c.expense)),
       ],
     );
   }
@@ -195,7 +196,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     final isSpent = _tab == 'spent';
     final list = _categories(entries, !isSpent);
     if (list.isEmpty) {
-      return Text(isSpent ? 'Nothing spent in this $_period.' : 'No income in this $_period.', style: TextStyle(color: c.muted));
+      return Text(isSpent ? trf('ledger_review_nothing_spent', {'period': _periodWord}) : trf('ledger_review_no_income', {'period': _periodWord}), style: TextStyle(color: c.muted));
     }
     final total = list.fold<int>(0, (sum, e) => sum + e.value);
     final colors = [c.accentStart, c.expense, c.income, const Color(0xFFB39DDB), const Color(0xFFFFB74D), const Color(0xFF90A4AE)];
@@ -255,7 +256,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     if (shown.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Text('Nothing recorded for $_periodLabel.', style: TextStyle(color: c.muted)),
+        child: Text(trf('ledger_review_nothing_recorded', {'period': _periodLabel}), style: TextStyle(color: c.muted)),
       );
     }
     return MonovaRecordGroup(
@@ -289,17 +290,17 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Last six months', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+          Text(tr('ledger_review_six_months'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Row(
             children: [
               Container(width: 10, height: 10, color: c.income),
               const SizedBox(width: 4),
-              Text('Income', style: TextStyle(color: c.muted, fontSize: 12)),
+              Text(tr('ledger_review_income'), style: TextStyle(color: c.muted, fontSize: 12)),
               const SizedBox(width: 12),
               Container(width: 10, height: 10, color: c.expense),
               const SizedBox(width: 4),
-              Text('Spent', style: TextStyle(color: c.muted, fontSize: 12)),
+              Text(tr('ledger_review_spent'), style: TextStyle(color: c.muted, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 12),

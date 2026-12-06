@@ -12,6 +12,7 @@ import '../../core/rent_status.dart';
 import '../../core/theme.dart';
 import '../../core/whatsapp_messages.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Opens WhatsApp with [message] ready for [phone]. The owner still taps Send in WhatsApp.
 Future<void> openWhatsAppDraft(
@@ -23,7 +24,7 @@ Future<void> openWhatsAppDraft(
   final link = whatsappLink(phone, message);
   if (link == null) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Add a valid mobile number first.')),
+      SnackBar(content: Text(tr('prop_own_need_mobile'))),
     );
     return;
   }
@@ -35,8 +36,8 @@ Future<void> openWhatsAppDraft(
     SnackBar(
       content: Text(
         opened
-            ? 'WhatsApp opened. Tap Send in WhatsApp to deliver the message.'
-            : 'Could not open WhatsApp on this device.',
+            ? tr('prop_own_wa_opened')
+            : tr('prop_own_wa_fail'),
       ),
     ),
   );
@@ -78,7 +79,7 @@ class PropertyLocationRow extends StatelessWidget {
             mode: LaunchMode.externalApplication,
           ),
           icon: const Icon(Icons.map_outlined, size: 18),
-          label: const Text('Map'),
+          label: Text(tr('prop_own_map')),
         ),
       ],
     );
@@ -118,32 +119,32 @@ class OwnerActions extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Rent and messages',
+            tr('prop_own_rent_msgs'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           if (status == null)
             Text(
               tenancy == null
-                  ? 'No active stay, so no rent is due.'
-                  : 'No rent set for this stay.',
+                  ? tr('prop_own_no_stay')
+                  : tr('prop_own_no_rent'),
               style: TextStyle(color: c.muted),
             )
           else ...[
             Text(
-              'Monthly rent: ${money(status.amountCents / 100)} · every ${status.tenancy.checkIn.day} of the month',
+              trf('prop_own_monthly', {'amount': money(status.amountCents / 100), 'day': status.tenancy.checkIn.day}),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(
-              'Paid up to ${dayLabel(status.paidThrough)}',
+              trf('prop_own_paid_upto', {'date': dayLabel(status.paidThrough)}),
               style: TextStyle(color: c.muted),
             ),
             const SizedBox(height: 2),
             Text(
               status.isPaidUpOn(today)
-                  ? 'Next due ${dayLabel(status.dueOn)}'
-                  : '${money(status.owedCents / 100)} due ${dayLabel(status.dueOn)}${overdue ? ' · overdue' : ''}',
+                  ? trf('prop_own_next_due', {'date': dayLabel(status.dueOn)})
+                  : trf('prop_rent_amount_due', {'amount': money(status.owedCents / 100), 'date': dayLabel(status.dueOn)}) + (overdue ? ' · ${tr('prop_rent_overdue')}' : ''),
               style: TextStyle(
                 color: status.isPaidUpOn(today)
                     ? c.income
@@ -155,7 +156,7 @@ class OwnerActions extends StatelessWidget {
           const SizedBox(height: 12),
           if (!hasPhone)
             Text(
-              'Add a mobile number to send WhatsApp messages.',
+              tr('prop_own_add_mobile'),
               style: TextStyle(color: c.muted, fontSize: 12),
             )
           else ...[
@@ -172,20 +173,20 @@ class OwnerActions extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.send_rounded),
-                label: const Text('Send rent reminder on WhatsApp'),
+                label: Text(tr('prop_own_send_reminder')),
               ),
             if (room != null) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => _sendWelcome(context, property, room),
                 icon: const Icon(Icons.link_rounded),
-                label: const Text('Send welcome with complaint link'),
+                label: Text(tr('prop_own_send_welcome')),
               ),
             ],
           ],
           const SizedBox(height: 8),
           Text(
-            'WhatsApp opens with the message ready. Monova cannot confirm it was sent; tap Send in WhatsApp.',
+            tr('prop_own_wa_note'),
             style: TextStyle(color: c.muted, fontSize: 11),
           ),
         ],
@@ -235,7 +236,7 @@ Future<void> showBillSplit(
 ) {
   return FormSheet.show<void>(
     context,
-    title: 'Split a bill',
+    title: tr('prop_own_split_title'),
     child: _BillSplitForm(book: book, property: property),
   );
 }
@@ -312,21 +313,21 @@ class _BillSplitFormState extends State<_BillSplitForm> {
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Total amount (₹)'),
+            decoration: InputDecoration(labelText: tr('prop_own_total')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _label,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText:
-                  'What is it for? (for example Maintenance, Electricity)',
+                  tr('prop_own_for'),
             ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           Text(
-            'Split for',
+            tr('prop_own_split_for'),
             style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
@@ -335,14 +336,14 @@ class _BillSplitFormState extends State<_BillSplitForm> {
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('Whole property'),
+                label: Text(tr('prop_own_whole')),
                 selected: _roomId == null,
                 onSelected: (_) => _pickRoom(null),
               ),
               for (final r in widget.book.rooms)
                 if (r.propertyId == widget.property.id && !r.archived)
                   ChoiceChip(
-                    label: Text('Room ${r.number}'),
+                    label: Text(trf('prop_room_n', {'n': r.number})),
                     selected: _roomId == r.id,
                     onSelected: (_) => _pickRoom(r.id),
                   ),
@@ -351,12 +352,12 @@ class _BillSplitFormState extends State<_BillSplitForm> {
           const SizedBox(height: 12),
           if (_scope.isEmpty)
             Text(
-              'No active tenants here yet.',
+              tr('prop_own_no_tenants'),
               style: TextStyle(color: c.muted),
             )
           else ...[
             Text(
-              'Share with',
+              tr('prop_own_share_with'),
               style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
             ),
             for (final t in _scope)
@@ -407,7 +408,7 @@ class _BillSplitFormState extends State<_BillSplitForm> {
           ],
           const SizedBox(height: 8),
           Text(
-            'Shares are equal. Each WhatsApp message opens ready to send; tap Send in WhatsApp.',
+            tr('prop_own_shares_note'),
             style: TextStyle(color: c.muted, fontSize: 11),
           ),
         ],

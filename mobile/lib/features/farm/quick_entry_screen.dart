@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../shared/calendar_nav.dart';
 
 import '../../core/agri/agri_model.dart';
@@ -166,7 +168,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
       final typed = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Bag ${index + 1} of ${_weights.length}'),
+          title: Text(trf('farm_bag_n_of', {'n': index + 1, 'total': _weights.length})),
           content: TextField(
             controller: ctrl,
             autofocus: true,
@@ -176,10 +178,10 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
             onSubmitted: (v) => Navigator.pop(ctx, v),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('farm_done'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text),
-              child: Text(index + 1 < _weights.length ? 'Save and next' : 'Save'),
+              child: Text(index + 1 < _weights.length ? tr('farm_save_next') : tr('common_save')),
             ),
           ],
         ),
@@ -188,7 +190,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
       if (typed == null) break;
       final kg = double.tryParse(typed.trim());
       if (kg == null || kg <= 0) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Type the weight in kg, for example 50.5')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('farm_type_weight_err'))));
         break;
       }
       setState(() => _weights[index] = kg);
@@ -204,8 +206,8 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
         _pasteOpen = true;
         _paste.text = values.join(', ');
         _note = values.isEmpty
-            ? 'No weights found in the photo. Type them in the box instead.'
-            : 'Found ${values.length} numbers. Check them, then tap Fill the bags.';
+            ? tr('farm_scan_none')
+            : trf('farm_scan_found', {'n': values.length});
       });
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -217,7 +219,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
     final result = pasteBagWeights(lot, _paste.text);
     setState(() {
       _weights = [...result.lot.bagWeights];
-      _note = result.problems.isEmpty ? 'Filled $_weighed bags. Check them in the grid.' : result.problems.first;
+      _note = result.problems.isEmpty ? trf('farm_filled_bags', {'n': _weighed}) : result.problems.first;
     });
   }
 
@@ -265,7 +267,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
     });
     await _loadKnown();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved on this phone. Ready for the next lot.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('farm_saved_next_lot'))));
   }
 
   // ------------------------------------------------------------ build
@@ -295,7 +297,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 height: 56,
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Saving...' : 'Save this lot', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  child: Text(_saving ? tr('farm_saving') : tr('farm_save_lot'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -318,13 +320,13 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
             child: _formCard(c, Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _section(1, 'Customer', [
-              OutlinedButton.icon(onPressed: _pickFarm, icon: const Icon(Icons.search), label: const Text('Choose a saved farm')),
+            _section(1, tr('farm_sec_customer'), [
+              OutlinedButton.icon(onPressed: _pickFarm, icon: const Icon(Icons.search), label: Text(tr('farm_choose_saved'))),
               const SizedBox(height: 10),
               TextField(
                 controller: _customer,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Customer name', hintText: 'Type the name'),
+                decoration: InputDecoration(labelText: tr('farm_customer_name'), hintText: tr('farm_type_name')),
                 onChanged: (_) => setState(() {}),
               ),
               if (_customerSuggestions.isNotEmpty)
@@ -337,15 +339,15 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 TextField(
                   controller: _mobile,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Mobile number (optional)'),
+                  decoration: InputDecoration(labelText: tr('farm_mobile_opt')),
                 ),
               ],
             ]),
-            _section(2, 'Field', [
+            _section(2, tr('farm_sec_field'), [
               TextField(
                 controller: _field,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Field name', hintText: 'For example: Main field'),
+                decoration: InputDecoration(labelText: tr('farm_field_name'), hintText: tr('farm_field_hint')),
                 onChanged: (_) => setState(() {}),
               ),
               if (_fieldSuggestions.isNotEmpty)
@@ -354,14 +356,14 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                   setState(() {});
                 }),
             ]),
-            _section(3, 'Crop', [
+            _section(3, tr('farm_sec_crop'), [
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   for (final crop in _cropChoices)
                     ChoiceChip(
-                      label: Text(crop, style: const TextStyle(fontSize: 15)),
+                      label: Text(_cropLabel(crop), style: const TextStyle(fontSize: 15)),
                       selected: _crop == crop,
                       onSelected: (_) => setState(() => _crop = crop),
                     ),
@@ -369,19 +371,19 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
               ),
               if (_crop == 'Other') ...[
                 const SizedBox(height: 10),
-                TextField(controller: _otherCrop, decoration: const InputDecoration(labelText: 'Crop name'), onChanged: (_) => setState(() {})),
+                TextField(controller: _otherCrop, decoration: InputDecoration(labelText: tr('farm_crop_name')), onChanged: (_) => setState(() {})),
               ],
               const SizedBox(height: 10),
-              TextField(controller: _variety, decoration: const InputDecoration(labelText: 'Variety (optional)', hintText: 'For example: BPT 5204')),
+              TextField(controller: _variety, decoration: InputDecoration(labelText: tr('farm_variety_opt'), hintText: tr('farm_variety_hint'))),
             ]),
-            _section(4, 'Lot and bags', [
+            _section(4, tr('farm_sec_lot_bags'), [
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _lotNo,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Lot number'),
+                      decoration: InputDecoration(labelText: tr('farm_lot_number')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -404,7 +406,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                       textAlign: TextAlign.center,
                       keyboardType: TextInputType.number,
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                      decoration: const InputDecoration(labelText: 'Number of bags'),
+                      decoration: InputDecoration(labelText: tr('farm_num_bags')),
                       onChanged: (_) {
                         final n = int.tryParse(_bags.text.trim());
                         if (n != null) _setBagCount(n);
@@ -415,12 +417,12 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 ],
               ),
             ]),
-            _section(5, 'Weigh the bags', [
-              Text('$_weighed of $_bagCount weighed  ·  ${_totalKg.toStringAsFixed(1)} kg', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+            _section(5, tr('farm_sec_weigh'), [
+              Text(trf('farm_weighed_summary', {'done': _weighed, 'total': _bagCount, 'kg': _totalKg.toStringAsFixed(1)}), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
               const SizedBox(height: 8),
               LinearProgressIndicator(value: _bagCount == 0 ? 0 : _weighed / _bagCount, minHeight: 8, borderRadius: BorderRadius.circular(8)),
               const SizedBox(height: 12),
-              Text('Tap a bag and type its weight. The next bag opens by itself.', style: TextStyle(color: c.muted)),
+              Text(tr('farm_tap_bag_hint'), style: TextStyle(color: c.muted)),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
@@ -458,7 +460,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                     child: OutlinedButton.icon(
                       onPressed: () => setState(() => _pasteOpen = !_pasteOpen),
                       icon: const Icon(Icons.keyboard_outlined),
-                      label: Text(_pasteOpen ? 'Hide typed list' : 'Type all weights'),
+                      label: Text(_pasteOpen ? tr('farm_hide_list') : tr('farm_type_all')),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -466,7 +468,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                     child: OutlinedButton.icon(
                       onPressed: _scanPaper,
                       icon: const Icon(Icons.document_scanner_outlined),
-                      label: const Text('Scan paper'),
+                      label: Text(tr('farm_scan_paper')),
                     ),
                   ),
                 ],
@@ -477,12 +479,12 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                   controller: _paste,
                   minLines: 3,
                   maxLines: 6,
-                  decoration: const InputDecoration(hintText: 'For example: 52.5, 51, 49.8 ...'),
+                  decoration: InputDecoration(hintText: tr('farm_paste_hint')),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton(onPressed: _fillFromList, child: const Text('Fill the bags')),
+                  child: FilledButton(onPressed: _fillFromList, child: Text(tr('farm_fill_bags'))),
                 ),
               ],
               if (_note != null) ...[
@@ -490,8 +492,8 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 Text(_note!, style: TextStyle(color: c.muted)),
               ],
             ]),
-            _section(6, 'Deduction', [
-              Text('Weight taken off (tharugu). Leave it on "No deduction" if nothing is taken.', style: TextStyle(color: c.muted)),
+            _section(6, tr('farm_sec_deduction'), [
+              Text(tr('farm_ded_intro'), style: TextStyle(color: c.muted)),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -510,7 +512,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 TextField(
                   controller: _dedBagKg,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Weight of one empty bag', suffixText: 'kg'),
+                  decoration: InputDecoration(labelText: tr('farm_ded_bag_kg'), suffixText: 'kg'),
                   onChanged: (_) => setState(() {}),
                 ),
               ],
@@ -519,7 +521,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 TextField(
                   controller: _dedPer100,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Kg taken for every 100 kg', suffixText: 'kg'),
+                  decoration: InputDecoration(labelText: tr('farm_ded_per100_field'), suffixText: 'kg'),
                   onChanged: (_) => setState(() {}),
                 ),
               ],
@@ -531,7 +533,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                       child: TextField(
                         controller: _dedLimit,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'A bag heavier than', suffixText: 'kg'),
+                        decoration: InputDecoration(labelText: tr('farm_ded_heavier'), suffixText: 'kg'),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -540,48 +542,48 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                       child: TextField(
                         controller: _dedCut,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Take off', suffixText: 'kg'),
+                        decoration: InputDecoration(labelText: tr('farm_ded_take_off'), suffixText: 'kg'),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text('Example: a bag over 50 kg loses 1 kg. Each such bag gets the cut.', style: TextStyle(color: c.muted, fontSize: 13)),
+                Text(tr('farm_ded_example'), style: TextStyle(color: c.muted, fontSize: 13)),
               ],
               if (_dedMethod != DeductionMethod.none && _weighed > 0) ...[
                 const SizedBox(height: 12),
-                _summaryRow('Taken off', '${_deductionKg.toStringAsFixed(1)} kg'),
+                _summaryRow(tr('farm_taken_off'), '${_deductionKg.toStringAsFixed(1)} kg'),
                 const SizedBox(height: 6),
-                _summaryRow('Net weight', '${_netKg.toStringAsFixed(1)} kg'),
+                _summaryRow(tr('farm_net_weight'), '${_netKg.toStringAsFixed(1)} kg'),
               ],
               if (_deductionProblem != null) ...[
                 const SizedBox(height: 8),
                 Text(_deductionProblem!, style: TextStyle(color: c.expense)),
               ],
             ]),
-            _section(7, 'Price and payment', [
+            _section(7, tr('farm_sec_price'), [
               Wrap(
                 spacing: 8,
                 children: [
-                  ChoiceChip(label: const Text('Per kg'), selected: !_perQuintal, onSelected: (_) => setState(() => _perQuintal = false)),
-                  ChoiceChip(label: const Text('Per quintal (100 kg)'), selected: _perQuintal, onSelected: (_) => setState(() => _perQuintal = true)),
+                  ChoiceChip(label: Text(tr('farm_per_kg')), selected: !_perQuintal, onSelected: (_) => setState(() => _perQuintal = false)),
+                  ChoiceChip(label: Text(tr('farm_per_quintal')), selected: _perQuintal, onSelected: (_) => setState(() => _perQuintal = true)),
                 ],
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: _perQuintal ? 'Price per quintal (Rs.)' : 'Price per kg (Rs.)'),
+                decoration: InputDecoration(labelText: _perQuintal ? tr('farm_price_per_quintal') : tr('farm_price_per_kg')),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
-              _summaryRow('Value of net weight', value == null ? (_allWeighed ? 'Enter the price' : 'After all bags are weighed') : _rs(value)),
+              _summaryRow(tr('farm_value_net'), value == null ? (_allWeighed ? tr('farm_enter_price') : tr('farm_after_weighed')) : _rs(value)),
               const SizedBox(height: 12),
               TextField(
                 controller: _paid,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Paid now (Rs.) (optional)'),
+                decoration: InputDecoration(labelText: tr('farm_paid_now_opt')),
                 onChanged: (_) => setState(() {}),
               ),
               if (value != null) ...[
@@ -589,14 +591,14 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                 Wrap(
                   spacing: 8,
                   children: [
-                    ActionChip(label: const Text('Full'), onPressed: () => _setPaid(value)),
-                    ActionChip(label: const Text('Half'), onPressed: () => _setPaid(value ~/ 2)),
-                    ActionChip(label: const Text('Nothing yet'), onPressed: () => _setPaid(0)),
+                    ActionChip(label: Text(tr('farm_full')), onPressed: () => _setPaid(value)),
+                    ActionChip(label: Text(tr('farm_half')), onPressed: () => _setPaid(value ~/ 2)),
+                    ActionChip(label: Text(tr('farm_nothing_yet')), onPressed: () => _setPaid(0)),
                   ],
                 ),
               ],
               const SizedBox(height: 12),
-              _summaryRow('Still to receive', due == null ? '-' : _rs(due < 0 ? 0 : due), strong: true),
+              _summaryRow(tr('farm_still_receive'), due == null ? '-' : _rs(due < 0 ? 0 : due), strong: true),
             ]),
           ],
         )),
@@ -616,18 +618,30 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
   Widget _switcher() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: SegmentedButton<int>(
-          segments: const [ButtonSegment(value: 0, label: Text('Enter a lot')), ButtonSegment(value: 1, label: Text('History'))],
+          segments: [ButtonSegment(value: 0, label: Text(tr('farm_enter_lot'))), ButtonSegment(value: 1, label: Text(tr('farm_history')))],
           selected: {_tabs.index},
           onSelectionChanged: (s) => _tabs.animateTo(s.first),
         ),
       );
 
   String _dedLabel(DeductionMethod m) => switch (m) {
-        DeductionMethod.none => 'No deduction',
-        DeductionMethod.perBag => 'Each bag',
-        DeductionMethod.per100Kg => 'Every 100 kg',
-        DeductionMethod.overLimit => 'Bags over a limit',
-        DeductionMethod.manual => 'Manual',
+        DeductionMethod.none => tr('farm_ded_none'),
+        DeductionMethod.perBag => tr('farm_ded_each_bag'),
+        DeductionMethod.per100Kg => tr('farm_ded_per100'),
+        DeductionMethod.overLimit => tr('farm_ded_over_limit'),
+        DeductionMethod.manual => tr('farm_ded_manual'),
+      };
+
+  /// The shown name of a crop. The usual crops are translated; a crop typed by the user is shown as typed.
+  String _cropLabel(String crop) => switch (crop) {
+        'Paddy' => tr('farm_crop_paddy'),
+        'Cotton' => tr('farm_crop_cotton'),
+        'Maize' => tr('farm_crop_maize'),
+        'Groundnut' => tr('farm_crop_groundnut'),
+        'Chilli' => tr('farm_crop_chilli'),
+        'Sugarcane' => tr('farm_crop_sugarcane'),
+        'Other' => tr('farm_crop_other'),
+        _ => crop,
       };
 
   /// Fills the customer and field from a saved farm, so nothing has to be typed again.

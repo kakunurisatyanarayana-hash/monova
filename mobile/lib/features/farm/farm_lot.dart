@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/farm_hierarchy.dart';
 import '../../core/agri/farm_store_json.dart';
@@ -88,7 +90,7 @@ class _LotScreenState extends State<LotScreen> {
     final result = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Bag $bagNumber weight'),
+        title: Text(trf('farm_bag_weight_title', {'n': bagNumber})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -117,14 +119,14 @@ class _LotScreenState extends State<LotScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
           FilledButton(
             onPressed: () {
               final v = double.tryParse(ctrl.text.trim());
               if (v == null || v <= 0) return;
               Navigator.pop(ctx, v);
             },
-            child: const Text('Save bag'),
+            child: Text(tr('farm_save_bag')),
           ),
         ],
       ),
@@ -139,15 +141,15 @@ class _LotScreenState extends State<LotScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Paste the bag weights'),
+        title: Text(tr('farm_paste_title')),
         content: TextField(
           controller: ctrl,
           maxLines: 6,
-          decoration: const InputDecoration(hintText: '52.5, 51, 49.8 ... one weight per bag, in order'),
+          decoration: InputDecoration(hintText: tr('farm_paste_hint2')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Use these weights')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(tr('farm_use_weights'))),
         ],
       ),
     );
@@ -176,7 +178,7 @@ class _LotScreenState extends State<LotScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('Weight deduction (tharam)'),
+          title: Text(tr('farm_ded_dialog_title')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -191,27 +193,27 @@ class _LotScreenState extends State<LotScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (method == DeductionMethod.perBag) ...[
-                  TextField(controller: bags, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Number of bags')),
-                  TextField(controller: bagKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Empty bag weight', suffixText: 'kg')),
+                  TextField(controller: bags, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('farm_num_bags'))),
+                  TextField(controller: bagKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_empty_bag_weight'), suffixText: 'kg')),
                 ],
                 if (method == DeductionMethod.per100Kg)
-                  TextField(controller: per100, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Deduction for every 100 kg', suffixText: 'kg')),
+                  TextField(controller: per100, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_ded_every100'), suffixText: 'kg')),
                 if (method == DeductionMethod.manual)
-                  TextField(controller: manual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Total deduction', suffixText: 'kg')),
+                  TextField(controller: manual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_total_ded'), suffixText: 'kg')),
                 if (method == DeductionMethod.overLimit) ...[
-                  TextField(controller: limitKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'A bag heavier than', suffixText: 'kg')),
-                  TextField(controller: cutKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Cut from that bag', suffixText: 'kg')),
+                  TextField(controller: limitKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_ded_heavier'), suffixText: 'kg')),
+                  TextField(controller: cutKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_cut_from_bag'), suffixText: 'kg')),
                 ],
                 const SizedBox(height: 8),
-                TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason for this setting (required)')),
+                TextField(controller: reason, decoration: InputDecoration(labelText: tr('farm_ded_reason'))),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Apply'),
+              child: Text(tr('farm_apply')),
             ),
           ],
         ),
@@ -237,11 +239,11 @@ class _LotScreenState extends State<LotScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Rate per kg of net weight'),
-        content: TextField(controller: ctrl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(prefixText: '₹ ', suffixText: 'per kg')),
+        title: Text(tr('farm_rate_dialog_title')),
+        content: TextField(controller: ctrl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(prefixText: '₹ ', suffixText: tr('farm_per_kg_suffix'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save rate')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('farm_save_rate'))),
         ],
       ),
     );
@@ -257,18 +259,18 @@ class _LotScreenState extends State<LotScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isPayment ? 'Add a payment' : 'Add an expense'),
+        title: Text(isPayment ? tr('farm_add_payment') : tr('farm_add_expense')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Amount')),
+            TextField(controller: amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(prefixText: '₹ ', labelText: tr('farm_amount'))),
             const SizedBox(height: 8),
-            TextField(controller: label, decoration: InputDecoration(labelText: isPayment ? 'Note (for example, advance)' : 'What was it for? (for example, transport)')),
+            TextField(controller: label, decoration: InputDecoration(labelText: isPayment ? tr('farm_note_advance') : tr('farm_expense_for'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('farm_add'))),
         ],
       ),
     );
@@ -288,7 +290,7 @@ class _LotScreenState extends State<LotScreen> {
     if (lot == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final weighed = lot.bagWeights.where((w) => w != null).length;
     return Scaffold(
-      appBar: AppBar(title: Text('Lot ${lot.lotNumber}  ·  ${_day(lot.lotDate)}')),
+      appBar: AppBar(title: Text(trf('farm_lot_bar', {'n': lot.lotNumber, 'date': _day(lot.lotDate)}))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
@@ -301,7 +303,7 @@ class _LotScreenState extends State<LotScreen> {
                 Row(
                   children: [
                     Expanded(child: Text(lotStatusLabel(lot.status), style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800, fontSize: 18))),
-                    Text('$weighed/${lot.bagCount} bags', style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w700)),
+                    Text(trf('farm_bags_count', {'done': weighed, 'total': lot.bagCount}), style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -309,12 +311,12 @@ class _LotScreenState extends State<LotScreen> {
                   spacing: 14,
                   runSpacing: 6,
                   children: [
-                    _kv(c, 'Gross', lot.grossKg == null ? 'pending' : '${lot.grossKg!.toStringAsFixed(1)} kg'),
-                    _kv(c, 'Deduction', lot.deductionTotalKg == null ? 'pending' : '${lot.deductionTotalKg!.toStringAsFixed(1)} kg'),
-                    _kv(c, 'Net', lot.netKg == null ? 'pending' : '${lot.netKg!.toStringAsFixed(1)} kg'),
-                    _kv(c, 'Rate', lot.ratePerKgPaise == null ? 'pending' : '${_rs(lot.ratePerKgPaise!)}/kg'),
-                    _kv(c, 'Value', lot.valuePaise == null ? 'pending' : _rs(lot.valuePaise!)),
-                    _kv(c, 'Balance', lot.balancePaise == null ? 'pending' : _rs(lot.balancePaise!)),
+                    _kv(c, tr('farm_gross'), lot.grossKg == null ? tr('farm_pending') : '${lot.grossKg!.toStringAsFixed(1)} kg'),
+                    _kv(c, tr('farm_sec_deduction'), lot.deductionTotalKg == null ? tr('farm_pending') : '${lot.deductionTotalKg!.toStringAsFixed(1)} kg'),
+                    _kv(c, tr('farm_net'), lot.netKg == null ? tr('farm_pending') : '${lot.netKg!.toStringAsFixed(1)} kg'),
+                    _kv(c, tr('farm_rate'), lot.ratePerKgPaise == null ? tr('farm_pending') : '${_rs(lot.ratePerKgPaise!)}/kg'),
+                    _kv(c, tr('farm_value'), lot.valuePaise == null ? tr('farm_pending') : _rs(lot.valuePaise!)),
+                    _kv(c, tr('farm_balance'), lot.balancePaise == null ? tr('farm_pending') : _rs(lot.balancePaise!)),
                   ],
                 ),
               ],
@@ -327,12 +329,12 @@ class _LotScreenState extends State<LotScreen> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: Text('Bag register', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16))),
-              OutlinedButton.icon(onPressed: _pasteWeights, icon: const Icon(Icons.content_paste_rounded, size: 18), label: const Text('Paste all')),
+              Expanded(child: Text(tr('farm_bag_register'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16))),
+              OutlinedButton.icon(onPressed: _pasteWeights, icon: const Icon(Icons.content_paste_rounded, size: 18), label: Text(tr('farm_paste_all'))),
             ],
           ),
           const SizedBox(height: 4),
-          Text('Tap a bag to enter its weight. Green means weighed; grey is still to weigh.', style: TextStyle(color: c.muted, fontSize: 12)),
+          Text(tr('farm_tap_bag_hint2'), style: TextStyle(color: c.muted, fontSize: 12)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -342,19 +344,19 @@ class _LotScreenState extends State<LotScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          Text('Deduction (tharam)', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(tr('farm_ded_tharam'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 6),
           MonovaCard(
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
                 Expanded(child: Text(deductionLabel(lot.deduction.method), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
-                FilledButton.tonal(onPressed: _pickDeduction, child: const Text('Change')),
+                FilledButton.tonal(onPressed: _pickDeduction, child: Text(tr('farm_change'))),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          Text('Rate and money', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(tr('farm_rate_money'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 6),
           MonovaCard(
             padding: const EdgeInsets.all(14),
@@ -362,21 +364,21 @@ class _LotScreenState extends State<LotScreen> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text('Rate per kg', style: TextStyle(color: c.muted))),
-                    FilledButton.tonal(onPressed: _askRate, child: Text(lot.ratePerKgPaise == null ? 'Enter rate' : 'Change rate')),
+                    Expanded(child: Text(tr('farm_rate_per_kg'), style: TextStyle(color: c.muted))),
+                    FilledButton.tonal(onPressed: _askRate, child: Text(lot.ratePerKgPaise == null ? tr('farm_enter_rate') : tr('farm_change_rate'))),
                   ],
                 ),
                 const Divider(),
                 Row(
                   children: [
-                    Expanded(child: Text('Expenses: ${_rs(lot.expensesPaise)}', style: TextStyle(color: c.muted))),
-                    OutlinedButton.icon(onPressed: () => _addAmount(isPayment: false), icon: const Icon(Icons.remove_circle_outline, size: 18), label: const Text('Expense')),
+                    Expanded(child: Text(trf('farm_expenses_amt', {'amt': _rs(lot.expensesPaise)}), style: TextStyle(color: c.muted))),
+                    OutlinedButton.icon(onPressed: () => _addAmount(isPayment: false), icon: const Icon(Icons.remove_circle_outline, size: 18), label: Text(tr('farm_expense'))),
                   ],
                 ),
                 Row(
                   children: [
-                    Expanded(child: Text('Paid: ${_rs(lot.paidPaise)}', style: TextStyle(color: c.muted))),
-                    FilledButton.icon(onPressed: () => _addAmount(isPayment: true), icon: const Icon(Icons.add_card_rounded, size: 18), label: const Text('Payment')),
+                    Expanded(child: Text(trf('farm_paid_amt', {'amt': _rs(lot.paidPaise)}), style: TextStyle(color: c.muted))),
+                    FilledButton.icon(onPressed: () => _addAmount(isPayment: true), icon: const Icon(Icons.add_card_rounded, size: 18), label: Text(tr('farm_payment'))),
                   ],
                 ),
               ],
@@ -384,7 +386,7 @@ class _LotScreenState extends State<LotScreen> {
           ),
           if (lot.edits.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text('Changes recorded', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+            Text(tr('farm_changes_recorded'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
             for (final e in lot.edits) Text('${_day(e.at)}: ${e.reason}', style: TextStyle(color: c.muted, fontSize: 12)),
           ],
         ],

@@ -14,6 +14,7 @@ import '../../data/db/outbox_repository.dart' show newEventId;
 import 'body_figure.dart';
 import 'bmi_gauge.dart';
 import 'health_visuals.dart';
+import '../../core/i18n.dart';
 
 /// The result on one screen: a summary strip, a Now vs Goal panel, and four tabs. Returns true when a check is saved.
 class HealthResultScreen extends StatefulWidget {
@@ -97,7 +98,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Your result')),
+        appBar: AppBar(title: Text(tr('health_result_title'))),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -108,7 +109,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                     onPressed: _report,
                     icon: const Icon(Icons.picture_as_pdf_rounded),
-                    label: const Text('Report'),
+                    label: Text(tr('health_report')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -118,7 +119,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                     onPressed: _save,
                     icon: const Icon(Icons.save_alt_rounded),
-                    label: Text(widget.editingId == null ? 'Save on this phone' : 'Save changes'),
+                    label: Text(widget.editingId == null ? tr('health_save_phone') : tr('health_save_changes')),
                   ),
                 ),
               ],
@@ -148,11 +149,11 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
                     labelColor: c.accentStart,
                     unselectedLabelColor: c.muted,
                     indicatorColor: c.accentStart,
-                    tabs: const [
-                      Tab(icon: Icon(Icons.fitness_center_rounded), text: 'Exercise'),
-                      Tab(icon: Icon(Icons.accessibility_new_rounded), text: 'Body'),
-                      Tab(icon: Icon(Icons.restaurant_rounded), text: 'Food & sleep'),
-                      Tab(icon: Icon(Icons.flag_rounded), text: 'Goals'),
+                    tabs: [
+                      Tab(icon: const Icon(Icons.fitness_center_rounded), text: tr('health_tab_exercise')),
+                      Tab(icon: const Icon(Icons.accessibility_new_rounded), text: tr('health_tab_body')),
+                      Tab(icon: const Icon(Icons.restaurant_rounded), text: tr('health_tab_food')),
+                      Tab(icon: const Icon(Icons.flag_rounded), text: tr('health_tab_goals')),
                     ],
                   ),
                   SizedBox(
@@ -171,7 +172,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Small steps, every week. Weight changes slowly and unevenly, and fat does not come off one area first.',
+              tr('health_small_steps'),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 6),
@@ -186,7 +187,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
   /// Four key numbers side by side, so the answer is visible without scrolling.
   Widget _glance(MonovaColors c, double bmi, BmiCategory? category, ({double minKg, double maxKg}) healthy) {
     final color = category == null ? c.accentStart : categoryColor(category);
-    final energy = widget.fatigue == null ? 'Not checked' : fatigueLevelLabel(widget.fatigue!.level);
+    final energy = widget.fatigue == null ? tr('health_not_checked') : fatigueLevelLabel(widget.fatigue!.level);
     return MonovaCard(
       gradient: c.hero,
       padding: const EdgeInsets.all(16),
@@ -195,9 +196,9 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
           Row(
             children: [
               _kpi(c, 'BMI', bmi == 0 ? '-' : bmi.toStringAsFixed(1), c.onAccent),
-              _kpi(c, 'Category', widget.summary.whoLabel, c.onAccent, small: true),
-              _kpi(c, 'Healthy', '${healthy.minKg.toStringAsFixed(0)}-${healthy.maxKg.toStringAsFixed(0)} kg', c.onAccent, small: true),
-              _kpi(c, 'Energy', energy, c.onAccent, small: true),
+              _kpi(c, tr('health_kpi_category'), widget.summary.whoLabel, c.onAccent, small: true),
+              _kpi(c, tr('health_kpi_healthy'), '${healthy.minKg.toStringAsFixed(0)}-${healthy.maxKg.toStringAsFixed(0)} kg', c.onAccent, small: true),
+              _kpi(c, tr('health_kpi_energy'), energy, c.onAccent, small: true),
             ],
           ),
           const SizedBox(height: 14),
@@ -238,22 +239,22 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
   /// Two panels side by side. The slider on the right changes the goal and shows what it would take.
   Widget _nowVsGoal(MonovaColors c, GoalPlan plan, ({double minKg, double maxKg}) healthy) {
     final weeksText = plan.weeksFast == 0
-        ? 'No change needed for this goal.'
+        ? tr('health_goal_nochange')
         : plan.kgToChange > 0
-            ? 'About ${plan.weeksFast}-${plan.weeksSlow} weeks at a safe pace of 0.25 to 0.5 kg a week.'
-            : 'About ${plan.weeksFast}-${plan.weeksSlow} weeks of gentle weight gain, with a doctor’s check.';
+            ? trf('health_goal_loss', {'a': plan.weeksFast, 'b': plan.weeksSlow})
+            : trf('health_goal_gain', {'a': plan.weeksFast, 'b': plan.weeksSlow});
     return MonovaCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Now vs goal', style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(tr('health_now_vs_goal'), style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: _panel(c, 'Now', input.weightKg, plan.bmiNow, plan.categoryNow, c.muted)),
+              Expanded(child: _panel(c, tr('health_now'), input.weightKg, plan.bmiNow, plan.categoryNow, c.muted)),
               const SizedBox(width: 10),
-              Expanded(child: _panel(c, 'Goal', _goalKg, plan.bmiGoal, plan.categoryGoal, c.accentStart)),
+              Expanded(child: _panel(c, tr('health_goal'), _goalKg, plan.bmiGoal, plan.categoryGoal, c.accentStart)),
             ],
           ),
           const SizedBox(height: 8),
@@ -266,7 +267,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
             onChanged: (v) => setState(() => _goalKg = v),
           ),
           Text(
-            'Healthy range for your height: ${healthy.minKg.toStringAsFixed(0)} to ${healthy.maxKg.toStringAsFixed(0)} kg. $weeksText',
+            trf('health_healthy_range', {'min': healthy.minKg.toStringAsFixed(0), 'max': healthy.maxKg.toStringAsFixed(0), 'weeks': weeksText}),
             style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
           ),
         ],
@@ -297,7 +298,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
   Widget _exerciseTab(MonovaColors c, List<ExerciseIdea> ideas) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Text('Tick what you finish. Small steps every day add up.', style: TextStyle(color: c.muted, fontSize: 12)),
+          Text(tr('health_tick_finish'), style: TextStyle(color: c.muted, fontSize: 12)),
           const SizedBox(height: 10),
           for (var i = 0; i < ideas.length; i++)
             CheckboxListTile(
@@ -311,19 +312,19 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
               isThreeLine: true,
             ),
           const SizedBox(height: 6),
-          Text('${_done.length} of ${ideas.length} done', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+          Text(trf('health_done_of', {'n': _done.length, 'total': ideas.length}), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
         ],
       );
 
   Widget _bodyTab(MonovaColors c) => ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Text('Areas you noticed (your own notes, not a measurement)', style: TextStyle(color: c.muted, fontSize: 12)),
+          Text(tr('health_areas_noticed'), style: TextStyle(color: c.muted, fontSize: 12)),
           const SizedBox(height: 8),
           BodyFigure(selected: widget.areas, height: 240),
           const SizedBox(height: 8),
           if (widget.areas.isEmpty)
-            Text('You did not mark any areas.', style: TextStyle(color: c.muted))
+            Text(tr('health_no_areas'), style: TextStyle(color: c.muted))
           else
             for (final a in widget.areas) Padding(
               padding: const EdgeInsets.only(bottom: 8),

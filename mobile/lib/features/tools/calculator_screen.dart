@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/ambient.dart';
 import '../../core/calculator_engine.dart';
+import '../../core/i18n.dart';
 import '../../core/local_store.dart';
 import '../../core/theme.dart';
 export 'gst_calculator_screen.dart';
@@ -154,9 +155,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Calculator'),
+        title: Text(tr('fin_calc_title')),
         actions: [
-          IconButton(tooltip: 'History', icon: const Icon(Icons.history_rounded), onPressed: _showHistory),
+          IconButton(tooltip: tr('fin_calc_history'), icon: const Icon(Icons.history_rounded), onPressed: _showHistory),
         ],
       ),
       body: Stack(
@@ -178,7 +179,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         const SizedBox(width: 8),
                         Text(_scientific ? (_engine.degrees ? 'DEG' : 'RAD') : '', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
                       ]),
-                      Text(_scientific ? 'Scientific' : 'Basic', style: TextStyle(color: c.muted)),
+                      Text(_scientific ? tr('fin_calc_scientific') : tr('fin_calc_basic'), style: TextStyle(color: c.muted)),
                     ]),
                     const Spacer(),
                     FittedBox(
@@ -209,7 +210,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
               child: SegmentedButton<bool>(
-                segments: const [ButtonSegment(value: false, label: Text('Basic')), ButtonSegment(value: true, label: Text('Scientific'))],
+                segments: [ButtonSegment(value: false, label: Text(tr('fin_calc_basic'))), ButtonSegment(value: true, label: Text(tr('fin_calc_scientific')))],
                 selected: {_scientific},
                 showSelectedIcon: false,
                 onSelectionChanged: (s) => setState(() => _scientific = s.first),
@@ -283,7 +284,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: _history.isEmpty
-            ? const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No calculations yet.')))
+            ? Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr('fin_calc_none'))))
             : ListView(
                 shrinkWrap: true,
                 children: [

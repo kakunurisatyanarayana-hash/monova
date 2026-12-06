@@ -5,6 +5,7 @@ import '../../shared/calendar_nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
@@ -22,7 +23,7 @@ class RecurringScreen extends ConsumerWidget {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recurring'),
+        title: Text(tr('nav_recurring')),
         actions: [
           TextButton(
             onPressed: () async {
@@ -31,20 +32,20 @@ class RecurringScreen extends ConsumerWidget {
               ref.invalidate(dashboardProvider);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(count == 0 ? 'Nothing is due right now' : '$count entries created'),
+                  content: Text(count == 0 ? tr('ledger_recurring_nothing_due') : trf('ledger_recurring_created', {'count': count})),
                 ));
               }
             },
-            child: Text('Run due', style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700)),
+            child: Text(tr('ledger_recurring_run_due'), style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
-        onPressed: () => FormSheet.show<void>(context, title: 'New recurring entry', child: const _RecurringForm()),
+        onPressed: () => FormSheet.show<void>(context, title: tr('ledger_recurring_new_title'), child: const _RecurringForm()),
         icon: const Icon(Icons.repeat_rounded),
-        label: const Text('Add'),
+        label: Text(tr('nav_add')),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.refresh(recurringProvider.future),
@@ -55,10 +56,10 @@ class RecurringScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
               if (list.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.repeat_rounded,
-                  title: 'No repeating entries',
-                  message: 'Add rent, subscriptions or a monthly salary once, and MONOVA will record them when they fall due.',
+                  title: tr('ledger_recurring_empty_title'),
+                  message: tr('ledger_recurring_empty_msg'),
                 ),
               for (final r in list)
                 Padding(
@@ -78,7 +79,7 @@ class RecurringScreen extends ConsumerWidget {
                             children: [
                               Text(r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                               Text(
-                                '${r.frequency} · next ${dayLabel(r.nextRunOn)}',
+                                trf('ledger_recurring_next', {'freq': r.frequency == 'Weekly' ? tr('ledger_freq_weekly') : tr('ledger_freq_monthly'), 'date': dayLabel(r.nextRunOn)}),
                                 style: TextStyle(color: c.muted, fontSize: 12),
                               ),
                             ],
@@ -141,7 +142,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             accountId: _accountId!,
           );
       ref.invalidate(recurringProvider);
-    }, success: 'Recurring entry added');
+    }, success: tr('ledger_recurring_added'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -156,7 +157,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedButton<String>(
-            segments: const [ButtonSegment(value: 'Expense', label: Text('Expense')), ButtonSegment(value: 'Income', label: Text('Income'))],
+            segments: [ButtonSegment(value: 'Expense', label: Text(tr('add_expense'))), ButtonSegment(value: 'Income', label: Text(tr('add_income')))],
             selected: {_type},
             showSelectedIcon: false,
             onSelectionChanged: (s) => setState(() => _type = s.first),
@@ -164,37 +165,37 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _title,
-            decoration: const InputDecoration(labelText: 'Name (for example, Rent or Salary)'),
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+            decoration: InputDecoration(labelText: tr('ledger_recurring_name_label')),
+            validator: (v) => (v == null || v.trim().isEmpty) ? tr('ledger_recurring_name_req') : null,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-            decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '),
+            decoration: InputDecoration(labelText: tr('ledger_amount'), prefixText: '₹ '),
             validator: validateAmount,
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _frequency,
-            decoration: const InputDecoration(labelText: 'How often'),
-            items: const [
-              DropdownMenuItem(value: 'Monthly', child: Text('Monthly')),
-              DropdownMenuItem(value: 'Weekly', child: Text('Weekly')),
+            decoration: InputDecoration(labelText: tr('ledger_recurring_how_often')),
+            items: [
+              DropdownMenuItem(value: 'Monthly', child: Text(tr('ledger_freq_monthly'))),
+              DropdownMenuItem(value: 'Weekly', child: Text(tr('ledger_freq_weekly'))),
             ],
             onChanged: (v) => setState(() => _frequency = v ?? 'Monthly'),
           ),
           const SizedBox(height: 12),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Could not load accounts'),
+            error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
               initialValue: _accountId,
-              decoration: InputDecoration(labelText: _type == 'Income' ? 'Received into' : 'Paid from'),
+              decoration: InputDecoration(labelText: _type == 'Income' ? tr('ledger_received_into') : tr('ledger_paid_from')),
               menuMaxHeight: 260,
               items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text(a.name))],
               onChanged: (v) => setState(() => _accountId = v),
-              validator: (v) => v == null ? 'Choose an account' : null,
+              validator: (v) => v == null ? tr('ledger_choose_account') : null,
             ),
           ),
           const SizedBox(height: 12),
@@ -209,10 +210,10 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               if (picked != null) setState(() => _startOn = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
-            label: Text('Starts ${dayLabel(_startOn)}'),
+            label: Text(trf('ledger_recurring_starts', {'date': dayLabel(_startOn)})),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('common_save'))),
         ],
       ),
     );

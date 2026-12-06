@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Receipt photos or document pictures for one owner (a purchase, or standalone documents).
 /// Pictures stay on this phone. Each one is limited to 1.5 MB, so keep to a few per item.
@@ -49,7 +50,7 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
     try {
       photo = await pickPhoto(camera: camera);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('The picture could not be opened. $e')));
+      messenger.showSnackBar(SnackBar(content: Text(trf('doc_pic_open_failed', {'err': e}))));
       return;
     }
     if (photo == null) return;
@@ -63,7 +64,7 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
       id: now.microsecondsSinceEpoch.toString(),
       ownerId: widget.ownerId,
       kind: widget.kind,
-      name: '${widget.kind == 'receipt' ? 'Receipt' : 'Document'} ${dayLabel(now)}',
+      name: '${widget.kind == 'receipt' ? tr('doc_name_receipt') : tr('doc_name_document')} ${dayLabel(now)}',
       mimeType: photo.mimeType,
       dataBase64: base64Encode(photo.bytes),
       addedAt: now,
@@ -91,7 +92,7 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
               child: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             Flexible(child: InteractiveViewer(child: Image.memory(Uint8List.fromList(a.bytes), fit: BoxFit.contain))),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('doc_close'))),
           ],
         ),
       ),
@@ -112,7 +113,7 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
               child: OutlinedButton.icon(
                 onPressed: () => _add(camera: true),
                 icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: const Text('Take a photo'),
+                label: Text(tr('doc_take_photo')),
               ),
             ),
             const SizedBox(width: 10),
@@ -120,7 +121,7 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
               child: OutlinedButton.icon(
                 onPressed: () => _add(camera: false),
                 icon: const Icon(Icons.photo_library_outlined, size: 18),
-                label: const Text('Choose picture'),
+                label: Text(tr('doc_choose_picture')),
               ),
             ),
           ],
@@ -149,11 +150,11 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(a.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('Added ${dayLabel(a.addedAt)} · tap to view', style: TextStyle(color: c.muted, fontSize: 12)),
+                        Text(trf('doc_added_tap', {'date': dayLabel(a.addedAt)}), style: TextStyle(color: c.muted, fontSize: 12)),
                       ],
                     ),
                   ),
-                  IconButton(tooltip: 'Delete picture', icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: () => _delete(a)),
+                  IconButton(tooltip: tr('doc_delete_picture'), icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: () => _delete(a)),
                 ],
               ),
             ),

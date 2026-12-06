@@ -11,6 +11,7 @@ import '../../core/qr_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'qr_common.dart';
+import '../../core/i18n.dart';
 
 String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -28,7 +29,7 @@ class GuestListScreen extends StatefulWidget {
 
 class _GuestListScreenState extends State<GuestListScreen> {
   List<GuestRecord> _all = const [];
-  String _title = 'Guest list';
+  String? _title;
   bool _loaded = false;
 
   @override
@@ -54,13 +55,13 @@ class _GuestListScreenState extends State<GuestListScreen> {
   }
 
   Future<void> _add() async {
-    final g = await FormSheet.show<GuestRecord>(context, title: 'Add a guest', child: _GuestForm(eventId: widget.eventId));
+    final g = await FormSheet.show<GuestRecord>(context, title: tr('grp_guest_add'), child: _GuestForm(eventId: widget.eventId));
     if (g == null) return;
     await _save([..._all, g]);
   }
 
   Future<void> _edit(GuestRecord g) async {
-    final updated = await FormSheet.show<GuestRecord>(context, title: 'Edit guest', child: _GuestForm(eventId: widget.eventId, initial: g));
+    final updated = await FormSheet.show<GuestRecord>(context, title: tr('grp_guest_edit'), child: _GuestForm(eventId: widget.eventId, initial: g));
     if (updated == null) return;
     await _save([for (final x in _all) x.id == g.id ? updated : x]);
   }
@@ -80,11 +81,11 @@ class _GuestListScreenState extends State<GuestListScreen> {
             payload: g.payload,
             boundaryKey: GlobalKey(),
             title: g.name,
-            subtitle: '${g.people} ${g.people == 1 ? 'person' : 'people'} · show this at the entrance',
+            subtitle: '${g.people == 1 ? tr('grp_guest_one_person') : trf('grp_people_count', {'n': g.people})} · ${tr('grp_guest_show_entrance')}',
             size: 200,
           ),
           const SizedBox(height: 10),
-          Text('This code only identifies the guest. Anyone who has it can enter, so share it only with that guest.', style: TextStyle(color: context.monova.muted, fontSize: 12, height: 1.4)),
+          Text(tr('grp_guest_code_note'), style: TextStyle(color: context.monova.muted, fontSize: 12, height: 1.4)),
         ],
       ),
     );
@@ -96,12 +97,12 @@ class _GuestListScreenState extends State<GuestListScreen> {
     final guests = [for (final g in _all) if (g.eventId == widget.eventId) g];
     final s = attendanceFor(_all, widget.eventId);
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
+      appBar: AppBar(title: Text(_title ?? tr('grp_guest_list_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/qr/scan/${widget.eventId}'),
               icon: const Icon(Icons.qr_code_scanner_rounded),
-              label: const Text('Entrance check-in'),
+              label: Text(tr('grp_guest_checkin')),
             )
           : null,
       body: !_loaded
@@ -116,11 +117,11 @@ class _GuestListScreenState extends State<GuestListScreen> {
                     spacing: 18,
                     runSpacing: 10,
                     children: [
-                      _Figure(label: 'Invited', value: '${s.invited} (${s.peopleInvited} people)'),
-                      _Figure(label: 'Checked in', value: '${s.checkedIn} (${s.peopleIn} people)'),
-                      _Figure(label: 'Coming', value: '${s.yes}'),
-                      _Figure(label: 'Not coming', value: '${s.no}'),
-                      _Figure(label: 'Not replied', value: '${s.unknown}'),
+                      _Figure(label: tr('grp_guest_fig_invited'), value: '${s.invited} (${trf('grp_people_count', {'n': s.peopleInvited})})'),
+                      _Figure(label: tr('grp_guest_fig_checked'), value: '${s.checkedIn} (${trf('grp_people_count', {'n': s.peopleIn})})'),
+                      _Figure(label: tr('grp_guest_coming'), value: '${s.yes}'),
+                      _Figure(label: tr('grp_guest_not_coming'), value: '${s.no}'),
+                      _Figure(label: tr('grp_guest_not_replied'), value: '${s.unknown}'),
                     ],
                   ),
                 ),
@@ -128,11 +129,11 @@ class _GuestListScreenState extends State<GuestListScreen> {
                 OutlinedButton.icon(
                   onPressed: _add,
                   icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                  label: const Text('Add a guest'),
+                  label: Text(tr('grp_guest_add')),
                 ),
                 const SizedBox(height: 12),
                 if (guests.isEmpty)
-                  EmptyState(icon: Icons.groups_2_outlined, title: 'No guests yet', message: 'Add each guest. Each one gets a code for the entrance.', actionLabel: 'Add the first guest', onAction: _add)
+                  EmptyState(icon: Icons.groups_2_outlined, title: tr('grp_guest_none_title'), message: tr('grp_guest_none_msg'), actionLabel: tr('grp_guest_add_first'), onAction: _add)
                 else
                   for (final g in guests) ...[
                     MonovaCard(
@@ -148,15 +149,15 @@ class _GuestListScreenState extends State<GuestListScreen> {
                               children: [
                                 Text(g.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                 Text(
-                                  '${g.people} ${g.people == 1 ? 'person' : 'people'} · ${_rsvpText(g.rsvp)}'
-                                  '${g.checkedIn ? ' · in at ${_clock(g.checkedInAt!)}' : ''}',
+                                  '${g.people == 1 ? tr('grp_guest_one_person') : trf('grp_people_count', {'n': g.people})} · ${_rsvpText(g.rsvp)}'
+                                  '${g.checkedIn ? ' · ${trf('grp_guest_in_at', {'time': _clock(g.checkedInAt!)})}' : ''}',
                                   style: TextStyle(color: c.muted, fontSize: 12),
                                 ),
                               ],
                             ),
                           ),
-                          IconButton(tooltip: 'Edit', icon: Icon(Icons.edit_outlined, color: c.accentStart), onPressed: () => _edit(g)),
-                          IconButton(tooltip: 'Delete', icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: () => _delete(g)),
+                          IconButton(tooltip: tr('grp_edit'), icon: Icon(Icons.edit_outlined, color: c.accentStart), onPressed: () => _edit(g)),
+                          IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: () => _delete(g)),
                         ],
                       ),
                     ),
@@ -168,9 +169,9 @@ class _GuestListScreenState extends State<GuestListScreen> {
   }
 
   static String _rsvpText(String rsvp) => switch (rsvp) {
-        'yes' => 'Coming',
-        'no' => 'Not coming',
-        _ => 'Not replied',
+        'yes' => tr('grp_guest_coming'),
+        'no' => tr('grp_guest_not_coming'),
+        _ => tr('grp_guest_not_replied'),
       };
 }
 
@@ -221,11 +222,11 @@ class _GuestFormState extends State<_GuestForm> {
     final name = _name.text.trim();
     final people = int.tryParse(_people.text.trim()) ?? 0;
     if (name.isEmpty) {
-      setState(() => _error = 'Enter the guest\'s name.');
+      setState(() => _error = tr('grp_guest_err_name'));
       return;
     }
     if (people < 1 || people > 20) {
-      setState(() => _error = 'Enter how many people this invitation admits (1 to 20).');
+      setState(() => _error = tr('grp_guest_err_people'));
       return;
     }
     final base = widget.initial;
@@ -246,19 +247,19 @@ class _GuestFormState extends State<_GuestForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Guest name *')),
+        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_guest_name_label'))),
         const SizedBox(height: 12),
-        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile (optional)')),
+        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('grp_guest_mobile_opt'))),
         const SizedBox(height: 12),
-        TextField(controller: _people, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'People this invitation admits *')),
+        TextField(controller: _people, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('grp_guest_people_admits'))),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _rsvp,
-          decoration: const InputDecoration(labelText: 'Will they come? (RSVP)'),
-          items: const [
-            DropdownMenuItem(value: 'unknown', child: Text('Not replied yet')),
-            DropdownMenuItem(value: 'yes', child: Text('Coming')),
-            DropdownMenuItem(value: 'no', child: Text('Not coming')),
+          decoration: InputDecoration(labelText: tr('grp_guest_rsvp')),
+          items: [
+            DropdownMenuItem(value: 'unknown', child: Text(tr('grp_guest_not_replied_yet'))),
+            DropdownMenuItem(value: 'yes', child: Text(tr('grp_guest_coming'))),
+            DropdownMenuItem(value: 'no', child: Text(tr('grp_guest_not_coming'))),
           ],
           onChanged: (v) => setState(() => _rsvp = v ?? _rsvp),
         ),
@@ -267,7 +268,7 @@ class _GuestFormState extends State<_GuestForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save guest')),
+        FilledButton(onPressed: _save, child: Text(tr('grp_guest_save'))),
       ],
     );
   }
@@ -309,7 +310,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (whole == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Read code ${_parts.read} of ${_parts.total}. Now scan the next one.'), duration: const Duration(seconds: 2)),
+          SnackBar(content: Text(trf('grp_guest_read_code', {'read': _parts.read, 'total': _parts.total})), duration: const Duration(seconds: 2)),
         );
       }
       return;
@@ -334,11 +335,11 @@ class _ScanScreenState extends State<ScanScreen> {
     if (result.outcome == CheckInOutcome.checkedIn) {
       await QrStore.saveGuests(result.guests);
     }
-    final name = result.guest?.name ?? 'Unknown guest';
+    final name = result.guest?.name ?? tr('grp_guest_unknown');
     final (title, message, color) = switch (result.outcome) {
-      CheckInOutcome.checkedIn => ('Checked in', '$name is in. Welcome.', context.monova.income),
-      CheckInOutcome.alreadyCheckedIn => ('Already checked in', '$name was checked in at ${_clock(result.guest!.checkedInAt!)}. Not recorded again.', context.monova.warning),
-      CheckInOutcome.notOnList => ('Not on the list', 'This code is not on this guest list. Check the invitation.', context.monova.expense),
+      CheckInOutcome.checkedIn => (tr('grp_guest_in_title'), trf('grp_guest_in_msg', {'name': name}), context.monova.income),
+      CheckInOutcome.alreadyCheckedIn => (tr('grp_guest_already_title'), trf('grp_guest_already_msg', {'name': name, 'time': _clock(result.guest!.checkedInAt!)}), context.monova.warning),
+      CheckInOutcome.notOnList => (tr('grp_guest_not_on_list'), tr('grp_guest_not_on_list_msg'), context.monova.expense),
     };
     if (!mounted) return;
     await showDialog<void>(
@@ -346,7 +347,7 @@ class _ScanScreenState extends State<ScanScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
         content: Text(message),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('grp_ok')))],
       ),
     );
   }
@@ -376,11 +377,11 @@ class _ScanScreenState extends State<ScanScreen> {
                       final ok = await showDialog<bool>(
                         context: ctx,
                         builder: (d) => AlertDialog(
-                          title: const Text('Open this link?'),
+                          title: Text(tr('grp_guest_open_q')),
                           content: Text(info.url!),
                           actions: [
-                            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-                            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Open')),
+                            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('common_cancel'))),
+                            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('grp_guest_open'))),
                           ],
                         ),
                       );
@@ -390,20 +391,20 @@ class _ScanScreenState extends State<ScanScreen> {
                       }
                     },
                     icon: const Icon(Icons.open_in_new_rounded),
-                    label: Text(info.kind == ScanKind.location ? 'Open in a map app' : 'Open link'),
+                    label: Text(info.kind == ScanKind.location ? tr('grp_guest_open_map') : tr('grp_guest_open_link')),
                   ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: raw));
                     if (ctx.mounted) Navigator.pop(ctx);
-                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied the scanned text.')));
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('grp_guest_copied'))));
                   },
                   icon: const Icon(Icons.copy_rounded),
-                  label: const Text('Copy the scanned text'),
+                  label: Text(tr('grp_guest_copy_scanned')),
                 ),
                 const SizedBox(height: 8),
-                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('grp_guest_close'))),
               ],
             ),
           ),
@@ -416,7 +417,7 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget build(BuildContext context) {
     final checking = widget.eventId != null;
     return Scaffold(
-      appBar: AppBar(title: Text(checking ? 'Entrance check-in' : 'Scan a code')),
+      appBar: AppBar(title: Text(checking ? tr('grp_guest_checkin') : tr('grp_qr_scan_title'))),
       body: Column(
         children: [
           Expanded(
@@ -428,8 +429,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'The camera could not be opened. Allow camera access for MONOVA in phone settings, then try again. '
-                      'On the web, allow the camera when the browser asks.\n\n$error',
+                      '${tr('grp_guest_camera_err')}\n\n$error',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -441,8 +441,8 @@ class _ScanScreenState extends State<ScanScreen> {
             padding: const EdgeInsets.all(14),
             child: Text(
               checking
-                  ? 'Point the camera at a guest code. Each guest is checked in once.'
-                  : 'Point the camera at a code. Links are shown first, and open only when you confirm.',
+                  ? tr('grp_guest_point_guest')
+                  : tr('grp_guest_point_code'),
               textAlign: TextAlign.center,
               style: TextStyle(color: context.monova.muted),
             ),

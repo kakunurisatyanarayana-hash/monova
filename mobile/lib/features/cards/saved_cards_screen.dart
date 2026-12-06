@@ -9,6 +9,7 @@ import '../../core/card_rules.dart';
 import '../../core/card_store.dart';
 import '../../core/bill_scanner.dart';
 import '../../core/card_scanner.dart';
+import '../../core/i18n.dart';
 import '../../core/photo_picker.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -52,7 +53,7 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
       await CardStore.save(cards);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The card could not be saved. Please try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_saved_fail'))));
     }
   }
 
@@ -62,33 +63,33 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
   }
 
   Future<void> _add() async {
-    final created = await FormSheet.show<CardRecord>(context, title: 'Add a card', child: const _CardEditor());
+    final created = await FormSheet.show<CardRecord>(context, title: tr('ledger_acc_add_card'), child: const _CardEditor());
     if (created == null) return;
     setState(() => _sortAndSet([created, ..._cards]));
     await _persist(_cards);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Card saved")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_saved'))));
   }
 
   Future<void> _edit(CardRecord card) async {
-    final updated = await FormSheet.show<CardRecord>(context, title: 'Edit card', child: _CardEditor(initial: card));
+    final updated = await FormSheet.show<CardRecord>(context, title: tr('ledger_card_edit_title'), child: _CardEditor(initial: card));
     if (updated == null) return;
     setState(() => _sortAndSet([for (final c in _cards) c.id == card.id ? updated : c]));
     await _persist(_cards);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Card updated")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_updated'))));
   }
 
   Future<void> _delete(CardRecord card) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this card?'),
-        content: Text('"${card.title}" ${card.masked} and its photo will be removed from this device.'),
+        title: Text(tr('ledger_card_del_title')),
+        content: Text(trf('ledger_card_del_msg', {'title': card.title, 'masked': card.masked})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -96,7 +97,7 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
     if (ok != true) return;
     setState(() => _cards = _cards.where((c) => c.id != card.id).toList());
     await _persist(_cards);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Card deleted")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_deleted'))));
   }
 
   void _openDetail(CardRecord card) {
@@ -115,14 +116,14 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved cards'),
+        title: Text(tr('ledger_card_title')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
               onPressed: _loaded && _loadError == null ? _add : null,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add card'),
+              label: Text(tr('ledger_acc_add_card')),
             ),
           ),
         ],
@@ -130,10 +131,10 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
       body: !_loaded
           ? const LoadingBox()
           : _loadError != null
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.credit_card_off_rounded,
-                  title: 'Could not open saved cards',
-                  message: 'This device did not return the saved cards. Nothing has been changed. Close and open the page again.',
+                  title: tr('ledger_card_open_err'),
+                  message: tr('ledger_card_open_err_msg'),
                 )
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -143,9 +144,9 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
                     if (_cards.isEmpty)
                       EmptyState(
                         icon: Icons.credit_card_rounded,
-                        title: 'No cards saved yet',
-                        message: 'Save the card name, bank, full number, expiry and name on the card, so you can copy them for online payments. The CVV is never stored.',
-                        actionLabel: 'Add the first card',
+                        title: tr('ledger_card_none'),
+                        message: tr('ledger_card_none_msg'),
+                        actionLabel: tr('ledger_card_add_first'),
                         onAction: _add,
                       )
                     else
@@ -183,8 +184,8 @@ class _StorageNotice extends StatelessWidget {
           Expanded(
             child: Text(
               encrypted
-                  ? 'Stored in this phone\'s secure storage (Keystore or Keychain). Numbers show masked unless you open them. Nothing is uploaded.'
-                  : 'This browser is not encrypted and keeps only the last four digits. Use the phone app to keep the full card number for online payments.',
+                  ? tr('ledger_card_secure')
+                  : tr('ledger_card_plain'),
               style: TextStyle(color: c.ink, fontSize: 13, height: 1.4),
             ),
           ),
@@ -289,23 +290,23 @@ class _CardDetailState extends State<_CardDetail> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Copy the full card number?'),
-        content: const Text('Other apps can read the clipboard. Monova clears it 30 seconds after you copy.'),
+        title: Text(tr('ledger_card_copy_title')),
+        content: Text(tr('ledger_card_copy_msg')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Copy')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('ledger_vault_copy'))),
         ],
       ),
     );
     if (ok != true || !mounted) return;
-    _copy('Card number', number);
+    _copy(tr('ledger_card_number'), number);
     Future<void>.delayed(const Duration(seconds: 30), () => Clipboard.setData(const ClipboardData(text: '')));
   }
 
   void _copy(String label, String text) {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$label copied')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('ledger_vault_copied', {'what': label}))));
   }
 
   void _closeThen(BuildContext context, VoidCallback action) {
@@ -330,8 +331,8 @@ class _CardDetailState extends State<_CardDetail> {
             ),
           ),
         if (card.hasPhoto) const SizedBox(height: 12),
-        _Line(label: 'Bank', value: card.bank.isEmpty ? '-' : card.bank),
-        _Line(label: 'Network', value: card.network),
+        _Line(label: tr('ledger_card_bank'), value: card.bank.isEmpty ? '-' : card.bank),
+        _Line(label: tr('ledger_card_network'), value: card.network),
         _NumberLine(
           numberText: card.hasFullNumber && _revealed ? card.groupedNumber : card.masked,
           hasNumber: card.hasFullNumber,
@@ -339,15 +340,15 @@ class _CardDetailState extends State<_CardDetail> {
           onToggle: _toggleReveal,
           onCopy: () => _confirmCopyNumber(card.number),
         ),
-        _Line(label: 'Valid thru', value: card.expiryLabel),
-        _Line(label: 'Cardholder', value: card.holder.isEmpty ? '-' : card.holder),
+        _Line(label: tr('ledger_card_valid'), value: card.expiryLabel),
+        _Line(label: tr('ledger_card_holder'), value: card.holder.isEmpty ? '-' : card.holder),
         const SizedBox(height: 4),
         Text(
           !CardStore.keepsFullNumber
-              ? 'The web build keeps only the last four digits. Use the phone app for the full number.'
+              ? tr('ledger_card_web_note')
               : card.hasFullNumber
-                  ? 'The CVV is never stored, so enter it at checkout.'
-                  : 'The full number was not saved for this card. Edit the card and type the number to keep it.',
+                  ? tr('ledger_card_cvv_note')
+                  : tr('ledger_card_no_full'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
         const SizedBox(height: 16),
@@ -357,7 +358,7 @@ class _CardDetailState extends State<_CardDetail> {
               child: OutlinedButton.icon(
                 onPressed: () => _closeThen(context, widget.onDelete),
                 icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-                label: Text('Delete', style: TextStyle(color: c.expense)),
+                label: Text(tr('common_delete'), style: TextStyle(color: c.expense)),
               ),
             ),
             const SizedBox(width: 12),
@@ -365,7 +366,7 @@ class _CardDetailState extends State<_CardDetail> {
               child: FilledButton.icon(
                 onPressed: () => _closeThen(context, widget.onEdit),
                 icon: const Icon(Icons.edit_rounded, size: 18),
-                label: const Text('Edit'),
+                label: Text(tr('ledger_edit')),
               ),
             ),
           ],
@@ -398,16 +399,16 @@ class _NumberLine extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          SizedBox(width: 120, child: Text('Card number', style: TextStyle(color: c.muted, fontSize: 13))),
+          SizedBox(width: 120, child: Text(tr('ledger_card_number'), style: TextStyle(color: c.muted, fontSize: 13))),
           Expanded(child: Text(numberText, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600))),
           if (hasNumber) ...[
             IconButton(
-              tooltip: revealed ? 'Hide number' : 'Show number',
+              tooltip: revealed ? tr('ledger_card_hide_number') : tr('ledger_card_show_number'),
               icon: Icon(revealed ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 18, color: c.accentStart),
               onPressed: onToggle,
             ),
             IconButton(
-              tooltip: 'Copy card number',
+              tooltip: tr('ledger_card_copy_number'),
               icon: Icon(Icons.copy_rounded, size: 18, color: c.accentStart),
               onPressed: onCopy,
             ),
@@ -434,12 +435,12 @@ class _Line extends StatelessWidget {
           SizedBox(width: 120, child: Text(label, style: TextStyle(color: c.muted, fontSize: 13))),
           Expanded(child: Text(value, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600))),
           IconButton(
-            tooltip: 'Copy $label',
+            tooltip: trf('ledger_card_copy_label', {'label': label}),
             icon: Icon(Icons.copy_rounded, size: 18, color: c.accentStart),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: value));
               ScaffoldMessenger.of(context).clearSnackBars();
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$label copied')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('ledger_vault_copied', {'what': label}))));
             },
           ),
         ],
@@ -514,20 +515,20 @@ class _CardEditorState extends State<_CardEditor> {
           }
         }
         final found = [
-          if (p.digits != null) 'number',
-          if (p.expiryMonth != null) 'expiry',
-          if (p.holder != null) 'name',
-          if (p.bank != null) 'bank',
+          if (p.digits != null) tr('ledger_card_f_number'),
+          if (p.expiryMonth != null) tr('ledger_card_f_expiry'),
+          if (p.holder != null) tr('ledger_card_f_name'),
+          if (p.bank != null) tr('ledger_card_f_bank'),
         ];
         _scanNote = found.isEmpty
-            ? 'Nothing could be read from this photo. Type the details by hand.'
-            : 'Read from the card: ${found.join(', ')}. Check them before saving.';
+            ? tr('ledger_card_scan_none')
+            : trf('ledger_card_scan_found', {'items': found.join(', ')});
       });
     } on BillScanException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       debugPrint('Card photo failed: $e');
-      if (mounted) setState(() => _error = 'The card photo could not be read. Details: $e');
+      if (mounted) setState(() => _error = trf('ledger_card_photo_err', {'error': e}));
     }
   }
   void _save() {
@@ -537,11 +538,11 @@ class _CardEditorState extends State<_CardEditor> {
     final holder = _holder.text.trim();
 
     if (bank.isEmpty) {
-      setState(() => _error = 'Enter the bank name, for example "HDFC" or "ICICI".');
+      setState(() => _error = tr('ledger_card_err_bank'));
       return;
     }
     if (holder.isEmpty) {
-      setState(() => _error = 'Enter the name printed on the card.');
+      setState(() => _error = tr('ledger_card_err_holder'));
       return;
     }
     final numberProblem = digits.isNotEmpty ? cardNumberError(digits) : null;
@@ -550,7 +551,7 @@ class _CardEditorState extends State<_CardEditor> {
       return;
     }
     if (digits.isEmpty && initial == null) {
-      setState(() => _error = 'Enter the card number.');
+      setState(() => _error = tr('ledger_card_err_number'));
       return;
     }
     final expiry = expiryError(_month, _year, DateTime.now());
@@ -594,45 +595,45 @@ class _CardEditorState extends State<_CardEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(textInputAction: TextInputAction.next,
           controller: _bank,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Bank', prefixIcon: Icon(Icons.account_balance_rounded)),
+          decoration: InputDecoration(labelText: tr('ledger_card_bank'), prefixIcon: const Icon(Icons.account_balance_rounded)),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(textInputAction: TextInputAction.next,
           controller: _nickname,
-          decoration: const InputDecoration(labelText: 'Nickname (optional)', hintText: 'Travel card, Shopping card', prefixIcon: Icon(Icons.label_outline_rounded)),
+          decoration: InputDecoration(labelText: tr('ledger_card_nickname'), hintText: tr('ledger_card_nick_hint'), prefixIcon: const Icon(Icons.label_outline_rounded)),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(textInputAction: TextInputAction.next,
           controller: _number,
           keyboardType: TextInputType.number,
           autocorrect: false,
           enableSuggestions: false,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(19)],
           decoration: InputDecoration(
-            labelText: 'Card number',
-            hintText: initial == null ? '16 digits' : (initial.hasFullNumber ? 'Leave empty to keep ${initial.masked}' : 'Type the full number'),
+            labelText: tr('ledger_card_number'),
+            hintText: initial == null ? tr('ledger_card_digits16') : (initial.hasFullNumber ? trf('ledger_card_keep_hint', {'masked': initial.masked}) : tr('ledger_card_type_full')),
             prefixIcon: const Icon(Icons.credit_card_rounded),
-            helperText: CardStore.keepsFullNumber ? 'Kept on this phone only, and shown masked.' : 'The web build keeps only the last four digits.',
+            helperText: CardStore.keepsFullNumber ? tr('ledger_card_helper_kept') : tr('ledger_card_helper_web'),
           ),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(textInputAction: TextInputAction.next,
           controller: _holder,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Name on the card', prefixIcon: Icon(Icons.badge_outlined)),
+          decoration: InputDecoration(labelText: tr('ledger_card_holder_label'), prefixIcon: const Icon(Icons.badge_outlined)),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
-                
+
                 key: ValueKey('month-$_month'),
                 initialValue: _month,
-                decoration: const InputDecoration(labelText: 'Expiry month'),
+                decoration: InputDecoration(labelText: tr('ledger_card_exp_month')),
                 menuMaxHeight: 260,
                 items: [for (var m = 1; m <= 12; m++) DropdownMenuItem(value: m, child: Text(m.toString().padLeft(2, '0')))],
                 onChanged: (v) => setState(() => _month = v ?? _month),
@@ -641,10 +642,10 @@ class _CardEditorState extends State<_CardEditor> {
             const SizedBox(width: 12),
             Expanded(
               child: DropdownButtonFormField<int>(
-                
+
                 key: ValueKey('year-$_year'),
                 initialValue: _years.contains(_year) ? _year : _years.first,
-                decoration: const InputDecoration(labelText: 'Expiry year'),
+                decoration: InputDecoration(labelText: tr('ledger_card_exp_year')),
                 menuMaxHeight: 260,
                 items: [for (final y in _years) DropdownMenuItem(value: y, child: Text('$y'))],
                 onChanged: (v) => setState(() => _year = v ?? _year),
@@ -653,7 +654,7 @@ class _CardEditorState extends State<_CardEditor> {
           ],
         ),
         const SizedBox(height: 18),
-        Text('Photo of the card', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+        Text(tr('ledger_card_photo_title'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -661,7 +662,7 @@ class _CardEditorState extends State<_CardEditor> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : () => _takePhoto(camera: true),
                 icon: const Icon(Icons.photo_camera_rounded, size: 18),
-                label: const Text('Take photo'),
+                label: Text(tr('ledger_card_take')),
               ),
             ),
             const SizedBox(width: 12),
@@ -669,7 +670,7 @@ class _CardEditorState extends State<_CardEditor> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : () => _takePhoto(camera: false),
                 icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: const Text('Upload picture'),
+                label: Text(tr('ledger_card_upload')),
               ),
             ),
           ],
@@ -691,7 +692,7 @@ class _CardEditorState extends State<_CardEditor> {
               _removePhoto = true;
             }),
             icon: Icon(Icons.delete_outline_rounded, color: c.expense, size: 18),
-            label: Text('Remove photo', style: TextStyle(color: c.expense)),
+            label: Text(tr('ledger_card_remove_photo'), style: TextStyle(color: c.expense)),
           ),
         ],
         if (_scanNote != null) ...[
@@ -703,9 +704,9 @@ class _CardEditorState extends State<_CardEditor> {
           Text(_error!, style: TextStyle(color: c.expense, fontSize: 13, height: 1.4)),
         ],
         const SizedBox(height: 18),
-        FilledButton(onPressed: _busy ? null : _save, child: Text(initial == null ? 'Save card' : 'Save changes')),
+        FilledButton(onPressed: _busy ? null : _save, child: Text(initial == null ? tr('ledger_acc_save_card') : tr('ledger_vault_save_changes'))),
         const SizedBox(height: 8),
-        Text('Stored on this device only. The CVV is never asked for.', textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12)),
+        Text(tr('ledger_card_local_only'), textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );
   }

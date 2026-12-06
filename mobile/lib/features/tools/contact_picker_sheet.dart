@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/contacts_picker.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
-import '../../core/widgets.dart';
 
 /// Lists the phone's contacts with a search box. The user ticks the people to add to the bill.
 class ContactPickerSheet extends StatefulWidget {
@@ -35,7 +35,7 @@ class _ContactPickerSheetState extends State<ContactPickerSheet> {
       children: [
         TextField(
           onChanged: (v) => setState(() => _query = v),
-          decoration: const InputDecoration(hintText: 'Search contacts', prefixIcon: Icon(Icons.search_rounded)),
+          decoration: InputDecoration(hintText: tr('fin_bill_search_contacts'), prefixIcon: const Icon(Icons.search_rounded)),
         ),
         const SizedBox(height: 8),
         ConstrainedBox(
@@ -43,7 +43,7 @@ class _ContactPickerSheetState extends State<ContactPickerSheet> {
           child: visible.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text('No contacts match.', style: TextStyle(color: c.muted), textAlign: TextAlign.center),
+                  child: Text(tr('fin_bill_no_contacts'), style: TextStyle(color: c.muted), textAlign: TextAlign.center),
                 )
               : ListView(
                   shrinkWrap: true,
@@ -74,7 +74,7 @@ class _ContactPickerSheetState extends State<ContactPickerSheet> {
           onPressed: _selected.isEmpty
               ? null
               : () => Navigator.of(context).pop([for (final i in _selected) widget.contacts[i]]),
-          child: Text(widget.singleSelect ? (_selected.isEmpty ? 'Pick a contact' : 'Use this contact') : (_selected.isEmpty ? 'Tick people to add' : 'Add ${_selected.length} to the bill')),
+          child: Text(widget.singleSelect ? (_selected.isEmpty ? tr('fin_bill_pick_contact') : tr('fin_bill_use_contact')) : (_selected.isEmpty ? tr('fin_bill_tick_people') : trf('fin_bill_add_n', {'count': _selected.length}))),
         ),
       ],
     );

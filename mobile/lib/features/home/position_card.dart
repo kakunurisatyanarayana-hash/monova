@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 
 import '../../core/credit_ledger.dart';
 import '../../core/data_revision.dart';
@@ -55,20 +56,20 @@ class _PositionCardState extends State<PositionCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MonovaHeroFigure(
-          label: 'Your position, from what you recorded here',
+          label: tr('home_pos_hero'),
           value: money(p.netCents / 100),
           color: p.netCents >= 0 ? c.accentStart : c.expense,
         ),
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: MonovaStatTile(label: 'In this month', value: money(p.monthIncomeCents / 100), color: c.income)),
+            Expanded(child: MonovaStatTile(label: tr('home_in_month'), value: money(p.monthIncomeCents / 100), color: c.income)),
             const SizedBox(width: 8),
-            Expanded(child: MonovaStatTile(label: 'Spent this month', value: money(p.monthSpentCents / 100), color: c.expense)),
+            Expanded(child: MonovaStatTile(label: tr('home_spent_month'), value: money(p.monthSpentCents / 100), color: c.expense)),
             const SizedBox(width: 8),
             Expanded(
               child: MonovaStatTile(
-                label: 'Left this month',
+                label: tr('home_left_month'),
                 value: money(p.monthLeftCents / 100),
                 color: p.monthLeftCents >= 0 ? c.income : c.expense,
               ),
@@ -78,14 +79,14 @@ class _PositionCardState extends State<PositionCard> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: MonovaStatTile(label: 'Customers owe you', value: money(p.receivableCents / 100))),
+            Expanded(child: MonovaStatTile(label: tr('home_customers_owe'), value: money(p.receivableCents / 100))),
             const SizedBox(width: 8),
-            Expanded(child: MonovaStatTile(label: 'You owe others', value: money(p.payableCents / 100), color: c.expense)),
+            Expanded(child: MonovaStatTile(label: tr('home_you_owe'), value: money(p.payableCents / 100), color: c.expense)),
           ],
         ),
         const SizedBox(height: 6),
         Text(
-          'Loans and card dues are shown in their own section, not here. Bank accounts will be added later.',
+          tr('home_pos_note'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],

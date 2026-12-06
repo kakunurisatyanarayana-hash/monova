@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
@@ -28,67 +29,68 @@ class ServiceSection {
   final List<ServiceItem> items;
 }
 
-const _sections = [
-  ServiceSection('Property and rooms', subtitle: 'Hostels, PGs, hotels and rentals: who is in which room, and which beds are free.', [
-    ServiceItem(title: 'Properties and rooms', icon: Icons.apartment_rounded, route: '/property'),
+// Built on each read (not const) so the labels follow the chosen language.
+List<ServiceSection> get _sections => [
+  ServiceSection(tr('ledger_svc_sec_property'), subtitle: tr('ledger_svc_sec_property_sub'), [
+    ServiceItem(title: tr('ledger_svc_sec_property'), icon: Icons.apartment_rounded, route: '/property'),
   ]),
-  ServiceSection('Monova QR', subtitle: 'Make and scan codes. Invitations, locations, guest entry and any text or link.', [
-    ServiceItem(title: 'Monova QR', icon: Icons.qr_code_2_rounded, route: '/qr'),
+  ServiceSection(tr('ledger_svc_sec_qr'), subtitle: tr('ledger_svc_qr_sub'), [
+    ServiceItem(title: tr('ledger_svc_sec_qr'), icon: Icons.qr_code_2_rounded, route: '/qr'),
   ]),
-  ServiceSection('Calculators', subtitle: 'Work things out before you decide. No account needed.', [
-    ServiceItem(title: 'Loan and EMI calculator', icon: Icons.account_balance_rounded, route: '/tools/emi'),
-    ServiceItem(title: 'Interest calculator', icon: Icons.percent_rounded, route: '/tools/interest'),
-    ServiceItem(title: 'GST calculator', icon: Icons.receipt_long_rounded, route: '/tools/gst'),
-    ServiceItem(title: 'Income tax (India)', icon: Icons.request_quote_rounded, route: '/tools/tax'),
-    ServiceItem(title: 'Scientific calculator', icon: Icons.calculate_outlined, route: '/tools/calculator'),
-    ServiceItem(title: 'Age calculator', icon: Icons.cake_rounded, route: '/tools/age'),
-    ServiceItem(title: 'Time calculator', icon: Icons.timer_outlined, route: '/tools/time'),
-    ServiceItem(title: 'Currency converter', icon: Icons.currency_exchange_rounded, route: '/tools/currency'),
-    ServiceItem(title: 'Unit converter', icon: Icons.straighten_rounded, route: '/tools/units'),
-    ServiceItem(title: 'Hindu calendar and Panchang', icon: Icons.calendar_month_rounded, route: '/tools/calendar'),
-    ServiceItem(title: 'World clocks', icon: Icons.access_time_filled_rounded, route: '/tools/clocks'),
-    ServiceItem(title: 'Rent calculator', icon: Icons.house_rounded, route: '/tools/rent'),
+  ServiceSection(tr('nav_calculators'), subtitle: tr('ledger_svc_sec_calc_sub'), [
+    ServiceItem(title: tr('ledger_svc_calc_emi'), icon: Icons.account_balance_rounded, route: '/tools/emi'),
+    ServiceItem(title: tr('ledger_svc_calc_interest'), icon: Icons.percent_rounded, route: '/tools/interest'),
+    ServiceItem(title: tr('ledger_svc_calc_gst'), icon: Icons.receipt_long_rounded, route: '/tools/gst'),
+    ServiceItem(title: tr('ledger_svc_calc_tax'), icon: Icons.request_quote_rounded, route: '/tools/tax'),
+    ServiceItem(title: tr('ledger_svc_calc_sci'), icon: Icons.calculate_outlined, route: '/tools/calculator'),
+    ServiceItem(title: tr('ledger_svc_calc_age'), icon: Icons.cake_rounded, route: '/tools/age'),
+    ServiceItem(title: tr('ledger_svc_calc_time'), icon: Icons.timer_outlined, route: '/tools/time'),
+    ServiceItem(title: tr('ledger_svc_calc_currency'), icon: Icons.currency_exchange_rounded, route: '/tools/currency'),
+    ServiceItem(title: tr('ledger_svc_calc_units'), icon: Icons.straighten_rounded, route: '/tools/units'),
+    ServiceItem(title: tr('ledger_svc_calc_panchang'), icon: Icons.calendar_month_rounded, route: '/tools/calendar'),
+    ServiceItem(title: tr('ledger_svc_calc_clocks'), icon: Icons.access_time_filled_rounded, route: '/tools/clocks'),
+    ServiceItem(title: tr('ledger_svc_calc_rent'), icon: Icons.house_rounded, route: '/tools/rent'),
   ]),
-  ServiceSection('Market rates', subtitle: 'Gold and silver rates by weight, with month-by-month history, and mandi prices. Other categories wait for verified sources.', [
-    ServiceItem(title: 'Gold, silver and mandi rates', icon: Icons.show_chart_rounded, route: '/market'),
+  ServiceSection(tr('ledger_svc_market'), subtitle: tr('ledger_svc_market_sub'), [
+    ServiceItem(title: tr('ledger_svc_gold'), icon: Icons.show_chart_rounded, route: '/market'),
   ]),
-  ServiceSection('Split and groups', subtitle: 'Share costs with other people and see who pays whom.', [
-    ServiceItem(title: 'Split a bill', icon: Icons.call_split_rounded, route: '/tools/split'),
-    ServiceItem(title: 'Groups and shared expenses', icon: Icons.groups_rounded, route: '/groups'),
+  ServiceSection(tr('ledger_svc_split_sec'), subtitle: tr('ledger_svc_split_sub'), [
+    ServiceItem(title: tr('ledger_svc_split_bill'), icon: Icons.call_split_rounded, route: '/tools/split'),
+    ServiceItem(title: tr('ledger_svc_groups'), icon: Icons.groups_rounded, route: '/groups'),
   ]),
-  ServiceSection('Reminders and bills', subtitle: 'Bill dates, EMIs, SIP days, warranty ends and rent days all raise a reminder here.', [
-    ServiceItem(title: 'Reminders', icon: Icons.notifications_active_rounded, route: '/reminders'),
-    ServiceItem(title: 'Notifications', icon: Icons.notifications_rounded, route: '/notifications'),
-    ServiceItem(title: 'Budgets, goals and recurring bills', icon: Icons.event_repeat_rounded, route: '/plans'),
-    ServiceItem(title: 'SIP and monthly savings', icon: Icons.trending_up_rounded, route: '/sip'),
+  ServiceSection(tr('ledger_svc_rem_sec'), subtitle: tr('ledger_svc_rem_sub'), [
+    ServiceItem(title: tr('ledger_svc_reminders'), icon: Icons.notifications_active_rounded, route: '/reminders'),
+    ServiceItem(title: tr('ledger_svc_notifs'), icon: Icons.notifications_rounded, route: '/notifications'),
+    ServiceItem(title: tr('ledger_svc_plans'), icon: Icons.event_repeat_rounded, route: '/plans'),
+    ServiceItem(title: tr('ledger_svc_sip'), icon: Icons.trending_up_rounded, route: '/sip'),
   ]),
-  ServiceSection('Credit and lending', subtitle: 'Money you have given on credit or borrowed.', [
-    ServiceItem(title: 'Credit book', icon: Icons.menu_book_rounded, route: '/ledger'),
-    ServiceItem(title: 'Income and spending', icon: Icons.swap_vert_rounded, route: '/entries'),
-    ServiceItem(title: 'Lending and borrowing', icon: Icons.handshake_rounded, route: '/lending', needsOnline: true),
-    ServiceItem(title: 'Loans and EMI tracker', icon: Icons.directions_car_rounded, route: '/loans', needsOnline: true),
-    ServiceItem(title: 'Credit cards', icon: Icons.credit_card_rounded, route: '/cards', needsOnline: true),
+  ServiceSection(tr('ledger_svc_credit_sec'), subtitle: tr('ledger_svc_credit_sub'), [
+    ServiceItem(title: tr('ledger_svc_credit_book'), icon: Icons.menu_book_rounded, route: '/ledger'),
+    ServiceItem(title: tr('ledger_svc_income_spend'), icon: Icons.swap_vert_rounded, route: '/entries'),
+    ServiceItem(title: tr('ledger_svc_lending'), icon: Icons.handshake_rounded, route: '/lending', needsOnline: true),
+    ServiceItem(title: tr('ledger_svc_loans'), icon: Icons.directions_car_rounded, route: '/loans', needsOnline: true),
+    ServiceItem(title: tr('nav_credit_cards'), icon: Icons.credit_card_rounded, route: '/cards', needsOnline: true),
   ]),
-  ServiceSection('Cards, notes and money', subtitle: 'Everything you keep for yourself.', [
-    ServiceItem(title: 'Saved cards', icon: Icons.credit_card_outlined, route: '/saved-cards'),
-    ServiceItem(title: 'Passwords and notes', icon: Icons.lock_rounded, route: '/vault'),
-    ServiceItem(title: 'Accounts', icon: Icons.account_balance_wallet_rounded, route: '/accounts', needsOnline: true),
-    ServiceItem(title: 'Insights', icon: Icons.insights_rounded, route: '/insights', needsOnline: true),
+  ServiceSection(tr('ledger_svc_cards_sec'), subtitle: tr('ledger_svc_cards_sub'), [
+    ServiceItem(title: tr('nav_saved_cards'), icon: Icons.credit_card_outlined, route: '/saved-cards'),
+    ServiceItem(title: tr('nav_vault'), icon: Icons.lock_rounded, route: '/vault'),
+    ServiceItem(title: tr('nav_accounts'), icon: Icons.account_balance_wallet_rounded, route: '/accounts', needsOnline: true),
+    ServiceItem(title: tr('nav_insights'), icon: Icons.insights_rounded, route: '/insights', needsOnline: true),
   ]),
-  ServiceSection('Security and data', subtitle: 'Keep your data safe and under your control.', [
-    ServiceItem(title: 'Backup and restore', icon: Icons.backup_rounded, route: '/backup'),
-    ServiceItem(title: 'Owner account and sharing', icon: Icons.cloud_sync_rounded, route: '/owner-account'),
-    ServiceItem(title: 'App PIN and profile', icon: Icons.lock_outline_rounded, route: '/settings'),
-    ServiceItem(title: 'Purchases and warranty', icon: Icons.verified_user_outlined, route: '/purchases'),
+  ServiceSection(tr('ledger_svc_data_sec'), subtitle: tr('ledger_svc_data_sub'), [
+    ServiceItem(title: tr('nav_backup'), icon: Icons.backup_rounded, route: '/backup'),
+    ServiceItem(title: tr('ledger_svc_owner'), icon: Icons.cloud_sync_rounded, route: '/owner-account'),
+    ServiceItem(title: tr('ledger_svc_pin'), icon: Icons.lock_outline_rounded, route: '/settings'),
+    ServiceItem(title: tr('ledger_purchases_title'), icon: Icons.verified_user_outlined, route: '/purchases'),
   ]),
-  ServiceSection('Coming soon', subtitle: 'Planned. Each needs something outside this app before it can work.', [
-    ServiceItem(title: 'Mobile recharge', icon: Icons.smartphone_rounded, note: 'Needs a licensed payment partner (BBPS or an aggregator).'),
-    ServiceItem(title: 'DTH recharge', icon: Icons.tv_rounded, note: 'Needs a licensed payment partner (BBPS or an aggregator).'),
-    ServiceItem(title: 'Electricity and utility bills', icon: Icons.bolt_rounded, note: 'Needs a licensed bill-payment partner (BBPS).'),
-    ServiceItem(title: 'Bank account sync', icon: Icons.sync_rounded, note: 'Needs an RBI-regulated Account Aggregator partner.'),
-    ServiceItem(title: 'Import bank statement', icon: Icons.upload_file_rounded, note: 'Planned: PDF or CSV import. Not built yet.'),
-    ServiceItem(title: 'Send bills by email', icon: Icons.mail_outline_rounded, note: 'Needs the online version with sign-in and a mail service. Use Share for now.'),
-    ServiceItem(title: 'Investments', icon: Icons.trending_up_rounded, note: 'Planned: mutual funds, fixed and recurring deposits.'),
+  ServiceSection(tr('ledger_svc_soon'), subtitle: tr('ledger_svc_soon_sub'), [
+    ServiceItem(title: tr('ledger_svc_recharge'), icon: Icons.smartphone_rounded, note: tr('ledger_svc_note_partner')),
+    ServiceItem(title: tr('ledger_svc_dth'), icon: Icons.tv_rounded, note: tr('ledger_svc_note_partner')),
+    ServiceItem(title: tr('ledger_svc_utility'), icon: Icons.bolt_rounded, note: tr('ledger_svc_note_bbps')),
+    ServiceItem(title: tr('ledger_svc_bank_sync'), icon: Icons.sync_rounded, note: tr('ledger_svc_note_aa')),
+    ServiceItem(title: tr('ledger_svc_import'), icon: Icons.upload_file_rounded, note: tr('ledger_svc_note_import')),
+    ServiceItem(title: tr('ledger_svc_email'), icon: Icons.mail_outline_rounded, note: tr('ledger_svc_note_email')),
+    ServiceItem(title: tr('ledger_svc_invest'), icon: Icons.trending_up_rounded, note: tr('ledger_svc_note_invest')),
   ]),
 ];
 
@@ -121,7 +123,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final sections = _matching;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All services'),
+        title: Text(tr('ledger_svc_title')),
         // Search stays at the top of the screen, always visible while the list scrolls.
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(68),
@@ -129,9 +131,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                labelText: 'Search services',
-                prefixIcon: Icon(Icons.search_rounded),
+              decoration: InputDecoration(
+                labelText: tr('ledger_svc_search'),
+                prefixIcon: const Icon(Icons.search_rounded),
                 isDense: true,
               ),
             ),
@@ -144,14 +146,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               Text(
-                offline
-                    ? 'Everything here works on this phone. Tiles marked "Needs online" are part of the full version with sign-in.'
-                    : 'Tap a service to open it. Tiles marked "Soon" are planned.',
+                offline ? tr('ledger_svc_offline_note') : tr('ledger_svc_online_note'),
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
               ),
               if (sections.isEmpty) ...[
                 const SizedBox(height: 40),
-                Center(child: Text('No service matches "${_query.trim()}".', style: TextStyle(color: c.muted))),
+                Center(child: Text(trf('ledger_svc_no_match', {'query': _query.trim()}), style: TextStyle(color: c.muted))),
               ],
               for (final section in sections) ...[
                 const SizedBox(height: 18),
@@ -202,7 +202,7 @@ class _ServiceTile extends StatelessWidget {
     final c = context.monova;
     final available = item.available(offline);
     final needsOnline = item.route != null && !available;
-    final badge = available ? null : (needsOnline ? 'Needs online' : 'Soon');
+    final badge = available ? null : (needsOnline ? tr('ledger_svc_badge_online') : tr('ledger_svc_badge_soon'));
     return Tooltip(
       message: item.title,
       child: MonovaCard(
@@ -216,8 +216,8 @@ class _ServiceTile extends StatelessWidget {
             title: item.title,
             child: Text(
               needsOnline
-                  ? 'This needs an account, so it is part of the full MONOVA version. This offline build does not have sign-in yet.'
-                  : (item.note ?? 'This is planned and not ready yet.'),
+                  ? tr('ledger_svc_needs_account')
+                  : (item.note ?? tr('ledger_svc_planned')),
               style: const TextStyle(height: 1.45),
             ),
           );

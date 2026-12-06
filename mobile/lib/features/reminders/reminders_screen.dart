@@ -10,27 +10,27 @@ import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
 
 /// Where a reminder can take the user, shown in the form as a plain choice.
-const _links = <(String, String)>[
-  ('', 'No link'),
-  ('/purchases', 'Purchase or warranty'),
-  ('/property', 'Property rent or expenses'),
-  ('/ledger', 'Credit book'),
-  ('/tools/split', 'Split bill or group'),
-  ('/saved-cards', 'Saved card'),
-  ('/vault', 'Password or note'),
+List<(String, String)> get _links => [
+  ('', tr('rem_no_link')),
+  ('/purchases', tr('shell_purchase')),
+  ('/property', tr('rem_link_property')),
+  ('/ledger', tr('rem_link_credit')),
+  ('/tools/split', tr('rem_link_split')),
+  ('/saved-cards', tr('rem_link_card')),
+  ('/vault', tr('shell_pw_note')),
 ];
 
 String _linkLabel(String route) {
   for (final l in _links) {
     if (l.$1 == route) return l.$2;
   }
-  return route.isEmpty ? '' : 'Linked record';
+  return route.isEmpty ? '' : tr('rem_linked');
 }
 
 String _repeatLabel(String repeat) => switch (repeat) {
-      'monthly' => 'Every month',
-      'yearly' => 'Every year',
-      _ => 'Once',
+      'monthly' => tr('rem_every_month'),
+      'yearly' => tr('rem_every_year'),
+      _ => tr('rem_once'),
     };
 
 String _when(DateTime d) {
@@ -79,13 +79,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _add() async {
-    final r = await FormSheet.show<Reminder>(context, title: 'New reminder', child: const _ReminderForm());
+    final r = await FormSheet.show<Reminder>(context, title: tr('rem_new'), child: const _ReminderForm());
     if (r == null) return;
     if (reminderAlertsSupported && _all.isEmpty) {
       final granted = await requestReminderAlertPermission();
       if (!granted && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Notifications are off. The reminder still shows here. Turn notifications on in phone settings to get alerts.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('rem_notif_off')),
         ));
       }
     }
@@ -93,7 +93,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _edit(Reminder r) async {
-    final updated = await FormSheet.show<Reminder>(context, title: 'Edit reminder', child: _ReminderForm(initial: r));
+    final updated = await FormSheet.show<Reminder>(context, title: tr('rem_edit_title'), child: _ReminderForm(initial: r));
     if (updated == null) return;
     await _store([for (final x in _all) x.id == r.id ? updated : x], changed: updated);
   }
@@ -103,7 +103,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       final next = r.advanced();
       await _store([for (final x in _all) x.id == r.id ? next : x], changed: next);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Done. Next: ${_when(next.dueAt)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('rem_done_next', {'when': _when(next.dueAt)}))));
       }
     } else {
       final done = r.copyWith(done: true);
@@ -120,14 +120,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this reminder?'),
-        content: Text('"${r.title}" will be removed. Its alert will not ring.'),
+        title: Text(tr('rem_delete_q')),
+        content: Text(trf('rem_delete_body', {'title': r.title})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -147,7 +147,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('reminders_title'))),
       floatingActionButton: _loaded
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_alarm_rounded), label: Text(tr('add_reminder')))
+          ? FloatingActionButton.extended(onPressed: _add, icon: Icon(Icons.add_alarm_rounded), label: Text(tr('add_reminder')))
           : null,
       body: !_loaded
           ? const LoadingBox()
@@ -158,32 +158,32 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   MonovaCard(
                     padding: const EdgeInsets.all(12),
                     child: Text(
-                      'Reminders are listed here. Phone alerts work in the Android app, not in the web version.',
+                      tr('rem_web_note'),
                       style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
                     ),
                   ),
                 if (_all.isEmpty)
                   EmptyState(
                     icon: Icons.notifications_none_rounded,
-                    title: 'No reminders yet',
-                    message: 'Add a bill date, a warranty end, rent day or a renewal. It will show here and ring on your phone.',
-                    actionLabel: 'Add the first reminder',
+                    title: tr('rem_none_title'),
+                    message: tr('rem_none_msg'),
+                    actionLabel: tr('rem_add_first'),
                     onAction: _add,
                   ),
                 if (due.isNotEmpty) ...[
-                  const SectionTitle('Due today or overdue'),
+                  SectionTitle(tr('rem_sec_due')),
                   const SizedBox(height: 8),
                   for (final r in due) _ReminderTile(r, now: now, onDone: () => _markDone(r), onEdit: () => _edit(r), onDelete: () => _delete(r), onUndo: null),
                   const SizedBox(height: 16),
                 ],
                 if (coming.isNotEmpty) ...[
-                  const SectionTitle('Coming up'),
+                  SectionTitle(tr('rem_sec_coming')),
                   const SizedBox(height: 8),
                   for (final r in coming) _ReminderTile(r, now: now, onDone: () => _markDone(r), onEdit: () => _edit(r), onDelete: () => _delete(r), onUndo: null),
                   const SizedBox(height: 16),
                 ],
                 if (done.isNotEmpty) ...[
-                  const SectionTitle('Done'),
+                  SectionTitle(tr('rem_sec_done')),
                   const SizedBox(height: 8),
                   for (final r in done) _ReminderTile(r, now: now, onDone: null, onEdit: () => _edit(r), onDelete: () => _delete(r), onUndo: () => _undo(r)),
                 ],
@@ -227,7 +227,7 @@ class _ReminderTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${overdue ? 'Overdue · ' : ''}${_when(r.dueAt)} · ${_repeatLabel(r.repeat)}${link.isEmpty ? '' : ' · $link'}',
+                    '${overdue ? '${tr('home_overdue')} · ' : ''}${_when(r.dueAt)} · ${_repeatLabel(r.repeat)}${link.isEmpty ? '' : ' · $link'}',
                     style: TextStyle(color: overdue ? c.expense : c.muted, fontSize: 12),
                   ),
                   if (r.notes.isNotEmpty) Text(r.notes, style: TextStyle(color: c.muted, fontSize: 12)),
@@ -236,23 +236,23 @@ class _ReminderTile extends StatelessWidget {
             ),
             if (onDone != null)
               IconButton(
-                tooltip: r.repeats ? 'Done, move to next time' : 'Mark done',
+                tooltip: r.repeats ? tr('rem_tip_done_next') : tr('rem_mark_done'),
                 icon: Icon(Icons.check_rounded, color: c.income),
                 onPressed: onDone,
               ),
             if (onUndo != null)
-              IconButton(tooltip: 'Mark not done', icon: Icon(Icons.undo_rounded, color: c.muted), onPressed: onUndo),
+              IconButton(tooltip: tr('rem_mark_undone'), icon: Icon(Icons.undo_rounded, color: c.muted), onPressed: onUndo),
             PopupMenuButton<String>(
-              tooltip: 'More',
+              tooltip: tr('rem_more'),
               onSelected: (v) {
                 if (v == 'open') context.push(r.route);
                 if (v == 'edit') onEdit();
                 if (v == 'delete') onDelete();
               },
               itemBuilder: (_) => [
-                if (r.route.isNotEmpty) const PopupMenuItem(value: 'open', child: Text('Open linked record')),
-                const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                if (r.route.isNotEmpty) PopupMenuItem(value: 'open', child: Text(tr('rem_open_linked'))),
+                PopupMenuItem(value: 'edit', child: Text(tr('home_edit'))),
+                PopupMenuItem(value: 'delete', child: Text(tr('common_delete'))),
               ],
             ),
           ],
@@ -298,7 +298,7 @@ class _ReminderFormState extends State<_ReminderForm> {
   void _save() {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      setState(() => _error = 'Say what the reminder is for, for example "Electricity bill".');
+      setState(() => _error = tr('rem_err_title'));
       return;
     }
     final due = DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute);
@@ -321,41 +321,41 @@ class _ReminderFormState extends State<_ReminderForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'What is it for? *')),
+        TextField(controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('rem_what_for'))),
         const SizedBox(height: 12),
-        DateSelector(label: 'Date', value: _date, firstYear: DateTime.now().year - 1, lastYear: DateTime.now().year + 10, onChanged: (d) => setState(() => _date = d)),
+        DateSelector(label: tr('home_date'), value: _date, firstYear: DateTime.now().year - 1, lastYear: DateTime.now().year + 10, onChanged: (d) => setState(() => _date = d)),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _pickTime,
           icon: const Icon(Icons.schedule_rounded, size: 18),
-          label: Text('Time: ${_time.format(context)}'),
+          label: Text(trf('rem_time', {'time': _time.format(context)})),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _repeat,
-          decoration: const InputDecoration(labelText: 'How often'),
-          items: const [
-            DropdownMenuItem(value: 'none', child: Text('Once')),
-            DropdownMenuItem(value: 'monthly', child: Text('Every month')),
-            DropdownMenuItem(value: 'yearly', child: Text('Every year')),
+          decoration: InputDecoration(labelText: tr('rem_how_often')),
+          items: [
+            DropdownMenuItem(value: 'none', child: Text(tr('rem_once'))),
+            DropdownMenuItem(value: 'monthly', child: Text(tr('rem_every_month'))),
+            DropdownMenuItem(value: 'yearly', child: Text(tr('rem_every_year'))),
           ],
           onChanged: (v) => setState(() => _repeat = v ?? _repeat),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _route,
-          decoration: const InputDecoration(labelText: 'Open this record'),
+          decoration: InputDecoration(labelText: tr('rem_open_record')),
           items: [for (final l in _links) DropdownMenuItem(value: l.$1, child: Text(l.$2))],
           onChanged: (v) => setState(() => _route = v ?? ''),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Note (optional)')),
+        TextField(controller: _notes, decoration: InputDecoration(labelText: tr('home_note_optional'))),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? 'Save reminder' : 'Save changes')),
+        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('rem_save') : tr('rem_save_changes'))),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/vault_store.dart';
 import '../../core/widgets.dart';
@@ -49,7 +50,7 @@ class _VaultScreenState extends State<VaultScreen> {
   Future<void> _add() async {
     final created = await FormSheet.show<VaultEntry>(
       context,
-      title: 'New entry',
+      title: tr('ledger_vault_new'),
       child: const _EntryEditor(),
     );
     if (created == null) return;
@@ -58,13 +59,13 @@ class _VaultScreenState extends State<VaultScreen> {
       _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     });
     await _persist();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Entry saved")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_vault_saved'))));
   }
 
   Future<void> _edit(VaultEntry entry) async {
     final updated = await FormSheet.show<VaultEntry>(
       context,
-      title: 'Edit entry',
+      title: tr('ledger_vault_edit_title'),
       child: _EntryEditor(initial: entry),
     );
     if (updated == null) return;
@@ -73,21 +74,21 @@ class _VaultScreenState extends State<VaultScreen> {
       _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     });
     await _persist();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Entry updated")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_vault_updated'))));
   }
 
   Future<void> _delete(VaultEntry entry) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this entry?'),
-        content: Text('"${entry.title}" will be removed from this device. This cannot be undone.'),
+        title: Text(tr('ledger_pc_del_title')),
+        content: Text(trf('ledger_vault_del_msg', {'title': entry.title})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -95,14 +96,14 @@ class _VaultScreenState extends State<VaultScreen> {
     if (ok != true) return;
     setState(() => _entries = _entries.where((e) => e.id != entry.id).toList());
     await _persist();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Entry deleted")));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_vault_deleted'))));
   }
 
   Future<void> _copy(String text, String what) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$what copied')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('ledger_vault_copied', {'what': what}))));
   }
 
   void _openDetail(VaultEntry entry) {
@@ -124,14 +125,14 @@ class _VaultScreenState extends State<VaultScreen> {
     final shown = _shown;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Passwords and notes'),
+        title: Text(tr('ledger_vault_title')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('New entry'),
+              label: Text(tr('ledger_vault_new')),
             ),
           ),
         ],
@@ -141,33 +142,33 @@ class _VaultScreenState extends State<VaultScreen> {
           : _loadError != null
               ? EmptyState(
                   icon: Icons.lock_reset_rounded,
-                  title: 'Could not open the vault',
-                  message: 'This device did not return the saved entries. Your data has not been changed. Close and open the page again.',
+                  title: tr('ledger_vault_open_err'),
+                  message: tr('ledger_vault_open_err_msg'),
                 )
               : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
                 _StorageNotice(encrypted: VaultStore.encrypted),
                 const SizedBox(height: 16),
-                TextField(textInputAction: TextInputAction.next, 
+                TextField(textInputAction: TextInputAction.next,
                   onChanged: (v) => setState(() => _query = v),
-                  decoration: const InputDecoration(
-                    hintText: 'Search by title, username, website or note',
-                    prefixIcon: Icon(Icons.search_rounded),
+                  decoration: InputDecoration(
+                    hintText: tr('ledger_vault_search'),
+                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: [
-                    _FilterChipTile(label: 'All', selected: _filter == null, onTap: () => setState(() => _filter = null)),
+                    _FilterChipTile(label: tr('ledger_vault_all'), selected: _filter == null, onTap: () => setState(() => _filter = null)),
                     _FilterChipTile(
-                      label: 'Passwords',
+                      label: tr('ledger_vault_passwords'),
                       selected: _filter == VaultKind.password,
                       onTap: () => setState(() => _filter = VaultKind.password),
                     ),
                     _FilterChipTile(
-                      label: 'Notes',
+                      label: tr('ledger_vault_notes'),
                       selected: _filter == VaultKind.note,
                       onTap: () => setState(() => _filter = VaultKind.note),
                     ),
@@ -177,15 +178,15 @@ class _VaultScreenState extends State<VaultScreen> {
                 if (_entries.isEmpty)
                   EmptyState(
                     icon: Icons.lock_rounded,
-                    title: 'Nothing saved yet',
-                    message: 'Keep passwords, PINs, account numbers or any note you do not want to lose. Everything stays on this device.',
-                    actionLabel: 'Add the first entry',
+                    title: tr('ledger_vault_empty'),
+                    message: tr('ledger_vault_empty_msg'),
+                    actionLabel: tr('ledger_vault_add_first'),
                     onAction: _add,
                   )
                 else if (shown.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: Text('No entries match your search.', style: TextStyle(color: c.muted))),
+                    child: Center(child: Text(tr('ledger_vault_no_match'), style: TextStyle(color: c.muted))),
                   )
                 else
                   for (final entry in shown) ...[
@@ -193,9 +194,9 @@ class _VaultScreenState extends State<VaultScreen> {
                       entry: entry,
                       onTap: () => _openDetail(entry),
                       onCopy: entry.kind == VaultKind.password && entry.password.isNotEmpty
-                          ? () => _copy(entry.password, 'Password')
+                          ? () => _copy(entry.password, tr('ledger_vault_password'))
                           : entry.notes.isNotEmpty
-                              ? () => _copy(entry.notes, 'Notes')
+                              ? () => _copy(entry.notes, tr('ledger_vault_notes'))
                               : null,
                     ),
                     const SizedBox(height: 10),
@@ -230,8 +231,8 @@ class _StorageNotice extends StatelessWidget {
           Expanded(
             child: Text(
               encrypted
-                  ? 'Stored in this phone\'s secure storage (Keystore or Keychain). Nothing is sent to a server.'
-                  : 'This browser keeps entries in plain browser storage, which is not encrypted. Use the phone app to store real passwords.',
+                  ? tr('ledger_vault_secure')
+                  : tr('ledger_vault_plain'),
               style: TextStyle(color: c.ink, fontSize: 13, height: 1.4),
             ),
           ),
@@ -304,7 +305,7 @@ class _EntryTile extends StatelessWidget {
           ),
           if (onCopy != null)
             IconButton(
-              tooltip: 'Copy password',
+              tooltip: tr('ledger_vault_copy_password'),
               icon: Icon(Icons.copy_rounded, color: c.accentStart),
               onPressed: onCopy,
             ),
@@ -344,20 +345,20 @@ class _EntryDetailState extends State<_EntryDetail> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isPassword && e.username.isNotEmpty)
-          _DetailRow(label: 'Username', value: e.username, onCopy: () => widget.onCopy(e.username, 'Username')),
+          _DetailRow(label: tr('ledger_vault_username'), value: e.username, onCopy: () => widget.onCopy(e.username, tr('ledger_vault_username'))),
         if (isPassword && e.password.isNotEmpty)
           _DetailRow(
-            label: 'Password',
+            label: tr('ledger_vault_password'),
             value: _reveal ? e.password : '•' * 10,
-            onCopy: () => widget.onCopy(e.password, 'Password'),
+            onCopy: () => widget.onCopy(e.password, tr('ledger_vault_password')),
             trailing: IconButton(
-              tooltip: _reveal ? 'Hide' : 'Show',
+              tooltip: _reveal ? tr('ledger_vault_hide') : tr('ledger_vault_show'),
               icon: Icon(_reveal ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: c.muted),
               onPressed: () => setState(() => _reveal = !_reveal),
             ),
           ),
         if (isPassword && e.url.isNotEmpty)
-          _DetailRow(label: 'Website', value: e.url, onCopy: () => widget.onCopy(e.url, 'Website')),
+          _DetailRow(label: tr('ledger_vault_website'), value: e.url, onCopy: () => widget.onCopy(e.url, tr('ledger_vault_website'))),
         if (e.notes.isNotEmpty)
           Container(
             width: double.infinity,
@@ -373,9 +374,9 @@ class _EntryDetailState extends State<_EntryDetail> {
               children: [
                 Expanded(child: SelectableText(e.notes, style: TextStyle(color: c.ink, height: 1.45))),
                 IconButton(
-                  tooltip: 'Copy notes',
+                  tooltip: tr('ledger_vault_copy_notes'),
                   icon: Icon(Icons.copy_rounded, color: c.accentStart),
-                  onPressed: () => widget.onCopy(e.notes, 'Notes'),
+                  onPressed: () => widget.onCopy(e.notes, tr('ledger_vault_notes')),
                 ),
               ],
             ),
@@ -387,7 +388,7 @@ class _EntryDetailState extends State<_EntryDetail> {
               child: OutlinedButton.icon(
                 onPressed: () => _closeThen(widget.onDelete),
                 icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-                label: Text('Delete', style: TextStyle(color: c.expense)),
+                label: Text(tr('common_delete'), style: TextStyle(color: c.expense)),
               ),
             ),
             const SizedBox(width: 12),
@@ -395,7 +396,7 @@ class _EntryDetailState extends State<_EntryDetail> {
               child: FilledButton.icon(
                 onPressed: () => _closeThen(widget.onEdit),
                 icon: const Icon(Icons.edit_rounded, size: 18),
-                label: const Text('Edit'),
+                label: Text(tr('ledger_edit')),
               ),
             ),
           ],
@@ -437,7 +438,7 @@ class _DetailRow extends StatelessWidget {
             ),
           ),
           ?trailing,
-          IconButton(tooltip: 'Copy', icon: Icon(Icons.copy_rounded, color: c.accentStart), onPressed: onCopy),
+          IconButton(tooltip: tr('ledger_vault_copy'), icon: Icon(Icons.copy_rounded, color: c.accentStart), onPressed: onCopy),
         ],
       ),
     );
@@ -477,7 +478,7 @@ class _EntryEditorState extends State<_EntryEditor> {
   void _save() {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      setState(() => _titleError = 'Give this entry a name, for example "Bank login" or "Wi-Fi at home".');
+      setState(() => _titleError = tr('ledger_vault_name_err'));
       return;
     }
     final now = DateTime.now();
@@ -503,21 +504,21 @@ class _EntryEditorState extends State<_EntryEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SegmentedButton<VaultKind>(
-          segments: const [
-            ButtonSegment(value: VaultKind.password, label: Text('Password'), icon: Icon(Icons.key_rounded)),
-            ButtonSegment(value: VaultKind.note, label: Text('Notes'), icon: Icon(Icons.sticky_note_2_rounded)),
+          segments: [
+            ButtonSegment(value: VaultKind.password, label: Text(tr('ledger_vault_password')), icon: const Icon(Icons.key_rounded)),
+            ButtonSegment(value: VaultKind.note, label: Text(tr('ledger_vault_notes')), icon: const Icon(Icons.sticky_note_2_rounded)),
           ],
           selected: {_kind},
           onSelectionChanged: (s) => setState(() => _kind = s.first),
         ),
         const SizedBox(height: 18),
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(textInputAction: TextInputAction.next,
           controller: _title,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
-            labelText: 'Name',
-            hintText: isPassword ? 'Bank login, Email, Wi-Fi' : 'Locker number, PIN reminder, Gift ideas',
+            labelText: tr('ledger_vault_name'),
+            hintText: isPassword ? tr('ledger_vault_hint_pw') : tr('ledger_vault_hint_note'),
             errorText: _titleError,
           ),
           onChanged: (_) {
@@ -526,34 +527,34 @@ class _EntryEditorState extends State<_EntryEditor> {
         ),
         if (isPassword) ...[
           const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, 
+          TextField(textInputAction: TextInputAction.next,
             controller: _username,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Username or email', prefixIcon: Icon(Icons.person_outline_rounded)),
+            decoration: InputDecoration(labelText: tr('ledger_vault_user_email'), prefixIcon: const Icon(Icons.person_outline_rounded)),
           ),
           const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, 
+          TextField(textInputAction: TextInputAction.next,
             controller: _password,
             obscureText: _obscure,
             autocorrect: false,
             enableSuggestions: false,
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: tr('ledger_vault_password'),
               prefixIcon: const Icon(Icons.lock_outline_rounded),
               suffixIcon: IconButton(
-                tooltip: _obscure ? 'Show' : 'Hide',
+                tooltip: _obscure ? tr('ledger_vault_show') : tr('ledger_vault_hide'),
                 icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          TextField(textInputAction: TextInputAction.next, 
+          TextField(textInputAction: TextInputAction.next,
             controller: _url,
             keyboardType: TextInputType.url,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Website (optional)', prefixIcon: Icon(Icons.language_rounded)),
+            decoration: InputDecoration(labelText: tr('ledger_vault_website_opt'), prefixIcon: const Icon(Icons.language_rounded)),
           ),
         ],
         const SizedBox(height: 12),
@@ -563,16 +564,16 @@ class _EntryEditorState extends State<_EntryEditor> {
           maxLines: 8,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
-            labelText: isPassword ? 'Extra details (optional)' : 'Notes',
+            labelText: isPassword ? tr('ledger_vault_extra') : tr('ledger_vault_notes'),
             alignLabelWithHint: true,
-            hintText: isPassword ? 'Security questions, recovery codes, anything else' : 'Write anything you want to remember',
+            hintText: isPassword ? tr('ledger_vault_extra_hint') : tr('ledger_vault_notes_hint'),
           ),
         ),
         const SizedBox(height: 20),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? 'Save entry' : 'Save changes')),
+        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('ledger_vault_save_entry') : tr('ledger_vault_save_changes'))),
         const SizedBox(height: 8),
         Text(
-          'Stored on this device only.',
+          tr('ledger_vault_local_only'),
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 12),
         ),

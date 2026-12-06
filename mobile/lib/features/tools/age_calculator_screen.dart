@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/calc_ui.dart';
+import '../../core/i18n.dart';
 import '../../core/date_calc.dart';
 import '../../core/format.dart';
 import '../../core/horoscope.dart';
@@ -36,37 +37,37 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
     }
 
     return CalcPage(
-      title: 'Age calculator',
+      title: tr('fin_age_title'),
       children: [
         if (result != null) ...[
-          CalcHeroTile(label: 'Exact age', value: '${result.years} years'),
+          CalcHeroTile(label: tr('fin_age_exact'), value: trf('fin_age_years', {'years': result.years})),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Text('${result.months} months, ${result.days} days', style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w700)),
+            child: Text(trf('fin_age_months_days', {'months': result.months, 'days': result.days}), style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w700)),
           ),
         ],
         CalcCard(
-          title: 'Dates',
+          title: tr('fin_age_dates'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CalcDateField(label: 'Date of birth', value: _birth, firstYear: 1900, onChanged: (d) => setState(() => _birth = d)),
+              CalcDateField(label: tr('fin_age_dob'), value: _birth, firstYear: 1900, onChanged: (d) => setState(() => _birth = d)),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: CalcDateField(label: 'Calculate age on', value: _on, firstYear: 1900, onChanged: (d) => setState(() => _on = d ?? DateCalc.dayOnly(DateTime.now()))),
+                    child: CalcDateField(label: tr('fin_age_on'), value: _on, firstYear: 1900, onChanged: (d) => setState(() => _on = d ?? DateCalc.dayOnly(DateTime.now()))),
                   ),
                   const SizedBox(width: 8),
-                  TextButton(onPressed: () => setState(() => _on = DateCalc.dayOnly(DateTime.now())), child: const Text('Today')),
+                  TextButton(onPressed: () => setState(() => _on = DateCalc.dayOnly(DateTime.now())), child: Text(tr('fin_age_today'))),
                 ],
               ),
             ],
           ),
         ),
         CalcCard(
-          title: 'Birth time (optional)',
+          title: tr('fin_age_birth_time'),
           child: Row(
             children: [
               Expanded(
@@ -76,7 +77,7 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
                     if (picked != null) setState(() => _birthTime = picked);
                   },
                   icon: const Icon(Icons.schedule_rounded, size: 18),
-                  label: Text(_birthTime == null ? 'Set time' : _birthTime!.format(context)),
+                  label: Text(_birthTime == null ? tr('fin_age_set_time') : _birthTime!.format(context)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -86,7 +87,7 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
                   key: const ValueKey('utc-offset'),
                   initialValue: _utcOffset.toString(),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: const InputDecoration(labelText: 'UTC offset', helperText: 'India 5.5', isDense: true),
+                  decoration: InputDecoration(labelText: tr('fin_age_utc'), helperText: tr('fin_age_utc_help'), isDense: true),
                   onChanged: (v) {
                     final parsed = double.tryParse(v.trim());
                     if (parsed != null && parsed >= -12 && parsed <= 14) setState(() => _utcOffset = parsed);
@@ -97,17 +98,17 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
           ),
         ),
         if (_birth == null)
-          CalcCard(child: Text('Pick a date of birth to see the exact age.', style: TextStyle(color: c.muted)))
+          CalcCard(child: Text(tr('fin_age_pick'), style: TextStyle(color: c.muted)))
         else if (error != null)
           CalcCard(child: Text(error, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)))
         else if (result != null) ...[
           CalcStatGrid(items: [
-            ('Total days', '${result.totalDays}'),
-            ('Total weeks', '${result.totalWeeks}'),
-            ('Total months', '${result.totalMonths}'),
-            ('Born on a', result.bornOn),
-            ('Next birthday', dayLabel(result.nextBirthday)),
-            ('Days until it', '${result.daysToNextBirthday}'),
+            (tr('fin_age_total_days'), '${result.totalDays}'),
+            (tr('fin_age_total_weeks'), '${result.totalWeeks}'),
+            (tr('fin_age_total_months'), '${result.totalMonths}'),
+            (tr('fin_age_born_on'), result.bornOn),
+            (tr('fin_age_next_bday'), dayLabel(result.nextBirthday)),
+            (tr('fin_age_days_until'), '${result.daysToNextBirthday}'),
           ]),
           const SizedBox(height: 12),
           _BirthDetails(
@@ -134,22 +135,22 @@ class _BirthDetails extends StatelessWidget {
     final c = context.monova;
     final w = report.western;
     return CalcCard(
-      title: 'Birth details',
+      title: tr('fin_age_details'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _detail(c, 'Western sun sign', '${w.name} (${w.dates})', 'Element ${w.element} · ruled by ${w.ruler}'),
-          _detail(c, 'Vedic sun sign (Rashi)', report.sunRashi, 'Exact to the minute when the birth time is given.'),
-          if (report.hasBirthTime) _detail(c, 'Vedic moon sign', report.moonRashi ?? '-', 'Most used for Vedic predictions.'),
-          if (report.hasBirthTime) _detail(c, 'Nakshatra', '${report.nakshatra} · pada ${report.nakshatraPada}', 'The lunar star. Can be off near its boundaries.'),
-          if (!report.hasBirthTime) _detail(c, 'Moon sign and nakshatra', 'Need the time of birth', 'Add the time above to see them.'),
-          _detail(c, 'Chinese zodiac', '${report.chineseElement} ${report.chineseAnimal}', 'Based on the calendar year.'),
-          _detail(c, 'Life path number', '${report.lifePath}', report.lifePathMeaning),
+          _detail(c, tr('fin_age_western'), '${w.name} (${w.dates})', trf('fin_age_element_ruler', {'element': w.element, 'ruler': w.ruler})),
+          _detail(c, tr('fin_age_vedic_sun'), report.sunRashi, tr('fin_age_vedic_sun_note')),
+          if (report.hasBirthTime) _detail(c, tr('fin_age_vedic_moon'), report.moonRashi ?? '-', tr('fin_age_vedic_moon_note')),
+          if (report.hasBirthTime) _detail(c, tr('fin_age_nakshatra'), trf('fin_age_nakshatra_pada', {'name': report.nakshatra, 'pada': report.nakshatraPada}), tr('fin_age_nakshatra_note')),
+          if (!report.hasBirthTime) _detail(c, tr('fin_age_moon_nak'), tr('fin_age_need_time'), tr('fin_age_add_time')),
+          _detail(c, tr('fin_age_chinese'), '${report.chineseElement} ${report.chineseAnimal}', tr('fin_age_chinese_note')),
+          _detail(c, tr('fin_age_life_path'), '${report.lifePath}', report.lifePathMeaning),
           const SizedBox(height: 4),
           Text(w.traits, style: TextStyle(color: c.ink, height: 1.4)),
           const SizedBox(height: 10),
           Text(
-            'Worked out from the date of birth on this device. It is for fun and self-reflection, not advice.',
+            tr('fin_age_disclaimer'),
             style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
           ),
         ],

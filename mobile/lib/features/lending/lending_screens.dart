@@ -5,6 +5,7 @@ import '../../shared/calendar_nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
@@ -32,20 +33,20 @@ class _LendingScreenState extends ConsumerState<LendingScreen> with SingleTicker
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lending & borrowing'),
+        title: Text(tr('fin_lend_title')),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [Tab(text: 'I owe'), Tab(text: 'Owed to me')],
+          tabs: [Tab(text: tr('fin_i_owe')), Tab(text: tr('fin_owed_to_me'))],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => _tabs.index == 0
-            ? FormSheet.show<void>(context, title: 'Record a borrowing', child: const _DebtForm())
-            : FormSheet.show<void>(context, title: 'Record a lending', child: const _ReceivableForm()),
+            ? FormSheet.show<void>(context, title: tr('fin_record_borrowing'), child: const _DebtForm())
+            : FormSheet.show<void>(context, title: tr('fin_record_lending'), child: const _ReceivableForm()),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Record'),
+        label: Text(tr('fin_record')),
       ),
       body: TabBarView(
         controller: _tabs,
@@ -74,38 +75,40 @@ class _DebtList extends ConsumerWidget {
             MonovaCard(
               child: Row(
                 children: [
-                  Expanded(child: Text('Total I owe', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(tr('fin_total_i_owe'), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600))),
                   AmountText(money(total), tone: AmountTone.expense, size: 20),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             if (list.isEmpty)
-              const EmptyState(icon: Icons.handshake_rounded, title: 'No borrowings', message: 'Record money you borrowed to track interest and repayments.'),
+              EmptyState(icon: Icons.handshake_rounded, title: tr('fin_no_borrowings'), message: tr('fin_no_borrowings_msg')),
             for (final d in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: MonovaCard(
-                  onTap: d.isClosed ? null : () => FormSheet.show<void>(context, title: 'Repay ${d.counterparty}', child: _RepayForm(debt: d)),
+                  onTap: d.isClosed ? null : () => FormSheet.show<void>(context, title: trf('fin_repay_to', {'name': d.counterparty}), child: _RepayForm(debt: d)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Expanded(child: Text(d.counterparty, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                          Text(d.isClosed ? 'Settled' : 'Open', style: TextStyle(color: d.isClosed ? c.income : c.warning, fontWeight: FontWeight.w700)),
+                          Text(d.isClosed ? tr('fin_settled') : tr('fin_open'), style: TextStyle(color: d.isClosed ? c.income : c.warning, fontWeight: FontWeight.w700)),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Borrowed ${money(d.principal)}${d.annualRate > 0 ? ' at ${d.annualRate.toStringAsFixed(1)}% a year' : ' interest-free'}',
+                        d.annualRate > 0
+                            ? trf('fin_borrowed_at', {'amount': money(d.principal), 'rate': d.annualRate.toStringAsFixed(1)})
+                            : trf('fin_borrowed_free', {'amount': money(d.principal)}),
                         style: TextStyle(color: c.muted, fontSize: 12),
                       ),
                       const SizedBox(height: 10),
-                      AmountText('Outstanding ${money(d.totalOutstanding)}', tone: AmountTone.expense),
+                      AmountText(trf('fin_outstanding', {'amount': money(d.totalOutstanding)}), tone: AmountTone.expense),
                       if (d.dueOn != null) ...[
                         const SizedBox(height: 4),
-                        Text('Due ${dayLabel(d.dueOn!)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                        Text(trf('fin_due', {'date': dayLabel(d.dueOn!)}), style: TextStyle(color: c.muted, fontSize: 12)),
                       ],
                     ],
                   ),
@@ -136,32 +139,32 @@ class _ReceivableList extends ConsumerWidget {
             MonovaCard(
               child: Row(
                 children: [
-                  Expanded(child: Text('Total owed to me', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(tr('fin_total_owed_me'), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600))),
                   AmountText(money(total), tone: AmountTone.income, size: 20),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             if (list.isEmpty)
-              const EmptyState(icon: Icons.volunteer_activism_rounded, title: 'No lendings', message: 'Record money you lent to see what is still coming back.'),
+              EmptyState(icon: Icons.volunteer_activism_rounded, title: tr('fin_no_lendings'), message: tr('fin_no_lendings_msg')),
             for (final r in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: MonovaCard(
-                  onTap: r.isClosed ? null : () => FormSheet.show<void>(context, title: 'Collect from ${r.counterparty}', child: _CollectForm(item: r)),
+                  onTap: r.isClosed ? null : () => FormSheet.show<void>(context, title: trf('fin_collect_from', {'name': r.counterparty}), child: _CollectForm(item: r)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Expanded(child: Text(r.counterparty, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                          Text(r.isClosed ? 'Collected' : 'Receivable', style: TextStyle(color: r.isClosed ? c.income : c.muted, fontWeight: FontWeight.w700)),
+                          Text(r.isClosed ? tr('fin_collected') : tr('fin_receivable'), style: TextStyle(color: r.isClosed ? c.income : c.muted, fontWeight: FontWeight.w700)),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text('Lent ${money(r.principal)} on ${dayLabel(r.lentOn)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                      Text(trf('fin_lent_on', {'amount': money(r.principal), 'date': dayLabel(r.lentOn)}), style: TextStyle(color: c.muted, fontSize: 12)),
                       const SizedBox(height: 10),
-                      AmountText('Remaining ${money(r.remaining)}', tone: AmountTone.income),
+                      AmountText(trf('fin_remaining', {'amount': money(r.remaining)}), tone: AmountTone.income),
                     ],
                   ),
                 ),
@@ -174,25 +177,25 @@ class _ReceivableList extends ConsumerWidget {
 }
 
 class _AccountPicker extends ConsumerWidget {
-  const _AccountPicker({required this.value, required this.onChanged, this.label = 'Account'});
+  const _AccountPicker({required this.value, required this.onChanged, this.label});
 
   final String? value;
   final ValueChanged<String?> onChanged;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts = ref.watch(accountsProvider);
     return accounts.when(
       loading: () => const LinearProgressIndicator(),
-      error: (_, __) => const Text('Could not load accounts'),
+      error: (_, __) => Text(tr('fin_load_accounts_err')),
       data: (list) => DropdownButtonFormField<String>(
         initialValue: value,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label ?? tr('fin_account')),
         menuMaxHeight: 260,
         items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${money(a.currentBalance)}'))],
         onChanged: onChanged,
-        validator: (v) => v == null ? 'Choose an account' : null,
+        validator: (v) => v == null ? tr('fin_choose_account') : null,
       ),
     );
   }
@@ -236,7 +239,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       ref.invalidate(debtsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Borrowing recorded');
+    }, success: tr('fin_borrowing_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -249,13 +252,13 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _who, decoration: const InputDecoration(labelText: 'Borrowed from'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _who, decoration: InputDecoration(labelText: tr('fin_borrowed_from')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('fin_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
-          TextFormField(controller: _rate, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Annual interest % (0 if none)')),
+          TextFormField(controller: _rate, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_annual_interest0'))),
           const SizedBox(height: 12),
-          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: 'Money arrived in'),
+          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: tr('fin_money_arrived_in')),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
@@ -263,10 +266,10 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
               if (picked != null) setState(() => _on = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
-            label: Text('Borrowed on ${dayLabel(_on)}'),
+            label: Text(trf('fin_borrowed_on', {'date': dayLabel(_on)})),
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('common_save'))),
         ],
       ),
     );
@@ -302,7 +305,7 @@ class _RepayFormState extends ConsumerState<_RepayForm> {
       ref.invalidate(debtsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Repayment recorded');
+    }, success: tr('fin_repayment_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -315,13 +318,13 @@ class _RepayFormState extends ConsumerState<_RepayForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Outstanding ${money(widget.debt.totalOutstanding)}. Interest is settled first, then principal.', style: TextStyle(color: context.monova.muted)),
+          Text(trf('fin_outstanding_interest_first', {'amount': money(widget.debt.totalOutstanding)}), style: TextStyle(color: context.monova.muted)),
           const SizedBox(height: 16),
-          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: 'Pay from'),
+          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: tr('fin_pay_from')),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Repayment', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_repayment'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Record repayment')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('fin_record_repayment'))),
         ],
       ),
     );
@@ -363,7 +366,7 @@ class _ReceivableFormState extends ConsumerState<_ReceivableForm> {
       ref.invalidate(receivablesProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Lending recorded');
+    }, success: tr('fin_lending_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -376,11 +379,11 @@ class _ReceivableFormState extends ConsumerState<_ReceivableForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _who, decoration: const InputDecoration(labelText: 'Lent to'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _who, decoration: InputDecoration(labelText: tr('fin_lent_to')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('fin_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
-          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: 'Money left from'),
+          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: tr('fin_money_left_from')),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
@@ -388,10 +391,10 @@ class _ReceivableFormState extends ConsumerState<_ReceivableForm> {
               if (picked != null) setState(() => _on = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
-            label: Text('Lent on ${dayLabel(_on)}'),
+            label: Text(trf('fin_lent_on_label', {'date': dayLabel(_on)})),
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('common_save'))),
         ],
       ),
     );
@@ -427,7 +430,7 @@ class _CollectFormState extends ConsumerState<_CollectForm> {
       ref.invalidate(receivablesProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Collection recorded');
+    }, success: tr('fin_collection_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -440,13 +443,13 @@ class _CollectFormState extends ConsumerState<_CollectForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Still to collect ${money(widget.item.remaining)}', style: TextStyle(color: context.monova.muted)),
+          Text(trf('fin_still_to_collect', {'amount': money(widget.item.remaining)}), style: TextStyle(color: context.monova.muted)),
           const SizedBox(height: 16),
-          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: 'Money arrives in'),
+          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: tr('fin_money_arrives_in')),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount received', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_amount_received'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Record collection')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('fin_record_collection'))),
         ],
       ),
     );
@@ -462,13 +465,13 @@ class LoansScreen extends ConsumerWidget {
     final loans = ref.watch(loansProvider);
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: const Text('Loans & EMI')),
+      appBar: AppBar(title: Text(tr('nav_loans'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
-        onPressed: () => FormSheet.show<void>(context, title: 'New loan', child: const _LoanForm()),
+        onPressed: () => FormSheet.show<void>(context, title: tr('fin_new_loan'), child: const _LoanForm()),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Loan'),
+        label: Text(tr('fin_loan')),
       ),
       body: loans.when(
         loading: () => const LoadingBox(),
@@ -477,7 +480,7 @@ class LoansScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
           children: [
             if (list.isEmpty)
-              const EmptyState(icon: Icons.directions_car_rounded, title: 'No loans', message: 'Add a loan to see its EMI schedule and what is still outstanding.'),
+              EmptyState(icon: Icons.directions_car_rounded, title: tr('fin_no_loans'), message: tr('fin_no_loans_msg')),
             for (final loan in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
@@ -494,7 +497,7 @@ class LoansScreen extends ConsumerWidget {
                       Row(
                         children: [
                           Expanded(child: Text(loan.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                          Text(loan.isClosed ? 'Closed' : 'Active', style: TextStyle(color: loan.isClosed ? c.income : c.warning, fontWeight: FontWeight.w700)),
+                          Text(loan.isClosed ? tr('fin_closed') : tr('fin_active'), style: TextStyle(color: loan.isClosed ? c.income : c.warning, fontWeight: FontWeight.w700)),
                         ],
                       ),
                       Text(loan.lender, style: TextStyle(color: c.muted, fontSize: 12)),
@@ -503,13 +506,13 @@ class LoansScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          Expanded(child: Text('EMI ${money(loan.emiAmount)} · ${loan.paidInstallments}/${loan.termMonths} paid', style: TextStyle(color: c.muted, fontSize: 12))),
-                          AmountText('Outstanding ${money(loan.outstanding)}', tone: AmountTone.expense, size: 13),
+                          Expanded(child: Text(trf('fin_emi_paid', {'emi': money(loan.emiAmount), 'paid': loan.paidInstallments, 'term': loan.termMonths}), style: TextStyle(color: c.muted, fontSize: 12))),
+                          AmountText(trf('fin_outstanding', {'amount': money(loan.outstanding)}), tone: AmountTone.expense, size: 13),
                         ],
                       ),
                       if (loan.nextDueOn != null) ...[
                         const SizedBox(height: 6),
-                        Text('Next EMI ${money(loan.nextAmount ?? 0)} due ${dayLabel(loan.nextDueOn!)}', style: TextStyle(color: c.warning, fontSize: 12, fontWeight: FontWeight.w600)),
+                        Text(trf('fin_next_emi', {'amount': money(loan.nextAmount ?? 0), 'date': dayLabel(loan.nextDueOn!)}), style: TextStyle(color: c.warning, fontSize: 12, fontWeight: FontWeight.w600)),
                       ],
                     ],
                   ),
@@ -555,9 +558,9 @@ class _LoanDetailSheetState extends ConsumerState<_LoanDetailSheet> {
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: c.border, borderRadius: BorderRadius.circular(4)))),
               const SizedBox(height: 12),
               Text(loan.name, style: Theme.of(context).textTheme.titleLarge),
-              Text('Principal ${money(loan.principal)} · ${loan.annualRate.toStringAsFixed(2)}% · ${loan.termMonths} months', style: TextStyle(color: c.muted)),
+              Text(trf('fin_principal_rate_months', {'principal': money(loan.principal), 'rate': loan.annualRate.toStringAsFixed(2), 'months': loan.termMonths}), style: TextStyle(color: c.muted)),
               const SizedBox(height: 8),
-              Text('Total interest ${money(loan.totalInterest)}', style: TextStyle(color: c.muted)),
+              Text(trf('fin_total_interest', {'amount': money(loan.totalInterest)}), style: TextStyle(color: c.muted)),
               const SizedBox(height: 12),
               Flexible(
                 child: ListView(
@@ -567,8 +570,8 @@ class _LoanDetailSheetState extends ConsumerState<_LoanDetailSheet> {
                       ListTile(
                         dense: true,
                         leading: Icon(i.isPaid ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: i.isPaid ? c.income : c.muted),
-                        title: Text('EMI ${i.number} · ${dayLabel(i.dueOn)}'),
-                        subtitle: Text('Principal ${money(i.principalComponent)} · Interest ${money(i.interestComponent)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                        title: Text(trf('fin_emi_n_date', {'number': i.number, 'date': dayLabel(i.dueOn)})),
+                        subtitle: Text(trf('fin_principal_interest', {'principal': money(i.principalComponent), 'interest': money(i.interestComponent)}), style: TextStyle(color: c.muted, fontSize: 12)),
                         trailing: AmountText(money(i.amount), size: 13),
                       ),
                   ],
@@ -576,7 +579,7 @@ class _LoanDetailSheetState extends ConsumerState<_LoanDetailSheet> {
               ),
               if (next != null) ...[
                 const SizedBox(height: 8),
-                _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: 'Pay EMI from'),
+                _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: tr('fin_pay_emi_from')),
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: _busy || _accountId == null
@@ -588,12 +591,12 @@ class _LoanDetailSheetState extends ConsumerState<_LoanDetailSheet> {
                             ref.invalidate(loansProvider);
                             ref.invalidate(accountsProvider);
                             ref.invalidate(dashboardProvider);
-                          }, success: 'EMI ${next.number} paid');
+                          }, success: trf('fin_emi_n_paid', {'number': next.number}));
                           if (!mounted) return;
                           setState(() => _busy = false);
                           if (ok) Navigator.of(context).maybePop();
                         },
-                  child: Text('Pay EMI ${next.number} · ${money(next.amount)}'),
+                  child: Text(trf('fin_pay_emi_n', {'number': next.number, 'amount': money(next.amount)})),
                 ),
               ],
             ],
@@ -647,7 +650,7 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
       ref.invalidate(loansProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: 'Loan added');
+    }, success: tr('fin_loan_added'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -660,11 +663,11 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Loan name (e.g. Car loan)'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('fin_loan_name_hint')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('fin_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _lender, decoration: const InputDecoration(labelText: 'Lender'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _lender, decoration: InputDecoration(labelText: tr('fin_lender')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('fin_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _principal, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Principal', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _principal, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_principal'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -672,7 +675,7 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
                 child: TextFormField(
                   controller: _rate,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-                  decoration: const InputDecoration(labelText: 'Interest % a year'),
+                  decoration: InputDecoration(labelText: tr('fin_interest_year')),
                   validator: (v) {
                     final r = double.tryParse(v ?? '');
                     return (r == null || r < 0 || r > 100) ? '0–100' : null;
@@ -684,7 +687,7 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
                 child: TextFormField(
                   controller: _term,
                   keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters,
-                  decoration: const InputDecoration(labelText: 'Months'),
+                  decoration: InputDecoration(labelText: tr('fin_months')),
                   validator: (v) {
                     final t = int.tryParse(v ?? '');
                     return (t == null || t < 1 || t > 600) ? '1–600' : null;
@@ -694,7 +697,7 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
             ],
           ),
           const SizedBox(height: 12),
-          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: 'Proceeds arrive in'),
+          _AccountPicker(value: _accountId, onChanged: (v) => setState(() => _accountId = v), label: tr('fin_proceeds_in')),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
@@ -702,10 +705,10 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
               if (picked != null) setState(() => _start = picked);
             },
             icon: const Icon(Icons.calendar_today_rounded, size: 18),
-            label: Text('Started on ${dayLabel(_start)}'),
+            label: Text(trf('fin_started_on', {'date': dayLabel(_start)})),
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Create loan and schedule')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('fin_create_loan'))),
         ],
       ),
     );

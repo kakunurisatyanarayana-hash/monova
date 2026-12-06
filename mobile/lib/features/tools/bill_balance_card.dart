@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/bill_store.dart';
 import '../../core/format.dart';
 import '../../core/groups_store.dart';
+import '../../core/i18n.dart';
 import '../../core/profile_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -52,7 +53,7 @@ class _BillBalanceCardState extends State<BillBalanceCard> {
     if (_error != null) {
       return MonovaCard(
         padding: const EdgeInsets.all(18),
-        child: Text('Balances could not be read. Nothing was changed.', style: TextStyle(color: c.expense)),
+        child: Text(tr('fin_bill_balances_err'), style: TextStyle(color: c.expense)),
       );
     }
     if (bills == null) {
@@ -69,21 +70,21 @@ class _BillBalanceCardState extends State<BillBalanceCard> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Split balances', style: Theme.of(context).textTheme.titleMedium)),
-              TextButton(onPressed: () => context.push('/tools/split'), child: const Text('Split a bill')),
+              Expanded(child: Text(tr('fin_bill_split_balances'), style: Theme.of(context).textTheme.titleMedium)),
+              TextButton(onPressed: () => context.push('/tools/split'), child: Text(tr('fin_tools_split_t'))),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: _Total(label: 'Owed to you', value: money(owedToYou / 100), color: c.income)),
-              Expanded(child: _Total(label: 'You owe', value: money(youOwe / 100), color: c.expense)),
+              Expanded(child: _Total(label: tr('fin_bill_owed_to_you'), value: money(owedToYou / 100), color: c.income)),
+              Expanded(child: _Total(label: tr('fin_bill_you_owe'), value: money(youOwe / 100), color: c.expense)),
             ],
           ),
           const SizedBox(height: 10),
           if (people.isEmpty)
             Text(
-              'Nothing owed either way. Split a bill or add a group expense, and balances will show here.',
+              tr('fin_bill_nothing_owed'),
               style: TextStyle(color: c.muted, fontSize: 13, height: 1.4),
             )
           else
@@ -94,7 +95,7 @@ class _BillBalanceCardState extends State<BillBalanceCard> {
                   children: [
                     Expanded(child: Text(p.key, style: const TextStyle(fontWeight: FontWeight.w600))),
                     Text(
-                      p.value > 0 ? 'owes you ${money(p.value / 100)}' : 'you owe ${money(-p.value / 100)}',
+                      p.value > 0 ? trf('fin_bill_owes_you', {'amount': money(p.value / 100)}) : trf('fin_bill_you_owe_amt', {'amount': money(-p.value / 100)}),
                       style: TextStyle(color: p.value > 0 ? c.income : c.expense, fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -102,7 +103,7 @@ class _BillBalanceCardState extends State<BillBalanceCard> {
               ),
           const SizedBox(height: 6),
           Text(
-            '${bills.length} saved ${bills.length == 1 ? 'bill' : 'bills'} · ${_groups.length} ${_groups.length == 1 ? 'group' : 'groups'}',
+            trf('fin_bill_counts', {'bills': bills.length, 'groups': _groups.length}),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
         ],

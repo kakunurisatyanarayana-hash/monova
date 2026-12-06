@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/bill_store.dart';
 import '../../core/finance_calc.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
@@ -41,11 +42,11 @@ class _BillEditFormState extends State<BillEditForm> {
     final names = _names;
     final amount = double.tryParse(_total.text.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) {
-      setState(() => _error = 'Enter the amount of the bill.');
+      setState(() => _error = tr('fin_bill_err_amount'));
       return;
     }
     if (names.length < 2) {
-      setState(() => _error = 'Add at least two people, separated by commas.');
+      setState(() => _error = tr('fin_bill_err_people'));
       return;
     }
     final payer = names.contains(_payer) ? _payer : names.first;
@@ -80,25 +81,25 @@ class _BillEditFormState extends State<BillEditForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(textInputAction: TextInputAction.next, controller: _title, decoration: const InputDecoration(labelText: 'What was this bill for?')),
+        TextField(textInputAction: TextInputAction.next, controller: _title, decoration: InputDecoration(labelText: tr('fin_bill_what_for'))),
         const SizedBox(height: 12),
         TextField(textInputAction: TextInputAction.next, 
           controller: _total,
           keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-          decoration: const InputDecoration(labelText: 'Total amount', prefixText: '₹ '),
+          decoration: InputDecoration(labelText: tr('fin_bill_total_amount'), prefixText: '₹ '),
         ),
         const SizedBox(height: 12),
         TextField(textInputAction: TextInputAction.next, 
           controller: _people,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'People (separate with commas)', helperText: 'Each person shares the bill equally.'),
+          decoration: InputDecoration(labelText: tr('fin_bill_people'), helperText: tr('fin_bill_equal_note')),
         ),
         const SizedBox(height: 12),
         if (names.length >= 2)
           DropdownButtonFormField<String>(
             initialValue: payerValue,
             menuMaxHeight: 260,
-            decoration: const InputDecoration(labelText: 'Who paid the bill?'),
+            decoration: InputDecoration(labelText: tr('fin_bill_who_paid')),
             items: [for (final n in names) DropdownMenuItem(value: n, child: Text(n))],
             onChanged: (v) => setState(() => _payer = v ?? _payer),
           ),
@@ -107,14 +108,14 @@ class _BillEditFormState extends State<BillEditForm> {
           controller: _notes,
           minLines: 2,
           maxLines: 4,
-          decoration: const InputDecoration(labelText: 'Notes (optional)', alignLabelWithHint: true),
+          decoration: InputDecoration(labelText: tr('fin_tools_notes_opt'), alignLabelWithHint: true),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save changes')),
+        FilledButton(onPressed: _save, child: Text(tr('fin_bill_save_changes'))),
       ],
     );
   }
@@ -122,5 +123,5 @@ class _BillEditFormState extends State<BillEditForm> {
 
 /// Opens the edit form for a saved bill and returns the changed bill, or null if cancelled.
 Future<SavedBill?> editSavedBill(BuildContext context, SavedBill bill) {
-  return FormSheet.show<SavedBill>(context, title: 'Edit bill', child: BillEditForm(bill: bill));
+  return FormSheet.show<SavedBill>(context, title: tr('fin_bill_edit'), child: BillEditForm(bill: bill));
 }

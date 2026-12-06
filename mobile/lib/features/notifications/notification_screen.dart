@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
@@ -49,7 +50,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     final unread = unreadCount(_all, now);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(tr('nt_title')),
         actions: [
           if (unread > 0)
             TextButton(
@@ -58,21 +59,21 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 await NotificationStore.save(next);
                 if (mounted) setState(() => _all = next);
               },
-              child: const Text('Mark all read'),
+              child: Text(tr('nt_mark_all')),
             ),
         ],
       ),
       body: shown.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.notifications_none_rounded,
-              title: 'Nothing new',
-              message: 'Complaint updates and rent or payment reminders appear here, on this phone.',
+              title: tr('nt_nothing'),
+              message: tr('nt_nothing_msg'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  unread == 0 ? 'All caught up.' : '$unread unread',
+                  unread == 0 ? tr('nt_caught_up') : trf('nt_unread', {'n': unread}),
                   style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
@@ -125,15 +126,15 @@ class _Item extends StatelessWidget {
                 if (!n.isRead)
                   TextButton(
                     onPressed: () => onChange(n.id, (x) => x.copyWith(readAt: DateTime.now())),
-                    child: const Text('Mark read'),
+                    child: Text(tr('nt_mark_read')),
                   ),
                 TextButton(
                   onPressed: () => onChange(n.id, (x) => x.copyWith(snoozedUntil: now.add(const Duration(days: 1)))),
-                  child: const Text('Snooze a day'),
+                  child: Text(tr('nt_snooze')),
                 ),
                 TextButton(
                   onPressed: () => onChange(n.id, (x) => x.copyWith(dismissed: true)),
-                  child: const Text('Dismiss'),
+                  child: Text(tr('nt_dismiss')),
                 ),
               ],
             ),

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
@@ -69,6 +70,65 @@ const spendingCategories = [
   'Other',
 ];
 
+// Display-only translation keys for the stored category names above.
+const _catKeys = <String, String>{
+  'Salary': 'ledger_cat_salary',
+  'Business income': 'ledger_cat_business_income',
+  'Freelance income': 'ledger_cat_freelance_income',
+  'Commission': 'ledger_cat_commission',
+  'Bonus': 'ledger_cat_bonus',
+  'Rental income': 'ledger_cat_rental_income',
+  'Agricultural income': 'ledger_cat_agri_income',
+  'Interest received': 'ledger_cat_interest',
+  'Dividends': 'ledger_cat_dividends',
+  'Pension': 'ledger_cat_pension',
+  'Gift received': 'ledger_cat_gift_received',
+  'Refund': 'ledger_cat_refund',
+  'Reimbursement': 'ledger_cat_reimbursement',
+  'Other income': 'ledger_cat_other_income',
+  'Food': 'ledger_cat_food',
+  'Groceries': 'ledger_cat_groceries',
+  'Dining out': 'ledger_cat_dining',
+  'Snacks and tea': 'ledger_cat_snacks',
+  'Shopping': 'ledger_cat_shopping',
+  'Clothing': 'ledger_cat_clothing',
+  'Transport': 'ledger_cat_transport',
+  'Fuel': 'ledger_cat_fuel',
+  'Vehicle service': 'ledger_cat_vehicle_service',
+  'Travel': 'ledger_cat_travel',
+  'Healthcare': 'ledger_cat_healthcare',
+  'Medicines': 'ledger_cat_medicines',
+  'Insurance': 'ledger_cat_insurance',
+  'Education': 'ledger_cat_education',
+  'Childcare': 'ledger_cat_childcare',
+  'Utilities': 'ledger_cat_utilities',
+  'Electricity': 'ledger_cat_electricity',
+  'Water': 'ledger_cat_water',
+  'Gas': 'ledger_cat_gas',
+  'Mobile and internet': 'ledger_cat_mobile_internet',
+  'Housing': 'ledger_cat_housing',
+  'Rent': 'ledger_cat_rent',
+  'Home repairs': 'ledger_cat_home_repairs',
+  'Household help': 'ledger_cat_household_help',
+  'Entertainment': 'ledger_cat_entertainment',
+  'Subscriptions': 'ledger_cat_subscriptions',
+  'Personal care': 'ledger_cat_personal_care',
+  'Gifts and donations': 'ledger_cat_gifts_donations',
+  'Festivals and puja': 'ledger_cat_festivals',
+  'Loan EMI': 'ledger_cat_loan_emi',
+  'Taxes': 'ledger_cat_taxes',
+  'Bank charges': 'ledger_cat_bank_charges',
+  'Farming': 'ledger_cat_farming',
+  'Business': 'ledger_cat_business',
+  'Pets': 'ledger_cat_pets',
+  'Other': 'ledger_cat_other',
+};
+
+String _cat(String name) {
+  final key = _catKeys[name];
+  return key == null ? name : tr(key);
+}
+
 String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
 String _dmy(DateTime d) =>
@@ -81,7 +141,7 @@ Future<void> showLocalMoneyEntry(
   final messenger = ScaffoldMessenger.of(context);
   final entry = await FormSheet.show<MoneyEntry>(
     context,
-    title: income ? 'Record income' : 'Record spending',
+    title: income ? tr('ledger_ent_record_income') : tr('ledger_ent_record_spend'),
     child: _EntryForm(income: income),
   );
   if (entry == null) return;
@@ -89,12 +149,12 @@ Future<void> showLocalMoneyEntry(
     final entries = await EntryStore.loadEntries();
     await EntryStore.saveEntries([...entries, entry]);
     if (messenger.mounted)
-      messenger.showSnackBar(const SnackBar(content: Text('Entry saved')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('ledger_ent_saved'))));
   } catch (_) {
     if (messenger.mounted)
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Could not save the entry. Please try again.'),
+        SnackBar(
+          content: Text(tr('ledger_ent_save_err')),
         ),
       );
   }
@@ -145,8 +205,8 @@ class _EntriesScreenState extends State<EntriesScreen> {
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('The entry could not be saved. Please try again.'),
+          SnackBar(
+            content: Text(tr('ledger_ent_save_fail')),
           ),
         );
     }
@@ -159,7 +219,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
     }
     final result = await FormSheet.show<MoneyEntry>(
       context,
-      title: existing == null ? 'Add income or spending' : 'Edit entry',
+      title: existing == null ? tr('ledger_ent_add_title') : tr('ledger_ent_edit_title'),
       child: _EntryForm(initial: existing),
     );
     if (result == null) return;
@@ -173,9 +233,9 @@ class _EntriesScreenState extends State<EntriesScreen> {
 
   void _fromPropertyNotice() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'This was recorded from a property. Change it under Property and rooms.',
+          tr('ledger_ent_property'),
         ),
       ),
     );
@@ -189,19 +249,22 @@ class _EntriesScreenState extends State<EntriesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this entry?'),
-        content: Text('"${e.title}" ${money(e.cents / 100)} will be removed.'),
+        title: Text(tr('ledger_ent_del_title')),
+        content: Text(trf('ledger_ent_del_msg', {
+          'title': e.title,
+          'amount': money(e.cents / 100),
+        })),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.monova.expense,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -214,8 +277,8 @@ class _EntriesScreenState extends State<EntriesScreen> {
     await Clipboard.setData(ClipboardData(text: entriesToCsv(_entries)));
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('CSV copied. Paste it into a spreadsheet.'),
+        SnackBar(
+          content: Text(tr('ledger_ent_csv_copied')),
         ),
       );
   }
@@ -234,15 +297,15 @@ class _EntriesScreenState extends State<EntriesScreen> {
         .toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Income and spending'),
+        title: Text(tr('ledger_ent_title')),
         actions: [
           IconButton(
-            tooltip: 'Monthly review',
+            tooltip: tr('ledger_ent_monthly_review'),
             icon: const Icon(Icons.bar_chart_rounded),
             onPressed: () => context.push('/monthly-review'),
           ),
           IconButton(
-            tooltip: 'Copy as CSV',
+            tooltip: tr('ledger_ent_copy_csv_tip'),
             icon: const Icon(Icons.table_chart_outlined),
             onPressed: _entries.isEmpty ? null : _copyCsv,
           ),
@@ -251,17 +314,16 @@ class _EntriesScreenState extends State<EntriesScreen> {
       body: !_loaded
           ? const LoadingBox()
           : _error != null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.error_outline_rounded,
-              title: 'Could not open your entries',
-              message:
-                  'Nothing has been changed. Close and open the page again.',
+              title: tr('ledger_ent_open_err'),
+              message: tr('ledger_ent_open_err_msg'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
                 MonovaHeroFigure(
-                  label: 'Saved this month',
+                  label: tr('ledger_ent_saved_month'),
                   value: money(month.savings / 100),
                   color: month.savings >= 0 ? c.accentStart : c.expense,
                 ),
@@ -270,7 +332,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                   children: [
                     Expanded(
                       child: MonovaStatTile(
-                        label: 'Income',
+                        label: tr('ledger_ent_income'),
                         value: money(month.income / 100),
                         color: c.income,
                       ),
@@ -278,7 +340,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: MonovaStatTile(
-                        label: 'Spent',
+                        label: tr('ledger_ent_spent'),
                         value: money(month.spent / 100),
                         color: c.expense,
                       ),
@@ -286,7 +348,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: MonovaStatTile(
-                        label: 'Entries',
+                        label: tr('ledger_ent_entries'),
                         value: '${_entries.length}',
                       ),
                     ),
@@ -295,12 +357,12 @@ class _EntriesScreenState extends State<EntriesScreen> {
                 const SizedBox(height: 12),
                 MonovaActionRow(
                   primary: MonovaAction(
-                    label: 'Add entry',
+                    label: tr('ledger_ent_add'),
                     onPressed: () => _add(),
                   ),
                   secondary: [
                     MonovaAction(
-                      label: 'Copy CSV',
+                      label: tr('ledger_ent_copy_csv'),
                       onPressed: _entries.isEmpty ? null : _copyCsv,
                       icon: Icons.table_chart_outlined,
                     ),
@@ -316,7 +378,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                         if (categories.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           Text(
-                            'Where it went',
+                            tr('ledger_ent_where'),
                             style: TextStyle(
                               color: c.muted,
                               fontWeight: FontWeight.w600,
@@ -331,7 +393,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Expanded(child: Text(cat.key)),
+                                      Expanded(child: Text(_cat(cat.key))),
                                       Text(
                                         money(cat.value / 100),
                                         style: const TextStyle(
@@ -356,10 +418,10 @@ class _EntriesScreenState extends State<EntriesScreen> {
                   ),
                 const SizedBox(height: 14),
                 MonovaSegmentedTabs<String>(
-                  segments: const [
-                    ('all', 'All'),
-                    ('income', 'Income'),
-                    ('spent', 'Spending'),
+                  segments: [
+                    ('all', tr('ledger_ent_all')),
+                    ('income', tr('ledger_ent_income')),
+                    ('spent', tr('ledger_ent_spending')),
                   ],
                   selected: _filter,
                   onChanged: (v) => setState(() => _filter = v),
@@ -368,9 +430,9 @@ class _EntriesScreenState extends State<EntriesScreen> {
                 if (_entries.isEmpty)
                   EmptyState(
                     icon: Icons.swap_vert_rounded,
-                    title: 'No entries yet',
-                    message: 'Record your salary, business income, and everyday spending to see where your money goes.',
-                    actionLabel: 'Add the first entry',
+                    title: tr('ledger_ent_none'),
+                    message: tr('ledger_ent_none_msg'),
+                    actionLabel: tr('ledger_ent_add_first'),
                     onAction: () => _add(),
                   )
                 else if (shown.isEmpty)
@@ -378,7 +440,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
                       child: Text(
-                        'Nothing in this list.',
+                        tr('ledger_ent_nothing'),
                         style: TextStyle(color: c.muted),
                       ),
                     ),
@@ -390,13 +452,13 @@ class _EntriesScreenState extends State<EntriesScreen> {
                         MonovaRecordRow(
                           letter: e.title.isEmpty ? '?' : e.title[0],
                           title: e.title,
-                          subtitle: '${e.category} · ${_dmy(e.date)}',
+                          subtitle: '${_cat(e.category)} · ${_dmy(e.date)}',
                           amount:
                               '${e.income ? '+' : '-'} ${money(e.cents / 100)}',
                           amountColor: e.income ? c.income : c.expense,
                           onTap: () => _add(existing: e),
                           trailing: IconButton(
-                            tooltip: 'Delete',
+                            tooltip: tr('common_delete'),
                             visualDensity: VisualDensity.compact,
                             icon: Icon(
                               Icons.delete_outline_rounded,
@@ -502,7 +564,7 @@ class _EntryFormState extends State<_EntryForm> {
     final title = _title.text.trim();
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (amount == null || !amount.isFinite || amount < 0.01) {
-      setState(() => _error = 'Enter an amount greater than zero.');
+      setState(() => _error = tr('ledger_ent_err_amount'));
       return;
     }
     Navigator.of(context).pop(
@@ -526,16 +588,16 @@ class _EntryFormState extends State<_EntryForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SegmentedButton<bool>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: false,
-              label: Text('Spent'),
-              icon: Icon(Icons.north_east_rounded),
+              label: Text(tr('ledger_ent_spent')),
+              icon: const Icon(Icons.north_east_rounded),
             ),
             ButtonSegment(
               value: true,
-              label: Text('Income'),
-              icon: Icon(Icons.south_west_rounded),
+              label: Text(tr('ledger_ent_income')),
+              icon: const Icon(Icons.south_west_rounded),
             ),
           ],
           selected: {_income},
@@ -549,8 +611,8 @@ class _EntryFormState extends State<_EntryForm> {
           onSubmitted: (_) => _save(),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Amount',
+          decoration: InputDecoration(
+            labelText: tr('ledger_ent_amount'),
             prefixText: '₹ ',
           ),
         ),
@@ -561,22 +623,24 @@ class _EntryFormState extends State<_EntryForm> {
               ? _category
               : categories.first,
           menuMaxHeight: 260,
-          decoration: const InputDecoration(labelText: 'Category'),
+          decoration: InputDecoration(labelText: tr('ledger_ent_category')),
           items: [
             for (final cat in categories)
-              DropdownMenuItem(value: cat, child: Text(cat)),
+              DropdownMenuItem(value: cat, child: Text(_cat(cat))),
           ],
           onChanged: (v) => setState(() => _category = v ?? _category),
         ),
         const SizedBox(height: 12),
         ExpansionTile(
-          title: Text(widget.initial == null ? 'Add details' : 'Entry details'),
+          title: Text(widget.initial == null
+              ? tr('ledger_ent_add_details')
+              : tr('ledger_ent_details')),
           subtitle: Text(_dmy(_date)),
           tilePadding: EdgeInsets.zero,
           initiallyExpanded: widget.initial != null,
           children: [
             DateSelector(
-              label: 'Date',
+              label: tr('ledger_ent_date'),
               value: _date,
               firstYear: 2000,
               onChanged: (d) => setState(() => _date = d),
@@ -585,8 +649,8 @@ class _EntryFormState extends State<_EntryForm> {
             TextField(
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
+              decoration: InputDecoration(
+                labelText: tr('ledger_ent_desc'),
               ),
             ),
             const SizedBox(height: 12),
@@ -594,7 +658,7 @@ class _EntryFormState extends State<_EntryForm> {
               controller: _notes,
               minLines: 1,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              decoration: InputDecoration(labelText: tr('ledger_ent_notes')),
             ),
           ],
         ),
@@ -605,7 +669,9 @@ class _EntryFormState extends State<_EntryForm> {
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
-          child: Text(widget.initial == null ? 'Save' : 'Save changes'),
+          child: Text(widget.initial == null
+              ? tr('ledger_ent_save')
+              : tr('ledger_ent_save_changes')),
         ),
       ],
     );

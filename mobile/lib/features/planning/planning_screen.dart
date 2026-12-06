@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
@@ -27,7 +28,7 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
     final goals = ref.watch(goalsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Budgets & savings')),
+      appBar: AppBar(title: Text(tr('nav_budgets'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(budgetProvider(_period));
@@ -56,22 +57,22 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
                       children: [
                         Row(
                           children: [
-                            Expanded(child: Text('Overall budget', style: const TextStyle(fontWeight: FontWeight.w700))),
+                            Expanded(child: Text(tr('ledger_plan_overall'), style: const TextStyle(fontWeight: FontWeight.w700))),
                             TextButton(
-                              onPressed: () => FormSheet.show<void>(context, title: 'Overall budget', child: _BudgetForm(period: _period, categoryId: null, current: b.overallBudget)),
-                              child: Text(b.overallBudget > 0 ? 'Change' : 'Set'),
+                              onPressed: () => FormSheet.show<void>(context, title: tr('ledger_plan_overall'), child: _BudgetForm(period: _period, categoryId: null, current: b.overallBudget)),
+                              child: Text(b.overallBudget > 0 ? tr('ledger_plan_change') : tr('ledger_plan_set')),
                             ),
                           ],
                         ),
                         if (b.overallBudget > 0) ...[
-                          Text('${money(b.overallSpent)} of ${money(b.overallBudget)}', style: TextStyle(color: c.muted)),
+                          Text(trf('ledger_plan_spent_of', {'spent': money(b.overallSpent), 'budget': money(b.overallBudget)}), style: TextStyle(color: c.muted)),
                           const SizedBox(height: 10),
                           ProgressBar(
                             value: b.overallPercentUsed,
                             color: b.overallStatus == 'Over' ? c.expense : (b.overallStatus == 'Warning' ? c.warning : c.accentStart),
                           ),
                         ] else
-                          Text('No overall budget yet for this month.', style: TextStyle(color: c.muted)),
+                          Text(tr('ledger_plan_no_overall'), style: TextStyle(color: c.muted)),
                         for (final w in b.warnings) ...[
                           const SizedBox(height: 8),
                           Text(w, style: TextStyle(color: c.warning, fontWeight: FontWeight.w600, fontSize: 12)),
@@ -85,7 +86,7 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Category budgets', style: TextStyle(fontWeight: FontWeight.w700)),
+                          Text(tr('ledger_plan_cat_budgets'), style: const TextStyle(fontWeight: FontWeight.w700)),
                           const SizedBox(height: 12),
                           for (final line in b.lines)
                             Padding(
@@ -109,9 +110,9 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
-                      onPressed: () => FormSheet.show<void>(context, title: 'Category budget', child: _CategoryBudgetForm(period: _period)),
+                      onPressed: () => FormSheet.show<void>(context, title: tr('ledger_plan_cat_budget_title'), child: _CategoryBudgetForm(period: _period)),
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add category budget'),
+                      label: Text(tr('ledger_plan_add_cat')),
                     ),
                   ),
                 ],
@@ -120,11 +121,11 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
             const SizedBox(height: 24),
             Row(
               children: [
-                Expanded(child: Text('Savings goals', style: Theme.of(context).textTheme.titleMedium)),
+                Expanded(child: Text(tr('ledger_plan_goals'), style: Theme.of(context).textTheme.titleMedium)),
                 TextButton.icon(
-                  onPressed: () => FormSheet.show<void>(context, title: 'New savings goal', child: const _GoalForm()),
+                  onPressed: () => FormSheet.show<void>(context, title: tr('ledger_plan_new_goal'), child: const _GoalForm()),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Goal'),
+                  label: Text(tr('ledger_plan_goal_btn')),
                 ),
               ],
             ),
@@ -133,7 +134,7 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
               error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(goalsProvider)),
               data: (list) {
                 if (list.isEmpty) {
-                  return const EmptyState(icon: Icons.savings_rounded, title: 'No goals yet', message: 'Set a target and track progress as you save.');
+                  return EmptyState(icon: Icons.savings_rounded, title: tr('ledger_plan_no_goals_title'), message: tr('ledger_plan_no_goals_msg'));
                 }
                 return Column(
                   children: [
@@ -150,12 +151,12 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
                                 Text('${g.percentComplete.toStringAsFixed(0)}%', style: TextStyle(color: c.income, fontWeight: FontWeight.w800)),
                               ]),
                               const SizedBox(height: 6),
-                              Text('${money(g.saved)} saved of ${money(g.target)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                              Text(trf('ledger_plan_saved_of', {'saved': money(g.saved), 'target': money(g.target)}), style: TextStyle(color: c.muted, fontSize: 12)),
                               const SizedBox(height: 10),
                               ProgressBar(value: g.percentComplete, color: c.income),
                               if (g.monthlyNeeded != null) ...[
                                 const SizedBox(height: 8),
-                                Text('Save ${money(g.monthlyNeeded!)} a month to reach it by ${g.targetDate == null ? '' : dayLabel(g.targetDate!)}',
+                                Text(trf('ledger_plan_save_monthly', {'amount': money(g.monthlyNeeded!), 'date': g.targetDate == null ? '' : dayLabel(g.targetDate!)}),
                                     style: TextStyle(color: c.muted, fontSize: 12)),
                               ],
                             ],
@@ -202,7 +203,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       await ref.read(repositoryProvider).setBudget(widget.period.year, widget.period.month, parseAmount(_amount.text)!, categoryId: widget.categoryId);
       ref.invalidate(budgetProvider(widget.period));
       ref.invalidate(dashboardProvider);
-    }, success: 'Budget saved');
+    }, success: tr('ledger_plan_budget_saved'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -215,9 +216,9 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Monthly amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plan_monthly_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save budget')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('ledger_plan_save_budget'))),
         ],
       ),
     );
@@ -251,7 +252,7 @@ class _CategoryBudgetFormState extends ConsumerState<_CategoryBudgetForm> {
     final ok = await runAction(context, () async {
       await ref.read(repositoryProvider).setBudget(widget.period.year, widget.period.month, parseAmount(_amount.text)!, categoryId: _categoryId);
       ref.invalidate(budgetProvider(widget.period));
-    }, success: 'Category budget saved');
+    }, success: tr('ledger_plan_cat_saved'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -267,20 +268,20 @@ class _CategoryBudgetFormState extends ConsumerState<_CategoryBudgetForm> {
         children: [
           categories.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Could not load categories'),
+            error: (_, __) => Text(tr('ledger_plan_cats_err')),
             data: (list) => DropdownButtonFormField<String>(
               initialValue: _categoryId,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: InputDecoration(labelText: tr('ledger_category')),
               menuMaxHeight: 260,
               items: [for (final cat in list) DropdownMenuItem(value: cat.id, child: Text(cat.name))],
               onChanged: (v) => setState(() => _categoryId = v),
-              validator: (v) => v == null ? 'Choose a category' : null,
+              validator: (v) => v == null ? tr('ledger_choose_category') : null,
             ),
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Monthly limit', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plan_monthly_limit'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('common_save'))),
         ],
       ),
     );
@@ -314,7 +315,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     final ok = await runAction(context, () async {
       await ref.read(repositoryProvider).addGoal(name: _name.text.trim(), target: parseAmount(_target.text)!, targetDate: _targetDate);
       ref.invalidate(goalsProvider);
-    }, success: 'Goal created');
+    }, success: tr('ledger_plan_goal_created'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -327,9 +328,9 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Goal (e.g. Emergency fund)'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('ledger_plan_goal_name')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('ledger_required') : null),
           const SizedBox(height: 12),
-          TextFormField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Target', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plan_target'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () async {
@@ -342,10 +343,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               if (picked != null) setState(() => _targetDate = picked);
             },
             icon: const Icon(Icons.flag_rounded, size: 18),
-            label: Text(_targetDate == null ? 'Target date (optional)' : 'By ${dayLabel(_targetDate!)}'),
+            label: Text(_targetDate == null ? tr('ledger_plan_target_date') : trf('ledger_plan_by', {'date': dayLabel(_targetDate!)})),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: const Text('Create goal')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(tr('ledger_plan_create_goal'))),
         ],
       ),
     );
@@ -383,7 +384,7 @@ class _ContributeFormState extends ConsumerState<_ContributeForm> {
       ref.invalidate(goalsProvider);
       ref.invalidate(accountsProvider);
       ref.invalidate(dashboardProvider);
-    }, success: _withdraw ? 'Withdrawn' : 'Added to goal');
+    }, success: _withdraw ? tr('ledger_plan_withdrawn') : tr('ledger_plan_added'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).maybePop();
@@ -397,10 +398,10 @@ class _ContributeFormState extends ConsumerState<_ContributeForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Saved ${money(widget.goal.saved)} of ${money(widget.goal.target)}', style: TextStyle(color: context.monova.muted)),
+          Text(trf('ledger_plan_saved_line', {'saved': money(widget.goal.saved), 'target': money(widget.goal.target)}), style: TextStyle(color: context.monova.muted)),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: false, label: Text('Add money')), ButtonSegment(value: true, label: Text('Withdraw'))],
+            segments: [ButtonSegment(value: false, label: Text(tr('ledger_plan_add_money'))), ButtonSegment(value: true, label: Text(tr('ledger_plan_withdraw')))],
             selected: {_withdraw},
             showSelectedIcon: false,
             onSelectionChanged: (s) => setState(() => _withdraw = s.first),
@@ -408,20 +409,20 @@ class _ContributeFormState extends ConsumerState<_ContributeForm> {
           const SizedBox(height: 12),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Could not load accounts'),
+            error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
               initialValue: _accountId,
-              decoration: InputDecoration(labelText: _withdraw ? 'Return to account' : 'Take from account'),
+              decoration: InputDecoration(labelText: _withdraw ? tr('ledger_plan_return_acc') : tr('ledger_plan_take_acc')),
               menuMaxHeight: 260,
               items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${money(a.currentBalance)}'))],
               onChanged: (v) => setState(() => _accountId = v),
-              validator: (v) => v == null ? 'Choose an account' : null,
+              validator: (v) => v == null ? tr('ledger_choose_account') : null,
             ),
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '), validator: validateAmount),
+          TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saving ? null : _save, child: Text(_withdraw ? 'Withdraw' : 'Add to goal')),
+          FilledButton(onPressed: _saving ? null : _save, child: Text(_withdraw ? tr('ledger_plan_withdraw') : tr('ledger_plan_add_to_goal'))),
         ],
       ),
     );

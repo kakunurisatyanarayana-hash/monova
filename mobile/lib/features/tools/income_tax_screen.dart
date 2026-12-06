@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/income_tax.dart';
 import '../../core/theme.dart';
 
@@ -63,11 +64,11 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
     final hasIncome = inputs.salary + inputs.otherIncome > 0;
 
     return CalcPage(
-      title: 'Income tax calculator',
+      title: tr('fin_tax_title'),
       children: [
         _header(c),
         CalcCard(
-          title: 'Assessment year',
+          title: tr('fin_tax_year'),
           child: DropdownButtonFormField<TaxYear>(
             initialValue: _year,
             isExpanded: true,
@@ -82,14 +83,14 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
           ),
         ),
         CalcCard(
-          title: 'Choose tax regime',
+          title: tr('fin_tax_choose'),
           child: Row(
             children: [
               Expanded(
                 child: _regimeTile(
                   c,
-                  title: 'Old regime',
-                  subtitle: 'With exemptions',
+                  title: tr('fin_tax_old'),
+                  subtitle: tr('fin_tax_old_sub'),
                   selected: !_newRegime,
                   onTap: () => setState(() => _newRegime = false),
                 ),
@@ -98,8 +99,8 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
               Expanded(
                 child: _regimeTile(
                   c,
-                  title: 'New regime',
-                  subtitle: 'Without exemptions (default)',
+                  title: tr('fin_tax_new'),
+                  subtitle: tr('fin_tax_new_sub'),
                   selected: _newRegime,
                   onTap: () => setState(() => _newRegime = true),
                 ),
@@ -108,34 +109,34 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
           ),
         ),
         CalcCard(
-          title: 'Enter your details',
+          title: tr('fin_tax_details'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _iconRow(c, Icons.payments_rounded, 'Gross salary (per year)', 'salary'),
-              _iconRow(c, Icons.home_rounded, 'HRA received (per year)', 'hra', optional: true),
-              _iconRow(c, Icons.house_siding_rounded, 'Rent paid (per year)', 'rent', optional: true),
+              _iconRow(c, Icons.payments_rounded, tr('fin_tax_gross'), 'salary'),
+              _iconRow(c, Icons.home_rounded, tr('fin_tax_hra'), 'hra', optional: true),
+              _iconRow(c, Icons.house_siding_rounded, tr('fin_tax_rent_paid'), 'rent', optional: true),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 shape: const Border(),
-                title: Text('More options (deductions, etc.)', style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700)),
+                title: Text(tr('fin_tax_more'), style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700)),
                 childrenPadding: const EdgeInsets.only(bottom: 6),
                 children: [
-                  _amount(c, 'basic', 'Basic salary per year', helper: 'Used for the HRA and NPS limits'),
-                  _amount(c, 'house', 'Income from house property (net)', helper: 'Let-out rent less the 30% standard deduction and municipal tax'),
-                  _amount(c, 'other', 'Other income per year', helper: 'Freelance, business profit, dividends, other sources'),
-                  _amount(c, 'savings', 'Savings account interest', helper: 'Taxable; up to 10,000 deductible in the old regime (80TTA)'),
-                  _amount(c, 'pt', 'Professional tax paid per year', helper: 'Up to 2,500, old regime only'),
-                  _amount(c, 'c80', '80C: PF, life insurance, ELSS', helper: 'Limit 1,50,000, old regime only'),
-                  _amount(c, 'd80', '80D: health insurance premium', helper: 'Limit 25,000, old regime only'),
-                  _amount(c, 'home', '24(b): home loan interest', helper: 'Limit 2,00,000, old regime only'),
-                  _amount(c, 'npsSelf', '80CCD(1B): NPS you add yourself', helper: 'Limit 50,000, old regime only'),
-                  _amount(c, 'enps', '80CCD(2): employer NPS', helper: 'Allowed in both regimes; limit 10% (old) or 14% (new) of basic'),
+                  _amount(c, 'basic', tr('fin_tax_basic'), helper: tr('fin_tax_basic_h')),
+                  _amount(c, 'house', tr('fin_tax_house'), helper: tr('fin_tax_house_h')),
+                  _amount(c, 'other', tr('fin_tax_other'), helper: tr('fin_tax_other_h')),
+                  _amount(c, 'savings', tr('fin_tax_savings'), helper: tr('fin_tax_savings_h')),
+                  _amount(c, 'pt', tr('fin_tax_pt'), helper: tr('fin_tax_pt_h')),
+                  _amount(c, 'c80', tr('fin_tax_c80'), helper: tr('fin_tax_c80_h')),
+                  _amount(c, 'd80', tr('fin_tax_d80'), helper: tr('fin_tax_d80_h')),
+                  _amount(c, 'home', tr('fin_tax_home'), helper: tr('fin_tax_home_h')),
+                  _amount(c, 'npsSelf', tr('fin_tax_nps_self'), helper: tr('fin_tax_nps_self_h')),
+                  _amount(c, 'enps', tr('fin_tax_enps'), helper: tr('fin_tax_enps_h')),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: const Text('I live in a metro city'),
-                    subtitle: const Text('Delhi, Mumbai, Kolkata, Chennai, Hyderabad, Bengaluru, Pune, Ahmedabad', style: TextStyle(fontSize: 12)),
+                    title: Text(tr('fin_tax_metro')),
+                    subtitle: Text(tr('fin_tax_metro_cities'), style: const TextStyle(fontSize: 12)),
                     value: _metro,
                     onChanged: (v) => setState(() => _metro = v),
                   ),
@@ -145,35 +146,34 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
           ),
         ),
         CalcButton(
-          label: 'Calculate tax for ${_year.assessmentYear}',
+          label: trf('fin_tax_calc_for', {'year': _year.assessmentYear}),
           onTap: () => setState(() => _calculated = true),
         ),
         const SizedBox(height: 14),
         if (_calculated && !hasIncome)
-          CalcCard(child: Text('Enter your gross salary to see the tax.', style: TextStyle(color: c.muted))),
+          CalcCard(child: Text(tr('fin_tax_enter_salary'), style: TextStyle(color: c.muted))),
         if (_calculated && hasIncome) ...[
           _resultCard(c, chosen),
           const SizedBox(height: 4),
           CalcCard(
-            title: 'Compare both regimes',
+            title: tr('fin_tax_compare'),
             child: _CompareTable(newR: newR, oldR: oldR),
           ),
           CalcCard(
-            title: 'Deductions used',
+            title: tr('fin_tax_deductions_used'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _deductionList(c, _newRegime ? 'New regime' : 'Old regime', chosen),
+                _deductionList(c, _newRegime ? tr('fin_tax_new') : tr('fin_tax_old'), chosen),
                 const SizedBox(height: 10),
-                _deductionList(c, _newRegime ? 'Old regime' : 'New regime', other),
+                _deductionList(c, _newRegime ? tr('fin_tax_old') : tr('fin_tax_new'), other),
               ],
             ),
           ),
         ],
         const SizedBox(height: 4),
         Text(
-          'An estimate for ${_year.label}, not advice. It leaves out other allowances (LTA, meal and telephone), capital gains at special rates, '
-          'senior-citizen slabs and surcharge marginal relief. Check your figures on incometax.gov.in or with a tax adviser before you file.',
+          trf('fin_tax_disclaimer', {'year': _year.label}),
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
         ),
       ],
@@ -196,9 +196,9 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Income tax calculator', style: TextStyle(color: c.onAccent, fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text(tr('fin_tax_title'), style: TextStyle(color: c.onAccent, fontSize: 20, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text('Know your tax easily', style: TextStyle(color: c.onAccent.withValues(alpha: 0.9))),
+                  Text(tr('fin_tax_tagline'), style: TextStyle(color: c.onAccent.withValues(alpha: 0.9))),
                 ],
               ),
             ),
@@ -246,7 +246,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    labelText: optional ? '$label (optional)' : label,
+                    labelText: optional ? trf('fin_optional_paren', {'label': label}) : label,
                     border: InputBorder.none,
                     isDense: true,
                   ),
@@ -285,8 +285,8 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
             children: [
               CircleAvatar(radius: 20, backgroundColor: c.income.withValues(alpha: 0.2), child: Icon(Icons.check_rounded, color: c.income)),
               const SizedBox(width: 12),
-              Expanded(child: Text('Your estimated tax', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 15))),
-              Text(r.isNew ? 'New regime' : 'Old regime', style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700, fontSize: 13)),
+              Expanded(child: Text(tr('fin_tax_estimated'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 15))),
+              Text(r.isNew ? tr('fin_tax_new') : tr('fin_tax_old'), style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700, fontSize: 13)),
             ],
           ),
           const SizedBox(height: 10),
@@ -296,17 +296,17 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
             child: Text(money(r.total.toDouble()), style: TextStyle(color: c.ink, fontSize: 34, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 2),
-          Text('per year, about ${money(r.total / 12)} a month, ${_year.assessmentYear}', style: TextStyle(color: c.muted, fontSize: 13)),
+          Text(trf('fin_tax_per_year', {'monthly': money(r.total / 12), 'year': _year.assessmentYear}), style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 14),
-          Text('Tax breakdown', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+          Text(tr('fin_tax_breakdown'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          _line(c, 'Taxable income', money(b.taxableIncome.toDouble())),
-          _line(c, 'Tax on slabs', money(b.slabTax.toDouble())),
-          _line(c, 'Rebate (section 156)', '- ${money(b.rebate.toDouble())}'),
-          _line(c, 'Surcharge', money(b.surcharge.toDouble())),
-          _line(c, 'Cess (4%)', money(b.cess.toDouble())),
+          _line(c, tr('fin_tax_taxable'), money(b.taxableIncome.toDouble())),
+          _line(c, tr('fin_tax_slabs'), money(b.slabTax.toDouble())),
+          _line(c, tr('fin_tax_rebate'), '- ${money(b.rebate.toDouble())}'),
+          _line(c, tr('fin_tax_surcharge'), money(b.surcharge.toDouble())),
+          _line(c, tr('fin_tax_cess'), money(b.cess.toDouble())),
           const Divider(height: 14),
-          _line(c, 'Total tax', money(r.total.toDouble()), strong: true),
+          _line(c, tr('fin_tax_total'), money(r.total.toDouble()), strong: true),
         ],
       ),
     );
@@ -331,7 +331,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
           Text(title, style: TextStyle(color: c.muted, fontWeight: FontWeight.w700, fontSize: 12)),
           const SizedBox(height: 4),
           if (r.deductions.isEmpty)
-            Text('None', style: TextStyle(color: c.ink, fontSize: 13))
+            Text(tr('fin_tax_none'), style: TextStyle(color: c.ink, fontSize: 13))
           else
             for (final item in r.deductions)
               Padding(
@@ -374,20 +374,20 @@ class _CompareTable extends StatelessWidget {
       children: [
         Row(children: [
           Expanded(flex: 4, child: Text('', style: header)),
-          Expanded(flex: 3, child: Text('New', textAlign: TextAlign.right, style: header)),
-          Expanded(flex: 3, child: Text('Old', textAlign: TextAlign.right, style: header)),
+          Expanded(flex: 3, child: Text(tr('fin_tax_col_new'), textAlign: TextAlign.right, style: header)),
+          Expanded(flex: 3, child: Text(tr('fin_tax_col_old'), textAlign: TextAlign.right, style: header)),
         ]),
         const Divider(height: 12),
-        row('Income before deductions', m(newR.income), m(oldR.income)),
-        row('Deductions', m(newR.income - newR.taxable), m(oldR.income - oldR.taxable)),
-        row('Taxable income', m(newR.taxable), m(oldR.taxable)),
-        row('Tax on slabs', m(newR.breakdown.slabTax), m(oldR.breakdown.slabTax)),
-        row('Rebate (section 156)', m(-newR.breakdown.rebate), m(-oldR.breakdown.rebate)),
-        row('Surcharge', m(newR.breakdown.surcharge), m(oldR.breakdown.surcharge)),
-        row('Cess (4%)', m(newR.breakdown.cess), m(oldR.breakdown.cess)),
+        row(tr('fin_tax_before'), m(newR.income), m(oldR.income)),
+        row(tr('fin_tax_deductions'), m(newR.income - newR.taxable), m(oldR.income - oldR.taxable)),
+        row(tr('fin_tax_taxable'), m(newR.taxable), m(oldR.taxable)),
+        row(tr('fin_tax_slabs'), m(newR.breakdown.slabTax), m(oldR.breakdown.slabTax)),
+        row(tr('fin_tax_rebate'), m(-newR.breakdown.rebate), m(-oldR.breakdown.rebate)),
+        row(tr('fin_tax_surcharge'), m(newR.breakdown.surcharge), m(oldR.breakdown.surcharge)),
+        row(tr('fin_tax_cess'), m(newR.breakdown.cess), m(oldR.breakdown.cess)),
         const Divider(height: 12),
-        row('Total tax a year', m(newR.total), m(oldR.total), strong: true),
-        row('Per month, estimate', m(newR.total ~/ 12), m(oldR.total ~/ 12), strong: true),
+        row(tr('fin_tax_total_year'), m(newR.total), m(oldR.total), strong: true),
+        row(tr('fin_tax_per_month'), m(newR.total ~/ 12), m(oldR.total ~/ 12), strong: true),
       ],
     );
   }

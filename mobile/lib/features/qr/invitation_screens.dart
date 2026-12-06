@@ -17,6 +17,7 @@ import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
 import '../property/map_picker.dart';
 import 'qr_common.dart';
+import '../../core/i18n.dart';
 
 /// Colour templates for the invitation card. Each is a background, text colour and accent.
 class InviteTemplate {
@@ -63,7 +64,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   }
 
   Future<void> _new() async {
-    final inv = await FormSheet.show<Invitation>(context, title: 'New invitation', child: const InvitationForm());
+    final inv = await FormSheet.show<Invitation>(context, title: tr('grp_invite_new'), child: const InvitationForm());
     if (inv == null) return;
     final next = [inv, ..._items];
     setState(() => _items = next);
@@ -75,9 +76,9 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: const Text('Wedding invitations')),
+      appBar: AppBar(title: Text(tr('grp_qr_wedding_title'))),
       floatingActionButton: _loaded
-          ? FloatingActionButton.extended(onPressed: _new, icon: const Icon(Icons.add_rounded), label: const Text('New invitation'))
+          ? FloatingActionButton.extended(onPressed: _new, icon: const Icon(Icons.add_rounded), label: Text(tr('grp_invite_new')))
           : null,
       body: !_loaded
           ? const LoadingBox()
@@ -87,8 +88,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                 MonovaCard(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    'Each invitation is one QR code that holds the whole invitation, so it works with no internet. '
-                    'Share it as a picture or save it as a PDF.',
+                    tr('grp_invite_intro'),
                     style: TextStyle(color: c.muted, height: 1.4),
                   ),
                 ),
@@ -96,9 +96,9 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
                 if (_items.isEmpty)
                   EmptyState(
                     icon: Icons.celebration_outlined,
-                    title: 'No invitation yet',
-                    message: 'Add the couple, the date, the venue and the schedule. A QR code is made for you.',
-                    actionLabel: 'Create the first invitation',
+                    title: tr('grp_invite_none_title'),
+                    message: tr('grp_invite_none_msg'),
+                    actionLabel: tr('grp_invite_create_first'),
                     onAction: _new,
                   )
                 else
@@ -171,7 +171,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   Future<void> _edit() async {
     final inv = _inv;
     if (inv == null) return;
-    final updated = await FormSheet.show<Invitation>(context, title: 'Edit invitation', child: InvitationForm(initial: inv));
+    final updated = await FormSheet.show<Invitation>(context, title: tr('grp_invite_edit'), child: InvitationForm(initial: inv));
     if (updated == null) return;
     await _save(updated);
   }
@@ -182,14 +182,14 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this invitation?'),
-        content: const Text('The invitation and its guest list will be removed from this phone.'),
+        title: Text(tr('grp_invite_delete_q')),
+        content: Text(tr('grp_invite_delete_msg')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -207,7 +207,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     try {
       final png = await captureQrPng(_cardKey);
       if (png == null) return;
-      await shareQrPng(png, fileName: 'invitation-${inv.id}.png', text: 'Wedding invitation: ${inv.bride} & ${inv.groom}');
+      await shareQrPng(png, fileName: 'invitation-${inv.id}.png', text: trf('grp_invite_share_text', {'bride': inv.bride, 'groom': inv.groom}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -225,8 +225,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     if (!_loaded) return const Scaffold(body: LoadingBox());
     if (inv == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Invitation')),
-        body: const EmptyState(icon: Icons.error_outline_rounded, title: 'Invitation not found', message: 'It may have been deleted.'),
+        appBar: AppBar(title: Text(tr('grp_invite_title'))),
+        body: EmptyState(icon: Icons.error_outline_rounded, title: tr('grp_invite_not_found'), message: tr('grp_may_be_deleted')),
       );
     }
     final template = inviteTemplates[inv.template.clamp(0, inviteTemplates.length - 1)];
@@ -235,8 +235,8 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
       appBar: AppBar(
         title: Text('${inv.bride} & ${inv.groom}'),
         actions: [
-          IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined), onPressed: _edit),
-          IconButton(tooltip: 'Delete', icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _delete),
+          IconButton(tooltip: tr('grp_edit'), icon: const Icon(Icons.edit_outlined), onPressed: _edit),
+          IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _delete),
         ],
       ),
       body: ListView(
@@ -247,7 +247,12 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
             children: [
               for (var i = 0; i < inviteTemplates.length; i++)
                 ChoiceChip(
-                  label: Text(inviteTemplates[i].name),
+                  label: Text(switch (inviteTemplates[i].name) {
+                    'Cream' => tr('grp_invite_t_cream'),
+                    'Midnight' => tr('grp_invite_t_midnight'),
+                    'Lavender' => tr('grp_invite_t_lavender'),
+                    final n => n,
+                  }),
                   selected: inv.template == i,
                   onSelected: (_) => _save(inv.copyWith(template: i)),
                 ),
@@ -265,24 +270,23 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
           FilledButton.icon(
             onPressed: problem != null || _busy ? null : () => _sharePicture(inv),
             icon: const Icon(Icons.share_rounded),
-            label: Text(_busy ? 'Making the picture…' : 'Share as picture (WhatsApp and more)'),
+            label: Text(_busy ? tr('grp_invite_making_picture') : tr('grp_invite_share_picture')),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: problem != null ? null : () => _savePdf(inv),
             icon: const Icon(Icons.picture_as_pdf_rounded),
-            label: const Text('Save or print as PDF'),
+            label: Text(tr('grp_invite_save_pdf')),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => context.push('/qr/guests/${inv.id}'),
             icon: const Icon(Icons.groups_2_outlined),
-            label: const Text('Guest list and entrance check-in'),
+            label: Text(tr('grp_invite_guest_list_btn')),
           ),
           const SizedBox(height: 12),
           Text(
-            'The QR code holds the full invitation, so a scan shows it even without internet. '
-            'Keep the picture or PDF to share; keep the schedule short so the code stays easy to scan.',
+            tr('grp_invite_bottom_note'),
             style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
           ),
         ],
@@ -309,7 +313,7 @@ class _InviteCard extends StatelessWidget {
         decoration: BoxDecoration(color: template.background, borderRadius: BorderRadius.circular(20)),
         child: Column(
           children: [
-            Text('Together with their families', textAlign: TextAlign.center, style: TextStyle(color: ink.withValues(alpha: 0.8), fontSize: 12)),
+            Text(tr('grp_invite_families'), textAlign: TextAlign.center, style: TextStyle(color: ink.withValues(alpha: 0.8), fontSize: 12)),
             const SizedBox(height: 8),
             Text(inv.bride, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: 26, fontWeight: FontWeight.w800)),
             Text('&', style: TextStyle(color: template.accent, fontSize: 20, fontWeight: FontWeight.w700)),
@@ -337,7 +341,7 @@ class _InviteCard extends StatelessWidget {
               child: QrImageView(data: invitationReadableText(inv), size: 200, errorCorrectionLevel: QrErrorCorrectLevel.M, backgroundColor: Colors.white),
             ),
             const SizedBox(height: 6),
-            Text('Scan with any phone camera, Google Lens or the Monova app', style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11)),
+            Text(tr('grp_invite_scan_with'), style: TextStyle(color: ink.withValues(alpha: 0.7), fontSize: 11)),
           ],
         ),
       ),
@@ -424,11 +428,11 @@ class _InvitationFormState extends State<InvitationForm> {
     final schedule = [for (final l in _schedule.text.split('\n')) if (l.trim().isNotEmpty) l.trim()];
     String? problem;
     if (bride.isEmpty || groom.isEmpty) {
-      problem = 'Enter both names.';
+      problem = tr('grp_invite_err_names');
     } else if (venue.isEmpty) {
-      problem = 'Enter the venue.';
+      problem = tr('grp_invite_err_venue');
     } else if (schedule.length > 12) {
-      problem = 'Keep the schedule to 12 lines or fewer.';
+      problem = tr('grp_invite_err_schedule');
     }
     final draft = Invitation(
       id: widget.initial?.id ?? _id(),
@@ -458,38 +462,38 @@ class _InvitationFormState extends State<InvitationForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _bride, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Bride name *')),
+        TextField(controller: _bride, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_bride'))),
         const SizedBox(height: 12),
-        TextField(controller: _groom, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Groom name *')),
+        TextField(controller: _groom, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_groom'))),
         const SizedBox(height: 12),
-        DateSelector(label: 'Wedding date', value: _date, firstYear: DateTime.now().year, lastYear: DateTime.now().year + 5, onChanged: (d) => setState(() => _date = d)),
+        DateSelector(label: tr('grp_invite_date'), value: _date, firstYear: DateTime.now().year, lastYear: DateTime.now().year + 5, onChanged: (d) => setState(() => _date = d)),
         const SizedBox(height: 12),
-        TextField(controller: _timings, decoration: const InputDecoration(labelText: 'Timings (for example 10:00 AM onwards)')),
+        TextField(controller: _timings, decoration: InputDecoration(labelText: tr('grp_invite_timings'))),
         const SizedBox(height: 12),
-        TextField(controller: _venue, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Venue *')),
+        TextField(controller: _venue, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_venue'))),
         const SizedBox(height: 12),
-        TextField(controller: _address, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Address and directions (optional)')),
+        TextField(controller: _address, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('grp_invite_address_opt'))),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _pickPoint,
           icon: const Icon(Icons.map_rounded, size: 18),
-          label: Text(_point == null ? 'Pin the venue on the map (optional)' : 'Venue pinned on the map'),
+          label: Text(_point == null ? tr('grp_invite_pin_venue') : tr('grp_invite_pinned')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _schedule,
           minLines: 3,
           maxLines: 6,
-          decoration: const InputDecoration(labelText: 'Schedule, one event per line', hintText: '10:00 Muhurtham\n19:30 Dinner', alignLabelWithHint: true),
+          decoration: InputDecoration(labelText: tr('grp_invite_schedule'), hintText: '10:00 Muhurtham\n19:30 Dinner', alignLabelWithHint: true),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _message, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Invitation message (optional)', alignLabelWithHint: true)),
+        TextField(controller: _message, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr('grp_invite_message_opt'), alignLabelWithHint: true)),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? 'Create invitation' : 'Save changes')),
+        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('grp_invite_create_btn') : tr('grp_invite_save_changes'))),
       ],
     );
   }

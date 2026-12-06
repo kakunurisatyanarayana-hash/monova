@@ -7,6 +7,7 @@ import '../../core/geo_place.dart';
 import '../../core/geo_service.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// The point the owner chose, and the address found there (null when the lookup needs internet and failed).
 class MapPick {
@@ -66,14 +67,14 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       setState(() {
         _results = found;
         _busy = false;
-        if (found.isEmpty) _message = 'No place found. Try the village, town or PIN code, or move the map.';
+        if (found.isEmpty) _message = tr('prop_map_no_place');
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _results = const [];
         _busy = false;
-        _message = 'Search needs internet. You can still move the map or type the address by hand.';
+        _message = tr('prop_map_search_offline');
       });
     }
   }
@@ -91,9 +92,9 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Location is turned off on this device. Move the map by hand instead.',
+              tr('prop_map_loc_off'),
             ),
           ),
         );
@@ -106,9 +107,9 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Location permission is off. Move the map by hand instead.',
+              tr('prop_map_perm_off'),
             ),
           ),
         );
@@ -125,7 +126,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'The device location could not be read. Move the map by hand. $e',
+            trf('prop_map_loc_fail', {'error': e}),
           ),
         ),
       );
@@ -158,7 +159,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
     final c = context.monova;
     final start = widget.initial ?? _indiaCentre;
     return Scaffold(
-      appBar: AppBar(title: const Text('Pick the location')),
+      appBar: AppBar(title: Text(tr('prop_map_title'))),
       body: Stack(
         children: [
           FlutterMap(
@@ -204,13 +205,13 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                           controller: _search,
                           textInputAction: TextInputAction.search,
                           onSubmitted: (_) => _runSearch(),
-                          decoration: const InputDecoration(
-                            labelText: 'Search village, town, locality or PIN',
+                          decoration: InputDecoration(
+                            labelText: tr('prop_map_search_label'),
                           ),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Search',
+                        tooltip: tr('prop_map_search'),
                         onPressed: _busy ? null : _runSearch,
                         icon: const Icon(Icons.search_rounded),
                       ),
@@ -259,7 +260,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Move the map so the pin is on the property. Maps need internet. Map data © OpenStreetMap contributors.',
+                    tr('prop_map_hint'),
                     style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
                   ),
                   const SizedBox(height: 10),
@@ -268,7 +269,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                       OutlinedButton.icon(
                         onPressed: _useDeviceLocation,
                         icon: const Icon(Icons.my_location_rounded, size: 18),
-                        label: const Text('My location'),
+                        label: Text(tr('prop_map_my_location')),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -276,8 +277,8 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                           onPressed: _busy ? null : _confirm,
                           child: Text(
                             _busy
-                                ? 'Looking up the address…'
-                                : 'Use this location',
+                                ? tr('prop_map_looking')
+                                : tr('prop_map_use'),
                           ),
                         ),
                       ),
@@ -368,7 +369,7 @@ class PropertyMapPreview extends StatelessWidget {
                 child: Text(
                   exact
                       ? '© OpenStreetMap'
-                      : 'Approximate area · © OpenStreetMap',
+                      : tr('prop_map_approx'),
                   style: TextStyle(color: c.muted, fontSize: 10),
                 ),
               ),

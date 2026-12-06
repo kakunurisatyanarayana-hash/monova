@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import '../../core/complaint_store.dart';
 import '../../core/complaints.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
+import '../../core/i18n_property.dart';
 import '../../core/property_money.dart';
 import '../../core/hostel_publish.dart';
 import '../../core/property_store.dart';
@@ -94,7 +96,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   Future<void> _addProperty() async {
     final result = await FormSheet.show<Object>(
       context,
-      title: 'Add a property',
+      title: tr('prop_add_property'),
       child: const _PropertyForm(),
     );
     if (result is! (Property, bool)) return;
@@ -108,14 +110,14 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
       await HostelPublish.publish(propertyId: property.id, name: property.name);
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Direct complaints are on for this hostel.'),
+          SnackBar(
+            content: Text(tr('prop_hostel_direct_on')),
           ),
         );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e Turn it on later from the hostel hub.')),
+          SnackBar(content: Text(trf('prop_hostel_direct_later', {'err': '$e'}))),
         );
       }
     }
@@ -125,22 +127,21 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   Widget build(BuildContext context) {
     final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: const Text('Property and rooms')),
+      appBar: AppBar(title: Text(tr('prop_title_rooms'))),
       floatingActionButton: _loaded && _error == null
           ? FloatingActionButton.extended(
               onPressed: _addProperty,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add property'),
+              label: Text(tr('prop_add_property')),
             )
           : null,
       body: !_loaded
           ? const LoadingBox()
           : _error != null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.error_outline_rounded,
-              title: 'Could not open properties',
-              message:
-                  'Nothing has been changed. Close and open the page again.',
+              title: tr('prop_err_open_props'),
+              message: tr('prop_err_nothing_changed'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -150,9 +151,9 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
                 if (_book.properties.isEmpty)
                   EmptyState(
                     icon: Icons.apartment_rounded,
-                    title: 'No property yet',
-                    message: 'Add a hotel, hostel, PG, apartment or individual property. Then add its rooms and people.',
-                    actionLabel: 'Add the first property',
+                    title: tr('prop_no_property_title'),
+                    message: tr('prop_none_yet_msg'),
+                    actionLabel: tr('prop_add_first_property'),
                     onAction: _addProperty,
                   )
                 else
@@ -211,7 +212,7 @@ class _PropertyTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${summary.totalRooms} rooms · ${summary.availableBeds} of ${summary.totalBeds} beds free · ${summary.activeTenants} living here',
+                  trf('prop_tile_summary', {'rooms': summary.totalRooms, 'free': summary.availableBeds, 'total': summary.totalBeds, 'living': summary.activeTenants}),
                   style: TextStyle(color: c.ink, fontSize: 12),
                 ),
               ],
@@ -312,8 +313,8 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('The change could not be saved. Please try again.'),
+          SnackBar(
+            content: Text(tr('prop_save_fail')),
           ),
         );
     }
@@ -322,7 +323,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   Future<void> _editProperty(Property p) async {
     final result = await FormSheet.show<Property>(
       context,
-      title: 'Edit property',
+      title: tr('prop_edit_property'),
       child: _PropertyForm(initial: p),
     );
     if (result == null) return;
@@ -339,21 +340,21 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete ${p.name}?'),
-        content: const Text(
-          'Its rooms, stays and people will be removed from this device. This cannot be undone.',
+        title: Text(trf('prop_delete_name_q', {'name': p.name})),
+        content: Text(
+          tr('prop_delete_prop_body'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.monova.expense,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -370,7 +371,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
         .toSet();
     final result = await FormSheet.show<Room>(
       context,
-      title: 'Add a room',
+      title: tr('prop_add_room'),
       child: _RoomForm(
         propertyId: p.id,
         existingNumbers: existing,
@@ -411,7 +412,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   Future<void> _openRoom(Room room) async {
     await FormSheet.show<void>(
       context,
-      title: 'Room ${room.number}',
+      title: trf('prop_room_n', {'n': room.number}),
       child: _RoomDetail(roomId: room.id, book: _book, onChanged: _apply),
     );
     await _load();
@@ -450,14 +451,13 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     final property = _book.propertyById(widget.id);
     if (_error != null || property == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Property')),
+        appBar: AppBar(title: Text(tr('prop_property'))),
         body: EmptyState(
           icon: Icons.error_outline_rounded,
           title: _error != null
-              ? 'Could not open this property'
-              : 'Property not found',
-          message:
-              'It may have been deleted. Go back and choose another property.',
+              ? tr('prop_err_open_this')
+              : tr('prop_not_found'),
+          message: tr('prop_deleted_choose'),
         ),
       );
     }
@@ -526,9 +526,9 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  heroFigure('Rooms', '${summary.totalRooms}'),
-                  heroFigure('Beds free', '${summary.availableBeds} of ${summary.totalBeds}'),
-                  heroFigure('Living here', '${summary.activeTenants}'),
+                  heroFigure(tr('prop_tab_rooms'), '${summary.totalRooms}'),
+                  heroFigure(tr('prop_f_beds_free'), trf('prop_free_of_total', {'free': summary.availableBeds, 'total': summary.totalBeds})),
+                  heroFigure(tr('prop_living_here'), '${summary.activeTenants}'),
                 ],
               ),
             ),
@@ -537,14 +537,14 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                filterChip('Available', summary.availableRooms, 'Available rooms'),
-                filterChip('Occupied', summary.occupiedRooms, 'Occupied rooms'),
-                filterChip('Partly', summary.partiallyOccupiedRooms, 'Partially occupied'),
-                filterChip('Reserved', summary.reservedRooms, 'Reserved rooms'),
-                filterChip('Maintenance', summary.maintenanceRooms, 'Under maintenance'),
-                filterChip('Beds free', summary.availableBeds, 'Available beds'),
+                filterChip(tr('prop_f_available'), summary.availableRooms, 'Available rooms'),
+                filterChip(tr('prop_f_occupied'), summary.occupiedRooms, 'Occupied rooms'),
+                filterChip(tr('prop_f_partly'), summary.partiallyOccupiedRooms, 'Partially occupied'),
+                filterChip(tr('prop_f_reserved'), summary.reservedRooms, 'Reserved rooms'),
+                filterChip(tr('prop_f_maint'), summary.maintenanceRooms, 'Under maintenance'),
+                filterChip(tr('prop_f_beds_free'), summary.availableBeds, 'Available beds'),
                 if (_quick != null)
-                  ActionChip(label: const Text('Show all rooms'), onPressed: () => _applyTile('Total rooms')),
+                  ActionChip(label: Text(tr('prop_show_all_rooms')), onPressed: () => _applyTile('Total rooms')),
               ],
             ),
             const SizedBox(height: 12),
@@ -554,7 +554,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _addRoom(property),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Add room'),
+                    label: Text(tr('prop_add_room_short')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -562,7 +562,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => context.push('/property/${property.id}/complaints'),
                     icon: const Icon(Icons.report_outlined),
-                    label: Text(openComplaintCount > 0 ? 'Complaints ($openComplaintCount)' : 'Complaints'),
+                    label: Text(openComplaintCount > 0 ? trf('prop_complaints_n', {'n': openComplaintCount}) : tr('prop_complaints')),
                   ),
                 ),
               ],
@@ -571,9 +571,9 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
             if (summary.rooms.isEmpty)
               EmptyState(
                 icon: Icons.meeting_room_outlined,
-                title: 'No rooms yet',
-                message: 'Add the rooms in this property. Choose how many people share each room.',
-                actionLabel: 'Add a room',
+                title: tr('prop_no_rooms_yet'),
+                message: tr('prop_no_rooms_msg'),
+                actionLabel: tr('prop_add_room'),
                 onAction: () => _addRoom(property),
               )
             else
@@ -596,15 +596,15 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           children: [
             SectionTitle(
-              'People',
-              action: 'Add person',
+              tr('prop_tab_people'),
+              action: tr('prop_add_person'),
               onAction: () => _addPerson(property),
             ),
             const SizedBox(height: 8),
             if (people.isEmpty)
               MonovaCard(
                 child: Text(
-                  'No people added yet. Add a guest, tenant or family member from contacts or type their details.',
+                  tr('prop_no_people_msg'),
                   style: TextStyle(color: c.muted),
                 ),
               )
@@ -633,12 +633,12 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
                 const SizedBox(height: 8),
               ],
             const SizedBox(height: 18),
-            const SectionTitle('Upcoming vacancies'),
+            SectionTitle(tr('prop_upcoming_vacancies')),
             const SizedBox(height: 8),
             if (summary.upcomingVacancies.isEmpty)
               MonovaCard(
                 child: Text(
-                  'Nobody is due to leave in the next $vacancyWindowDays days.',
+                  trf('prop_nobody_leaving', {'days': vacancyWindowDays}),
                   style: TextStyle(color: c.muted),
                 ),
               )
@@ -648,8 +648,8 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
                   stay: t,
                   room: _book.roomById(t.roomId),
                   line: t.expectedCheckout == null
-                      ? 'No expected checkout date'
-                      : 'Expected to leave ${dayLabel(t.expectedCheckout!)}',
+                      ? tr('prop_no_expected_checkout')
+                      : trf('prop_expected_leave', {'date': dayLabel(t.expectedCheckout!)}),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -666,13 +666,13 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               payments: paymentsOf(_book, property.id),
               onChanged: _apply,
               propertyId: property.id,
-              title: 'Transactions and expenses',
+              title: tr('prop_tx_and_expenses'),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: () => showBillSplit(context, _book, property),
               icon: const Icon(Icons.call_split_rounded),
-              label: const Text('Split a bill among tenants'),
+              label: Text(tr('prop_split_bill')),
             ),
           ],
         );
@@ -689,7 +689,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Guest details at this hotel are erased $guestRetentionDays days after each guest checks out.',
+                        trf('prop_guest_erase_note', {'days': guestRetentionDays}),
                         style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
                       ),
                     ),
@@ -698,30 +698,30 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               ),
               const SizedBox(height: 14),
             ],
-            const SectionTitle('Recently vacated'),
+            SectionTitle(tr('prop_recently_vacated')),
             const SizedBox(height: 8),
             if (vacated.isEmpty)
-              MonovaCard(child: Text('No checkouts yet.', style: TextStyle(color: c.muted)))
+              MonovaCard(child: Text(tr('prop_no_checkouts'), style: TextStyle(color: c.muted)))
             else
               for (final t in vacated.take(5)) ...[
                 _StayTile(
                   stay: t,
                   room: _book.roomById(t.roomId),
-                  line: 'Left ${dayLabel(t.actualCheckout!)}',
+                  line: trf('prop_left_on', {'date': dayLabel(t.actualCheckout!)}),
                 ),
                 const SizedBox(height: 8),
               ],
             const SizedBox(height: 18),
-            const SectionTitle('Recent check-ins'),
+            SectionTitle(tr('prop_recent_checkins')),
             const SizedBox(height: 8),
             if (arrivals.isEmpty)
-              MonovaCard(child: Text('No check-ins yet.', style: TextStyle(color: c.muted)))
+              MonovaCard(child: Text(tr('prop_no_checkins'), style: TextStyle(color: c.muted)))
             else
               for (final t in arrivals.take(5)) ...[
                 _StayTile(
                   stay: t,
                   room: _book.roomById(t.roomId),
-                  line: 'Checked in ${dayLabel(t.checkIn)}',
+                  line: trf('prop_checked_in_on', {'date': dayLabel(t.checkIn)}),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -735,33 +735,33 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
           title: Text(property.name),
           actions: [
             IconButton(
-              tooltip: 'Hostel summary, complaints and reviews',
+              tooltip: tr('prop_tip_hub'),
               icon: const Icon(Icons.dashboard_customize_outlined),
               onPressed: () => context.push('/property/${property.id}/hub'),
             ),
             IconButton(
-              tooltip: 'Edit property',
+              tooltip: tr('prop_edit_property'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => _editProperty(property),
             ),
             PopupMenuButton<String>(
-              tooltip: 'More',
+              tooltip: tr('prop_tip_more'),
               onSelected: (v) {
                 if (v == 'delete') _deleteProperty(property);
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Delete property')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'delete', child: Text(tr('prop_delete_property'))),
               ],
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: 'Rooms'),
-              Tab(text: 'People'),
-              Tab(text: 'Money'),
-              Tab(text: 'History'),
+              Tab(text: tr('prop_tab_rooms')),
+              Tab(text: tr('prop_tab_people')),
+              Tab(text: tr('prop_tab_money')),
+              Tab(text: tr('prop_history')),
             ],
           ),
         ),
@@ -871,7 +871,7 @@ class _FilterBox<T> extends StatelessWidget {
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
         items: [
-          DropdownMenuItem<T?>(value: null, child: Text('All')),
+          DropdownMenuItem<T?>(value: null, child: Text(tr('prop_all'))),
           for (final i in items)
             DropdownMenuItem<T?>(
               value: i,
@@ -897,7 +897,7 @@ Future<PropertyBook?> editRoomFlow(
   };
   final updated = await FormSheet.show<Room>(
     context,
-    title: 'Edit room ${room.number}',
+    title: trf('prop_edit_room_n', {'n': room.number}),
     child: _RoomForm(
       propertyId: room.propertyId,
       existingNumbers: others,
@@ -935,21 +935,21 @@ Future<PropertyBook?> deleteRoomFlow(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('Delete room ${room.number}?'),
-      content: const Text(
-        'The room will be hidden from the dashboard. Its past stays stay in the history.',
+      title: Text(trf('prop_delete_room_q', {'n': room.number})),
+      content: Text(
+        tr('prop_delete_room_body'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: Text(tr('common_cancel')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: context.monova.expense,
           ),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Delete'),
+          child: Text(tr('common_delete')),
         ),
       ],
     ),
@@ -990,8 +990,8 @@ class _RoomTile extends StatelessWidget {
         ? c.expense
         : _statusColor(c, snapshot.status);
     final bedLine = room.wholeRoomRental
-        ? (snapshot.hasOccupants ? 'Whole room let' : 'Whole room free')
-        : '${snapshot.availableBeds} of ${room.beds} beds free · ${room.beds} sharing';
+        ? (snapshot.hasOccupants ? tr('prop_whole_let') : tr('prop_whole_free'))
+        : trf('prop_beds_free_sharing', {'free': snapshot.availableBeds, 'total': room.beds, 'sharing': room.beds});
     final names = [for (final t in snapshot.occupants) t.name].join(', ');
     return MonovaCard(
       onTap: onTap,
@@ -1017,7 +1017,7 @@ class _RoomTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${floorLabel(room.floor)} · ${room.type}',
+                  '${floorLabel(room.floor)} · ${propLabel(room.type)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
@@ -1031,7 +1031,7 @@ class _RoomTile extends StatelessWidget {
                   ),
                 if (openComplaints > 0)
                   Text(
-                    '$openComplaints open complaint${openComplaints == 1 ? '' : 's'}',
+                    openComplaints == 1 ? tr('prop_open_complaint_one') : trf('prop_open_complaints_n', {'n': openComplaints}),
                     style: TextStyle(
                       color: c.expense,
                       fontSize: 12,
@@ -1048,7 +1048,7 @@ class _RoomTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
-              roomStatusLabel(snapshot.status),
+              propLabel(roomStatusLabel(snapshot.status)),
               style: TextStyle(
                 color: color,
                 fontSize: 11,
@@ -1057,7 +1057,7 @@ class _RoomTile extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Room options',
+            tooltip: tr('prop_room_options'),
             icon: Icon(Icons.more_vert_rounded, color: c.muted),
             onSelected: (v) {
               switch (v) {
@@ -1071,20 +1071,20 @@ class _RoomTile extends StatelessWidget {
             },
             itemBuilder: (_) => [
               if (onEdit != null)
-                const PopupMenuItem(value: 'edit', child: Text('Edit room')),
+                PopupMenuItem(value: 'edit', child: Text(tr('prop_edit_room'))),
               if (onMaintenance != null)
                 PopupMenuItem(
                   value: 'maintenance',
                   child: Text(
                     room.maintenance
-                        ? 'Finish maintenance'
-                        : 'Mark under maintenance',
+                        ? tr('prop_finish_maint')
+                        : tr('prop_mark_maint'),
                   ),
                 ),
               if (onDelete != null)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'delete',
-                  child: Text('Delete room'),
+                  child: Text(tr('prop_delete_room')),
                 ),
             ],
           ),
@@ -1160,14 +1160,14 @@ class _VacancyBoardState extends State<_VacancyBoard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Sharing', style: label),
+          Text(tr('prop_sharing'), style: label),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('All'),
+                label: Text(tr('prop_all')),
                 selected: _sharing == null,
                 onSelected: (_) => setState(() => _sharing = null),
               ),
@@ -1180,29 +1180,29 @@ class _VacancyBoardState extends State<_VacancyBoard> {
             ],
           ),
           const SizedBox(height: 12),
-          Text('Vacancy', style: label),
+          Text(tr('prop_vacancy'), style: label),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('All rooms'),
+                label: Text(tr('prop_all_rooms')),
                 selected: _vacancy == 'all',
                 onSelected: (_) => setState(() => _vacancy = 'all'),
               ),
               ChoiceChip(
-                label: const Text('Vacant beds'),
+                label: Text(tr('prop_vacant_beds')),
                 selected: _vacancy == 'bed',
                 onSelected: (_) => setState(() => _vacancy = 'bed'),
               ),
               ChoiceChip(
-                label: const Text('Full'),
+                label: Text(tr('prop_full')),
                 selected: _vacancy == 'full',
                 onSelected: (_) => setState(() => _vacancy = 'full'),
               ),
               ChoiceChip(
-                label: const Text('Whole room free'),
+                label: Text(tr('prop_whole_free')),
                 selected: _vacancy == 'empty',
                 onSelected: (_) => setState(() => _vacancy = 'empty'),
               ),
@@ -1210,7 +1210,7 @@ class _VacancyBoardState extends State<_VacancyBoard> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Showing ${shown.length} of ${widget.rooms.length} rooms',
+            trf('prop_showing', {'shown': shown.length, 'total': widget.rooms.length}),
             style: TextStyle(
               color: c.muted,
               fontSize: 12,
@@ -1220,7 +1220,7 @@ class _VacancyBoardState extends State<_VacancyBoard> {
           const SizedBox(height: 8),
           if (shown.isEmpty)
             Text(
-              'No room matches these filters.',
+              tr('prop_no_room_match'),
               style: TextStyle(color: c.muted),
             )
           else
@@ -1261,8 +1261,8 @@ class _RoomBedTile extends StatelessWidget {
         snapshot.availableBeds > 0 ||
         (room.wholeRoomRental && !snapshot.hasOccupants);
     final beds = room.wholeRoomRental
-        ? (snapshot.hasOccupants ? 'Whole room let' : 'Whole room free')
-        : '${snapshot.availableBeds} of ${room.beds} beds free';
+        ? (snapshot.hasOccupants ? tr('prop_whole_let') : tr('prop_whole_free'))
+        : trf('prop_beds_free_of', {'free': snapshot.availableBeds, 'total': room.beds});
     return Material(
       color: c.glassFill,
       shape: RoundedRectangleBorder(
@@ -1284,7 +1284,7 @@ class _RoomBedTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Room ${room.number}',
+                      trf('prop_room_n', {'n': room.number}),
                       style: TextStyle(
                         color: c.ink,
                         fontWeight: FontWeight.w800,
@@ -1303,7 +1303,7 @@ class _RoomBedTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
-                        '$open open',
+                        trf('prop_open_badge', {'n': open}),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
@@ -1315,7 +1315,7 @@ class _RoomBedTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${floorLabel(room.floor)} · ${room.beds} sharing',
+                trf('prop_floor_sharing', {'floor': floorLabel(room.floor), 'n': room.beds}),
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
               const Spacer(),
@@ -1328,7 +1328,7 @@ class _RoomBedTile extends StatelessWidget {
                 ),
               ),
               Text(
-                roomStatusLabel(snapshot.status),
+                propLabel(roomStatusLabel(snapshot.status)),
                 style: TextStyle(color: c.muted, fontSize: 11),
               ),
             ],
@@ -1368,7 +1368,7 @@ class _StayTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${room == null ? 'Room deleted' : 'Room ${room!.number}${stay.wholeRoom ? '' : ', bed ${stay.bed}'}'} · $line',
+                  '${room == null ? tr('prop_room_deleted') : stay.wholeRoom ? trf('prop_room_n', {'n': room!.number}) : trf('prop_room_bed', {'n': room!.number, 'b': stay.bed})} · $line',
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],
@@ -1376,7 +1376,7 @@ class _StayTile extends StatelessWidget {
           ),
           if (stay.vacatingSoon)
             Text(
-              'Vacating soon',
+              tr('prop_vacating_soon'),
               style: TextStyle(
                 color: c.warning,
                 fontSize: 11,
@@ -1419,7 +1419,7 @@ class _RoomDetailState extends State<_RoomDetail> {
     final withPerson0 = withPerson(_book, person);
     final stay = await FormSheet.show<Tenancy>(
       context,
-      title: 'Check in ${person.name}',
+      title: trf('prop_checkin_name', {'name': person.name}),
       child: _CheckInForm(
         room: room,
         tenancies: withPerson0.tenancies,
@@ -1434,7 +1434,7 @@ class _RoomDetailState extends State<_RoomDetail> {
   Future<void> _checkOut(Tenancy stay) async {
     final result = await FormSheet.show<Tenancy>(
       context,
-      title: 'Check out ${stay.name}',
+      title: trf('prop_checkout_name', {'name': stay.name}),
       child: _CheckOutForm(stay: stay),
     );
     if (result == null) return;
@@ -1487,9 +1487,9 @@ class _RoomDetailState extends State<_RoomDetail> {
     final c = context.monova;
     final room = _book.roomById(widget.roomId);
     if (room == null || room.archived) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('This room has been deleted.'),
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(tr('prop_room_deleted_msg')),
       );
     }
     final snap = snapshotRoom(room, _book.tenancies, DateTime.now());
@@ -1517,7 +1517,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Free',
+                          tr('prop_free'),
                           style: TextStyle(
                             color: c.income,
                             fontWeight: FontWeight.w700,
@@ -1542,7 +1542,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            'Since ${dayLabel(stay.checkIn)}${stay.expectedCheckout == null ? '' : ' · leaves ${dayLabel(stay.expectedCheckout!)}'}',
+                            '${trf('prop_since_date', {'date': dayLabel(stay.checkIn)})}${stay.expectedCheckout == null ? '' : ' · ${trf('prop_leaves_date', {'date': dayLabel(stay.expectedCheckout!)})}'}',
                             style: TextStyle(color: c.muted, fontSize: 12),
                           ),
                         ],
@@ -1552,13 +1552,13 @@ class _RoomDetailState extends State<_RoomDetail> {
             if (stay == null)
               FilledButton.tonal(
                 onPressed: () => _addToBed(room, bed),
-                child: const Text('Add person'),
+                child: Text(tr('prop_add_person')),
               )
             else ...[
               IconButton(
                 tooltip: stay.vacatingSoon
-                    ? 'Clear vacating soon'
-                    : 'Mark vacating soon',
+                    ? tr('prop_clear_vacating')
+                    : tr('prop_mark_vacating'),
                 icon: Icon(
                   stay.vacatingSoon ? Icons.flag_rounded : Icons.flag_outlined,
                   color: c.warning,
@@ -1567,7 +1567,7 @@ class _RoomDetailState extends State<_RoomDetail> {
               ),
               FilledButton.tonal(
                 onPressed: () => _checkOut(stay),
-                child: const Text('Check out'),
+                child: Text(tr('prop_check_out')),
               ),
             ],
           ],
@@ -1581,11 +1581,11 @@ class _RoomDetailState extends State<_RoomDetail> {
       for (final t in snap.occupants) {
         if (t.wholeRoom) whole = t;
       }
-      rows.add(slot('Whole room', whole, 0));
+      rows.add(slot(tr('prop_whole_room'), whole, 0));
     } else {
       final occupantOf = {for (final t in snap.occupants) t.bed: t};
       for (var b = 1; b <= room.beds; b++) {
-        rows.add(slot('Bed $b of ${room.beds}', occupantOf[b], b));
+        rows.add(slot(trf('prop_bed_of',{'b': b, 'n': room.beds}), occupantOf[b], b));
       }
     }
 
@@ -1601,7 +1601,7 @@ class _RoomDetailState extends State<_RoomDetail> {
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Text(
-                roomStatusLabel(snap.status),
+                propLabel(roomStatusLabel(snap.status)),
                 style: TextStyle(
                   color: statusColor,
                   fontWeight: FontWeight.w700,
@@ -1611,7 +1611,7 @@ class _RoomDetailState extends State<_RoomDetail> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${floorLabel(room.floor)} · ${room.type} · ${room.wholeRoomRental ? 'rented as a whole room' : '${room.beds} sharing, rented per bed'}',
+                '${floorLabel(room.floor)} · ${propLabel(room.type)} · ${room.wholeRoomRental ? tr('prop_rented_whole') : trf('prop_rented_per_bed',{'n': room.beds})}',
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
             ),
@@ -1622,16 +1622,16 @@ class _RoomDetailState extends State<_RoomDetail> {
         const SizedBox(height: 6),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Under maintenance'),
-          subtitle: const Text('A room under maintenance cannot be let out.'),
+          title: Text(tr('prop_under_maint')),
+          subtitle: Text(tr('prop_maint_sub')),
           value: room.maintenance,
           onChanged: (v) => _setRoom(room, maintenance: v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Temporarily unavailable'),
-          subtitle: const Text(
-            'Use for any other reason the room must not be let out.',
+          title: Text(tr('prop_temp_unavail')),
+          subtitle: Text(
+            tr('prop_temp_unavail_sub'),
           ),
           value: room.unavailable,
           onChanged: (v) => _setRoom(room, unavailable: v),
@@ -1643,7 +1643,7 @@ class _RoomDetailState extends State<_RoomDetail> {
               child: OutlinedButton.icon(
                 onPressed: () => _editRoom(room),
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit room'),
+                label: Text(tr('prop_edit_room')),
               ),
             ),
             const SizedBox(width: 10),
@@ -1651,7 +1651,7 @@ class _RoomDetailState extends State<_RoomDetail> {
               child: OutlinedButton.icon(
                 onPressed: () => _deleteRoom(room),
                 icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-                label: Text('Delete room', style: TextStyle(color: c.expense)),
+                label: Text(tr('prop_delete_room'), style: TextStyle(color: c.expense)),
               ),
             ),
           ],
@@ -1766,16 +1766,16 @@ class _CheckInFormState extends State<_CheckInForm> {
         if (!room.wholeRoomRental)
           DropdownButtonFormField<int>(
             initialValue: _bed,
-            decoration: const InputDecoration(labelText: 'Bed'),
+            decoration: InputDecoration(labelText: tr('prop_bed')),
             items: [
               for (var b = 1; b <= room.beds; b++)
-                DropdownMenuItem(value: b, child: Text('Bed $b')),
+                DropdownMenuItem(value: b, child: Text(trf('prop_bed_n', {'n': b}))),
             ],
             onChanged: (v) => setState(() => _bed = v ?? _bed),
           ),
         if (!room.wholeRoomRental) const SizedBox(height: 12),
         DateSelector(
-          label: 'Check-in date',
+          label: tr('prop_checkin_date'),
           value: _checkIn,
           firstYear: 2020,
           onChanged: (d) => setState(() => _checkIn = d),
@@ -1783,13 +1783,13 @@ class _CheckInFormState extends State<_CheckInForm> {
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Set an expected checkout date'),
+          title: Text(tr('prop_set_expected')),
           value: _useExpected,
           onChanged: (v) => setState(() => _useExpected = v),
         ),
         if (_useExpected)
           DateSelector(
-            label: 'Expected checkout',
+            label: tr('prop_expected_checkout'),
             value: _expected,
             firstYear: 2020,
             onChanged: (d) => setState(() => _expected = d),
@@ -1800,7 +1800,7 @@ class _CheckInFormState extends State<_CheckInForm> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
           decoration: InputDecoration(
-            labelText: 'Rent or tariff (${room.billing.toLowerCase()})',
+            labelText: trf('prop_rent_billing',{'billing': propLabel(room.billing).toLowerCase()}),
             prefixText: '₹ ',
           ),
         ),
@@ -1814,8 +1814,8 @@ class _CheckInFormState extends State<_CheckInForm> {
                   decimal: true,
                 ),
                 inputFormatters: amountFormatters,
-                decoration: const InputDecoration(
-                  labelText: 'Advance paid',
+                decoration: InputDecoration(
+                  labelText: tr('prop_advance_paid'),
                   prefixText: '₹ ',
                 ),
               ),
@@ -1828,8 +1828,8 @@ class _CheckInFormState extends State<_CheckInForm> {
                   decimal: true,
                 ),
                 inputFormatters: amountFormatters,
-                decoration: const InputDecoration(
-                  labelText: 'Deposit',
+                decoration: InputDecoration(
+                  labelText: tr('prop_deposit'),
                   prefixText: '₹ ',
                 ),
               ),
@@ -1839,14 +1839,14 @@ class _CheckInFormState extends State<_CheckInForm> {
         const SizedBox(height: 12),
         TextField(
           controller: _notes,
-          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+          decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Confirm allocation')),
+        FilledButton(onPressed: _save, child: Text(tr('prop_confirm_alloc'))),
       ],
     );
   }
@@ -1904,18 +1904,18 @@ class _CheckOutFormState extends State<_CheckOutForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Checked in ${dayLabel(stay.checkIn)}',
+                trf('prop_checked_in_on', {'date': dayLabel(stay.checkIn)}),
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
               const SizedBox(height: 4),
-              Text('Deposit received: ${money(stay.depositCents / 100)}'),
-              Text('Advance paid: ${money(stay.advanceCents / 100)}'),
+              Text('${tr('prop_pay_deposit_received')}: ${money(stay.depositCents / 100)}'),
+              Text('${tr('prop_pay_advance_received')}: ${money(stay.advanceCents / 100)}'),
             ],
           ),
         ),
         const SizedBox(height: 12),
         DateSelector(
-          label: 'Checkout date',
+          label: tr('prop_checkout_date'),
           value: _on,
           firstYear: 2020,
           onChanged: (d) => setState(() => _on = d),
@@ -1925,8 +1925,8 @@ class _CheckOutFormState extends State<_CheckOutForm> {
           controller: _deduction,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Deduction from deposit',
+          decoration: InputDecoration(
+            labelText: tr('prop_deduction'),
             prefixText: '₹ ',
           ),
           onChanged: (_) => setState(() {}),
@@ -1934,15 +1934,15 @@ class _CheckOutFormState extends State<_CheckOutForm> {
         const SizedBox(height: 12),
         TextField(
           controller: _reason,
-          decoration: const InputDecoration(
-            labelText: 'Reason for deduction (optional)',
+          decoration: InputDecoration(
+            labelText: tr('prop_deduction_reason'),
           ),
         ),
         const SizedBox(height: 12),
         Text(
           refund >= 0
-              ? 'Refund to ${stay.name}: ${money(refund / 100)}'
-              : '${stay.name} still owes: ${money(-refund / 100)}',
+              ? trf('prop_refund_to', {'name': stay.name, 'amt': money(refund / 100)})
+              : trf('prop_still_owes', {'name': stay.name, 'amt': money(-refund / 100)}),
           style: TextStyle(
             color: refund >= 0 ? c.income : c.expense,
             fontWeight: FontWeight.w700,
@@ -1953,7 +1953,7 @@ class _CheckOutFormState extends State<_CheckOutForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Confirm checkout')),
+        FilledButton(onPressed: _save, child: Text(tr('prop_confirm_checkout'))),
       ],
     );
   }
@@ -2015,25 +2015,25 @@ class _RoomFormState extends State<_RoomForm> {
     final floor = _floorValue;
     final beds = _beds;
     if (number.isEmpty) {
-      setState(() => _error = 'Enter the room number or name.');
+      setState(() => _error = tr('prop_err_room_no'));
       return;
     }
     if (widget.existingNumbers.contains(number.toLowerCase())) {
-      setState(() => _error = 'Room $number already exists in this property.');
+      setState(() => _error = trf('prop_err_room_exists',{'n': number}));
       return;
     }
     if (floor < -5 || floor > 200) {
       setState(
-        () => _error = 'Enter the floor: 0 for ground, 1 for 1st floor, 2 for 2nd floor, and -1 for basement.',
+        () => _error = tr('prop_err_floor'),
       );
       return;
     }
     if (_more && beds < 7) {
-      setState(() => _error = 'Enter 7 or more, or pick a number from 1 to 6.');
+      setState(() => _error = tr('prop_err_seven'));
       return;
     }
     if (beds < 1 || beds > 200) {
-      setState(() => _error = 'Enter between 1 and 200 people.');
+      setState(() => _error = tr('prop_err_people_range'));
       return;
     }
     final base = widget.initial;
@@ -2066,9 +2066,9 @@ class _RoomFormState extends State<_RoomForm> {
         TextField(
           controller: _number,
           autofocus: widget.initial == null,
-          decoration: const InputDecoration(
-            labelText: 'Room number or name',
-            hintText: '101, Garden view',
+          decoration: InputDecoration(
+            labelText: tr('prop_room_number_label'),
+            hintText: tr('prop_room_example'),
           ),
         ),
         const SizedBox(height: 12),
@@ -2077,9 +2077,9 @@ class _RoomFormState extends State<_RoomForm> {
           initialValue: _floorValue,
           isExpanded: true,
           menuMaxHeight: 320,
-          decoration: const InputDecoration(
-            labelText: 'Floor',
-            helperText: 'Choose the floor the room is on',
+          decoration: InputDecoration(
+            labelText: tr('prop_floor'),
+            helperText: tr('prop_floor_help'),
           ),
           items: [
             for (final f in roomFloorOptions(
@@ -2094,7 +2094,7 @@ class _RoomFormState extends State<_RoomForm> {
         ),
         const SizedBox(height: 14),
         Text(
-          'Sharing: how many people share this room',
+          tr('prop_sharing_help'),
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         const SizedBox(height: 8),
@@ -2104,7 +2104,7 @@ class _RoomFormState extends State<_RoomForm> {
           children: [
             for (var n = 1; n <= 6; n++)
               ChoiceChip(
-                label: Text(n == 1 ? '1 · single' : '$n'),
+                label: Text(n == 1 ? tr('prop_one_single') : '$n'),
                 selected: !_more && _beds == n,
                 onSelected: (_) => setState(() {
                   _more = false;
@@ -2112,7 +2112,7 @@ class _RoomFormState extends State<_RoomForm> {
                 }),
               ),
             ChoiceChip(
-              label: const Text('7 or more'),
+              label: Text(tr('prop_seven_more')),
               selected: _more,
               onSelected: (_) => setState(() {
                 _more = true;
@@ -2127,8 +2127,8 @@ class _RoomFormState extends State<_RoomForm> {
             controller: _moreCtrl,
             keyboardType: TextInputType.number,
             inputFormatters: wholeNumberFormatters,
-            decoration: const InputDecoration(
-              labelText: 'Number of people (7 or more)',
+            decoration: InputDecoration(
+              labelText: tr('prop_people_seven'),
             ),
             onChanged: (v) =>
                 setState(() => _beds = int.tryParse(v.trim()) ?? _beds),
@@ -2137,11 +2137,11 @@ class _RoomFormState extends State<_RoomForm> {
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Rent the whole room'),
+          title: Text(tr('prop_rent_whole')),
           subtitle: Text(
             _whole
-                ? 'The whole room is rented to one party. Turn this off for a hostel or PG, where each bed is rented separately.'
-                : 'Each bed is rented to a different person. Turn on only if one party takes the whole room.',
+                ? tr('prop_rent_whole_on')
+                : tr('prop_rent_whole_off'),
           ),
           value: _whole,
           onChanged: (v) => setState(() => _whole = v),
@@ -2155,8 +2155,8 @@ class _RoomFormState extends State<_RoomForm> {
                   decimal: true,
                 ),
                 inputFormatters: amountFormatters,
-                decoration: const InputDecoration(
-                  labelText: 'Rent or tariff',
+                decoration: InputDecoration(
+                  labelText: tr('prop_rent_tariff'),
                   prefixText: '₹ ',
                 ),
               ),
@@ -2165,10 +2165,10 @@ class _RoomFormState extends State<_RoomForm> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _billing,
-                decoration: const InputDecoration(labelText: 'Billed'),
+                decoration: InputDecoration(labelText: tr('prop_billed')),
                 items: [
                   for (final b in billingTypes)
-                    DropdownMenuItem(value: b, child: Text(b)),
+                    DropdownMenuItem(value: b, child: Text(propLabel(b))),
                 ],
                 onChanged: (v) => setState(() => _billing = v ?? _billing),
               ),
@@ -2178,15 +2178,15 @@ class _RoomFormState extends State<_RoomForm> {
         const SizedBox(height: 12),
         TextField(
           controller: _amenities,
-          decoration: const InputDecoration(
-            labelText: 'Amenities (optional)',
-            hintText: 'Attached bath, Wi-Fi, AC',
+          decoration: InputDecoration(
+            labelText: tr('prop_amenities_opt'),
+            hintText: tr('prop_amenities_hint'),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _notes,
-          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+          decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -2195,7 +2195,7 @@ class _RoomFormState extends State<_RoomForm> {
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
-          child: Text(widget.initial == null ? 'Save room' : 'Save changes'),
+          child: Text(widget.initial == null ? tr('prop_save_room') : tr('prop_save_changes')),
         ),
       ],
     );
@@ -2339,9 +2339,9 @@ class _PropertyFormState extends State<_PropertyForm> {
     });
     if (pick.place == null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'The point is saved. The address could not be looked up, so type it in.',
+            tr('prop_point_saved_no_addr'),
           ),
         ),
       );
@@ -2358,11 +2358,11 @@ class _PropertyFormState extends State<_PropertyForm> {
     final lng = lngText.isEmpty ? null : double.tryParse(lngText);
     String? problem;
     if (name.isEmpty) {
-      problem = 'Give the property a name, for example "Monova Residency".';
+      problem = tr('prop_err_name_prop');
     } else if (floors == null || floors < 1 || floors > 200) {
-      problem = 'Enter the number of floors (1 or more).';
+      problem = tr('prop_err_floors');
     } else if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin)) {
-      problem = 'The PIN code is 6 digits.';
+      problem = tr('prop_err_pin');
     } else if ((latText.isNotEmpty || lngText.isNotEmpty) &&
         (lat == null ||
             lng == null ||
@@ -2370,12 +2370,12 @@ class _PropertyFormState extends State<_PropertyForm> {
             lat > 90 ||
             lng < -180 ||
             lng > 180)) {
-      problem = 'Enter both latitude (-90 to 90) and longitude (-180 to 180), or leave both empty.';
+      problem = tr('prop_err_latlng');
     } else if (_ownerName.text.trim().isEmpty ||
         !_validPhone(_ownerPhone.text)) {
-      problem = 'Enter the owner\'s name and a mobile number with at least 10 digits.';
+      problem = tr('prop_err_owner');
     } else if (_ownerAddress.text.trim().isEmpty) {
-      problem = 'Enter the owner\'s address.';
+      problem = tr('prop_err_owner_addr');
     }
     if (problem != null) {
       setState(() => _error = problem);
@@ -2419,7 +2419,7 @@ class _PropertyFormState extends State<_PropertyForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'What kind of property is it?',
+          tr('prop_kind_q'),
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         const SizedBox(height: 8),
@@ -2429,7 +2429,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           children: [
             for (final cat in propertyCategories)
               ChoiceChip(
-                label: Text(cat),
+                label: Text(propLabel(cat)),
                 selected: _category == cat,
                 onSelected: (_) => setState(() => _category = cat),
               ),
@@ -2440,11 +2440,11 @@ class _PropertyFormState extends State<_PropertyForm> {
           controller: _name,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Property name *'),
+          decoration: InputDecoration(labelText: tr('prop_name_req')),
         ),
         const SizedBox(height: 14),
         Text(
-          'Address',
+          tr('prop_address'),
           style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
         ),
         const SizedBox(height: 8),
@@ -2452,14 +2452,14 @@ class _PropertyFormState extends State<_PropertyForm> {
           onPressed: _pickOnMap,
           icon: const Icon(Icons.map_rounded, size: 18),
           label: Text(
-            hasPoint ? 'Change location on map' : 'Pick location on map',
+            hasPoint ? tr('prop_change_loc') : tr('prop_pick_loc'),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           hasPoint
-              ? 'Location saved: ${_lat.text.trim()}, ${_lng.text.trim()}'
-              : 'Optional. Maps need internet. You can type the address below instead.',
+              ? trf('prop_loc_saved', {'lat': _lat.text.trim(), 'lng': _lng.text.trim()})
+              : tr('prop_loc_optional'),
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         const SizedBox(height: 10),
@@ -2468,7 +2468,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           onChanged: (_) => setState(() {}),
           textCapitalization: TextCapitalization.sentences,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Full address'),
+          decoration: InputDecoration(labelText: tr('prop_full_address')),
         ),
         if (_foundAddress != null && _address.text.trim() != _foundAddress) ...[
           const SizedBox(height: 6),
@@ -2476,7 +2476,7 @@ class _PropertyFormState extends State<_PropertyForm> {
             children: [
               Expanded(
                 child: Text(
-                  'Found on the map: $_foundAddress',
+                  trf('prop_found_on_map', {'addr': _foundAddress}),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: c.muted, fontSize: 12),
@@ -2484,7 +2484,7 @@ class _PropertyFormState extends State<_PropertyForm> {
               ),
               TextButton(
                 onPressed: () => setState(() => _address.text = _foundAddress!),
-                child: const Text('Use it'),
+                child: Text(tr('prop_use_it')),
               ),
             ],
           ),
@@ -2496,7 +2496,7 @@ class _PropertyFormState extends State<_PropertyForm> {
               child: TextField(
                 controller: _cityVillage,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'City or village'),
+                decoration: InputDecoration(labelText: tr('prop_city_village')),
               ),
             ),
             const SizedBox(width: 12),
@@ -2504,8 +2504,8 @@ class _PropertyFormState extends State<_PropertyForm> {
               child: TextField(
                 controller: _mandal,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Mandal or locality',
+                decoration: InputDecoration(
+                  labelText: tr('prop_mandal'),
                 ),
               ),
             ),
@@ -2518,7 +2518,7 @@ class _PropertyFormState extends State<_PropertyForm> {
               child: TextField(
                 controller: _district,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'District'),
+                decoration: InputDecoration(labelText: tr('prop_district')),
               ),
             ),
             const SizedBox(width: 12),
@@ -2526,7 +2526,7 @@ class _PropertyFormState extends State<_PropertyForm> {
               child: TextField(
                 controller: _state,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'State'),
+                decoration: InputDecoration(labelText: tr('prop_state')),
               ),
             ),
           ],
@@ -2536,9 +2536,9 @@ class _PropertyFormState extends State<_PropertyForm> {
           controller: _pin,
           keyboardType: TextInputType.number,
           inputFormatters: wholeNumberFormatters,
-          decoration: const InputDecoration(
-            labelText: 'PIN code',
-            helperText: '6 digits',
+          decoration: InputDecoration(
+            labelText: tr('prop_pin'),
+            helperText: tr('prop_six_digits'),
           ),
         ),
         const SizedBox(height: 12),
@@ -2552,8 +2552,8 @@ class _PropertyFormState extends State<_PropertyForm> {
                   signed: true,
                 ),
                 inputFormatters: signedDecimalFormatters,
-                decoration: const InputDecoration(
-                  labelText: 'Latitude (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('prop_lat_opt'),
                 ),
               ),
             ),
@@ -2566,8 +2566,8 @@ class _PropertyFormState extends State<_PropertyForm> {
                   signed: true,
                 ),
                 inputFormatters: signedDecimalFormatters,
-                decoration: const InputDecoration(
-                  labelText: 'Longitude (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('prop_lng_opt'),
                 ),
               ),
             ),
@@ -2576,9 +2576,9 @@ class _PropertyFormState extends State<_PropertyForm> {
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Show the exact location publicly'),
-          subtitle: const Text(
-            'Off shows only the area around the property. Use it only with the owner\'s consent.',
+          title: Text(tr('prop_show_exact')),
+          subtitle: Text(
+            tr('prop_show_exact_sub'),
           ),
           value: _exact,
           onChanged: hasPoint ? (v) => setState(() => _exact = v) : null,
@@ -2591,7 +2591,7 @@ class _PropertyFormState extends State<_PropertyForm> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 inputFormatters: phoneFormatters,
-                decoration: const InputDecoration(labelText: 'Property phone'),
+                decoration: InputDecoration(labelText: tr('prop_phone')),
               ),
             ),
             const SizedBox(width: 12),
@@ -2600,7 +2600,7 @@ class _PropertyFormState extends State<_PropertyForm> {
                 controller: _floors,
                 keyboardType: TextInputType.number,
                 inputFormatters: wholeNumberFormatters,
-                decoration: const InputDecoration(labelText: 'Total floors *'),
+                decoration: InputDecoration(labelText: tr('prop_total_floors')),
               ),
             ),
           ],
@@ -2610,60 +2610,60 @@ class _PropertyFormState extends State<_PropertyForm> {
           controller: _rent,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Default rent or tariff (optional)',
+          decoration: InputDecoration(
+            labelText: tr('prop_default_rent'),
             prefixText: '₹ ',
           ),
         ),
         const SizedBox(height: 18),
         Text(
-          'Owner',
+          tr('prop_owner'),
           style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _pickOwner,
           icon: const Icon(Icons.contacts_rounded, size: 18),
-          label: const Text('Pick owner from contacts'),
+          label: Text(tr('prop_pick_owner')),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: _ownerName,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Owner name *'),
+          decoration: InputDecoration(labelText: tr('prop_owner_name_req')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _ownerPhone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
-          decoration: const InputDecoration(labelText: 'Owner mobile *'),
+          decoration: InputDecoration(labelText: tr('prop_owner_mobile_req')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _ownerEmail,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Owner email (optional)',
+          decoration: InputDecoration(
+            labelText: tr('prop_owner_email_opt'),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _ownerAddress,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Owner address *'),
+          decoration: InputDecoration(labelText: tr('prop_owner_address_req')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _description,
-          decoration: const InputDecoration(
-            labelText: 'Description (optional)',
+          decoration: InputDecoration(
+            labelText: tr('prop_desc_opt'),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _notes,
-          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+          decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -2676,9 +2676,9 @@ class _PropertyFormState extends State<_PropertyForm> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _directComplaints,
             onChanged: (v) => setState(() => _directComplaints = v ?? false),
-            title: const Text('Accept complaints directly from tenants'),
+            title: Text(tr('prop_accept_direct')),
             subtitle: Text(
-              'Tenants can send a complaint from the room QR code straight to this app. Needs the owner account signed in. You can change this later in the hostel hub.',
+              tr('prop_accept_direct_sub'),
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
           ),
@@ -2687,7 +2687,7 @@ class _PropertyFormState extends State<_PropertyForm> {
         FilledButton(
           onPressed: _save,
           child: Text(
-            widget.initial == null ? 'Save property' : 'Save changes',
+            widget.initial == null ? tr('prop_save_property') : tr('prop_save_changes'),
           ),
         ),
       ],

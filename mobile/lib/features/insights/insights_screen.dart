@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
@@ -28,7 +29,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final history = ref.watch(netWorthHistoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Insights')),
+      appBar: AppBar(title: Text(tr('nav_insights'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(monthlyReportProvider(_period));
@@ -53,9 +54,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: _Metric(label: 'Income', value: money(r.income), tone: AmountTone.income)),
+                      Expanded(child: _Metric(label: tr('ins_income'), value: money(r.income), tone: AmountTone.income)),
                       const SizedBox(width: 12),
-                      Expanded(child: _Metric(label: 'Expenses', value: money(r.expenses), tone: AmountTone.expense)),
+                      Expanded(child: _Metric(label: tr('ins_expenses'), value: money(r.expenses), tone: AmountTone.expense)),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -66,7 +67,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Left over', style: TextStyle(color: c.muted, fontSize: 12)),
+                              Text(tr('money_left'), style: TextStyle(color: c.muted, fontSize: 12)),
                               AmountText(money(r.net), tone: r.net >= 0 ? AmountTone.income : AmountTone.expense, size: 18),
                             ],
                           ),
@@ -74,7 +75,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('Savings rate', style: TextStyle(color: c.muted, fontSize: 12)),
+                            Text(tr('ins_savings_rate'), style: TextStyle(color: c.muted, fontSize: 12)),
                             Text('${r.savingsRate.toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                           ],
                         ),
@@ -84,19 +85,19 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   if (r.groupShare > 0 || r.interest > 0) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Includes ${money(r.groupShare)} of your group shares and ${money(r.interest)} of loan and debt interest.',
+                      trf('ins_includes', {'share': money(r.groupShare), 'interest': money(r.interest)}),
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                   ],
                   const SizedBox(height: 20),
-                  const SectionTitle('Spending by category'),
+                  SectionTitle(tr('ins_spend_by_cat')),
                   const SizedBox(height: 8),
                   MonovaCard(child: _CategoryPie(items: r.categories)),
                 ],
               ),
             ),
             const SizedBox(height: 20),
-            const SectionTitle('Net worth · last 12 months'),
+            SectionTitle(tr('ins_net_worth')),
             const SizedBox(height: 8),
             MonovaCard(
               child: SizedBox(
@@ -105,7 +106,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(netWorthHistoryProvider)),
                   data: (points) => points.isEmpty
-                      ? Center(child: Text('Not enough history yet.', style: TextStyle(color: c.muted)))
+                      ? Center(child: Text(tr('ins_not_enough'), style: TextStyle(color: c.muted)))
                       : _NetWorthLine(points: points),
                 ),
               ),
@@ -115,7 +116,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                ActionChip(label: const Text('Budgets & savings'), onPressed: () => context.push('/planning')),
+                ActionChip(label: Text(tr('ins_budgets_savings')), onPressed: () => context.push('/planning')),
               ],
             ),
           ],
@@ -156,7 +157,7 @@ class _CategoryPie extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    if (items.isEmpty) return Text('No spending recorded for this month.', style: TextStyle(color: c.muted));
+    if (items.isEmpty) return Text(tr('ins_no_spend_month'), style: TextStyle(color: c.muted));
     final palette = [c.accentStart, c.accentEnd, c.income, c.warning, c.expense, c.muted];
     return Column(
       children: [

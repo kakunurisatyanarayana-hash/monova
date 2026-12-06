@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
+import '../../core/i18n.dart';
 
 /// The promissory note for a customer: a photo, with a caption. It can be added, replaced, its caption edited, or removed.
 /// [onChanged] saves the new account.
@@ -33,9 +34,9 @@ class PromissoryNoteCard extends StatelessWidget {
     if (bytes.length > 1500000) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'That photo is too large. Choose a smaller photo of the note.',
+              tr('ledger_note_photo_big'),
             ),
           ),
         );
@@ -58,18 +59,18 @@ class PromissoryNoteCard extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove the promissory note?'),
-        content: const Text(
-          'The photo and its caption will be removed from this customer.',
+        title: Text(tr('ledger_note_remove_q')),
+        content: Text(
+          tr('ledger_note_remove_body'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text(tr('ledger_remove')),
           ),
         ],
       ),
@@ -88,13 +89,13 @@ class PromissoryNoteCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Promissory note',
+            tr('ledger_note_title'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           if (!has)
             Text(
-              'No note attached. Add a photo of the signed promissory note or agreement.',
+              tr('ledger_note_none'),
               style: TextStyle(color: c.muted, fontSize: 12),
             )
           else ...[
@@ -121,20 +122,20 @@ class PromissoryNoteCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => _pick(context),
                 icon: const Icon(Icons.photo_camera_back_outlined, size: 18),
-                label: Text(has ? 'Replace photo' : 'Add photo'),
+                label: Text(has ? tr('ledger_replace_photo') : tr('ledger_add_photo')),
               ),
               if (has)
                 OutlinedButton.icon(
                   onPressed: () => _editCaption(context),
                   icon: const Icon(Icons.edit_rounded, size: 18),
-                  label: const Text('Edit caption'),
+                  label: Text(tr('ledger_edit_caption')),
                 ),
               if (has)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(foregroundColor: c.expense),
                   onPressed: () => _remove(context),
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('Remove'),
+                  label: Text(tr('ledger_remove')),
                 ),
             ],
           ),
@@ -165,21 +166,21 @@ class _CaptionDialogState extends State<_CaptionDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Caption for the note'),
+      title: Text(tr('ledger_caption_title')),
       content: TextField(
         controller: _controller,
-        decoration: const InputDecoration(
-          hintText: 'For example: Signed on 5 Nov, interest 18% a year',
+        decoration: InputDecoration(
+          hintText: tr('ledger_caption_hint'),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('common_cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: const Text('Save'),
+          child: Text(tr('common_save')),
         ),
       ],
     );
@@ -234,21 +235,21 @@ class _SettlementEstimateSheetState extends State<SettlementEstimateSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Rough estimate for a sample date. Change the date to see how the totals move.',
+            tr('ledger_est_note'),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 10),
           DateSelector(
-            label: 'Sample settlement date',
+            label: tr('ledger_est_date'),
             value: _date,
             onChanged: (d) => setState(() => _date = d),
           ),
           const SizedBox(height: 10),
-          _row('Bills given up to this date', e.billsCents, c),
-          _row('Payments received up to this date', e.paidCents, c),
-          _row('Interest up to this date', e.interestCents, c),
+          _row(tr('ledger_est_bills'), e.billsCents, c),
+          _row(tr('ledger_est_paid'), e.paidCents, c),
+          _row(tr('ledger_est_interest'), e.interestCents, c),
           const Divider(),
-          _row('Total to collect on this date', e.totalCents, c, strong: true),
+          _row(tr('ledger_est_total'), e.totalCents, c, strong: true),
         ],
       ),
     );

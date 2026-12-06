@@ -28,44 +28,44 @@ class SettingsScreen extends ConsumerWidget {
     final pinOn = ref.watch(appLockProvider).status != LockStatus.disabled;
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('nav_settings'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const _ProfileCard(),
           const SizedBox(height: 22),
-          SectionTitle('Appearance'),
+          SectionTitle(tr('set_appearance')),
           const SizedBox(height: 8),
           const _LanguageCard(),
           const SizedBox(height: 22),
-          const SectionTitle('Security'),
+          SectionTitle(tr('set_security')),
           const SizedBox(height: 8),
           _SettingRow(
             icon: Icons.lock_outline_rounded,
-            title: 'App PIN',
+            title: tr('set_app_pin'),
             subtitle: pinOn
-                ? 'On. Asked each time MONOVA opens.'
-                : 'Off. Set a PIN to lock MONOVA.',
+                ? tr('set_pin_on')
+                : tr('set_pin_off'),
             onTap: () => togglePinFromSettings(context, ref),
           ),
           const SizedBox(height: 22),
-          const SectionTitle('Your data'),
+          SectionTitle(tr('set_data_section')),
           const SizedBox(height: 8),
           _SettingRow(
             icon: Icons.backup_rounded,
-            title: 'Backup and restore',
-            subtitle: 'An encrypted copy you can restore on another phone.',
+            title: tr('nav_backup'),
+            subtitle: tr('set_backup_sub'),
             onTap: () => context.push('/backup'),
           ),
           _SettingRow(
             icon: Icons.grid_view_rounded,
-            title: 'All services',
-            subtitle: 'Every feature, grouped by what it is for.',
+            title: tr('nav_all_services'),
+            subtitle: tr('set_services_sub'),
             onTap: () => context.push('/services'),
           ),
           if (syncEnabled) ...[
             const SizedBox(height: 22),
-            const SectionTitle('Customer book sync'),
+            SectionTitle(tr('set_sync_section')),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -79,18 +79,18 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
               icon: const Icon(Icons.sync_rounded),
-              label: const Text('Sync now'),
+              label: Text(tr('set_sync_now')),
             ),
           ],
           if (!kIsWeb) ...[
             const SizedBox(height: 22),
-            const SectionTitle('Voice assistant'),
+            SectionTitle(tr('set_voice_section')),
             const SizedBox(height: 8),
             const AssistantModelCard(),
           ],
           // Works in every build: lock the app with its PIN, and sign out of the owner account when signed in.
           const SizedBox(height: 22),
-          const SectionTitle('App access'),
+          SectionTitle(tr('set_access_section')),
           const SizedBox(height: 8),
           if (ref.watch(appLockProvider).status == LockStatus.locked ||
               ref.watch(appLockProvider).status == LockStatus.unlocked)
@@ -100,7 +100,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               onPressed: () => ref.read(appLockProvider.notifier).lockIfSet(),
               icon: const Icon(Icons.lock_outline_rounded),
-              label: const Text('Lock the app now'),
+              label: Text(tr('set_lock_now')),
             ),
           if (OwnerAccount.user != null) ...[
             const SizedBox(height: 8),
@@ -112,12 +112,12 @@ class SettingsScreen extends ConsumerWidget {
               ),
               onPressed: () => OwnerAccount.signOut(),
               icon: const Icon(Icons.logout_rounded),
-              label: const Text('Sign out of owner account'),
+              label: Text(tr('set_signout_owner')),
             ),
           ],
           if (!ApiConfig.offline) ...[
             const SizedBox(height: 22),
-            const SectionTitle('Account'),
+            SectionTitle(tr('set_account_section')),
             const SizedBox(height: 8),
             if (signedIn)
               OutlinedButton.icon(
@@ -130,7 +130,7 @@ class SettingsScreen extends ConsumerWidget {
                   await ref.read(sessionProvider.notifier).logout();
                 },
                 icon: const Icon(Icons.logout_rounded),
-                label: const Text('Sign out'),
+                label: Text(tr('set_signout')),
               )
             else
               FilledButton.icon(
@@ -139,7 +139,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onPressed: () => context.push('/auth'),
                 icon: const Icon(Icons.login_rounded),
-                label: const Text('Sign in or create account'),
+                label: Text(tr('set_signin')),
               ),
           ],
           const SizedBox(height: 28),
@@ -237,7 +237,7 @@ class _LanguageCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Text('Theme', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(tr('set_theme'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -287,7 +287,7 @@ class _ProfileCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  p == null ? 'Add your name' : p.name,
+                  p == null ? tr('set_add_name') : p.name,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -295,7 +295,7 @@ class _ProfileCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  details.isEmpty ? 'Tap to edit your profile' : details,
+                  details.isEmpty ? tr('set_tap_edit') : details,
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],

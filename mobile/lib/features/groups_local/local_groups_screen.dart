@@ -12,6 +12,7 @@ import '../../core/profile_store.dart';
 import '../../core/share_text.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Groups kept on this device: people, shared expenses, balances and who pays whom.
 /// Used by the offline build, where nothing is stored on a server.
@@ -50,7 +51,7 @@ class _LocalGroupsScreenState extends State<LocalGroupsScreen> {
   }
 
   Future<void> _create() async {
-    final group = await FormSheet.show<LocalGroup>(context, title: 'New group', child: const _GroupForm());
+    final group = await FormSheet.show<LocalGroup>(context, title: tr('grp_new_group'), child: const _GroupForm());
     if (group == null) return;
     final updated = [..._groups, group]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     setState(() => _groups = updated);
@@ -62,14 +63,14 @@ class _LocalGroupsScreenState extends State<LocalGroupsScreen> {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Groups'),
+        title: Text(tr('nav_groups')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
               onPressed: _loaded && _error == null ? _create : null,
               icon: const Icon(Icons.group_add_rounded, size: 18),
-              label: const Text('New group'),
+              label: Text(tr('grp_new_group')),
             ),
           ),
         ],
@@ -77,25 +78,25 @@ class _LocalGroupsScreenState extends State<LocalGroupsScreen> {
       body: !_loaded
           ? const LoadingBox()
           : _error != null
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.groups_rounded,
-                  title: 'Could not open groups',
-                  message: 'The saved groups could not be read. Nothing has been changed.',
+                  title: tr('grp_local_open_err_title'),
+                  message: tr('grp_local_open_err_msg'),
                 )
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                   children: [
                     Text(
-                      'Groups and expenses are saved on this device. Split a trip, a flat or a dinner, and see who pays whom.',
+                      tr('grp_local_intro'),
                       style: TextStyle(color: c.muted, height: 1.4),
                     ),
                     const SizedBox(height: 16),
                     if (_groups.isEmpty)
                       EmptyState(
                         icon: Icons.groups_rounded,
-                        title: 'No groups yet',
-                        message: 'Create a group, add the people, then record who paid for what.',
-                        actionLabel: 'Create a group',
+                        title: tr('grp_local_none_title'),
+                        message: tr('grp_local_none_msg'),
+                        actionLabel: tr('grp_create_a_group'),
                         onAction: _create,
                       )
                     else
@@ -144,8 +145,8 @@ class _GroupTile extends StatelessWidget {
                 Text(group.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 const SizedBox(height: 2),
                 Text(
-                  '${group.members.length} people · ${group.expenses.length} expenses · '
-                  '${payments == 0 ? 'settled' : '$payments payment${payments == 1 ? '' : 's'} to settle'}',
+                  '${trf('grp_people_count', {'n': group.members.length})} · ${trf('grp_local_expenses_count', {'n': group.expenses.length})} · '
+                  '${payments == 0 ? tr('grp_settled') : (payments == 1 ? tr('grp_local_to_settle_one') : trf('grp_local_to_settle_many', {'n': payments}))}',
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],
@@ -187,13 +188,13 @@ class _GroupFormState extends State<_GroupForm> {
       await showContactsProblem(context, e.message);
       return;
     } catch (e) {
-      await showContactsProblem(context, 'Contacts could not be opened. $e');
+      await showContactsProblem(context, trf('grp_local_contacts_err', {'err': e}));
       return;
     }
     if (!mounted) return;
     final picked = await FormSheet.show<List<PickedContact>>(
       context,
-      title: 'Pick people',
+      title: tr('grp_local_pick_people'),
       child: ContactPickerSheet(contacts: contacts),
     );
     if (picked == null || picked.isEmpty || !mounted) return;
@@ -230,11 +231,11 @@ class _GroupFormState extends State<_GroupForm> {
     final name = _name.text.trim();
     final names = _people.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
     if (name.isEmpty) {
-      setState(() => _error = 'Give the group a name, for example "Goa trip" or "Flat 4B".');
+      setState(() => _error = tr('grp_local_err_name'));
       return;
     }
     if (names.length < 2) {
-      setState(() => _error = 'Add at least two people, separated by commas.');
+      setState(() => _error = tr('grp_local_err_people'));
       return;
     }
     final stamp = DateTime.now().microsecondsSinceEpoch;
@@ -251,10 +252,10 @@ class _GroupFormState extends State<_GroupForm> {
         TextField(textInputAction: TextInputAction.next, 
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Group name', hintText: 'Goa trip, Flat 4B'),
+          decoration: InputDecoration(labelText: tr('grp_local_group_name'), hintText: tr('grp_local_name_hint')),
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(onPressed: _pickFromContacts, icon: const Icon(Icons.contacts_rounded, size: 18), label: const Text('Pick people from contacts')),
+        OutlinedButton.icon(onPressed: _pickFromContacts, icon: const Icon(Icons.contacts_rounded, size: 18), label: Text(tr('grp_local_pick_contacts'))),
         const SizedBox(height: 8),
         if (_known.isNotEmpty) ...[
           Wrap(
@@ -271,10 +272,10 @@ class _GroupFormState extends State<_GroupForm> {
           minLines: 2,
           maxLines: 4,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'People',
+          decoration: InputDecoration(
+            labelText: tr('grp_local_people'),
             hintText: 'Asha, Ravi, Meena',
-            helperText: 'Separate names with commas. You can record expenses for them right away.',
+            helperText: tr('grp_local_people_help'),
             alignLabelWithHint: true,
           ),
         ),
@@ -283,7 +284,7 @@ class _GroupFormState extends State<_GroupForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 16),
-        FilledButton(onPressed: _save, child: const Text('Create group')),
+        FilledButton(onPressed: _save, child: Text(tr('grp_create_btn'))),
       ],
     );
   }
@@ -328,7 +329,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
 
   /// Sends a reminder to someone who owes you, through the phone's share sheet. Nothing is sent automatically.
   Future<void> _remind(LocalGroup group, ({String from, String to, int cents}) s) async {
-    final text = 'Hi ${group.nameOf(s.from)}, you owe ${money(s.cents / 100)} for ${group.name}. Please pay when you can. Thank you.';
+    final text = trf('grp_local_remind_text', {'name': group.nameOf(s.from), 'amt': money(s.cents / 100), 'group': group.name});
     await shareText(text, subject: group.name);
   }
 
@@ -337,7 +338,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     final me = g.myId;
     final owedToMe = g.settlements.where((s) => s.to == me).fold<int>(0, (t, s) => t + s.cents);
     final iOwe = g.settlements.where((s) => s.from == me).fold<int>(0, (t, s) => t + s.cents);
-    return 'Owed to you: ${money(owedToMe / 100)} · You owe: ${money(iOwe / 100)}';
+    return trf('grp_local_owed_summary', {'owed': money(owedToMe / 100), 'owe': money(iOwe / 100)});
   }
 
   Future<void> _addExpense() async {
@@ -345,7 +346,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     if (group == null) return;
     final expense = await FormSheet.show<GroupExpense>(
       context,
-      title: 'Add an expense',
+      title: tr('grp_local_add_expense_title'),
       child: _ExpenseForm(members: group.members),
     );
     if (expense == null) return;
@@ -363,7 +364,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     if (group == null) return;
     final updated = await FormSheet.show<GroupExpense>(
       context,
-      title: 'Edit expense',
+      title: tr('grp_local_edit_expense'),
       child: _ExpenseForm(members: group.members, initial: e),
     );
     if (updated == null) return;
@@ -379,29 +380,29 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Record payment'),
+        title: Text(tr('grp_local_record_payment')),
         content: Form(
           key: formKey,
           child: TextFormField(
             initialValue: (s.cents / 100).toStringAsFixed(2),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: amountFormatters,
-            decoration: InputDecoration(labelText: 'Amount paid', helperText: 'Outstanding ${money(s.cents / 100)}'),
+            decoration: InputDecoration(labelText: tr('grp_local_amount_paid'), helperText: trf('grp_local_outstanding', {'amt': money(s.cents / 100)})),
             validator: (value) {
               final amount = double.tryParse(value ?? '');
               if (amount == null || !amount.isFinite || amount <= 0 || amount > s.cents / 100) {
-                return 'Enter a payment within the outstanding balance.';
+                return tr('grp_local_err_payment_range');
               }
               paid = (amount * 100).round();
-              return paid > 0 ? null : 'Enter at least 0.01.';
+              return paid > 0 ? null : tr('grp_local_err_min');
             },
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('common_cancel'))),
           FilledButton(onPressed: () {
             if (formKey.currentState!.validate()) Navigator.pop(dialog, true);
-          }, child: const Text('Record payment')),
+          }, child: Text(tr('grp_local_record_payment'))),
         ],
       ),
     );
@@ -440,10 +441,10 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     final total = group.expenses.fold<int>(0, (sum, e) => sum + e.cents);
     final lines = <String>[
       group.name,
-      'Total spent: ${money(total / 100)}',
+      trf('grp_local_total_spent', {'amt': money(total / 100)}),
       for (final m in group.members) '${m.name}: ${_balanceText(group.netByMember[m.id] ?? 0)}',
-      group.settlements.isEmpty ? 'Everyone is settled.' : 'Who pays whom:',
-      for (final s in group.settlements) '${group.nameOf(s.from)} pays ${group.nameOf(s.to)} ${money(s.cents / 100)}',
+      group.settlements.isEmpty ? tr('grp_everyone_settled') : tr('grp_local_who_pays_colon'),
+      for (final s in group.settlements) trf('grp_local_pays_line', {'from': group.nameOf(s.from), 'to': group.nameOf(s.to), 'amt': money(s.cents / 100)}),
     ];
     await shareText(lines.join('\n'), subject: group.name);
   }
@@ -451,7 +452,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
   Future<void> _addMember() async {
     final group = _group;
     if (group == null) return;
-    final name = await FormSheet.show<String>(context, title: 'Add a person', child: const _PersonNameForm());
+    final name = await FormSheet.show<String>(context, title: tr('grp_add_person'), child: const _PersonNameForm());
     if (name == null || name.isEmpty) return;
     final id = '${DateTime.now().microsecondsSinceEpoch}_m';
     await _saveGroup(group.copyWith(members: [...group.members, GroupMember(id: id, name: name)]));
@@ -465,19 +466,18 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this group?'),
+        title: Text(tr('grp_local_delete_q')),
         content: Text(
           unsettled
-              ? '"${group.name}" still has ${group.settlements.length} payment${group.settlements.length == 1 ? '' : 's'} to settle. '
-                  'Settle everything now and delete the group? Its expenses and payment history will be removed from this device.'
-              : '"${group.name}", its expenses and its payment history will be removed from this device. Everyone is settled.',
+              ? trf('grp_local_delete_unsettled', {'name': group.name, 'n': group.settlements.length})
+              : trf('grp_local_delete_settled', {'name': group.name}),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, unsettled ? 'settle' : 'delete'),
-            child: Text(unsettled ? 'Settle and delete' : 'Delete'),
+            child: Text(unsettled ? tr('grp_local_settle_delete') : tr('common_delete')),
           ),
         ],
       ),
@@ -498,11 +498,11 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     final group = _group;
     return Scaffold(
       appBar: AppBar(
-        title: Text(group?.name ?? 'Group'),
+        title: Text(group?.name ?? tr('grp_group')),
         actions: [
           if (group != null)
-            IconButton(tooltip: 'Share balances', icon: const Icon(Icons.share_rounded), onPressed: _shareGroup),
-            IconButton(tooltip: 'Delete group', icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _deleteGroup),
+            IconButton(tooltip: tr('grp_local_share_balances'), icon: const Icon(Icons.share_rounded), onPressed: _shareGroup),
+            IconButton(tooltip: tr('grp_local_delete_group'), icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _deleteGroup),
         ],
       ),
       floatingActionButton: group == null
@@ -510,12 +510,12 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
           : FloatingActionButton.extended(
               onPressed: _addExpense,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add expense'),
+              label: Text(tr('grp_local_add_expense')),
             ),
       body: !_loaded
           ? const LoadingBox()
           : group == null
-              ? const EmptyState(icon: Icons.groups_rounded, title: 'Group not found', message: 'It may have been deleted.')
+              ? EmptyState(icon: Icons.groups_rounded, title: tr('grp_local_not_found'), message: tr('grp_may_be_deleted'))
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   children: [
@@ -524,15 +524,15 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Balances', style: Theme.of(context).textTheme.titleMedium),
+                          Text(tr('grp_local_balances'), style: Theme.of(context).textTheme.titleMedium),
                           const SizedBox(height: 4),
                           Text(
-                            'Total spent: ${money((group.expenses.fold<int>(0, (sum, e) => sum + e.cents) + _bills.fold<int>(0, (sum, b) => sum + b.totalCents)) / 100)}',
+                            trf('grp_local_total_spent', {'amt': money((group.expenses.fold<int>(0, (sum, e) => sum + e.cents) + _bills.fold<int>(0, (sum, b) => sum + b.totalCents)) / 100)}),
                             style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16),
                           ),
                           const SizedBox(height: 10),
                           if (group.expenses.isEmpty)
-                            Text('Add an expense to see who is owed and who owes.', style: TextStyle(color: c.muted)),
+                            Text(tr('grp_local_add_expense_hint'), style: TextStyle(color: c.muted)),
                           for (final m in group.members)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 5),
@@ -555,7 +555,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                             child: TextButton.icon(
                               onPressed: _addMember,
                               icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                              label: const Text('Add a person'),
+                              label: Text(tr('grp_add_person')),
                             ),
                           ),
                         ],
@@ -567,20 +567,20 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Who pays whom', style: Theme.of(context).textTheme.titleMedium),
+                          Text(tr('grp_who_pays_whom'), style: Theme.of(context).textTheme.titleMedium),
                           Text(_owedSummary(group), style: TextStyle(color: c.muted, fontSize: 12)),
                           const SizedBox(height: 10),
                           if (group.settlements.isEmpty)
-                            Text(group.expenses.isEmpty ? 'Nothing to settle yet.' : 'Everyone is settled.', style: TextStyle(color: c.muted))
+                            Text(group.expenses.isEmpty ? tr('grp_local_nothing_to_settle') : tr('grp_everyone_settled'), style: TextStyle(color: c.muted))
                           else ...[
                             for (final s in group.settlements)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 2),
                                 child: Row(
                                   children: [
-                                    Expanded(child: Text('${group.nameOf(s.from)} pays ${group.nameOf(s.to)} ${money(s.cents / 100)}')),
-                                    if (s.to == group.myId) TextButton(onPressed: () => _remind(group, s), child: const Text('Remind')),
-                                    TextButton(onPressed: () => _recordSettlement(s), child: Text(s.from == group.myId ? 'I paid' : 'They paid')),
+                                    Expanded(child: Text(trf('grp_local_pays_line', {'from': group.nameOf(s.from), 'to': group.nameOf(s.to), 'amt': money(s.cents / 100)}))),
+                                    if (s.to == group.myId) TextButton(onPressed: () => _remind(group, s), child: Text(tr('grp_local_remind'))),
+                                    TextButton(onPressed: () => _recordSettlement(s), child: Text(s.from == group.myId ? tr('grp_local_i_paid') : tr('grp_local_they_paid'))),
                                   ],
                                 ),
                               ),
@@ -588,17 +588,17 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                             FilledButton.icon(
                               onPressed: _settleAll,
                               icon: const Icon(Icons.done_all_rounded, size: 18),
-                              label: const Text('Settle everything'),
+                              label: Text(tr('grp_local_settle_all')),
                             ),
                           ],
                           if (group.payments.isNotEmpty) ...[
                             const SizedBox(height: 14),
-                            Text('Payments recorded', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
+                            Text(tr('grp_local_payments_recorded'), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
                             for (final p in group.payments)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 3),
                                 child: Text(
-                                  '${dayShort(p.createdAt)} · ${group.nameOf(p.from)} paid ${group.nameOf(p.to)} ${money(p.cents / 100)}',
+                                  trf('grp_local_paid_line', {'day': dayShort(p.createdAt), 'from': group.nameOf(p.from), 'to': group.nameOf(p.to), 'amt': money(p.cents / 100)}),
                                   style: TextStyle(color: c.muted, fontSize: 12),
                                 ),
                               ),
@@ -607,10 +607,10 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text('Split bills in this group', style: Theme.of(context).textTheme.titleMedium),
+                    Text(tr('grp_local_split_bills'), style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     if (_bills.isEmpty)
-                      Text('Save a split bill and choose this group to see it here.', style: TextStyle(color: c.muted))
+                      Text(tr('grp_local_split_bills_none'), style: TextStyle(color: c.muted))
                     else
                       for (final b in _bills) ...[
                         MonovaCard(
@@ -621,9 +621,9 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(b.title.isEmpty ? 'Split bill' : b.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                    Text(b.title.isEmpty ? tr('grp_local_split_bill') : b.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                                     const SizedBox(height: 2),
-                                    Text('Paid by ${b.payer} · ${b.people.length} people', style: TextStyle(color: c.muted, fontSize: 12)),
+                                    Text(trf('grp_paid_by_when', {'names': b.payer, 'when': trf('grp_people_count', {'n': b.people.length})}), style: TextStyle(color: c.muted, fontSize: 12)),
                                   ],
                                 ),
                               ),
@@ -634,10 +634,10 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                         const SizedBox(height: 10),
                       ],
                     const SizedBox(height: 16),
-                    Text('Expenses', style: Theme.of(context).textTheme.titleMedium),
+                    Text(tr('grp_expenses'), style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 8),
                     if (group.expenses.isEmpty)
-                      Text('No expenses yet.', style: TextStyle(color: c.muted))
+                      Text(tr('grp_local_no_expenses'), style: TextStyle(color: c.muted))
                     else
                       for (final e in group.expenses) ...[
                         MonovaCard(
@@ -651,19 +651,19 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                                     Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${money(e.cents / 100)} paid by ${group.nameOf(e.paidBy)} · split ${e.shares.length} ways',
+                                      trf('grp_local_expense_line', {'amt': money(e.cents / 100), 'name': group.nameOf(e.paidBy), 'n': e.shares.length}),
                                       style: TextStyle(color: c.muted, fontSize: 12),
                                     ),
                                   ],
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Edit expense',
+                                tooltip: tr('grp_local_edit_expense'),
                                 icon: Icon(Icons.edit_outlined, color: c.accentStart),
                                 onPressed: () => _editExpense(e),
                               ),
                               IconButton(
-                                tooltip: 'Delete expense',
+                                tooltip: tr('grp_local_delete_expense'),
                                 icon: Icon(Icons.delete_outline_rounded, color: c.expense),
                                 onPressed: () => _deleteExpense(e),
                               ),
@@ -676,7 +676,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
                     OutlinedButton.icon(
                       onPressed: _deleteGroup,
                       icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-                      label: Text('Delete this group', style: TextStyle(color: c.expense)),
+                      label: Text(tr('grp_local_delete_this_group'), style: TextStyle(color: c.expense)),
                     ),
                   ],
                 ),
@@ -684,8 +684,8 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
   }
 
   String _balanceText(int cents) {
-    if (cents == 0) return 'settled';
-    return cents > 0 ? 'is owed ${money(cents / 100)}' : 'owes ${money(-cents / 100)}';
+    if (cents == 0) return tr('grp_settled');
+    return cents > 0 ? trf('grp_local_bal_owed', {'amt': money(cents / 100)}) : trf('grp_local_bal_owes', {'amt': money(-cents / 100)});
   }
 }
 
@@ -715,13 +715,13 @@ class _PersonNameFormState extends State<_PersonNameForm> {
           controller: _name,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: tr('grp_name')),
           onSubmitted: (_) => Navigator.of(context).pop(_name.text.trim()),
         ),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_name.text.trim()),
-          child: const Text('Add to the group'),
+          child: Text(tr('grp_local_add_to_group')),
         ),
       ],
     );
@@ -762,15 +762,15 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     final title = _title.text.trim();
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (title.isEmpty) {
-      setState(() => _error = 'Describe the expense, for example "Dinner" or "Petrol".');
+      setState(() => _error = tr('grp_local_err_describe'));
       return;
     }
     if (amount == null || amount <= 0) {
-      setState(() => _error = 'Enter an amount greater than zero.');
+      setState(() => _error = tr('grp_local_err_amount'));
       return;
     }
     if (_among.isEmpty) {
-      setState(() => _error = 'Tick at least one person to share it with.');
+      setState(() => _error = tr('grp_local_err_tick'));
       return;
     }
     final cents = (amount * 100).round();
@@ -794,24 +794,24 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         TextField(textInputAction: TextInputAction.next, 
           controller: _title,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'What was it for?'),
+          decoration: InputDecoration(labelText: tr('grp_what_for')),
         ),
         const SizedBox(height: 12),
         TextField(textInputAction: TextInputAction.next, 
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-          decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ '),
+          decoration: InputDecoration(labelText: tr('grp_amount'), prefixText: '₹ '),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _paidBy,
-          decoration: const InputDecoration(labelText: 'Who paid?'),
+          decoration: InputDecoration(labelText: tr('grp_local_who_paid')),
           menuMaxHeight: 260,
           items: [for (final m in widget.members) DropdownMenuItem(value: m.id, child: Text(m.name))],
           onChanged: (v) => setState(() => _paidBy = v ?? _paidBy),
         ),
         const SizedBox(height: 8),
-        Text('Shared with', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+        Text(tr('grp_local_shared_with'), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
         for (final m in widget.members)
           CheckboxListTile(
             value: _among.contains(m.id),
@@ -825,9 +825,9 @@ class _ExpenseFormState extends State<_ExpenseForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save expense')),
+        FilledButton(onPressed: _save, child: Text(tr('grp_save_expense'))),
         const SizedBox(height: 6),
-        Text('Each person shares the cost equally. Change the people ticked to leave someone out.',
+        Text(tr('grp_local_equal_note'),
             textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );

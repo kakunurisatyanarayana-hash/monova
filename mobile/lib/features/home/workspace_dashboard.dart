@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/credit_ledger.dart';
@@ -108,37 +109,37 @@ class _WorkspaceDashboardState extends State<WorkspaceDashboard> {
       children: [
         // The headline figure for this workspace.
         if (isHostel)
-          MonovaHeroFigure(label: 'Beds free right now', value: '$_freeBeds', color: _freeBeds > 0 ? c.accentStart : c.warning)
+          MonovaHeroFigure(label: tr('home_beds_free'), value: '$_freeBeds', color: _freeBeds > 0 ? c.accentStart : c.warning)
         else
-          MonovaHeroFigure(label: 'Customers owe you', value: money(_customersOweYou / 100), color: _customersOweYou > 0 ? c.warning : c.accentStart),
+          MonovaHeroFigure(label: tr('home_customers_owe'), value: money(_customersOweYou / 100), color: _customersOweYou > 0 ? c.warning : c.accentStart),
         const SizedBox(height: 10),
         if (isHostel)
           Row(
             children: [
-              Expanded(child: MonovaStatTile(label: 'Rooms', icon: Icons.meeting_room_outlined, value: '$_rooms')),
+              Expanded(child: MonovaStatTile(label: tr('home_rooms'), icon: Icons.meeting_room_outlined, value: '$_rooms')),
               const SizedBox(width: 8),
-              Expanded(child: MonovaStatTile(label: 'Rent due', icon: Icons.event_outlined, value: '$_rentDueCount', color: c.warning)),
+              Expanded(child: MonovaStatTile(label: tr('home_rent_due'), icon: Icons.event_outlined, value: '$_rentDueCount', color: c.warning)),
               const SizedBox(width: 8),
-              Expanded(child: MonovaStatTile(label: 'Overdue', icon: Icons.warning_amber_rounded, value: '$_rentOverdueCount', color: _rentOverdueCount > 0 ? c.expense : c.ink)),
+              Expanded(child: MonovaStatTile(label: tr('home_overdue'), icon: Icons.warning_amber_rounded, value: '$_rentOverdueCount', color: _rentOverdueCount > 0 ? c.expense : c.ink)),
             ],
           )
         else
           Row(
             children: [
-              Expanded(child: MonovaStatTile(label: 'Customers', icon: Icons.people_outline, value: '$_customerCount')),
+              Expanded(child: MonovaStatTile(label: tr('nav_credit_book'), icon: Icons.people_outline, value: '$_customerCount')),
               const SizedBox(width: 8),
-              Expanded(child: MonovaStatTile(label: 'Income this month', icon: Icons.south_west_rounded, value: money(_monthIncome / 100), color: c.income)),
+              Expanded(child: MonovaStatTile(label: tr('home_income_this_month'), icon: Icons.south_west_rounded, value: money(_monthIncome / 100), color: c.income)),
               const SizedBox(width: 8),
-              Expanded(child: MonovaStatTile(label: 'Spent this month', icon: Icons.north_east_rounded, value: money(_monthSpent / 100), color: c.expense)),
+              Expanded(child: MonovaStatTile(label: tr('home_spent_month'), icon: Icons.north_east_rounded, value: money(_monthSpent / 100), color: c.expense)),
             ],
           ),
         const SizedBox(height: 14),
         MonovaActionRow(
-          primary: MonovaAction(label: 'Record spending', icon: Icons.north_east_rounded, onPressed: () => context.push('/entries')),
-          secondary: [MonovaAction(label: 'Monthly report', icon: Icons.bar_chart_rounded, onPressed: () => context.push('/monthly-review'))],
+          primary: MonovaAction(label: tr('shell_record_spending'), icon: Icons.north_east_rounded, onPressed: () => context.push('/entries')),
+          secondary: [MonovaAction(label: tr('money_report'), icon: Icons.bar_chart_rounded, onPressed: () => context.push('/monthly-review'))],
         ),
         const SizedBox(height: 14),
-        Text('Pages for this workspace', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+        Text(tr('home_pages_for_ws'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         MonovaRecordGroup(
           children: [
@@ -146,7 +147,7 @@ class _WorkspaceDashboardState extends State<WorkspaceDashboard> {
               MonovaRecordRow(
                 letter: d.$1.isEmpty ? '?' : d.$1[0],
                 title: d.$1,
-                subtitle: 'Open',
+                subtitle: tr('home_open'),
                 amount: '',
                 onTap: () => context.push(d.$3),
               ),
@@ -154,7 +155,7 @@ class _WorkspaceDashboardState extends State<WorkspaceDashboard> {
         ),
         if (isHostel && _rentRows.isNotEmpty) ...[
           const SizedBox(height: 14),
-          Text('Rent to collect', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+          Text(tr('home_rent_to_collect'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           MonovaRecordGroup(
             children: [
@@ -162,7 +163,7 @@ class _WorkspaceDashboardState extends State<WorkspaceDashboard> {
                 MonovaRecordRow(
                   letter: r.tenancy.name.isEmpty ? '?' : r.tenancy.name[0],
                   title: r.tenancy.name,
-                  subtitle: '${r.room == null ? 'Room' : 'Room ${r.room!.number}'} · ${r.kind == RentDueKind.overdue ? 'overdue' : (r.kind == RentDueKind.today ? 'due today' : 'due soon')}',
+                  subtitle: '${r.room == null ? tr('home_room') : trf('home_room_n', {'n': r.room!.number})} · ${r.kind == RentDueKind.overdue ? tr('home_overdue_l') : (r.kind == RentDueKind.today ? tr('home_due_today') : tr('home_due_soon_l'))}',
                   amount: money(r.status.owedCents / 100),
                   amountColor: r.kind == RentDueKind.overdue ? c.expense : c.ink,
                   onTap: () => context.push(r.tenancy.personId.isEmpty ? '/property/${r.tenancy.propertyId}' : '/person/${r.tenancy.personId}'),

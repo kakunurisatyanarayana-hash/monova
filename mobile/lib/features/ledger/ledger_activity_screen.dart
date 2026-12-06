@@ -4,6 +4,7 @@ import '../../core/format.dart';
 import '../../core/ledger_activity.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Everything added, edited, deleted or settled for customers, newest first, with who did it and the reason given.
 class LedgerActivityScreen extends StatefulWidget {
@@ -46,7 +47,7 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
           e,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity log')),
+      appBar: AppBar(title: Text(tr('ledger_act_title'))),
       body: !_loaded
           ? const LoadingBox()
           : ListView(
@@ -54,22 +55,22 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
               children: [
                 TextField(
                   onChanged: (v) => setState(() => _query = v),
-                  decoration: const InputDecoration(
-                    hintText: 'Search by customer, item or person',
+                  decoration: InputDecoration(
+                    hintText: tr('ledger_act_search'),
                     prefixIcon: Icon(Icons.search_rounded),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Kept on this phone. Every add, edit, delete and settlement is listed here with who did it and the reason.',
+                  tr('ledger_act_note'),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 12),
                 if (shown.isEmpty)
                   EmptyState(
                     icon: Icons.history_rounded,
-                    title: 'Nothing recorded yet',
-                    message: 'Changes to customers, bills and payments will appear here.',
+                    title: tr('ledger_act_empty_title'),
+                    message: tr('ledger_act_empty_msg'),
                   ),
                 for (final e in shown) ...[
                   MonovaCard(
@@ -100,12 +101,12 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
                         Text(e.label, style: const TextStyle(fontSize: 13)),
                         const SizedBox(height: 4),
                         Text(
-                          'By ${e.who} at ${_time(e.at)}',
+                          trf('ledger_act_by_at', {'who': e.who, 'time': _time(e.at)}),
                           style: TextStyle(color: c.muted, fontSize: 12),
                         ),
                         if (e.reason.isNotEmpty)
                           Text(
-                            'Reason: ${e.reason}',
+                            trf('ledger_act_reason', {'reason': e.reason}),
                             style: TextStyle(color: c.muted, fontSize: 12),
                           ),
                       ],
@@ -119,17 +120,17 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
   }
 
   static String _actionLabel(String a) => switch (a) {
-    'added' => 'Added',
-    'edited' => 'Edited',
-    'deleted' => 'Deleted',
-    'settled' => 'Settled',
+    'added' => tr('ledger_act_added'),
+    'edited' => tr('ledger_act_edited'),
+    'deleted' => tr('ledger_act_deleted'),
+    'settled' => tr('ledger_act_settled'),
     _ => a,
   };
 
   static String _kindLabel(String k) => switch (k) {
-    'bill' => 'bill',
-    'payment' => 'payment',
-    'customer' => 'customer',
+    'bill' => tr('ledger_act_kind_bill'),
+    'payment' => tr('ledger_act_kind_payment'),
+    'customer' => tr('ledger_act_kind_customer'),
     _ => k,
   };
 

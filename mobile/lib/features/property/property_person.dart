@@ -12,6 +12,8 @@ import '../../core/widgets.dart';
 import '../tools/contact_picker_sheet.dart';
 import 'owner_actions.dart';
 import 'property_payments.dart';
+import '../../core/i18n.dart';
+import '../../core/i18n_property.dart';
 
 bool _validPhone(String s) => s.replaceAll(RegExp(r'\D'), '').length >= 10;
 
@@ -25,13 +27,13 @@ Future<PickedContact?> pickOneContact(BuildContext context) async {
     await showContactsProblem(context, e.message);
     return null;
   } catch (e) {
-    await showContactsProblem(context, 'Contacts could not be opened. $e');
+    await showContactsProblem(context, trf('prop_person_contacts_fail', {'error': e}));
     return null;
   }
   if (!context.mounted) return null;
   final picked = await FormSheet.show<List<PickedContact>>(
     context,
-    title: 'Pick a contact',
+    title: tr('prop_person_pick_title'),
     child: ContactPickerSheet(contacts: contacts, singleSelect: true),
   );
   if (picked == null || picked.isEmpty) return null;
@@ -136,17 +138,17 @@ class _PersonFormState extends State<PersonForm> {
     final name = _name.text.trim();
     String? problem;
     if (name.isEmpty) {
-      problem = 'Enter the full name.';
+      problem = tr('prop_person_err_name');
     } else if (!_validPhone(_phone.text)) {
-      problem = 'Enter a mobile number with at least 10 digits.';
+      problem = tr('prop_person_err_phone');
     } else if (_email.text.trim().isNotEmpty && !_validEmail(_email.text)) {
-      problem = 'Enter a valid email, for example name@example.com, or leave it empty.';
+      problem = tr('prop_person_err_email');
     } else if (_duplicateEmail(_email.text)) {
-      problem = 'Another resident already uses this email. Check the person or use a different email.';
+      problem = tr('prop_person_err_email_dup');
     } else if (_address.text.trim().isEmpty) {
-      problem = 'Enter the address.';
+      problem = tr('prop_person_err_address');
     } else if (_emName.text.trim().isEmpty || !_validPhone(_emPhone.text)) {
-      problem = 'Enter an emergency contact name and a number with at least 10 digits.';
+      problem = tr('prop_person_err_emerg');
     }
     if (problem != null) {
       setState(() => _error = problem);
@@ -189,7 +191,7 @@ class _PersonFormState extends State<PersonForm> {
           OutlinedButton.icon(
             onPressed: _pickContact,
             icon: const Icon(Icons.contacts_rounded, size: 18),
-            label: const Text('Pick from contacts'),
+            label: Text(tr('prop_person_pick_contacts')),
           ),
           const SizedBox(height: 12),
         ],
@@ -197,14 +199,14 @@ class _PersonFormState extends State<PersonForm> {
           controller: _name,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Full name *'),
+          decoration: InputDecoration(labelText: tr('prop_person_full_name')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
-          decoration: const InputDecoration(labelText: 'Mobile number *'),
+          decoration: InputDecoration(labelText: tr('prop_person_mobile_req')),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -213,12 +215,12 @@ class _PersonFormState extends State<PersonForm> {
           autocorrect: false,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: 'Email (optional)',
+            labelText: tr('prop_person_email_opt'),
             helperText:
-                'Optional. If you add one, it must be unique to this resident.',
+                tr('prop_person_email_help'),
             errorText:
                 _email.text.trim().isNotEmpty && !_validEmail(_email.text)
-                ? 'Enter a valid email, for example name@example.com'
+                ? tr('prop_person_email_err')
                 : null,
           ),
         ),
@@ -228,7 +230,7 @@ class _PersonFormState extends State<PersonForm> {
           textCapitalization: TextCapitalization.sentences,
           minLines: 1,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Permanent address *'),
+          decoration: InputDecoration(labelText: tr('prop_person_perm_addr')),
         ),
         const SizedBox(height: 12),
         Row(
@@ -237,8 +239,8 @@ class _PersonFormState extends State<PersonForm> {
               child: TextField(
                 controller: _emName,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Emergency contact name *',
+                decoration: InputDecoration(
+                  labelText: tr('prop_person_emerg_name'),
                 ),
               ),
             ),
@@ -248,8 +250,8 @@ class _PersonFormState extends State<PersonForm> {
                 controller: _emPhone,
                 keyboardType: TextInputType.phone,
                 inputFormatters: phoneFormatters,
-                decoration: const InputDecoration(
-                  labelText: 'Emergency number *',
+                decoration: InputDecoration(
+                  labelText: tr('prop_person_emerg_num'),
                 ),
               ),
             ),
@@ -258,10 +260,10 @@ class _PersonFormState extends State<PersonForm> {
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _role,
-          decoration: const InputDecoration(labelText: 'Role'),
+          decoration: InputDecoration(labelText: tr('prop_person_role')),
           items: [
             for (final r in personRoles)
-              DropdownMenuItem(value: r, child: Text(r)),
+              DropdownMenuItem(value: r, child: Text(propLabel(r))),
           ],
           onChanged: (v) => setState(() => _role = v ?? _role),
         ),
@@ -271,16 +273,16 @@ class _PersonFormState extends State<PersonForm> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: _idType,
-                decoration: const InputDecoration(
-                  labelText: 'ID proof (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('prop_person_id_opt'),
                 ),
                 items: [
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: '',
-                    child: Text('Not recorded'),
+                    child: Text(tr('prop_person_id_none')),
                   ),
                   for (final t in idTypes)
-                    DropdownMenuItem(value: t, child: Text(t)),
+                    DropdownMenuItem(value: t, child: Text(propLabel(t))),
                 ],
                 onChanged: (v) => setState(() => _idType = v ?? ''),
               ),
@@ -291,10 +293,10 @@ class _PersonFormState extends State<PersonForm> {
                 controller: _idNumber,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
-                  labelText: 'ID number',
+                  labelText: tr('prop_person_id_number'),
                   helperText: widget.initial?.idLast4.isNotEmpty == true
-                      ? 'Saved: ····${widget.initial!.idLast4}'
-                      : 'Only the last 4 are kept',
+                      ? trf('prop_person_id_saved', {'last4': widget.initial!.idLast4})
+                      : tr('prop_person_id_hint'),
                 ),
               ),
             ),
@@ -307,7 +309,7 @@ class _PersonFormState extends State<PersonForm> {
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
-          child: Text(widget.initial == null ? 'Save person' : 'Save changes'),
+          child: Text(widget.initial == null ? tr('prop_person_save') : tr('prop_save_changes')),
         ),
       ],
     );
@@ -328,20 +330,20 @@ class _SourceChooser extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => Navigator.of(context).pop('saved'),
             icon: const Icon(Icons.people_outline_rounded),
-            label: const Text('Choose someone already saved'),
+            label: Text(tr('prop_person_choose_saved')),
           ),
           const SizedBox(height: 10),
         ],
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).pop('contacts'),
           icon: const Icon(Icons.contacts_rounded),
-          label: const Text('Pick from contacts'),
+          label: Text(tr('prop_person_pick_contacts')),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).pop('manual'),
           icon: const Icon(Icons.edit_note_rounded),
-          label: const Text('Enter details manually'),
+          label: Text(tr('prop_person_enter_manual')),
         ),
       ],
     );
@@ -378,7 +380,7 @@ class _SavedPicker extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '${p.role} · ${p.phone}',
+                        '${propLabel(p.role)} · ${p.phone}',
                         style: TextStyle(color: c.muted, fontSize: 12),
                       ),
                     ],
@@ -408,14 +410,14 @@ Future<Person?> addPersonFlow(
   ];
   final choice = await FormSheet.show<String>(
     context,
-    title: 'Add a person',
+    title: tr('prop_person_add_title'),
     child: _SourceChooser(hasSaved: saved.isNotEmpty),
   );
   if (choice == null || !context.mounted) return null;
   if (choice == 'saved') {
     return FormSheet.show<Person>(
       context,
-      title: 'Saved people',
+      title: tr('prop_person_saved_title'),
       child: _SavedPicker(persons: saved),
     );
   }
@@ -430,7 +432,7 @@ Future<Person?> addPersonFlow(
   if (!context.mounted) return null;
   return FormSheet.show<Person>(
     context,
-    title: 'Person details',
+    title: tr('prop_person_details_title'),
     child: PersonForm(
       propertyId: propertyId,
       role: role,
@@ -499,8 +501,8 @@ class _PersonScreenState extends State<PersonScreen> {
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('The change could not be saved. Please try again.'),
+          SnackBar(
+            content: Text(tr('prop_save_fail')),
           ),
         );
     }
@@ -509,7 +511,7 @@ class _PersonScreenState extends State<PersonScreen> {
   Future<void> _edit(Person p) async {
     final updated = await FormSheet.show<Person>(
       context,
-      title: 'Edit details',
+      title: tr('prop_person_edit_title'),
       child: PersonForm(initial: p, others: _book.persons),
     );
     if (updated == null) return;
@@ -539,7 +541,7 @@ class _PersonScreenState extends State<PersonScreen> {
     );
     if (mounted)
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Review saved')));
+          .showSnackBar(SnackBar(content: Text(tr('prop_person_review_saved'))));
   }
 
   Future<void> _delete(Person p, {required bool erase}) async {
@@ -553,22 +555,22 @@ class _PersonScreenState extends State<PersonScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          erase ? 'Erase this guest\'s data?' : 'Delete this person?',
+          erase ? tr('prop_person_erase_title') : tr('prop_person_delete_title'),
         ),
         content: Text(
-          '${p.name}\'s details and their stay history will be removed from this device. This cannot be undone.',
+          trf('prop_person_delete_body', {'name': p.name}),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.monova.expense,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(erase ? 'Erase' : 'Delete'),
+            child: Text(erase ? tr('prop_person_erase') : tr('common_delete')),
           ),
         ],
       ),
@@ -590,13 +592,13 @@ class _PersonScreenState extends State<PersonScreen> {
     final p = _book.personById(widget.id);
     if (_error != null || p == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Person')),
+        appBar: AppBar(title: Text(tr('prop_person_title'))),
         body: EmptyState(
           icon: Icons.error_outline_rounded,
           title: _error != null
-              ? 'Could not open this person'
-              : 'Person not found',
-          message: 'The record may have been erased or deleted.',
+              ? tr('prop_person_open_fail')
+              : tr('prop_person_not_found'),
+          message: tr('prop_person_gone'),
         ),
       );
     }
@@ -625,14 +627,14 @@ class _PersonScreenState extends State<PersonScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Copy',
+              tooltip: tr('prop_copy'),
               visualDensity: VisualDensity.compact,
               icon: Icon(Icons.copy_rounded, size: 18, color: c.accentStart),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: value));
                 if (mounted)
                   ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('$label copied')));
+                      .showSnackBar(SnackBar(content: Text(trf('prop_person_copied', {'label': label}))));
               },
             ),
           ],
@@ -645,12 +647,12 @@ class _PersonScreenState extends State<PersonScreen> {
         title: Text(p.name),
         actions: [
           IconButton(
-            tooltip: 'Edit',
+            tooltip: tr('prop_edit'),
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => _edit(p),
           ),
           IconButton(
-            tooltip: 'Delete',
+            tooltip: tr('common_delete'),
             icon: const Icon(Icons.delete_outline_rounded),
             onPressed: () => _delete(p, erase: false),
           ),
@@ -690,7 +692,7 @@ class _PersonScreenState extends State<PersonScreen> {
                             ),
                           ),
                           Text(
-                            '${p.role}${property == null ? '' : ' · ${property.name}'}',
+                            '${propLabel(p.role)}${property == null ? '' : ' · ${property.name}'}',
                             style: TextStyle(color: c.muted, fontSize: 12),
                           ),
                         ],
@@ -699,22 +701,22 @@ class _PersonScreenState extends State<PersonScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                info('Mobile', p.phone),
-                info('Email', p.email),
-                info('Address', p.address),
-                info('Emergency contact', p.emergencyName),
-                info('Emergency number', p.emergencyPhone),
+                info(tr('prop_person_mobile'), p.phone),
+                info(tr('prop_person_email'), p.email),
+                info(tr('prop_person_address'), p.address),
+                info(tr('prop_person_emerg_contact'), p.emergencyName),
+                info(tr('prop_person_emerg_number'), p.emergencyPhone),
                 info(
-                  'ID proof',
-                  p.idType.isEmpty ? '' : '${p.idType} ····${p.idLast4}',
+                  tr('prop_person_id_proof'),
+                  p.idType.isEmpty ? '' : '${propLabel(p.idType)} ····${p.idLast4}',
                 ),
-                info('Added on', dayLabel(p.createdAt)),
+                info(tr('prop_person_added_on'), dayLabel(p.createdAt)),
               ],
             ),
           ),
           OwnerActions(person: p, book: _book),
           const SizedBox(height: 16),
-          const SectionTitle('Review'),
+          SectionTitle(tr('prop_review')),
           const SizedBox(height: 8),
           MonovaCard(
             padding: const EdgeInsets.all(14),
@@ -725,7 +727,7 @@ class _PersonScreenState extends State<PersonScreen> {
                   children: [
                     for (var i = 1; i <= 5; i++)
                       IconButton(
-                        tooltip: '$i star${i == 1 ? '' : 's'}',
+                        tooltip: i == 1 ? tr('prop_person_star_one') : trf('prop_person_stars', {'n': i}),
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           i <= _rating
@@ -741,26 +743,26 @@ class _PersonScreenState extends State<PersonScreen> {
                   controller: _review,
                   minLines: 2,
                   maxLines: 5,
-                  decoration: const InputDecoration(
-                    labelText: 'Your review of this person',
+                  decoration: InputDecoration(
+                    labelText: tr('prop_person_your_review'),
                     alignLabelWithHint: true,
                   ),
                 ),
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: () => _saveReview(p),
-                  child: const Text('Save review'),
+                  child: Text(tr('prop_person_save_review')),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          const SectionTitle('History'),
+          SectionTitle(tr('prop_history')),
           const SizedBox(height: 8),
           if (stays.isEmpty)
             MonovaCard(
               child: Text(
-                'No stays recorded yet.',
+                tr('prop_person_no_stays'),
                 style: TextStyle(color: c.muted),
               ),
             )
@@ -772,24 +774,17 @@ class _PersonScreenState extends State<PersonScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Room ${_book.roomById(t.roomId)?.number ?? '?'}${t.wholeRoom ? '' : ', bed ${t.bed}'}'
-                      ' · ${property?.name ?? ''}',
+                      trf('prop_room_n', {'n': _book.roomById(t.roomId)?.number ?? '?'}) + (t.wholeRoom ? '' : ', ${trf('prop_bed_n', {'n': t.bed})}') + ' · ${property?.name ?? ''}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'In ${dayLabel(t.checkIn)}'
-                      '${t.actualCheckout != null
-                          ? ' · out ${dayLabel(t.actualCheckout!)}'
-                          : t.checkIn.isAfter(today)
-                          ? ' · booked'
-                          : ' · staying'}',
+                      trf('prop_person_in', {'date': dayLabel(t.checkIn)}) + (t.actualCheckout != null ? ' · ${trf('prop_person_out', {'date': dayLabel(t.actualCheckout!)})}' : t.checkIn.isAfter(today) ? ' · ${tr('prop_person_booked')}' : ' · ${tr('prop_person_staying')}'),
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                     if (t.actualCheckout != null)
                       Text(
-                        'Deposit ${money(t.depositCents / 100)} · refund ${money(t.refundCents / 100)}'
-                        '${t.deductionReason.isEmpty ? '' : ' · ${t.deductionReason}'}',
+                        trf('prop_person_dep_refund', {'deposit': money(t.depositCents / 100), 'refund': money(t.refundCents / 100)}) + (t.deductionReason.isEmpty ? '' : ' · ${t.deductionReason}'),
                         style: TextStyle(color: c.muted, fontSize: 12),
                       ),
                   ],
@@ -817,7 +812,7 @@ class _PersonScreenState extends State<PersonScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Hotel guest details are erased $guestRetentionDays days after checkout. You can erase them now.',
+                    trf('prop_person_erase_note', {'days': guestRetentionDays}),
                     style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
                   ),
                   const SizedBox(height: 10),
@@ -825,7 +820,7 @@ class _PersonScreenState extends State<PersonScreen> {
                     onPressed: () => _delete(p, erase: true),
                     icon: Icon(Icons.delete_sweep_outlined, color: c.expense),
                     label: Text(
-                      'Erase guest data now',
+                      tr('prop_person_erase_now'),
                       style: TextStyle(color: c.expense),
                     ),
                   ),

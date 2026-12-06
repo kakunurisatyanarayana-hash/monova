@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/card_store.dart';
+import '../../core/i18n.dart';
 
 /// Colours for each card network, as a gradient from top-left to bottom-right.
 List<Color> networkColors(String network) {
@@ -72,7 +73,7 @@ class CardVisual extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        card.bank.isEmpty ? 'Bank card' : card.bank,
+                        card.bank.isEmpty ? tr('ledger_card_bank') : card.bank,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.white, fontSize: small ? 13 : 15, fontWeight: FontWeight.w800),
@@ -104,7 +105,7 @@ class CardVisual extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('CARD HOLDER', style: labelStyle),
+                          Text(tr('ledger_card_holder'), style: labelStyle),
                           Text(card.holder.isEmpty ? '-' : card.holder.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: valueStyle),
                         ],
                       ),
@@ -112,7 +113,7 @@ class CardVisual extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('VALID THRU', style: labelStyle),
+                        Text(tr('ledger_card_valid'), style: labelStyle),
                         Text(card.expiryLabel, style: valueStyle),
                       ],
                     ),

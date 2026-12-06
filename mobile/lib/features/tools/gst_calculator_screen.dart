@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 
 /// GST calculator: add GST to a price, or take it out of a price that already includes it. Shows the CGST and SGST split.
@@ -32,26 +33,26 @@ class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
     final total = _addGst ? value + gst : value;
 
     return CalcPage(
-      title: 'GST calculator',
+      title: tr('fin_gst_title'),
       children: [
         Center(
           child: CalcSwitch<bool>(
             value: _addGst,
-            options: const [(true, 'Add GST'), (false, 'Remove GST')],
+            options: [(true, tr('fin_gst_add')), (false, tr('fin_gst_remove'))],
             onChanged: (v) => setState(() => _addGst = v),
           ),
         ),
         const SizedBox(height: 14),
-        CalcHeroTile(label: _addGst ? 'Total with GST' : 'Price before GST', value: money(_addGst ? total : base)),
+        CalcHeroTile(label: _addGst ? tr('fin_gst_total_with') : tr('fin_gst_price_before'), value: money(_addGst ? total : base)),
         const SizedBox(height: 12),
         CalcCard(
-          title: 'Price',
+          title: tr('fin_gst_price'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CalcBigInput(controller: _amount, label: _addGst ? 'Price before GST' : 'Price including GST', onChanged: () => setState(() {})),
+              CalcBigInput(controller: _amount, label: _addGst ? tr('fin_gst_price_before') : tr('fin_gst_price_incl'), onChanged: () => setState(() {})),
               const SizedBox(height: 14),
-              Text('GST rate', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(tr('fin_gst_rate'), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600, fontSize: 13)),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -81,22 +82,22 @@ class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
           ),
         ),
         CalcStatGrid(items: [
-          ('Base amount', money(base)),
-          ('GST (${_rate.toStringAsFixed(0)}%)', money(gst)),
-          ('CGST (${(_rate / 2).toStringAsFixed(1)}%)', money(gst / 2)),
-          ('SGST (${(_rate / 2).toStringAsFixed(1)}%)', money(gst / 2)),
+          (tr('fin_gst_base'), money(base)),
+          (trf('fin_gst_gst_pct', {'rate': _rate.toStringAsFixed(0)}), money(gst)),
+          (trf('fin_gst_cgst_pct', {'rate': (_rate / 2).toStringAsFixed(1)}), money(gst / 2)),
+          (trf('fin_gst_sgst_pct', {'rate': (_rate / 2).toStringAsFixed(1)}), money(gst / 2)),
         ]),
         const SizedBox(height: 12),
         CalcCard(
           child: Row(
             children: [
-              Expanded(child: Text('Total', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
+              Expanded(child: Text(tr('fin_gst_total'), style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
               Text(money(total), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: c.ink)),
             ],
           ),
         ),
         Text(
-          'CGST and SGST split applies to a sale within one state. A sale to another state pays IGST at the full rate.',
+          tr('fin_gst_note'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],

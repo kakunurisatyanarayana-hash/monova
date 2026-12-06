@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/calc_ui.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/time_calc.dart';
 
@@ -68,15 +69,15 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     return CalcPage(
-      title: 'Time calculator',
+      title: tr('fin_time_title'),
       children: [
         Center(
           child: SegmentedButton<_TimeMode>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: _TimeMode.between, label: Text('Between')),
-              ButtonSegment(value: _TimeMode.shift, label: Text('Add / minus')),
-              ButtonSegment(value: _TimeMode.zones, label: Text('Zones')),
+            segments: [
+              ButtonSegment(value: _TimeMode.between, label: Text(tr('fin_time_between'))),
+              ButtonSegment(value: _TimeMode.shift, label: Text(tr('fin_time_add_minus'))),
+              ButtonSegment(value: _TimeMode.zones, label: Text(tr('fin_time_zones'))),
             ],
             selected: {_mode},
             onSelectionChanged: (s) => setState(() => _mode = s.first),
@@ -99,22 +100,22 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ResultCard(label: 'Time between', value: formatMinutes(minutes), note: crosses ? 'The end is on the next day.' : null),
+        _ResultCard(label: tr('fin_time_result_between'), value: formatMinutes(minutes), note: crosses ? tr('fin_time_next_day') : null),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _TimeCard(label: 'Start', time: _start, onTap: () => _pick(_start, (t) => _start = t))),
+            Expanded(child: _TimeCard(label: tr('fin_time_start'), time: _start, onTap: () => _pick(_start, (t) => _start = t))),
             const SizedBox(width: 12),
-            Expanded(child: _TimeCard(label: 'End', time: _end, onTap: () => _pick(_end, (t) => _end = t))),
+            Expanded(child: _TimeCard(label: tr('fin_time_end'), time: _end, onTap: () => _pick(_end, (t) => _end = t))),
           ],
         ),
         const SizedBox(height: 12),
         CalcStatGrid(items: [
-          ('In minutes', '$minutes'),
-          ('In hours', (minutes / 60).toStringAsFixed(2)),
+          (tr('fin_time_in_minutes'), '$minutes'),
+          (tr('fin_time_in_hours'), (minutes / 60).toStringAsFixed(2)),
         ]),
         const SizedBox(height: 8),
-        Text('Tap a time to change it.', style: TextStyle(color: c.muted, fontSize: 12)),
+        Text(tr('fin_time_tap'), style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );
   }
@@ -129,23 +130,23 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ResultCard(
-          label: _subtract ? 'Minus ${formatMinutes(amount)}' : 'Plus ${formatMinutes(amount)}',
+          label: trf(_subtract ? 'fin_time_minus' : 'fin_time_plus', {'amount': formatMinutes(amount)}),
           value: clockText(result.minutes),
           note: result.days == 0 ? null : dayShiftText(result.days),
         ),
         const SizedBox(height: 12),
-        _TimeCard(label: 'Starting time', time: _base, onTap: () => _pick(_base, (t) => _base = t)),
+        _TimeCard(label: tr('fin_time_starting'), time: _base, onTap: () => _pick(_base, (t) => _base = t)),
         const SizedBox(height: 12),
         CalcCard(
-          title: 'Duration',
+          title: tr('fin_time_duration'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Add'), icon: Icon(Icons.add_rounded)),
-                  ButtonSegment(value: true, label: Text('Subtract'), icon: Icon(Icons.remove_rounded)),
+                segments: [
+                  ButtonSegment(value: false, label: Text(tr('fin_time_add')), icon: const Icon(Icons.add_rounded)),
+                  ButtonSegment(value: true, label: Text(tr('fin_time_subtract')), icon: const Icon(Icons.remove_rounded)),
                 ],
                 selected: {_subtract},
                 onSelectionChanged: (s) => setState(() => _subtract = s.first),
@@ -153,9 +154,9 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: _NumberField(controller: _hours, label: 'Hours', onChanged: () => setState(() {}))),
+                  Expanded(child: _NumberField(controller: _hours, label: tr('fin_time_hours'), onChanged: () => setState(() {}))),
                   const SizedBox(width: 12),
-                  Expanded(child: _NumberField(controller: _minutes, label: 'Minutes', onChanged: () => setState(() {}))),
+                  Expanded(child: _NumberField(controller: _minutes, label: tr('fin_time_minutes'), onChanged: () => setState(() {}))),
                 ],
               ),
               const SizedBox(height: 12),
@@ -165,7 +166,7 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
                 children: [
                   for (final q in const [15, 30, 60, 120])
                     ActionChip(
-                      label: Text(q < 60 ? '+$q min' : '+${q ~/ 60} h'),
+                      label: Text(q < 60 ? trf('fin_time_plus_min', {'n': q}) : trf('fin_time_plus_h', {'n': q ~/ 60})),
                       onPressed: () => _addQuick(q),
                     ),
                 ],
@@ -174,7 +175,7 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Text('Crosses midnight? The day change is shown above the time.', style: TextStyle(color: c.muted, fontSize: 12)),
+        Text(tr('fin_time_midnight'), style: TextStyle(color: c.muted, fontSize: 12)),
       ],
     );
   }
@@ -189,16 +190,16 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ResultCard(
-          label: 'Time in ${zoneLabel(_toZone)}',
+          label: trf('fin_time_in_zone', {'zone': zoneLabel(_toZone)}),
           value: clockText(converted.minutes),
-          note: converted.days == 0 ? 'Same day' : dayShiftText(converted.days),
+          note: converted.days == 0 ? tr('fin_time_same_day') : dayShiftText(converted.days),
         ),
         const SizedBox(height: 12),
-        _ZoneCard(label: 'From', zone: _fromZone, offset: fromOffset, onTap: () => _pickZone(true)),
+        _ZoneCard(label: tr('fin_unit_from'), zone: _fromZone, offset: fromOffset, onTap: () => _pickZone(true)),
         const SizedBox(height: 8),
         Center(
           child: IconButton.filledTonal(
-            tooltip: 'Swap zones',
+            tooltip: tr('fin_time_swap_zones'),
             onPressed: () => setState(() {
               final t = _fromZone;
               _fromZone = _toZone;
@@ -207,12 +208,12 @@ class _TimeCalculatorScreenState extends State<TimeCalculatorScreen> {
             icon: const Icon(Icons.swap_vert_rounded),
           ),
         ),
-        _ZoneCard(label: 'To', zone: _toZone, offset: toOffset, onTap: () => _pickZone(false)),
+        _ZoneCard(label: tr('fin_unit_to'), zone: _toZone, offset: toOffset, onTap: () => _pickZone(false)),
         const SizedBox(height: 12),
-        _TimeCard(label: 'Time in ${zoneLabel(_fromZone)}', time: _zoneTime, onTap: () => _pick(_zoneTime, (t) => _zoneTime = t)),
+        _TimeCard(label: trf('fin_time_in_zone', {'zone': zoneLabel(_fromZone)}), time: _zoneTime, onTap: () => _pick(_zoneTime, (t) => _zoneTime = t)),
         const SizedBox(height: 10),
         Text(
-          'Daylight saving is applied for today. ${_fromZone.split('/').last} is $fromOffset, ${_toZone.split('/').last} is $toOffset.',
+          trf('fin_time_dst', {'from': _fromZone.split('/').last, 'fromOffset': fromOffset, 'to': _toZone.split('/').last, 'toOffset': toOffset}),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],
@@ -384,7 +385,7 @@ Future<String?> showZonePicker(BuildContext context, String current) {
                   child: TextField(
                     controller: query,
                     autofocus: true,
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search a city or region'),
+                    decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('fin_time_search')),
                     onChanged: (_) => setSheet(() {}),
                   ),
                 ),

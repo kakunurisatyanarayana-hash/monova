@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/local_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -43,15 +44,15 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
       builder: (ctx) {
         final controller = TextEditingController();
         return AlertDialog(
-          title: const Text('Save this scenario'),
+          title: Text(tr('fin_lc_save_scenario')),
           content: TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Name (for example, "Flat in Pune")'),
+            decoration: InputDecoration(labelText: tr('fin_lc_name_hint')),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(tr('common_save'))),
           ],
         );
       },
@@ -65,7 +66,7 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
     };
     setState(() => _items = [entry, ..._items]);
     await _store!.writeList(loanScenariosKey, _items);
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scenario saved on this device')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('fin_lc_scenario_saved'))));
   }
 
   Future<void> _delete(int index) async {
@@ -81,16 +82,16 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Saved scenarios', style: Theme.of(context).textTheme.titleMedium)),
+            Expanded(child: Text(tr('fin_lc_saved_scenarios'), style: Theme.of(context).textTheme.titleMedium)),
             TextButton.icon(
               onPressed: _store == null ? null : _save,
               icon: const Icon(Icons.bookmark_add_rounded),
-              label: const Text('Save current'),
+              label: Text(tr('fin_lc_save_current')),
             ),
           ],
         ),
         if (_items.isEmpty)
-          Text('Nothing saved yet. Calculate a loan, then tap "Save current".', style: TextStyle(color: c.muted, fontSize: 12))
+          Text(tr('fin_lc_nothing_saved'), style: TextStyle(color: c.muted, fontSize: 12))
         else
           MonovaCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -99,13 +100,17 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
                 for (var i = 0; i < _items.length; i++)
                   ListTile(
                     onTap: () => widget.onLoad(_items[i]),
-                    title: Text('${_items[i]['name'] ?? 'Scenario'}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text('${_items[i]['name'] ?? tr('fin_lc_scenario')}', maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
-                      'Loan ${money(double.tryParse('${_items[i]['amount']}'.replaceAll(',', '')) ?? 0)} · ${_items[i]['rate']}% · ${_items[i]['tenure']} months',
+                      trf('fin_lc_loan_rate_months', {
+                        'amount': money(double.tryParse('${_items[i]['amount']}'.replaceAll(',', '')) ?? 0),
+                        'rate': _items[i]['rate'],
+                        'months': _items[i]['tenure'],
+                      }),
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                     trailing: IconButton(
-                      tooltip: 'Delete',
+                      tooltip: tr('common_delete'),
                       icon: Icon(Icons.delete_outline_rounded, color: c.expense),
                       onPressed: () => _delete(i),
                     ),

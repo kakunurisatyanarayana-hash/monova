@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../core/i18n.dart';
 
 /// Body areas the user can tap on the body map. Self-reported only, never measured.
 const bodyMapAreas = <(String, IconData)>[
@@ -10,6 +11,16 @@ const bodyMapAreas = <(String, IconData)>[
   ('Hips', Icons.airline_seat_legroom_normal_rounded),
   ('Thighs', Icons.directions_walk_rounded),
 ];
+
+/// Display text for a body area id from [bodyMapAreas].
+String areaLabel(String name) => switch (name) {
+      'Chest' => tr('health_area_chest'),
+      'Arms' => tr('health_area_arms'),
+      'Belly' => tr('health_area_belly'),
+      'Hips' => tr('health_area_hips'),
+      'Thighs' => tr('health_area_thighs'),
+      _ => name,
+    };
 
 /// A simple body map: tap the areas where you notice extra fat. Chosen areas turn orange.
 class BodyMapPicker extends StatelessWidget {
@@ -28,7 +39,7 @@ class BodyMapPicker extends StatelessWidget {
       children: [
         for (final (name, icon) in bodyMapAreas)
           _AreaTile(
-            label: name,
+            label: areaLabel(name),
             icon: icon,
             selected: selected.contains(name),
             color: c,
@@ -183,7 +194,7 @@ class GoalRow extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(label, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600))),
-              Text('$done of $target $unit', style: TextStyle(color: c.muted, fontSize: 12)),
+              Text(trf('health_progress_of', {'done': done, 'target': target, 'unit': unit}), style: TextStyle(color: c.muted, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 6),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/calc_ui.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/unit_calc.dart';
 
@@ -70,7 +71,7 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
     final base = from.toBase(typed);
 
     return CalcPage(
-      title: 'Unit converter',
+      title: tr('fin_unit_title'),
       maxWidth: 560,
       children: [
         SizedBox(
@@ -88,10 +89,10 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
         ),
         const SizedBox(height: 14),
         CalcCard(
-          title: 'From',
+          title: tr('fin_unit_from'),
           child: Column(
             children: [
-              CalcBigInput(controller: _amount, label: 'Amount', prefix: '', onChanged: () => setState(() {})),
+              CalcBigInput(controller: _amount, label: tr('fin_amount'), prefix: '', onChanged: () => setState(() {})),
               const SizedBox(height: 10),
               _UnitPick(cat: cat, value: _from, onChanged: (s) => setState(() => _from = s)),
             ],
@@ -99,16 +100,16 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
         ),
         Center(
           child: IconButton.filledTonal(
-            tooltip: 'Swap units',
+            tooltip: tr('fin_unit_swap'),
             onPressed: _swap,
             icon: Icon(Icons.swap_vert_rounded, color: c.accentStart),
           ),
         ),
         CalcCard(
-          title: 'To',
+          title: tr('fin_unit_to'),
           child: Column(
             children: [
-              CalcHeroTile(label: 'Result in ${to.name.toLowerCase()}', value: '${_fmt(result)} ${to.symbol}'),
+              CalcHeroTile(label: trf('fin_unit_result_in', {'unit': to.name.toLowerCase()}), value: '${_fmt(result)} ${to.symbol}'),
               const SizedBox(height: 4),
               Text(
                 '${_fmt(typed)} ${from.symbol} = ${_fmt(result)} ${to.symbol}',
@@ -121,14 +122,14 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Text('Same amount in every unit', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
+        Text(tr('fin_unit_every'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
         const SizedBox(height: 10),
         CalcStatGrid(items: [
           for (final u in cat.units) (u.name, '${_fmt(u.fromBase(base))} ${u.symbol}'),
         ]),
         const SizedBox(height: 4),
         Text(
-          '${cat.note}. Cent, gunta and acre follow Indian and standard land sizes (1 acre = 100 cents = 40 gunta = 43,560 sq ft).',
+          trf('fin_unit_note', {'note': cat.note}),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],

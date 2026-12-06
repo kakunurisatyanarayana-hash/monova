@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/money_plans.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -59,7 +60,7 @@ class _PlansScreenState extends State<PlansScreen> {
   Future<void> _editBudget([Budget? existing]) async {
     final result = await FormSheet.show<Budget>(
       context,
-      title: existing == null ? 'New budget' : 'Edit budget',
+      title: existing == null ? tr('ledger_plans_new_budget') : tr('ledger_plans_edit_budget'),
       child: _BudgetForm(initial: existing),
     );
     if (result == null) return;
@@ -79,7 +80,7 @@ class _PlansScreenState extends State<PlansScreen> {
   Future<void> _editGoal([SavingsGoal? existing]) async {
     final result = await FormSheet.show<SavingsGoal>(
       context,
-      title: existing == null ? 'New savings goal' : 'Edit goal',
+      title: existing == null ? tr('ledger_plan_new_goal') : tr('ledger_plans_edit_goal'),
       child: _GoalForm(initial: existing),
     );
     if (result == null) return;
@@ -89,7 +90,7 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   Future<void> _addToGoal(SavingsGoal g) async {
-    final cents = await FormSheet.show<int>(context, title: 'Add to ${g.name}', child: const _AmountForm(label: 'Amount saved', action: 'Add'));
+    final cents = await FormSheet.show<int>(context, title: trf('ledger_plans_add_to', {'name': g.name}), child: _AmountForm(label: tr('ledger_plans_amount_saved'), action: tr('nav_add')));
     if (cents == null || cents == 0) return;
     final next = [for (final x in _goals) x.id == g.id ? x.withContribution(cents) : x];
     setState(() => _goals = next);
@@ -107,7 +108,7 @@ class _PlansScreenState extends State<PlansScreen> {
   Future<void> _editRecurring([RecurringEntry? existing]) async {
     final result = await FormSheet.show<RecurringEntry>(
       context,
-      title: existing == null ? 'New recurring entry' : 'Edit recurring entry',
+      title: existing == null ? tr('ledger_recurring_new_title') : tr('ledger_plans_edit_recurring'),
       child: _RecurringForm(initial: existing),
     );
     if (result == null) return;
@@ -128,18 +129,18 @@ class _PlansScreenState extends State<PlansScreen> {
     final c = context.monova;
     final now = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: const Text('Budgets, goals and recurring')),
+      appBar: AppBar(title: Text(tr('ledger_plans_title'))),
       body: !_loaded
           ? const LoadingBox()
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
                 _Section(
-                  title: 'Monthly budgets',
-                  subtitle: 'A limit for each category. Spending comes from your income and spending records.',
-                  actionLabel: 'Add budget',
+                  title: tr('ledger_plans_monthly_budgets'),
+                  subtitle: tr('ledger_plans_budgets_sub'),
+                  actionLabel: tr('ledger_plans_add_budget'),
                   onAction: () => _editBudget(),
-                  empty: 'No budgets yet. Add one for food, travel or shopping.',
+                  empty: tr('ledger_plans_budgets_empty'),
                   isEmpty: _budgets.isEmpty,
                   children: [
                     for (final b in _budgets) _budgetTile(b, c, now),
@@ -147,11 +148,11 @@ class _PlansScreenState extends State<PlansScreen> {
                 ),
                 const SizedBox(height: 18),
                 _Section(
-                  title: 'Savings goals',
-                  subtitle: 'Something you are saving towards.',
-                  actionLabel: 'Add goal',
+                  title: tr('ledger_plan_goals'),
+                  subtitle: tr('ledger_plans_goals_sub'),
+                  actionLabel: tr('ledger_plans_add_goal'),
                   onAction: () => _editGoal(),
-                  empty: 'No goals yet. Add a trip, a bike or an emergency fund.',
+                  empty: tr('ledger_plans_goals_empty'),
                   isEmpty: _goals.isEmpty,
                   children: [
                     for (final g in _goals) _goalTile(g, c),
@@ -159,11 +160,11 @@ class _PlansScreenState extends State<PlansScreen> {
                 ),
                 const SizedBox(height: 18),
                 _Section(
-                  title: 'Recurring every month',
-                  subtitle: 'Rent, bills or a salary. Each month is added to your records once, on its day.',
-                  actionLabel: 'Add recurring',
+                  title: tr('ledger_plans_recurring_title'),
+                  subtitle: tr('ledger_plans_recurring_sub'),
+                  actionLabel: tr('ledger_plans_add_recurring'),
                   onAction: () => _editRecurring(),
-                  empty: 'Nothing recurring yet.',
+                  empty: tr('ledger_plans_recurring_empty'),
                   isEmpty: _recurring.isEmpty,
                   children: [
                     for (final r in _recurring) _recurringTile(r, c),
@@ -183,13 +184,18 @@ class _PlansScreenState extends State<PlansScreen> {
       BudgetState.ok => c.income,
     };
     final note = switch (status.state) {
-      BudgetState.over => 'Over by ${money(-status.remainingCents / 100)}',
-      BudgetState.nearLimit => 'Close to the limit · ${money(status.remainingCents / 100)} left',
-      BudgetState.ok => '${money(status.remainingCents / 100)} left',
+      BudgetState.over => trf('ledger_plans_over', {'amount': money(-status.remainingCents / 100)}),
+      BudgetState.nearLimit => trf('ledger_plans_near', {'amount': money(status.remainingCents / 100)}),
+      BudgetState.ok => trf('ledger_plans_left', {'amount': money(status.remainingCents / 100)}),
     };
     return _Tile(
       title: b.category,
-      subtitle: '${money(spent / 100)} of ${money(b.limitCents / 100)} in ${monthLabel(now.year, now.month)} · $note',
+      subtitle: trf('ledger_plans_budget_line', {
+        'spent': money(spent / 100),
+        'limit': money(b.limitCents / 100),
+        'month': monthLabel(now.year, now.month),
+        'note': note,
+      }),
       progress: status.used.clamp(0.0, 1.0),
       color: color,
       onEdit: () => _editBudget(b),
@@ -201,12 +207,16 @@ class _PlansScreenState extends State<PlansScreen> {
     return _Tile(
       title: g.name,
       subtitle: g.reached
-          ? 'Reached: ${money(g.savedCents / 100)}'
-          : '${money(g.savedCents / 100)} of ${money(g.targetCents / 100)} · ${money(g.remainingCents / 100)} to go'
-              '${g.dueDate == null ? '' : ' · by ${dayLabel(g.dueDate!)}'}',
+          ? trf('ledger_plans_reached', {'amount': money(g.savedCents / 100)})
+          : trf('ledger_plans_goal_line', {
+                'saved': money(g.savedCents / 100),
+                'target': money(g.targetCents / 100),
+                'remaining': money(g.remainingCents / 100),
+              }) +
+              (g.dueDate == null ? '' : trf('ledger_plans_by_date', {'date': dayLabel(g.dueDate!)})),
       progress: g.progress,
       color: g.reached ? c.income : c.accentStart,
-      actionLabel: g.reached ? null : 'Add money',
+      actionLabel: g.reached ? null : tr('ledger_plan_add_money'),
       onAction: g.reached ? null : () => _addToGoal(g),
       onEdit: () => _editGoal(g),
       onDelete: () => _deleteGoal(g),
@@ -216,8 +226,8 @@ class _PlansScreenState extends State<PlansScreen> {
   Widget _recurringTile(RecurringEntry r, MonovaColors c) {
     return _Tile(
       title: r.title,
-      subtitle: '${r.income ? 'Income' : 'Spending'} · ${money(r.cents / 100)} on day ${r.dayOfMonth} every month'
-          '${r.lastCreatedMonth.isEmpty ? '' : ' · last added ${r.lastCreatedMonth}'}',
+      subtitle: '${r.income ? tr('add_income') : tr('ledger_plans_spending')} · ${trf('ledger_plans_recurring_line', {'amount': money(r.cents / 100), 'day': r.dayOfMonth})}'
+          '${r.lastCreatedMonth.isEmpty ? '' : trf('ledger_plans_last_added', {'month': r.lastCreatedMonth})}',
       color: r.income ? c.income : c.expense,
       onEdit: () => _editRecurring(r),
       onDelete: () => _deleteRecurring(r),
@@ -301,8 +311,8 @@ class _Tile extends StatelessWidget {
                 Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
                 if (onAction != null && actionLabel != null)
                   TextButton(onPressed: onAction, child: Text(actionLabel!)),
-                IconButton(tooltip: 'Edit', icon: Icon(Icons.edit_outlined, color: c.accentStart), onPressed: onEdit),
-                IconButton(tooltip: 'Delete', icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: onDelete),
+                IconButton(tooltip: tr('ledger_edit'), icon: Icon(Icons.edit_outlined, color: c.accentStart), onPressed: onEdit),
+                IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: onDelete),
               ],
             ),
             Padding(
@@ -347,11 +357,11 @@ class _BudgetFormState extends State<_BudgetForm> {
     final category = _category.text.trim();
     final cents = _cents(_limit.text);
     if (category.isEmpty) {
-      setState(() => _error = 'Name the category, exactly as you record spending, for example Food.');
+      setState(() => _error = tr('ledger_plans_cat_req'));
       return;
     }
     if (cents <= 0) {
-      setState(() => _error = 'Enter the monthly limit.');
+      setState(() => _error = tr('ledger_plans_limit_req'));
       return;
     }
     Navigator.of(context).pop(Budget(id: widget.initial?.id ?? _id(), category: category, limitCents: cents));
@@ -363,15 +373,15 @@ class _BudgetFormState extends State<_BudgetForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _category, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Category')),
+        TextField(controller: _category, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_category'))),
         const SizedBox(height: 12),
-        TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Monthly limit', prefixText: '₹ ')),
+        TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plan_monthly_limit'), prefixText: '₹ ')),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save budget')),
+        FilledButton(onPressed: _save, child: Text(tr('ledger_plan_save_budget'))),
       ],
     );
   }
@@ -405,11 +415,11 @@ class _GoalFormState extends State<_GoalForm> {
     final name = _name.text.trim();
     final cents = _cents(_target.text);
     if (name.isEmpty) {
-      setState(() => _error = 'Name the goal, for example "Emergency fund".');
+      setState(() => _error = tr('ledger_plans_goal_req'));
       return;
     }
     if (cents <= 0) {
-      setState(() => _error = 'Enter the amount you are saving towards.');
+      setState(() => _error = tr('ledger_plans_goal_amt_req'));
       return;
     }
     final base = widget.initial;
@@ -428,23 +438,23 @@ class _GoalFormState extends State<_GoalForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Goal name')),
+        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_plans_goal_name'))),
         const SizedBox(height: 12),
-        TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Target amount', prefixText: '₹ ')),
+        TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_target_amt'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Set a date to reach it'),
+          title: Text(tr('ledger_plans_set_date')),
           value: _due != null,
           onChanged: (v) => setState(() => _due = v ? DateTime.now().add(const Duration(days: 180)) : null),
         ),
-        if (_due != null) DateSelector(label: 'Reach it by', value: _due, firstYear: DateTime.now().year, lastYear: DateTime.now().year + 20, onChanged: (d) => setState(() => _due = d)),
+        if (_due != null) DateSelector(label: tr('ledger_plans_reach_by'), value: _due, firstYear: DateTime.now().year, lastYear: DateTime.now().year + 20, onChanged: (d) => setState(() => _due = d)),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save goal')),
+        FilledButton(onPressed: _save, child: Text(tr('ledger_plans_save_goal'))),
       ],
     );
   }
@@ -474,7 +484,7 @@ class _AmountFormState extends State<_AmountForm> {
   void _save() {
     final cents = _cents(_amount.text);
     if (cents <= 0) {
-      setState(() => _error = 'Enter an amount greater than zero.');
+      setState(() => _error = tr('ledger_plans_gt_zero'));
       return;
     }
     Navigator.of(context).pop(cents);
@@ -530,11 +540,11 @@ class _RecurringFormState extends State<_RecurringForm> {
     final title = _title.text.trim();
     final cents = _cents(_amount.text);
     if (title.isEmpty) {
-      setState(() => _error = 'Name it, for example "House rent" or "Salary".');
+      setState(() => _error = tr('ledger_plans_name_it_req'));
       return;
     }
     if (cents <= 0) {
-      setState(() => _error = 'Enter the amount.');
+      setState(() => _error = tr('ledger_plans_amount_req'));
       return;
     }
     final base = widget.initial;
@@ -557,34 +567,34 @@ class _RecurringFormState extends State<_RecurringForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('Spending')),
-            ButtonSegment(value: true, label: Text('Income')),
+          segments: [
+            ButtonSegment(value: false, label: Text(tr('ledger_plans_spending'))),
+            ButtonSegment(value: true, label: Text(tr('add_income'))),
           ],
           selected: {_income},
           onSelectionChanged: (s) => setState(() => _income = s.first),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name *', helperText: 'Loan EMIs are recorded from Loans and Borrowing. Do not add them here as well.')),
+        TextField(controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_sip_name_label'), helperText: tr('ledger_plans_emi_help'))),
         const SizedBox(height: 12),
-        TextField(controller: _category, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Category (for example Housing, Internet)')),
+        TextField(controller: _category, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_plans_cat_example'))),
         const SizedBox(height: 12),
-        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount each month', prefixText: '₹ ')),
+        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_amount_month'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _day,
-          decoration: const InputDecoration(labelText: 'Day of the month'),
+          decoration: InputDecoration(labelText: tr('ledger_plans_day')),
           items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('$d'))],
           onChanged: (v) => setState(() => _day = v ?? _day),
         ),
         const SizedBox(height: 12),
-        DateSelector(label: 'Starts from', value: _start, firstYear: DateTime.now().year - 5, lastYear: DateTime.now().year + 5, onChanged: (d) => setState(() => _start = d)),
+        DateSelector(label: tr('ledger_plans_starts_from'), value: _start, firstYear: DateTime.now().year - 5, lastYear: DateTime.now().year + 5, onChanged: (d) => setState(() => _start = d)),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('common_save'))),
       ],
     );
   }

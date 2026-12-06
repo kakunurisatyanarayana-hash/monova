@@ -10,6 +10,7 @@ import '../../core/groups_store.dart';
 import '../../core/profile_store.dart';
 import '../../core/finance_calc.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/share_text.dart';
 import '../../core/calc_ui.dart';
 import '../../core/ui/monova_components.dart';
@@ -31,112 +32,112 @@ class ToolsScreen extends ConsumerWidget {
     final c = context.monova;
     final signedIn = ref.watch(sessionProvider).isSignedIn;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tools')),
+      appBar: AppBar(title: Text(tr('section_tools'))),
       body: TwoColumnList(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text('Plan before you commit. These run on your device and need no account.', style: TextStyle(color: c.muted)),
+          Text(tr('fin_tools_intro'), style: TextStyle(color: c.muted)),
           const SizedBox(height: 16),
-          SectionTitle('Money and loans'),
+          SectionTitle(tr('fin_tools_sec_money')),
           _ToolTile(
             icon: Icons.account_balance_rounded,
-            title: 'Loan and EMI calculator',
-            subtitle: 'EMI, GST on fees, processing and other charges, APR, full schedule. Every loan type compared side by side.',
+            title: tr('fin_tools_emi_t'),
+            subtitle: tr('fin_tools_emi_s'),
             onTap: () => context.push('/tools/emi'),
           ),
           _ToolTile(
             icon: Icons.receipt_long_rounded,
-            title: 'GST calculator',
-            subtitle: 'Add GST to a price or remove it from a GST-inclusive price, with CGST and SGST split.',
+            title: tr('fin_tools_gst_t'),
+            subtitle: tr('fin_tools_gst_s'),
             onTap: () => context.push('/tools/gst'),
           ),
           _ToolTile(
             icon: Icons.request_quote_rounded,
-            title: 'Income tax (India)',
-            subtitle: 'Tax under the new and old regimes side by side, with deductions, rebate, surcharge and cess.',
+            title: tr('fin_tools_tax_t'),
+            subtitle: tr('fin_tools_tax_s'),
             onTap: () => context.push('/tools/tax'),
           ),
           _ToolTile(
             icon: Icons.percent_rounded,
-            title: 'Interest calculator',
-            subtitle: 'Simple and compound interest, growth of savings or the cost of a debt.',
+            title: tr('fin_tools_interest_t'),
+            subtitle: tr('fin_tools_interest_s'),
             onTap: () => context.push('/tools/interest'),
           ),
           _ToolTile(
             icon: Icons.house_rounded,
-            title: 'Rent calculator',
-            subtitle: 'Total rent over a lease with a yearly increase, lease end date and deposit.',
+            title: tr('fin_tools_rent_t'),
+            subtitle: tr('fin_tools_rent_s'),
             onTap: () => context.push('/tools/rent'),
           ),
           _ToolTile(
             icon: Icons.currency_exchange_rounded,
-            title: 'Currency converter',
-            subtitle: 'Convert any currency. Rates update online once a day; type your own to override. Works offline with saved rates.',
+            title: tr('fin_tools_currency_t'),
+            subtitle: tr('fin_tools_currency_s'),
             onTap: () => context.push('/tools/currency'),
           ),
-          SectionTitle('Everyday'),
+          SectionTitle(tr('fin_tools_sec_everyday')),
           _ToolTile(
             icon: Icons.calculate_outlined,
-            title: 'Scientific calculator',
-            subtitle: 'Basic and scientific calculator with memory, history, degrees and radians.',
+            title: tr('fin_tools_calc_t'),
+            subtitle: tr('fin_tools_calc_s'),
             onTap: () => context.push('/tools/calculator'),
           ),
           _ToolTile(
             icon: Icons.cake_rounded,
-            title: 'Age calculator',
-            subtitle: 'Exact age in years, months and days, next birthday and days to it.',
+            title: tr('fin_tools_age_t'),
+            subtitle: tr('fin_tools_age_s'),
             onTap: () => context.push('/tools/age'),
           ),
           _ToolTile(
             icon: Icons.timer_outlined,
-            title: 'Time calculator',
-            subtitle: 'Time between two clocks, a time plus or minus hours and minutes, and time zone conversion.',
+            title: tr('fin_tools_time_t'),
+            subtitle: tr('fin_tools_time_s'),
             onTap: () => context.push('/tools/time'),
           ),
           _ToolTile(
             icon: Icons.straighten_rounded,
-            title: 'Unit converter',
-            subtitle: 'Length, area and land (acre, gunta, cent, ground, chain, link), weight, volume, speed and temperature. Every unit at once.',
+            title: tr('fin_tools_units_t'),
+            subtitle: tr('fin_tools_units_s'),
             onTap: () => context.push('/tools/units'),
           ),
           _ToolTile(
             icon: Icons.calendar_month_rounded,
-            title: 'Hindu calendar and Panchang',
-            subtitle: 'Tithi, nakshatra, yoga, sunrise and muhurtas for each day, with festivals marked by icon.',
+            title: tr('fin_tools_calendar_t'),
+            subtitle: tr('fin_tools_calendar_s'),
             onTap: () => context.push('/tools/calendar'),
           ),
           _ToolTile(
             icon: Icons.access_time_filled_rounded,
-            title: 'World clocks',
-            subtitle: 'Up to five live clocks for any cities, with daylight saving. Like IST, EST and PST side by side.',
+            title: tr('fin_tools_clocks_t'),
+            subtitle: tr('fin_tools_clocks_s'),
             onTap: () => context.push('/tools/clocks'),
           ),
           _ToolTile(
             icon: Icons.call_split_rounded,
-            title: 'Split a bill',
-            subtitle: 'Split a bill equally, by exact amounts, percentages or shares, and see who pays whom.',
+            title: tr('fin_tools_split_t'),
+            subtitle: tr('fin_tools_split_s'),
             onTap: () => context.push('/tools/split'),
           ),
-          SectionTitle('Health and farm'),
+          SectionTitle(tr('fin_tools_sec_health')),
           _ToolTile(
             icon: Icons.favorite_rounded,
-            title: 'BMI and health check',
-            subtitle: 'BMI, healthy weight range, body measures, an energy check, and a personal summary. Stays on this phone.',
+            title: tr('fin_tools_health_t'),
+            subtitle: tr('fin_tools_health_s'),
             onTap: () => context.push('/tools/health'),
           ),
           _ToolTile(
             icon: Icons.agriculture_rounded,
-            title: 'Farm and labour',
-            subtitle: 'Crop lots with tharam deduction, workers, daily attendance, wages and closing jobs. Stays on this phone.',
+            title: tr('fin_tools_farm_t'),
+            subtitle: tr('fin_tools_farm_s'),
             onTap: () => context.push('/farm'),
           ),
           const SizedBox(height: 24),
           // The offline build has no accounts, so a sign-in prompt would only promise something that is not in this build.
           if (!signedIn && !ApiConfig.offline)
             SignInGate(
-              title: 'Want your money in one place?',
-              message: 'Sign in to save accounts, cards, groups and budgets, and to see your dashboard and insights.',
-              actionLabel: 'Sign in or create account',
+              title: tr('fin_tools_gate_title'),
+              message: tr('fin_tools_gate_msg'),
+              actionLabel: tr('fin_tools_gate_action'),
             ),
         ],
       ),
@@ -245,11 +246,11 @@ class _ToolTile extends StatelessWidget {
 
 /// Shown where a feature stores data on the server. Guests see this instead of a dead end.
 class SignInGate extends StatelessWidget {
-  const SignInGate({super.key, required this.title, required this.message, this.actionLabel = 'Sign in'});
+  const SignInGate({super.key, required this.title, required this.message, this.actionLabel});
 
   final String title;
   final String message;
-  final String actionLabel;
+  final String? actionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -262,15 +263,15 @@ class SignInGate extends StatelessWidget {
         children: [
           Icon(offline ? Icons.offline_bolt_rounded : Icons.lock_outline_rounded, color: c.accentStart),
           const SizedBox(height: 10),
-          Text(offline ? 'Not in this version' : title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(offline ? tr('fin_tools_not_here') : title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 4),
           Text(
-            offline ? 'Accounts, sync and saved records arrive in the full MONOVA release. Every tool here works without an account.' : message,
+            offline ? tr('fin_tools_offline_msg') : message,
             style: TextStyle(color: c.muted, fontSize: 13),
           ),
           if (!offline) ...[
             const SizedBox(height: 14),
-            FilledButton(onPressed: () => context.push('/auth'), child: Text(actionLabel)),
+            FilledButton(onPressed: () => context.push('/auth'), child: Text(actionLabel ?? tr('sign_in'))),
           ],
         ],
       ),
@@ -295,14 +296,14 @@ class RequiresAccount extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           SignInGate(
-            title: 'Sign in to use $title',
-            message: message ?? 'This keeps your data safe on the server and in sync. Tools stay free to use without an account.',
+            title: trf('fin_tools_signin_to', {'title': title}),
+            message: message ?? tr('fin_tools_gate_default'),
           ),
           const SizedBox(height: 12),
           TextButton.icon(
             onPressed: () => context.push('/tools'),
             icon: const Icon(Icons.calculate_rounded),
-            label: const Text('Open free tools instead'),
+            label: Text(tr('fin_tools_open_free')),
           ),
         ],
       ),
@@ -378,7 +379,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
       _pending = null;
     });
     await BillStore.save(updated);
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bill saved. Balances on the dashboard are updated.')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('fin_tools_bill_saved'))));
   }
 
   Future<void> _fromContacts() async {
@@ -389,13 +390,13 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
       setState(() => _error = e.message);
       return;
     } catch (_) {
-      setState(() => _error = 'Contacts could not be opened. Please try again.');
+      setState(() => _error = tr('fin_tools_contacts_err'));
       return;
     }
     if (!mounted) return;
     final picked = await FormSheet.show<List<PickedContact>>(
       context,
-      title: 'Pick people from contacts',
+      title: tr('fin_tools_pick_contacts'),
       child: ContactPickerSheet(contacts: contacts),
     );
     if (picked == null || picked.isEmpty || !mounted) return;
@@ -471,12 +472,12 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
 
   Future<void> _shareBill(SavedBill bill) async {
     final lines = <String>[
-      bill.title.isEmpty ? 'Bill split' : bill.title,
-      'Total ${money(bill.totalCents / 100)}, paid by ${bill.payer}',
-      'Shared by: ${bill.people.join(', ')}',
-      if (bill.notes.isNotEmpty) 'Notes: ${bill.notes}',
-      bill.settlements.isEmpty ? 'Everyone is settled.' : 'Who pays whom:',
-      for (final s in bill.settlements) '${s.from} pays ${s.to} ${money(s.cents / 100)}',
+      bill.title.isEmpty ? tr('fin_tools_bill_split') : bill.title,
+      trf('fin_tools_total_paid_by', {'amount': money(bill.totalCents / 100), 'payer': bill.payer}),
+      trf('fin_tools_shared_by', {'people': bill.people.join(', ')}),
+      if (bill.notes.isNotEmpty) trf('fin_tools_notes_line', {'notes': bill.notes}),
+      bill.settlements.isEmpty ? tr('fin_tools_all_settled') : '${tr('fin_tools_who_pays')}:',
+      for (final s in bill.settlements) trf('fin_tools_pays_line', {'from': s.from, 'to': s.to, 'amount': money(s.cents / 100)}),
     ];
     await shareText(lines.join('\n'), subject: lines.first);
   }
@@ -534,7 +535,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
       final total = double.parse(_total.text.replaceAll(',', ''));
       final totalCents = (total * 100).round();
       final idx = [for (var i = 0; i < _names.length; i++) if (_included[i]) i];
-      if (idx.length < 2) throw ArgumentError('Pick at least two people to split with.');
+      if (idx.length < 2) throw ArgumentError(tr('fin_tools_err_two'));
       final values = [for (final i in idx) _mode == 'equal' ? null : double.tryParse(_values[i].text.trim())];
       final cents = FinanceCalc.splitCents(totalCents: totalCents, mode: _mode, values: values);
 
@@ -544,14 +545,14 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
         net[s.index.toString()] = (net[s.index.toString()] ?? 0) - s.cents;
       }
       final payer = _payer;
-      if (payer == null) throw ArgumentError('Choose who paid the bill.');
+      if (payer == null) throw ArgumentError(tr('fin_tools_err_payer'));
       net[payer.toString()] = (net[payer.toString()] ?? 0) + totalCents;
       final payments = FinanceCalc.settle(net);
 
       String nameOf(String key) {
         final i = int.parse(key);
         final n = _names[i].text.trim();
-        return n.isEmpty ? 'Person ${i + 1}' : n;
+        return n.isEmpty ? trf('fin_tools_person_n', {'number': i + 1}) : n;
       }
 
       final now = DateTime.now();
@@ -571,12 +572,12 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
           ],
         );
         _lines = payments.isEmpty
-            ? ['Everyone is settled.']
-            : [for (final p in payments) '${nameOf(p.from)} pays ${nameOf(p.to)} ${money(p.cents / 100)}'];
+            ? [tr('fin_tools_all_settled')]
+            : [for (final p in payments) trf('fin_tools_pays_line', {'from': nameOf(p.from), 'to': nameOf(p.to), 'amount': money(p.cents / 100)})];
       });
     } catch (e) {
       setState(() {
-        _error = e is ArgumentError ? (e.message as String? ?? 'Check the amounts.') : 'Check the amounts.';
+        _error = e is ArgumentError ? (e.message as String? ?? tr('fin_tools_err_amounts')) : tr('fin_tools_err_amounts');
         _lines = [];
         _shares = [];
         _pending = null;
@@ -588,7 +589,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return CalcPage(
-      title: 'Split a bill',
+      title: tr('fin_tools_split_t'),
       children: [
         // One column: full width on a phone, capped at 560 on wide screens.
         Center(
@@ -600,13 +601,13 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                 if (_groups.isNotEmpty)
                   _section(
                     c,
-                    'Start from a group',
+                    tr('fin_tools_start_group'),
                     DropdownButtonFormField<String>(
                       key: const ValueKey('group-picker'),
-                      hint: const Text('Choose a group'),
+                      hint: Text(tr('fin_tools_choose_group')),
                       isExpanded: true,
                       menuMaxHeight: 260,
-                      decoration: const InputDecoration(labelText: 'Load the people from a group', isDense: true),
+                      decoration: InputDecoration(labelText: tr('fin_tools_load_group'), isDense: true),
                       items: [for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name))],
                       onChanged: (id) {
                         if (id != null) _useGroup(id);
@@ -615,11 +616,11 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                   ),
                 _section(
                   c,
-                  'The bill',
+                  tr('fin_tools_the_bill'),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Bill total', style: TextStyle(color: c.muted, fontSize: 13)),
+                      Text(tr('fin_tools_bill_total'), style: TextStyle(color: c.muted, fontSize: 13)),
                       TextField(
                         controller: _total,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -637,7 +638,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                       TextField(
                         controller: _billTitle,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(labelText: 'What was it for?', hintText: 'Dinner, petrol, flat rent', isDense: true),
+                        decoration: InputDecoration(labelText: tr('fin_tools_what_for'), hintText: tr('fin_tools_what_for_hint'), isDense: true),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -645,20 +646,20 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                         minLines: 1,
                         maxLines: 3,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(labelText: 'Notes (optional)', isDense: true),
+                        decoration: InputDecoration(labelText: tr('fin_tools_notes_opt'), isDense: true),
                       ),
                     ],
                   ),
                 ),
-                _section(c, 'Paid by', _paidByChips(c)),
+                _section(c, tr('fin_tools_paid_by'), _paidByChips(c)),
                 _section(
                   c,
-                  'Split',
+                  tr('fin_tools_split'),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       MonovaSegmentedTabs<String>(
-                        segments: const [('equal', 'Equal'), ('exact', 'Exact'), ('percent', 'Percent'), ('shares', 'Shares')],
+                        segments: [('equal', tr('fin_tools_mode_equal')), ('exact', tr('fin_tools_mode_exact')), ('percent', tr('fin_tools_mode_percent')), ('shares', tr('fin_tools_mode_shares'))],
                         selected: _mode,
                         onChanged: (v) => setState(() => _mode = v),
                       ),
@@ -685,7 +686,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _addPerson,
                               icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                              label: const Text('Add person'),
+                              label: Text(tr('fin_tools_add_person')),
                               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                             ),
                           ),
@@ -694,7 +695,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _fromContacts,
                               icon: const Icon(Icons.contacts_rounded, size: 18),
-                              label: const Text('Contacts'),
+                              label: Text(tr('fin_tools_contacts')),
                               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                             ),
                           ),
@@ -714,11 +715,11 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                 if (_mismatch != null) _redText(c, _mismatch!),
                 if (_error != null) _redText(c, _error!),
                 if (_mismatch != null || _error != null) const SizedBox(height: 10),
-                CalcButton(label: 'Calculate', onTap: _calculate),
+                CalcButton(label: tr('fin_tools_calculate'), onTap: _calculate),
                 if (_shares.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   CalcCard(
-                    title: 'Each person pays',
+                    title: tr('fin_tools_each_pays'),
                     child: Column(
                       children: [
                         for (final s in _shares) _kv(c, _displayName(s.index), money(s.cents / 100)),
@@ -726,7 +727,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                     ),
                   ),
                   CalcCard(
-                    title: 'Who pays whom',
+                    title: tr('fin_tools_who_pays'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -742,30 +743,30 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                         key: const ValueKey('bill-group'),
                         initialValue: _billGroupId,
                         menuMaxHeight: 260,
-                        decoration: const InputDecoration(labelText: 'Add this bill to a group', isDense: true),
+                        decoration: InputDecoration(labelText: tr('fin_tools_add_to_group'), isDense: true),
                         items: [
-                          const DropdownMenuItem(value: '', child: Text('No group')),
+                          DropdownMenuItem(value: '', child: Text(tr('fin_tools_no_group'))),
                           for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name)),
                         ],
                         onChanged: (v) => setState(() => _billGroupId = v ?? ''),
                       ),
                     ),
-                  CalcButton(label: 'Save this bill', outlined: true, onTap: _pending == null ? null : _savePending),
+                  CalcButton(label: tr('fin_tools_save_bill'), outlined: true, onTap: _pending == null ? null : _savePending),
                 ],
                 const SizedBox(height: 12),
                 const BillBalanceCard(),
                 if (_savedLoaded && _saved.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  CalcHeroTile(label: 'Total spent on split bills', value: money(_splitTotal / 100)),
+                  CalcHeroTile(label: tr('fin_tools_total_split'), value: money(_splitTotal / 100)),
                   const SizedBox(height: 12),
                   CalcStatGrid(items: [
                     for (final g in _groups)
                       if (_groupSplitTotal(g.id) > 0) (g.name, money(_groupSplitTotal(g.id) / 100)),
                     if (_saved.any((b) => b.groupId.isEmpty))
-                      ('No group', money(_saved.where((b) => b.groupId.isEmpty).fold<int>(0, (sum, b) => sum + b.totalCents) / 100)),
+                      (tr('fin_tools_no_group'), money(_saved.where((b) => b.groupId.isEmpty).fold<int>(0, (sum, b) => sum + b.totalCents) / 100)),
                   ]),
                   const SizedBox(height: 16),
-                  Text('Saved bills', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
+                  Text(tr('fin_tools_saved_bills'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
                   const SizedBox(height: 8),
                   for (final bill in _saved) _savedBillCard(c, bill),
                 ],
@@ -817,7 +818,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
         child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
       );
 
-  String _displayName(int i) => _names[i].text.trim().isEmpty ? 'Person ${i + 1}' : _names[i].text.trim();
+  String _displayName(int i) => _names[i].text.trim().isEmpty ? trf('fin_tools_person_n', {'number': i + 1}) : _names[i].text.trim();
 
   Widget _kv(MonovaColors c, String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -853,11 +854,11 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
     final each = shares.isEmpty
         ? null
         : shares.first == shares.last
-            ? '${money(shares.first / 100)} each'
-            : '${money(shares.first / 100)} to ${money(shares.last / 100)} each';
+            ? trf('fin_tools_each', {'amount': money(shares.first / 100)})
+            : trf('fin_tools_each_range', {'from': money(shares.first / 100), 'to': money(shares.last / 100)});
     return [
-      'Total ${money(_totalPreviewRupees)}',
-      '$count ${count == 1 ? 'person' : 'people'}',
+      trf('fin_tools_total_line', {'amount': money(_totalPreviewRupees)}),
+      trf('fin_tools_people_count', {'count': count}),
       if (_mode == 'equal' && each != null) each,
     ].join('  ·  ');
   }
@@ -868,11 +869,11 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
     if (_mode == 'exact') {
       final sum = included.fold<double>(0, (s, i) => s + (double.tryParse(_values[i].text.trim()) ?? 0));
       final total = _totalPreviewRupees;
-      if ((sum - total).abs() > 0.005) return 'Exact amounts add up to ${money(sum)}, but the bill is ${money(total)}.';
+      if ((sum - total).abs() > 0.005) return trf('fin_tools_mismatch_exact', {'sum': money(sum), 'total': money(total)});
     }
     if (_mode == 'percent') {
       final sum = included.fold<double>(0, (s, i) => s + (double.tryParse(_values[i].text.trim()) ?? 0));
-      if ((sum - 100).abs() > 0.005) return 'Percentages add up to ${sum.toStringAsFixed(sum == sum.roundToDouble() ? 0 : 2)}%, not 100%.';
+      if ((sum - 100).abs() > 0.005) return trf('fin_tools_mismatch_percent', {'sum': sum.toStringAsFixed(sum == sum.roundToDouble() ? 0 : 2)});
     }
     return null;
   }
@@ -891,7 +892,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
               child: TextField(
                 controller: _names[i],
                 textInputAction: TextInputAction.next,
-                decoration: InputDecoration(hintText: 'Person ${i + 1}', isDense: true, border: InputBorder.none),
+                decoration: InputDecoration(hintText: trf('fin_tools_person_n', {'number': i + 1}), isDense: true, border: InputBorder.none),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -920,7 +921,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                     ),
             ),
             IconButton(
-              tooltip: 'Remove this person',
+              tooltip: tr('fin_tools_remove_person'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.person_remove_alt_1_rounded, size: 20),
               onPressed: _names.length > 2 ? () => _removePerson(i) : null,
@@ -943,7 +944,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                     children: [
                       Text(bill.title.isEmpty ? bill.payer : bill.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
                       const SizedBox(height: 2),
-                      Text('${money(bill.totalCents / 100)} paid by ${bill.payer}', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+                      Text(trf('fin_tools_paid_by_line', {'amount': money(bill.totalCents / 100), 'payer': bill.payer}), style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
                       const SizedBox(height: 2),
                       Text(
                         '${bill.createdAt.day.toString().padLeft(2, '0')}/${bill.createdAt.month.toString().padLeft(2, '0')}/${bill.createdAt.year} · ${bill.people.join(', ')}',
@@ -960,19 +961,19 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
             ],
             const SizedBox(height: 6),
             if (bill.settlements.isEmpty)
-              Text('Everyone is settled.', style: TextStyle(color: c.muted, fontSize: 13))
+              Text(tr('fin_tools_all_settled'), style: TextStyle(color: c.muted, fontSize: 13))
             else
               for (final s in bill.settlements)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
-                  child: Text('${s.from} pays ${s.to} ${money(s.cents / 100)}', style: TextStyle(fontSize: 13, color: c.ink)),
+                  child: Text(trf('fin_tools_pays_line', {'from': s.from, 'to': s.to, 'amount': money(s.cents / 100)}), style: TextStyle(fontSize: 13, color: c.ink)),
                 ),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                IconButton(tooltip: 'Share this bill', icon: Icon(Icons.share_rounded, color: c.accentStart), onPressed: () => _shareBill(bill)),
-                IconButton(tooltip: 'Edit this bill', icon: Icon(Icons.edit_rounded, color: c.accentStart), onPressed: () => _editBill(bill)),
-                IconButton(tooltip: 'Delete this bill', icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: () => _deleteBill(bill.id)),
+                IconButton(tooltip: tr('fin_tools_share_bill'), icon: Icon(Icons.share_rounded, color: c.accentStart), onPressed: () => _shareBill(bill)),
+                IconButton(tooltip: tr('fin_tools_edit_bill'), icon: Icon(Icons.edit_rounded, color: c.accentStart), onPressed: () => _editBill(bill)),
+                IconButton(tooltip: tr('fin_tools_delete_bill'), icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: () => _deleteBill(bill.id)),
               ],
             ),
           ],

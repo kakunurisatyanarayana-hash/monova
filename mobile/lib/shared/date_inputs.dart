@@ -4,8 +4,9 @@ import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 
 import '../core/date_calc.dart';
+import '../core/i18n.dart';
 
-const _monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+List<String> get _monthNames => [for (var i = 1; i <= 12; i++) tr('home_mon_$i')];
 
 /// Pick a date three ways: day, month and year dropdowns, or the calendar button. The day is kept valid for the chosen month.
 class DateSelector extends StatefulWidget {
@@ -89,7 +90,7 @@ class _DateSelectorState extends State<DateSelector> {
                 initialValue: _day,
                 isExpanded: true,
                 // Narrow fields keep little inner padding, so a two-digit day is not cut to its first digit.
-                decoration: const InputDecoration(labelText: 'Day', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16)),
+                decoration: InputDecoration(labelText: tr('mcal_label_day'), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16)),
                 menuMaxHeight: 260,
                 items: [for (var d = 1; d <= maxDay; d++) DropdownMenuItem(value: d, child: Text('$d'))],
                 onChanged: (v) {
@@ -105,7 +106,7 @@ class _DateSelectorState extends State<DateSelector> {
                 key: ValueKey('month-$_month'),
                 initialValue: _month,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Month', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16)),
+                decoration: InputDecoration(labelText: tr('mcal_label_month'), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16)),
                 menuMaxHeight: 260,
                 items: [
                   for (var m = 1; m <= 12; m++) DropdownMenuItem(value: m, child: Text(_monthNames[m - 1])),
@@ -123,7 +124,7 @@ class _DateSelectorState extends State<DateSelector> {
                 key: ValueKey('year-$_year'),
                 initialValue: _year,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Year'),
+                decoration: InputDecoration(labelText: tr('mcal_label_year')),
                 menuMaxHeight: 260,
                 items: [
                   for (var y = _lastYear; y >= widget.firstYear; y--) DropdownMenuItem(value: y, child: Text('$y')),
@@ -135,7 +136,7 @@ class _DateSelectorState extends State<DateSelector> {
               ),
             ),
             IconButton(
-              tooltip: 'Open calendar',
+              tooltip: tr('dti_open_calendar'),
               icon: const Icon(Icons.calendar_month_rounded),
               onPressed: _pickFromCalendar,
             ),
@@ -154,14 +155,14 @@ class TermInput extends StatelessWidget {
     required this.unit,
     required this.onUnitChanged,
     required this.onChanged,
-    this.label = 'Term',
+    this.label,
   });
 
   final TextEditingController controller;
   final TermUnit unit;
   final ValueChanged<TermUnit> onUnitChanged;
   final VoidCallback onChanged;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +174,7 @@ class TermInput extends StatelessWidget {
             child: TextField(
               controller: controller,
               keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters,
-              decoration: InputDecoration(labelText: label),
+              decoration: InputDecoration(labelText: label ?? tr('dti_term')),
               onChanged: (_) => onChanged(),
             ),
           ),
@@ -184,7 +185,7 @@ class TermInput extends StatelessWidget {
               key: ValueKey('unit-${unit.name}'),
               initialValue: unit,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Unit'),
+              decoration: InputDecoration(labelText: tr('dti_unit')),
               menuMaxHeight: 260,
               items: [for (final u in TermUnit.values) DropdownMenuItem(value: u, child: Text(u.label))],
               onChanged: (u) {

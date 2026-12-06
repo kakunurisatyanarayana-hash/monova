@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import 'labour_entry_screen.dart';
 import 'manage_screen.dart';
 import 'quick_entry_screen.dart';
@@ -18,8 +20,8 @@ class FarmHomeScreen extends StatelessWidget {
       initialIndex: initialIndex,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Farm'),
-          bottom: const TabBar(tabs: [Tab(text: 'Harvest'), Tab(text: 'Labour'), Tab(text: 'Records')]),
+          title: Text(tr('farm_title')),
+          bottom: TabBar(tabs: [Tab(text: tr('farm_tab_harvest')), Tab(text: tr('farm_tab_labour')), Tab(text: tr('farm_tab_records'))]),
         ),
         body: const TabBarView(
           children: [

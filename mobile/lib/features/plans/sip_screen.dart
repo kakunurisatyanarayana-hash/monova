@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/sip.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -42,7 +43,7 @@ class _SipScreenState extends State<SipScreen> {
   Future<void> _edit([SipPlan? existing]) async {
     final result = await FormSheet.show<SipPlan>(
       context,
-      title: existing == null ? 'New SIP or monthly saving' : 'Edit SIP',
+      title: existing == null ? tr('ledger_sip_new_title') : tr('ledger_sip_edit_title'),
       child: _SipForm(initial: existing),
     );
     if (result == null) return;
@@ -55,7 +56,7 @@ class _SipScreenState extends State<SipScreen> {
   }
 
   Future<void> _updateValue(SipPlan p) async {
-    final cents = await FormSheet.show<int>(context, title: 'Current value of ${p.name}', child: const _ValueForm());
+    final cents = await FormSheet.show<int>(context, title: trf('ledger_sip_value_title', {'name': p.name}), child: const _ValueForm());
     if (cents == null) return;
     await _store([for (final x in _plans) x.id == p.id ? x.copyWith(currentValueCents: cents) : x]);
   }
@@ -64,14 +65,14 @@ class _SipScreenState extends State<SipScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete ${p.name}?'),
-        content: const Text('The plan, its paid months, its monthly reminder and its entries in Monova Finance are removed.'),
+        title: Text(trf('ledger_sip_delete_q', {'name': p.name})),
+        content: Text(tr('ledger_sip_delete_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -89,9 +90,9 @@ class _SipScreenState extends State<SipScreen> {
     final value = _plans.fold<int>(0, (s, p) => s + (p.currentValueCents ?? 0));
     final dueThisMonth = _plans.fold<int>(0, (s, p) => s + (sipStateFor(p, now) == SipState.paid ? 0 : p.monthlyCents));
     return Scaffold(
-      appBar: AppBar(title: const Text('SIP and monthly savings')),
+      appBar: AppBar(title: Text(tr('ledger_svc_sip'))),
       floatingActionButton: _loaded
-          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: const Text('Add SIP'))
+          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('ledger_sip_add_btn')))
           : null,
       body: !_loaded
           ? const LoadingBox()
@@ -105,10 +106,10 @@ class _SipScreenState extends State<SipScreen> {
                     spacing: 18,
                     runSpacing: 12,
                     children: [
-                      _Figure(label: 'Due this month', value: money(dueThisMonth / 100)),
-                      _Figure(label: 'Unpaid so far', value: money(pending / 100)),
-                      _Figure(label: 'Total invested', value: money(invested / 100)),
-                      _Figure(label: 'Value you noted', value: value == 0 ? '—' : money(value / 100)),
+                      _Figure(label: tr('ledger_sip_due_month'), value: money(dueThisMonth / 100)),
+                      _Figure(label: tr('ledger_sip_unpaid'), value: money(pending / 100)),
+                      _Figure(label: tr('ledger_sip_total_invested'), value: money(invested / 100)),
+                      _Figure(label: tr('ledger_sip_value_noted'), value: value == 0 ? '—' : money(value / 100)),
                     ],
                   ),
                 ),
@@ -116,9 +117,9 @@ class _SipScreenState extends State<SipScreen> {
                 if (_plans.isEmpty)
                   EmptyState(
                     icon: Icons.trending_up_rounded,
-                    title: 'No SIP yet',
-                    message: 'Add a monthly investment or savings plan. Each month it shows as due, with a reminder on its day.',
-                    actionLabel: 'Add the first SIP',
+                    title: tr('ledger_sip_empty_title'),
+                    message: tr('ledger_sip_empty_msg'),
+                    actionLabel: tr('ledger_sip_add_first'),
                     onAction: () => _edit(),
                   ),
                 for (final p in _plans) ...[
@@ -177,11 +178,19 @@ class _PlanCard extends StatelessWidget {
     final missed = missedMonths(plan, now);
     final due = dueDateFor(plan, now.year, now.month);
     final (label, color) = switch (state) {
-      SipState.paid => ('Paid this month', c.income),
-      SipState.pending => ('Due today, not paid', c.expense),
-      SipState.overdue => ('Overdue', c.expense),
-      SipState.notYet => ('Due on ${dayLabel(due)}', c.muted),
+      SipState.paid => (tr('ledger_sip_paid_month'), c.income),
+      SipState.pending => (tr('ledger_sip_due_today'), c.expense),
+      SipState.overdue => (tr('ledger_sip_overdue'), c.expense),
+      SipState.notYet => (trf('ledger_sip_due_on', {'date': dayLabel(due)}), c.muted),
     };
+    final unit = plan.paidMonths.length == 1 ? tr('ledger_sip_month_one') : tr('ledger_sip_month_many');
+    final valuePart = plan.currentValueCents == null ? '' : trf('ledger_sip_value_part', {'value': money(plan.currentValueCents! / 100)});
+    final investedLine = trf('ledger_sip_invested', {
+      'amount': money(plan.investedCents / 100),
+      'count': plan.paidMonths.length,
+      'unit': unit,
+      'value': valuePart,
+    });
     return MonovaCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -190,11 +199,11 @@ class _PlanCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(plan.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-              IconButton(tooltip: 'Edit', icon: Icon(Icons.edit_outlined, color: c.accentStart), onPressed: onEdit),
-              IconButton(tooltip: 'Delete', icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: onDelete),
+              IconButton(tooltip: tr('ledger_edit'), icon: Icon(Icons.edit_outlined, color: c.accentStart), onPressed: onEdit),
+              IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: onDelete),
             ],
           ),
-          Text('${money(plan.monthlyCents / 100)} every month, on day ${plan.dayOfMonth}', style: TextStyle(color: c.muted, fontSize: 12)),
+          Text(trf('ledger_sip_every_month', {'amount': money(plan.monthlyCents / 100), 'day': plan.dayOfMonth}), style: TextStyle(color: c.muted, fontSize: 12)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -202,14 +211,14 @@ class _PlanCard extends StatelessWidget {
               if (state != SipState.notYet)
                 FilledButton.tonal(
                   onPressed: () => onPaid(key, state != SipState.paid),
-                  child: Text(state == SipState.paid ? 'Undo' : 'Mark paid'),
+                  child: Text(state == SipState.paid ? tr('ledger_sip_undo') : tr('ledger_sip_mark_paid')),
                 ),
             ],
           ),
           if (missed.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Unpaid from earlier: ${missed.join(', ')} · ${money((missed.length * plan.monthlyCents) / 100)} to catch up',
+              trf('ledger_sip_missed', {'months': missed.join(', '), 'amount': money((missed.length * plan.monthlyCents) / 100)}),
               style: TextStyle(color: c.expense, fontSize: 12),
             ),
             const SizedBox(height: 6),
@@ -218,7 +227,7 @@ class _PlanCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final m in missed)
-                  OutlinedButton(onPressed: () => onPaid(m, true), child: Text('Paid $m')),
+                  OutlinedButton(onPressed: () => onPaid(m, true), child: Text(trf('ledger_sip_paid_m', {'month': m}))),
               ],
             ),
           ],
@@ -227,12 +236,11 @@ class _PlanCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Invested ${money(plan.investedCents / 100)} in ${plan.paidMonths.length} month${plan.paidMonths.length == 1 ? '' : 's'}'
-                  '${plan.currentValueCents == null ? '' : ' · value ${money(plan.currentValueCents! / 100)}'}',
+                  investedLine,
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ),
-              TextButton(onPressed: onValue, child: const Text('Note value')),
+              TextButton(onPressed: onValue, child: Text(tr('ledger_sip_note_value'))),
             ],
           ),
         ],
@@ -270,11 +278,11 @@ class _SipFormState extends State<_SipForm> {
     final name = _name.text.trim();
     final rupees = double.tryParse(_amount.text.replaceAll(',', '').trim()) ?? 0;
     if (name.isEmpty) {
-      setState(() => _error = 'Name the plan, for example "Index fund SIP".');
+      setState(() => _error = tr('ledger_sip_name_req'));
       return;
     }
     if (rupees <= 0) {
-      setState(() => _error = 'Enter the amount paid each month.');
+      setState(() => _error = tr('ledger_sip_amount_req'));
       return;
     }
     final base = widget.initial;
@@ -295,24 +303,24 @@ class _SipFormState extends State<_SipForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name *')),
+        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_sip_name_label'))),
         const SizedBox(height: 12),
-        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount each month *', prefixText: '₹ ')),
+        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_amount_label'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _day,
-          decoration: const InputDecoration(labelText: 'Due on day of the month'),
+          decoration: InputDecoration(labelText: tr('ledger_sip_day_label')),
           items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('$d'))],
           onChanged: (v) => setState(() => _day = v ?? _day),
         ),
         const SizedBox(height: 12),
-        DateSelector(label: 'Started on', value: _start, firstYear: DateTime.now().year - 30, lastYear: DateTime.now().year, onChanged: (d) => setState(() => _start = d)),
+        DateSelector(label: tr('ledger_sip_started'), value: _start, firstYear: DateTime.now().year - 30, lastYear: DateTime.now().year, onChanged: (d) => setState(() => _start = d)),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? 'Save SIP' : 'Save changes')),
+        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('ledger_sip_save_new') : tr('ledger_save_changes'))),
       ],
     );
   }
@@ -338,7 +346,7 @@ class _ValueFormState extends State<_ValueForm> {
   void _save() {
     final rupees = double.tryParse(_value.text.replaceAll(',', '').trim());
     if (rupees == null || rupees < 0) {
-      setState(() => _error = 'Enter the value shown by your fund or bank.');
+      setState(() => _error = tr('ledger_sip_value_req'));
       return;
     }
     Navigator.of(context).pop((rupees * 100).round());
@@ -350,17 +358,17 @@ class _ValueFormState extends State<_ValueForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Current value', prefixText: '₹ ')),
+        TextField(controller: _value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_current_value'), prefixText: '₹ ')),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('Type the value your fund app or bank shows. MONOVA does not fetch market prices.', style: TextStyle(color: c.muted, fontSize: 12)),
+          child: Text(tr('ledger_sip_value_help'), style: TextStyle(color: c.muted, fontSize: 12)),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: const Text('Save value')),
+        FilledButton(onPressed: _save, child: Text(tr('ledger_sip_save_value'))),
       ],
     );
   }

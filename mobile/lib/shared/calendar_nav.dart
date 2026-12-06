@@ -1,19 +1,8 @@
 import 'package:flutter/material.dart';
 
-const monthLongNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+import '../core/i18n.dart';
+
+List<String> get monthLongNames => [for (var m = 1; m <= 12; m++) tr('mcal_m_$m')];
 
 /// Month and year navigation for every calendar view.
 ///
@@ -55,7 +44,7 @@ class MonthYearNav extends StatelessWidget {
     return Row(
       children: [
         IconButton(
-          tooltip: 'Previous month',
+          tooltip: tr('mcal_prev_month'),
           onPressed: () =>
               onPicked(DateTime.utc(month.year, month.month - 1, 1)),
           icon: const Icon(Icons.chevron_left_rounded),
@@ -89,9 +78,9 @@ class MonthYearNav extends StatelessWidget {
             ),
           ),
         ),
-        TextButton(onPressed: onToday, child: const Text('Today')),
+        TextButton(onPressed: onToday, child: Text(tr('mcal_today'))),
         IconButton(
-          tooltip: 'Next month',
+          tooltip: tr('mcal_next_month'),
           onPressed: () =>
               onPicked(DateTime.utc(month.year, month.month + 1, 1)),
           icon: const Icon(Icons.chevron_right_rounded),
@@ -119,7 +108,7 @@ Future<DateTime?> pickDate({
       minDate: firstDate,
       maxDate: lastDate,
       dayOnly: true,
-      title: helpText ?? 'Choose date',
+      title: helpText ?? tr('mcal_choose_date'),
     ),
   );
 }
@@ -132,7 +121,7 @@ class _MonthYearDialog extends StatefulWidget {
     this.minDate,
     this.maxDate,
     this.dayOnly = false,
-    this.title = 'Go to',
+    this.title,
   });
 
   final DateTime month;
@@ -146,7 +135,7 @@ class _MonthYearDialog extends StatefulWidget {
   /// True for date fields: the dialog returns a full date, chosen from day, month and year dropdowns.
   final bool dayOnly;
 
-  final String title;
+  final String? title;
 
   @override
   State<_MonthYearDialog> createState() => _MonthYearDialogState();
@@ -218,7 +207,7 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
   }
 
   Widget get _dayField => _dropdown<int>(
-        label: 'Day',
+        label: tr('mcal_label_day'),
         value: _d > _daysInMonth ? _daysInMonth : _d,
         items: [
           for (var d = 1; d <= _daysInMonth; d++) DropdownMenuItem(value: d, child: Text('$d')),
@@ -227,7 +216,7 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
       );
 
   Widget get _monthField => _dropdown<int>(
-        label: 'Month',
+        label: tr('mcal_label_month'),
         value: _m,
         items: [
           for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(monthLongNames[i - 1])),
@@ -236,7 +225,7 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
       );
 
   Widget get _yearField => _dropdown<int>(
-        label: 'Year',
+        label: tr('mcal_label_year'),
         value: _y,
         items: [
           for (var y = widget.firstYear; y <= widget.lastYear; y++) DropdownMenuItem(value: y, child: Text('$y')),
@@ -270,7 +259,7 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
     final panelWidth = room < 320 ? room : 320.0;
 
     return AlertDialog(
-      title: Text(widget.title),
+      title: Text(widget.title ?? tr('mcal_go_to')),
       // Fills whatever width the dialog gives on a phone, so the dropdowns never overflow.
       content: SizedBox(
         width: panelWidth,
@@ -300,21 +289,21 @@ class _MonthYearDialogState extends State<_MonthYearDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('common_cancel')),
         ),
         if (widget.dayOnly)
           FilledButton(
             onPressed: chosen == null ? null : () => Navigator.pop(context, chosen),
-            child: const Text('Choose'),
+            child: Text(tr('mcal_choose')),
           )
         else ...[
           TextButton(
             onPressed: _pickDay,
-            child: const Text('Pick a day'),
+            child: Text(tr('mcal_pick_day')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, DateTime.utc(_y, _m, 1)),
-            child: const Text('Show month'),
+            child: Text(tr('mcal_show_month')),
           ),
         ],
       ],
@@ -354,7 +343,7 @@ Future<DateTime?> pickDateTime({
   final t = await pickTime(
     context: context,
     initial: TimeOfDay(hour: initialDate.hour, minute: initialDate.minute),
-    helpText: 'Time',
+    helpText: tr('mcal_time'),
   );
   final time =
       t ?? TimeOfDay(hour: initialDate.hour, minute: initialDate.minute);

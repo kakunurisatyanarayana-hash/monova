@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/farm_store_json.dart';
 import '../../core/agri/labour.dart';
@@ -122,11 +124,11 @@ class _TeamScreenState extends State<TeamScreen> {
   void _addNewPerson() {
     final name = _newName.text.trim();
     if (name.isEmpty) {
-      setState(() => _addError = 'Type the person\'s name first.');
+      setState(() => _addError = tr('farm_type_person_first'));
       return;
     }
     if (_members.any((m) => m.worker.name.trim().toLowerCase() == name.toLowerCase())) {
-      setState(() => _addError = '$name is already on the team.');
+      setState(() => _addError = trf('farm_already_on_team', {'name': name}));
       return;
     }
     final wage = double.tryParse(_newWage.text.trim());
@@ -187,7 +189,7 @@ class _TeamScreenState extends State<TeamScreen> {
     setState(() => _saving = false);
     await _loadAll();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Team saved on this phone.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('farm_team_saved'))));
   }
 
   /// Asks for a name, then saves everyone on the team as a group for one-tap adding next time.
@@ -197,16 +199,16 @@ class _TeamScreenState extends State<TeamScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Save as group'),
+        title: Text(tr('farm_save_as_group')),
         content: TextField(
           controller: _groupName,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Group name', hintText: 'For example: Ravi team'),
+          decoration: InputDecoration(labelText: tr('farm_group_name'), hintText: tr('farm_group_hint')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, _groupName.text.trim()), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, _groupName.text.trim()), child: Text(tr('common_save'))),
         ],
       ),
     );
@@ -240,7 +242,7 @@ class _TeamScreenState extends State<TeamScreen> {
     final notOnTeam = _people.where((p) => !onTeam.contains(p.id) && !_members.any((m) => m.worker.name.toLowerCase() == p.name.toLowerCase())).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Team and wages')),
+      appBar: AppBar(title: Text(tr('farm_team_wages_title'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -255,7 +257,7 @@ class _TeamScreenState extends State<TeamScreen> {
               FilledButton(
                 onPressed: _saving ? null : _save,
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                child: Text(_saving ? 'Saving...' : 'Save team and wages', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                child: Text(_saving ? tr('farm_saving') : tr('farm_save_team_wages'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ],
           ),
@@ -265,15 +267,15 @@ class _TeamScreenState extends State<TeamScreen> {
         builder: (context, cons) => ListView(
         padding: _sidePadding(cons.maxWidth),
         children: [
-              _card(c, 'Field', [
+              _card(c, tr('farm_sec_field'), [
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(controller: _customer, decoration: const InputDecoration(labelText: 'Customer'), onChanged: (_) => _loadTeam()),
+                      child: TextField(controller: _customer, decoration: InputDecoration(labelText: tr('farm_sec_customer')), onChanged: (_) => _loadTeam()),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: TextField(controller: _field, decoration: const InputDecoration(labelText: 'Field'), onChanged: (_) => _loadTeam()),
+                      child: TextField(controller: _field, decoration: InputDecoration(labelText: tr('farm_sec_field')), onChanged: (_) => _loadTeam()),
                     ),
                   ],
                 ),
@@ -288,15 +290,15 @@ class _TeamScreenState extends State<TeamScreen> {
                       _loadTeam();
                     },
                     icon: const Icon(Icons.search, size: 18),
-                    label: const Text('Choose a saved farm'),
+                    label: Text(tr('farm_choose_saved')),
                   ),
                 ),
               ]),
-              _card(c, 'Team', [
-                if (_members.isEmpty) Text('No one on the team yet.', style: TextStyle(color: c.muted)),
+              _card(c, tr('farm_team'), [
+                if (_members.isEmpty) Text(tr('farm_no_one_team'), style: TextStyle(color: c.muted)),
                 for (final m in _members) _memberRow(c, m),
                 const SizedBox(height: 12),
-                Text('Add people (wages are entered each day on the Labour page)', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600, fontSize: 12)),
+                Text(tr('farm_add_people_hint'), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600, fontSize: 12)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -311,10 +313,10 @@ class _TeamScreenState extends State<TeamScreen> {
                   children: [
                     Expanded(
                       flex: 3,
-                      child: TextField(controller: _newName, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'New person')),
+                      child: TextField(controller: _newName, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('farm_new_person'))),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filled(tooltip: 'Add person', onPressed: _addNewPerson, icon: const Icon(Icons.add)),
+                    IconButton.filled(tooltip: tr('farm_add_person'), onPressed: _addNewPerson, icon: const Icon(Icons.add)),
                   ],
                 ),
                 if (_addError != null)
@@ -327,12 +329,12 @@ class _TeamScreenState extends State<TeamScreen> {
                   child: TextButton.icon(
                     onPressed: _members.isEmpty ? null : _saveGroupDialog,
                     icon: const Icon(Icons.group_add_outlined, size: 18),
-                    label: const Text('Save this team as a group'),
+                    label: Text(tr('farm_save_team_group')),
                   ),
                 ),
               ]),
-              _card(c, 'Team leader (mestri)', [
-                if (_members.isEmpty) Text('Add the team first.', style: TextStyle(color: c.muted)),
+              _card(c, tr('farm_team_leader'), [
+                if (_members.isEmpty) Text(tr('farm_add_team_first'), style: TextStyle(color: c.muted)),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -352,7 +354,7 @@ class _TeamScreenState extends State<TeamScreen> {
                       child: TextField(
                         controller: _pct,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Commission', suffixText: '%'),
+                        decoration: InputDecoration(labelText: tr('farm_commission'), suffixText: '%'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -360,13 +362,13 @@ class _TeamScreenState extends State<TeamScreen> {
                       child: TextField(
                         controller: _perPerson,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Or per person', prefixText: '₹ '),
+                        decoration: InputDecoration(labelText: tr('farm_or_per_person'), prefixText: '₹ '),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text('The leader earns this on the others\' work. It is added to the leader\'s total on Settle bills.', style: TextStyle(color: c.muted, fontSize: 12)),
+                Text(tr('farm_leader_note'), style: TextStyle(color: c.muted, fontSize: 12)),
               ]),
         ],
       ),
@@ -397,7 +399,7 @@ class _TeamScreenState extends State<TeamScreen> {
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close, size: 18, color: c.muted),
-            tooltip: 'Remove from this field',
+            tooltip: tr('farm_remove_from_field'),
             onPressed: () => _removeMember(m),
           ),
         ],

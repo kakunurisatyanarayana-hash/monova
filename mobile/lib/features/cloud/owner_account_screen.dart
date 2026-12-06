@@ -4,6 +4,7 @@ import '../../core/cloud.dart';
 import '../../core/cloud_sync.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Owner account for sharing hostel complaints: sign up, email verification, sign in, password reset, sign out.
 /// Everything here is optional. The app works offline without it.
@@ -68,7 +69,7 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (sent == 0 && _message == null) _message = 'Nothing waiting to be shared.';
+      if (sent == 0 && _message == null) _message = tr('cloud_nothing_waiting');
     });
     await _loadPending();
   }
@@ -90,14 +91,14 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
     final user = OwnerAccount.user;
     final reason = CloudSync.blockedReason();
     return Scaffold(
-      appBar: AppBar(title: const Text('Owner account and sharing')),
+      appBar: AppBar(title: Text(tr('cloud_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           MonovaCard(
             padding: const EdgeInsets.all(14),
             child: Text(
-              'Sharing is optional. Resident names, phone numbers and emails stay on this phone. Only complaint details (room, category, description, status) and reviews are shared, so that complaints can reach the shared store.',
+              tr('cloud_intro'),
               style: TextStyle(color: c.muted, height: 1.45, fontSize: 13),
             ),
           ),
@@ -105,7 +106,11 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
           MonovaCard(
             padding: const EdgeInsets.all(14),
             child: Text(
-              _pending == 0 ? 'No complaints waiting to be shared.' : '$_pending complaint${_pending == 1 ? '' : 's'} saved on this phone, waiting to be shared.',
+              _pending == 0
+                  ? tr('cloud_none_waiting')
+                  : _pending == 1
+                      ? tr('cloud_pending_one')
+                      : trf('cloud_pending_many', {'n': _pending}),
               style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
             ),
           ),
@@ -120,20 +125,20 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
           if (!cloudReady)
             MonovaCard(
               padding: const EdgeInsets.all(14),
-              child: Text(reason ?? 'Cloud sync is not available.', style: TextStyle(color: c.muted, height: 1.45)),
+              child: Text(reason ?? tr('cloud_unavailable'), style: TextStyle(color: c.muted, height: 1.45)),
             )
           else if (user == null) ...[
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Owner email'),
+              decoration: InputDecoration(labelText: tr('cloud_owner_email')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _password,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password', helperText: 'At least 6 characters for a new account'),
+              decoration: InputDecoration(labelText: tr('auth_password'), helperText: tr('cloud_password_help')),
             ),
             const SizedBox(height: 14),
             Row(
@@ -141,14 +146,14 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
                 Expanded(
                   child: FilledButton(
                     onPressed: _busy ? null : () => _run(() => OwnerAccount.signIn(_email.text, _password.text)),
-                    child: const Text('Sign in'),
+                    child: Text(tr('sign_in')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _busy ? null : () => _run(() => OwnerAccount.register(_email.text, _password.text)),
-                    child: const Text('Create account'),
+                    child: Text(tr('auth_create_account')),
                   ),
                 ),
               ],
@@ -156,15 +161,15 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
             const SizedBox(height: 8),
             TextButton(
               onPressed: _busy ? null : () => _run(() => OwnerAccount.resetPassword(_email.text)),
-              child: const Text('Forgot password? Send a reset link'),
+              child: Text(tr('cloud_forgot')),
             ),
           ] else ...[
             MonovaCard(
               padding: const EdgeInsets.all(14),
               child: Text(
                 user.emailVerified
-                    ? 'Signed in as ${user.email}. Email verified.'
-                    : 'Signed in as ${user.email}. Email not verified yet, so complaints are not shared. Open the link we sent, then press the button below.',
+                    ? trf('cloud_signed_in_verified', {'email': user.email})
+                    : trf('cloud_signed_in_unverified', {'email': user.email}),
                 style: TextStyle(color: c.ink, height: 1.45),
               ),
             ),
@@ -172,31 +177,31 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
             if (!user.emailVerified) ...[
               FilledButton(
                 onPressed: _busy ? null : () => _run(OwnerAccount.checkVerified),
-                child: const Text('I have verified'),
+                child: Text(tr('cloud_verified_btn')),
               ),
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: _busy ? null : () => _run(OwnerAccount.resendVerification),
-                child: const Text('Send the verification email again'),
+                child: Text(tr('cloud_resend_verify')),
               ),
             ] else ...[
               FilledButton(
                 onPressed: _busy ? null : _syncNow,
-                child: const Text('Share and get complaints now'),
+                child: Text(tr('cloud_share_now')),
               ),
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: _busy ? null : _getShared,
-                child: const Text('Only get shared complaints'),
+                child: Text(tr('cloud_only_get')),
               ),
             ],
             const SizedBox(height: 8),
             TextButton(
               onPressed: _busy ? null : () => _run(() async {
                 await OwnerAccount.signOut();
-                return 'Signed out. Complaints stay on this phone.';
+                return tr('cloud_signed_out');
               }),
-              child: const Text('Sign out'),
+              child: Text(tr('cloud_sign_out')),
             ),
           ],
         ],

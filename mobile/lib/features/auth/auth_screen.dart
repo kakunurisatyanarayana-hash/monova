@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
+import '../../core/i18n.dart';
 
 /// Sign in with a mobile number (one-time code, default) or with email and password. Optional: the app works for guests.
 class AuthScreen extends ConsumerStatefulWidget {
@@ -62,11 +63,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   String? _validatePhone(String? v) {
     final n = _normalisePhone(v ?? '');
-    return RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(n) ? null : 'Enter a valid mobile number, e.g. 98765 43210';
+    return RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(n) ? null : tr('auth_phone_invalid');
   }
 
   void _showError(Object e) {
-    final message = e is ApiException ? e.message : 'Could not complete this. Check your connection and try again.';
+    final message = e is ApiException ? e.message : tr('auth_generic_error');
     setState(() => _serverError = message);
   }
 
@@ -97,7 +98,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _verifyCode() async {
     setState(() => _serverError = null);
     if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) {
-      setState(() => _serverError = 'Enter the 6-digit code from your SMS.');
+      setState(() => _serverError = tr('auth_enter_code_sms'));
       return;
     }
     setState(() => _busy = true);
@@ -113,7 +114,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       final nameError = e.errors?['displayName'];
       if (mounted) {
         setState(() => _serverError = nameError is List && nameError.isNotEmpty
-            ? 'This number is new. ${nameError.first}'
+            ? trf('auth_new_number', {'msg': nameError.first})
             : e.message);
       }
     } catch (e) {
@@ -184,7 +185,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: IconButton(
-                          tooltip: 'Back',
+                          tooltip: tr('auth_back'),
                           onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
@@ -202,7 +203,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               _Segmented<_Method>(
                                 colors: c,
                                 value: _method,
-                                options: const {_Method.mobile: 'Mobile number', _Method.email: 'Email'},
+                                options: {_Method.mobile: tr('auth_mobile_number'), _Method.email: tr('auth_email')},
                                 onChanged: (m) => setState(() {
                                   _method = m;
                                   _serverError = null;
@@ -225,11 +226,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), side: BorderSide(color: c.border)),
                         onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
                         icon: const Icon(Icons.explore_outlined),
-                        label: const Text('Continue as guest'),
+                        label: Text(tr('auth_guest')),
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Passwords are hashed and never stored as text. Codes expire after 5 minutes.',
+                        tr('auth_footer'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
                       ),
@@ -249,30 +250,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Enter your mobile number. We will send a one-time code.', style: TextStyle(color: c.muted)),
+          Text(tr('auth_enter_mobile_intro'), style: TextStyle(color: c.muted)),
           const SizedBox(height: 14),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone, inputFormatters: phoneFormatters,
             autofillHints: const [AutofillHints.telephoneNumber],
-            decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 ', prefixIcon: Icon(Icons.phone_iphone_rounded)),
+            decoration: InputDecoration(labelText: tr('auth_mobile_number'), prefixText: '+91 ', prefixIcon: const Icon(Icons.phone_iphone_rounded)),
             validator: _validatePhone,
           ),
           const SizedBox(height: 20),
-          _GradientButton(colors: c, busy: _busy, label: 'Send code', onPressed: _busy ? null : _sendCode),
+          _GradientButton(colors: c, busy: _busy, label: tr('auth_send_code'), onPressed: _busy ? null : _sendCode),
         ],
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Code sent to $_sentTo. It expires in 5 minutes.', style: TextStyle(color: c.muted)),
+        Text(trf('auth_code_sent', {'to': _sentTo}), style: TextStyle(color: c.muted)),
         if (_devCode != null) ...[
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: c.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-            child: Text('Development only, no SMS sent. Your code is $_devCode', style: TextStyle(color: c.warning, fontWeight: FontWeight.w700)),
+            child: Text(trf('auth_dev_code', {'code': _devCode}), style: TextStyle(color: c.warning, fontWeight: FontWeight.w700)),
           ),
         ],
         const SizedBox(height: 14),
@@ -282,22 +283,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           maxLength: 6,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 10),
-          decoration: const InputDecoration(labelText: '6-digit code', counterText: ''),
+          decoration: InputDecoration(labelText: tr('auth_code6'), counterText: ''),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Your name (only for a new number)', prefixIcon: Icon(Icons.person_outline_rounded)),
+          decoration: InputDecoration(labelText: tr('auth_name_new'), prefixIcon: const Icon(Icons.person_outline_rounded)),
         ),
         const SizedBox(height: 18),
-        _GradientButton(colors: c, busy: _busy, label: 'Verify and continue', onPressed: _busy ? null : _verifyCode),
+        _GradientButton(colors: c, busy: _busy, label: tr('auth_verify_continue'), onPressed: _busy ? null : _verifyCode),
         const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            TextButton(onPressed: _busy ? null : () => setState(() => _codeSent = false), child: Text('Change number', style: TextStyle(color: c.muted))),
-            TextButton(onPressed: _busy ? null : _sendCode, child: Text('Resend code', style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700))),
+            TextButton(onPressed: _busy ? null : () => setState(() => _codeSent = false), child: Text(tr('auth_change_number'), style: TextStyle(color: c.muted))),
+            TextButton(onPressed: _busy ? null : _sendCode, child: Text(tr('auth_resend'), style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700))),
           ],
         ),
       ],
@@ -311,7 +312,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _Segmented<bool>(
           colors: c,
           value: _register,
-          options: const {false: 'Sign in', true: 'Create account'},
+          options: {false: tr('sign_in'), true: tr('auth_create_account')},
           onChanged: (r) => setState(() {
             _register = r;
             _serverError = null;
@@ -322,8 +323,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           TextFormField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline_rounded)),
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+            decoration: InputDecoration(labelText: tr('auth_full_name'), prefixIcon: const Icon(Icons.person_outline_rounded)),
+            validator: (v) => (v == null || v.trim().isEmpty) ? tr('auth_enter_name') : null,
           ),
           const SizedBox(height: 14),
         ],
@@ -331,8 +332,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.alternate_email_rounded)),
-          validator: (v) => (v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())) ? 'Enter a valid email' : null,
+          decoration: InputDecoration(labelText: tr('auth_email'), prefixIcon: const Icon(Icons.alternate_email_rounded)),
+          validator: (v) => (v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())) ? tr('auth_valid_email') : null,
         ),
         const SizedBox(height: 14),
         TextFormField(
@@ -340,18 +341,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           obscureText: _obscure,
           autofillHints: const [AutofillHints.password],
           decoration: InputDecoration(
-            labelText: 'Password',
+            labelText: tr('auth_password'),
             prefixIcon: const Icon(Icons.lock_outline_rounded),
             suffixIcon: IconButton(
-              tooltip: _obscure ? 'Show password' : 'Hide password',
+              tooltip: _obscure ? tr('auth_show_password') : tr('auth_hide_password'),
               icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
               onPressed: () => setState(() => _obscure = !_obscure),
             ),
           ),
           validator: (v) {
-            if (v == null || v.isEmpty) return 'Enter your password';
+            if (v == null || v.isEmpty) return tr('auth_enter_password');
             if (_register && (v.length < 8 || !RegExp(r'[A-Za-z]').hasMatch(v) || !RegExp(r'\d').hasMatch(v))) {
-              return 'Use 8+ characters with a letter and a digit';
+              return tr('auth_password_rule');
             }
             return null;
           },
@@ -361,7 +362,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           _StrengthMeter(score: _strength, colors: c),
         ],
         const SizedBox(height: 22),
-        _GradientButton(colors: c, busy: _busy, label: _register ? 'Create account' : 'Sign in', onPressed: _busy ? null : _submitEmail),
+        _GradientButton(colors: c, busy: _busy, label: _register ? tr('auth_create_account') : tr('sign_in'), onPressed: _busy ? null : _submitEmail),
       ],
     );
   }
@@ -400,7 +401,7 @@ class _OrDivider extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(child: Divider(color: colors.border)),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(color: colors.muted))),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(tr('auth_or'), style: TextStyle(color: colors.muted))),
           Expanded(child: Divider(color: colors.border)),
         ],
       );
@@ -468,7 +469,7 @@ class _Brand extends StatelessWidget {
           child: const Text('MONOVA', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 4, color: Colors.white)),
         ),
         const SizedBox(height: 6),
-        Text('Your money, clearly.', style: TextStyle(color: c.muted, fontSize: 15, fontWeight: FontWeight.w600)),
+        Text(tr('auth_tagline'), style: TextStyle(color: c.muted, fontSize: 15, fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -547,7 +548,7 @@ class _StrengthMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labels = ['Too weak', 'Weak', 'Good', 'Strong', 'Excellent'];
+    final labels = [for (var i = 0; i < 5; i++) tr('auth_strength_$i')];
     final tones = [colors.expense, colors.warning, colors.warning, colors.income, colors.income];
     return Row(
       children: [

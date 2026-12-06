@@ -7,6 +7,8 @@ import '../../core/property_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
+import '../../core/i18n.dart';
+import '../../core/i18n_property.dart';
 
 int _cents(String text) {
   final v = double.tryParse(text.replaceAll(',', '').trim());
@@ -15,11 +17,11 @@ int _cents(String text) {
 }
 
 String kindLabel(String kind) => switch (kind) {
-  'rent' => 'Rent received',
-  'advance' => 'Advance received',
-  'deposit' => 'Deposit received',
-  'refund' => 'Deposit refunded',
-  _ => 'Expense',
+  'rent' => tr('prop_pay_rent_received'),
+  'advance' => tr('prop_pay_advance_received'),
+  'deposit' => tr('prop_pay_deposit_received'),
+  'refund' => tr('prop_pay_deposit_refunded'),
+  _ => tr('prop_pay_expense'),
 };
 
 /// The payment form, for a new payment or to edit one. A property-level form (no guest) also records expenses.
@@ -84,7 +86,7 @@ class _PaymentFormState extends State<PaymentForm> {
   void _save() {
     final cents = _cents(_amount.text);
     if (cents <= 0) {
-      setState(() => _error = 'Enter the amount.');
+      setState(() => _error = tr('prop_pay_enter_amount'));
       return;
     }
     final base = widget.initial;
@@ -118,32 +120,32 @@ class _PaymentFormState extends State<PaymentForm> {
       children: [
         DropdownButtonFormField<String>(
           initialValue: _kind,
-          decoration: const InputDecoration(labelText: 'What is this for?'),
+          decoration: InputDecoration(labelText: tr('prop_pay_what_for')),
           items: [
             if (!widget.expenseOnly || isExpense)
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: 'rent',
-                child: Text('Rent received'),
+                child: Text(tr('prop_pay_rent_received')),
               ),
             if (!widget.expenseOnly || isExpense)
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: 'advance',
-                child: Text('Advance received'),
+                child: Text(tr('prop_pay_advance_received')),
               ),
             if (!widget.expenseOnly || isExpense)
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: 'deposit',
-                child: Text('Deposit received (kept separately)'),
+                child: Text(tr('prop_pay_deposit_sep')),
               ),
             if (!widget.expenseOnly || isExpense)
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: 'refund',
-                child: Text('Deposit refunded'),
+                child: Text(tr('prop_pay_deposit_refunded')),
               ),
             if (_canRecordExpense || isExpense)
-              const DropdownMenuItem(
+              DropdownMenuItem(
                 value: 'expense',
-                child: Text('Expense (electricity, repairs...)'),
+                child: Text(tr('prop_pay_expense_long')),
               ),
           ],
           onChanged: (v) => setState(() => _kind = v ?? _kind),
@@ -152,10 +154,10 @@ class _PaymentFormState extends State<PaymentForm> {
         if (isExpense) ...[
           DropdownButtonFormField<String>(
             initialValue: _category,
-            decoration: const InputDecoration(labelText: 'Expense type'),
+            decoration: InputDecoration(labelText: tr('prop_pay_expense_type')),
             items: [
               for (final cat in expenseCategories)
-                DropdownMenuItem(value: cat, child: Text(cat)),
+                DropdownMenuItem(value: cat, child: Text(propLabel(cat))),
             ],
             onChanged: (v) => setState(() => _category = v ?? _category),
           ),
@@ -166,14 +168,14 @@ class _PaymentFormState extends State<PaymentForm> {
           autofocus: widget.initial == null,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Amount',
+          decoration: InputDecoration(
+            labelText: tr('prop_pay_amount'),
             prefixText: '₹ ',
           ),
         ),
         const SizedBox(height: 12),
         DateSelector(
-          label: 'Date',
+          label: tr('prop_pay_date'),
           value: _date,
           firstYear: 2020,
           onChanged: (d) => setState(() => _date = d),
@@ -182,8 +184,8 @@ class _PaymentFormState extends State<PaymentForm> {
         if (_kind == 'rent' || _kind == 'advance') ...[
           TextField(
             controller: _period,
-            decoration: const InputDecoration(
-              labelText: 'Month or period (optional)',
+            decoration: InputDecoration(
+              labelText: tr('prop_pay_period'),
               hintText: 'Dec 2026',
             ),
           ),
@@ -191,24 +193,24 @@ class _PaymentFormState extends State<PaymentForm> {
         ],
         DropdownButtonFormField<String>(
           initialValue: _method,
-          decoration: const InputDecoration(labelText: 'How was it paid?'),
+          decoration: InputDecoration(labelText: tr('prop_pay_how')),
           items: [
             for (final m in paymentMethods)
-              DropdownMenuItem(value: m, child: Text(m)),
+              DropdownMenuItem(value: m, child: Text(propLabel(m))),
           ],
           onChanged: (v) => setState(() => _method = v ?? _method),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _reference,
-          decoration: const InputDecoration(
-            labelText: 'Reference number (optional)',
+          decoration: InputDecoration(
+            labelText: tr('prop_pay_ref'),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _note,
-          decoration: const InputDecoration(labelText: 'Note (optional)'),
+          decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -219,8 +221,8 @@ class _PaymentFormState extends State<PaymentForm> {
           onPressed: _save,
           child: Text(
             widget.initial == null
-                ? (isExpense ? 'Save expense' : 'Save payment')
-                : 'Save changes',
+                ? (isExpense ? tr('prop_pay_save_expense') : tr('prop_pay_save_payment'))
+                : tr('prop_save_changes'),
           ),
         ),
       ],
@@ -237,7 +239,7 @@ class PaymentsSection extends StatelessWidget {
     required this.payments,
     required this.onChanged,
     required this.propertyId,
-    this.title = 'Payments',
+    this.title = '',
     this.personId = '',
     this.roomId = '',
     this.tenancyId = '',
@@ -257,7 +259,7 @@ class PaymentsSection extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     final p = await FormSheet.show<Payment>(
       context,
-      title: expenseOnly ? 'Add an expense' : 'Record a transaction',
+      title: expenseOnly ? tr('prop_pay_add_expense_title') : tr('prop_pay_record_title'),
       child: PaymentForm(
         propertyId: propertyId,
         personId: personId,
@@ -273,7 +275,7 @@ class PaymentsSection extends StatelessWidget {
   Future<void> _edit(BuildContext context, Payment p) async {
     final updated = await FormSheet.show<Payment>(
       context,
-      title: 'Edit ${kindLabel(p.kind).toLowerCase()}',
+      title: trf('prop_pay_edit_kind', {'kind': kindLabel(p.kind).toLowerCase()}),
       child: PaymentForm(
         propertyId: p.propertyId,
         personId: p.personId,
@@ -295,21 +297,21 @@ class PaymentsSection extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this transaction?'),
+        title: Text(tr('prop_pay_delete_title')),
         content: Text(
-          '${kindLabel(p.kind)} of ${money(p.amountCents / 100)} will be removed from the records and from Monova Finance.',
+          trf('prop_pay_delete_body', {'kind': kindLabel(p.kind), 'amount': money(p.amountCents / 100)}),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.monova.expense,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -340,11 +342,11 @@ class PaymentsSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: SectionTitle(title)),
+            Expanded(child: SectionTitle(title.isEmpty ? tr('prop_pay_title') : title)),
             TextButton.icon(
               onPressed: () => _add(context),
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(expenseOnly ? 'Add expense' : 'Add'),
+              label: Text(expenseOnly ? tr('prop_pay_add_expense') : tr('prop_add')),
             ),
           ],
         ),
@@ -354,28 +356,28 @@ class PaymentsSection extends StatelessWidget {
             children: [
               Expanded(
                 child: _Total(
-                  label: 'Income',
+                  label: tr('prop_pay_income'),
                   value: money(income / 100),
                   color: c.income,
                 ),
               ),
               Expanded(
                 child: _Total(
-                  label: 'Expenses',
+                  label: tr('prop_pay_expenses'),
                   value: money(spent / 100),
                   color: c.expense,
                 ),
               ),
               Expanded(
                 child: _Total(
-                  label: 'Net',
+                  label: tr('prop_pay_net'),
                   value: money((income - spent) / 100),
                   color: income >= spent ? c.income : c.expense,
                 ),
               ),
               Expanded(
                 child: _Total(
-                  label: 'Entries',
+                  label: tr('prop_pay_entries'),
                   value: '${payments.length}',
                   color: c.ink,
                 ),
@@ -388,8 +390,8 @@ class PaymentsSection extends StatelessWidget {
           MonovaCard(
             child: Text(
               expenseOnly
-                  ? 'No expenses recorded yet. Electricity, water and repairs go here.'
-                  : 'No transactions recorded yet.',
+                  ? tr('prop_pay_none_expense')
+                  : tr('prop_pay_none'),
               style: TextStyle(color: c.muted),
             ),
           )
@@ -405,12 +407,12 @@ class PaymentsSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${kindLabel(p.kind)}${p.category.isEmpty ? '' : ' · ${p.category}'}${p.periodLabel.isEmpty ? '' : ' · ${p.periodLabel}'}',
+                          '${kindLabel(p.kind)}${p.category.isEmpty ? '' : ' · ${propLabel(p.category)}'}${p.periodLabel.isEmpty ? '' : ' · ${p.periodLabel}'}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${dayLabel(p.date)} · ${p.method}${p.reference.isEmpty ? '' : ' · ref ${p.reference}'}${p.note.isEmpty ? '' : ' · ${p.note}'}',
+                          '${dayLabel(p.date)} · ${propLabel(p.method)}${p.reference.isEmpty ? '' : ' · ${tr('prop_pay_ref_short')} ${p.reference}'}${p.note.isEmpty ? '' : ' · ${p.note}'}',
                           style: TextStyle(color: c.muted, fontSize: 12),
                         ),
                       ],
@@ -426,12 +428,12 @@ class PaymentsSection extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Edit',
+                    tooltip: tr('prop_edit'),
                     icon: Icon(Icons.edit_outlined, color: c.accentStart),
                     onPressed: () => _edit(context, p),
                   ),
                   IconButton(
-                    tooltip: 'Delete',
+                    tooltip: tr('common_delete'),
                     icon: Icon(Icons.delete_outline_rounded, color: c.muted),
                     onPressed: () => _delete(context, p),
                   ),
@@ -513,16 +515,16 @@ class MoneyThisMonth extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Money in ${monthLabel(now.year, now.month)}',
+            trf('prop_pay_money_in', {'month': monthLabel(now.year, now.month)}),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              tile('Rent collected', money(m.rentCents / 100), c.income),
-              tile('Expenses', money(m.expenseCents / 100), c.expense),
+              tile(tr('prop_pay_rent_collected'), money(m.rentCents / 100), c.income),
+              tile(tr('prop_pay_expenses'), money(m.expenseCents / 100), c.expense),
               tile(
-                'Net',
+                tr('prop_pay_net'),
                 money(m.netCents / 100),
                 m.netCents >= 0 ? c.income : c.expense,
               ),
@@ -530,7 +532,7 @@ class MoneyThisMonth extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Deposits held: ${money(m.depositsHeldCents / 100)} (kept separately, not counted as income)',
+            trf('prop_pay_deposits_held', {'amount': money(m.depositsHeldCents / 100)}),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
         ],

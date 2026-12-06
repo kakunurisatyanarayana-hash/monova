@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/data_revision.dart';
@@ -101,18 +102,18 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Money overview',
+            tr('home_mo_title'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 2),
           Text(
-            'Owed to you and by you, from credit and splits. Kept separate from Your position.',
+            tr('home_mo_sub'),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 14),
           if (_error != null)
             Text(
-              'The overview could not be read. Your data has not changed.',
+              tr('home_mo_error'),
               style: TextStyle(color: c.expense),
             )
           else if (t == null)
@@ -132,33 +133,39 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
               ),
               children: [
                 _Tile(
-                  label: 'Customers owe you',
+                  label: tr('home_customers_owe'),
                   value: money(t.creditDue / 100),
-                  note:
-                      '${t.creditCustomers} ${t.creditCustomers == 1 ? 'customer' : 'customers'}',
+                  note: t.creditCustomers == 1
+                      ? tr('home_one_customer')
+                      : trf('home_n_customers', {'n': t.creditCustomers}),
                   color: t.creditDue > 0 ? c.expense : c.income,
                   onTap: () => context.push('/ledger'),
                 ),
                 _Tile(
-                  label: 'Group money still open',
+                  label: tr('home_group_open'),
                   value: money(t.groupsToSettle / 100),
-                  note:
-                      '${t.groupPayments} ${t.groupPayments == 1 ? 'payment' : 'payments'}',
+                  note: t.groupPayments == 1
+                      ? tr('home_one_payment')
+                      : trf('home_n_payments', {'n': t.groupPayments}),
                   color: t.groupsToSettle > 0 ? c.warning : c.income,
                   onTap: () => context.push('/groups'),
                 ),
                 _Tile(
-                  label: 'Split bills still open',
+                  label: tr('home_split_open'),
                   value: money(t.billsToSettle / 100),
-                  note:
-                      '${t.billsSaved} saved, ${t.billPayments} ${t.billPayments == 1 ? 'payment' : 'payments'}',
+                  note: trf('home_bills_note', {
+                    'saved': t.billsSaved,
+                    'payments': t.billPayments == 1
+                        ? tr('home_one_payment')
+                        : trf('home_n_payments', {'n': t.billPayments}),
+                  }),
                   color: t.billsToSettle > 0 ? c.warning : c.income,
                   onTap: () => context.push('/tools/split'),
                 ),
                 _Tile(
-                  label: 'Cards and notes',
+                  label: tr('home_cards_notes'),
                   value: '${t.cards} · ${t.notes}',
-                  note: 'cards saved · notes saved',
+                  note: tr('home_cards_notes_saved'),
                   color: c.accentStart,
                   onTap: () => context.push('/saved-cards'),
                 ),

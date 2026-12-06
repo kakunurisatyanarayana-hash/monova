@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/i18n.dart';
 
 /// Shows exactly what "Settle" will do before anything is saved: each bill that is included, how many days it
 /// has been open, its interest, the bills left out because they are dated later, and the total to collect.
@@ -33,25 +34,25 @@ class SettlePreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Settle on $day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
+            Text(trf('ledger_settle_on', {'day': day}), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
             const SizedBox(height: 6),
             Text(
-              'Only bills dated on or before $day are settled. Interest is counted for each bill from its own date to $day, at ${rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2)}% a year.',
+              trf('ledger_settle_rule', {'day': day, 'rate': rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2)}),
               style: TextStyle(color: c.muted, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 14),
             if (breakdowns.isEmpty)
-              Text('No bill is dated on or before $day, so nothing is settled.', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
+              Text(trf('ledger_settle_none', {'day': day}), style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
             for (final b in breakdowns) _billCard(context, b),
             if (excluded.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Not included: dated after $day', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+              Text(trf('ledger_settle_excluded', {'day': day}), style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
               const SizedBox(height: 6),
               for (final bill in excluded)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
-                    '${dayLabel(bill.date)} · ${_name(bill)} · ${money(bill.finalCents / 100)} stays open',
+                    trf('ledger_settle_stays_open', {'date': dayLabel(bill.date), 'name': _name(bill), 'amount': money(bill.finalCents / 100)}),
                     style: TextStyle(color: c.muted, fontSize: 13),
                   ),
                 ),
@@ -59,13 +60,13 @@ class SettlePreview extends StatelessWidget {
             const Divider(height: 24),
             Row(
               children: [
-                Expanded(child: Text('Total to collect', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
+                Expanded(child: Text(tr('ledger_settle_total'), style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
                 Text(money(totalCents / 100), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: c.accentStart)),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              'This is the money still owed on the included bills, plus their interest. Payments already received are deducted.',
+              tr('ledger_settle_total_note'),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -74,14 +75,14 @@ class SettlePreview extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(context, 'change'),
-                    child: const Text('Change date'),
+                    child: Text(tr('ledger_settle_change_date')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
                     onPressed: totalCents <= 0 ? null : () => Navigator.pop(context, 'settle'),
-                    child: Text('Settle ${money(totalCents / 100)}'),
+                    child: Text(trf('ledger_settle_amount', {'amount': money(totalCents / 100)})),
                   ),
                 ),
               ],
@@ -108,11 +109,11 @@ class SettlePreview extends StatelessWidget {
         children: [
           Text('${dayLabel(b.bill.date)} · ${_name(b.bill)}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
           const SizedBox(height: 6),
-          _row('Bill amount', money(b.bill.finalCents / 100), c),
-          _row('Paid against it', money(b.paidCents / 100), c),
-          _row('Still unpaid', money(b.openCents / 100), c),
-          _row('Open for', '${b.daysOpen} ${b.daysOpen == 1 ? 'day' : 'days'} at $perYear% a year', c),
-          _row('Interest on this bill', money(b.interestCents / 100), c, strong: true),
+          _row(tr('ledger_bill_amount'), money(b.bill.finalCents / 100), c),
+          _row(tr('ledger_bill_paid'), money(b.paidCents / 100), c),
+          _row(tr('ledger_bill_unpaid'), money(b.openCents / 100), c),
+          _row(tr('ledger_bill_open_for'), trf(b.daysOpen == 1 ? 'ledger_bill_days_one' : 'ledger_bill_days_many', {'days': b.daysOpen, 'rate': perYear}), c),
+          _row(tr('ledger_bill_interest'), money(b.interestCents / 100), c, strong: true),
         ],
       ),
     );

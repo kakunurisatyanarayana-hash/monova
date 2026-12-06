@@ -41,28 +41,28 @@ class MainShell extends ConsumerWidget {
 
   // The menu keeps only what is built and used. Everything else is reached from All services.
   static List<_SidebarSection> get _sidebarSections => <_SidebarSection>[
-    _SidebarSection('Overview', [
-      _SidebarItem('Dashboard', Icons.home_rounded, '/home'),
-      _SidebarItem('Income and spending', Icons.swap_vert_rounded, '/entries'),
-      _SidebarItem('History', Icons.bar_chart_rounded, '/monthly-review'),
-      _SidebarItem('Reports', Icons.insights_rounded, '/report'),
+    _SidebarSection(tr('section_overview'), [
+      _SidebarItem(tr('shell_dashboard'), Icons.home_rounded, '/home'),
+      _SidebarItem(tr('money_income_spending'), Icons.swap_vert_rounded, '/entries'),
+      _SidebarItem(tr('shell_history'), Icons.bar_chart_rounded, '/monthly-review'),
+      _SidebarItem(tr('shell_reports'), Icons.insights_rounded, '/report'),
       _SidebarItem(
-        'Accounts and balances',
+        tr('shell_accounts_balances'),
         Icons.account_balance_rounded,
         '/accounts',
       ),
     ]),
-    _SidebarSection('People and credit', [
-      _SidebarItem('Customers', Icons.menu_book_rounded, '/ledger'),
+    _SidebarSection(tr('shell_sec_people'), [
+      _SidebarItem(tr('nav_credit_book'), Icons.menu_book_rounded, '/ledger'),
       _SidebarItem(
-        'Credit manager',
+        tr('shell_credit_manager'),
         Icons.account_balance_wallet_rounded,
         '/credit-manager',
       ),
-      _SidebarItem('Split', Icons.call_split_rounded, '/tools/split'),
+      _SidebarItem(tr('shell_split'), Icons.call_split_rounded, '/tools/split'),
     ]),
-    _SidebarSection('Safe', [
-      _SidebarItem('Vault', Icons.lock_rounded, '/vault-hub'),
+    _SidebarSection(tr('shell_sec_safe'), [
+      _SidebarItem(tr('shell_vault'), Icons.lock_rounded, '/vault-hub'),
     ]),
   ];
 
@@ -75,7 +75,7 @@ class MainShell extends ConsumerWidget {
       }
     }
     if (location.startsWith('/settings'))
-      return (section: 'Account', label: tr('nav_settings'));
+      return (section: tr('shell_sec_account'), label: tr('nav_settings'));
     return null;
   }
 
@@ -205,7 +205,7 @@ class MainShell extends ConsumerWidget {
                   icon: shortcuts.isEmpty
                       ? Icons.show_chart_rounded
                       : shortcuts.last.$2,
-                  label: shortcuts.isEmpty ? 'Rates' : shortcuts.last.$1,
+                  label: shortcuts.isEmpty ? tr('shell_rates') : shortcuts.last.$1,
                   selected: index == 2,
                   onTap: () => context.go(tabs[2]),
                 ),
@@ -241,62 +241,62 @@ class _AddChooser extends StatelessWidget {
     final options = [
       (
         icon: Icons.folder_open_rounded,
-        title: 'Document or receipt',
-        subtitle: 'A photo of a paper, a bill or a warranty card',
+        title: tr('shell_doc_receipt'),
+        subtitle: tr('shell_doc_receipt_sub'),
         route: '/documents',
       ),
       (
         icon: Icons.notifications_active_rounded,
-        title: 'Reminder',
-        subtitle: 'A bill date, warranty end, rent day or renewal',
+        title: tr('shell_reminder'),
+        subtitle: tr('shell_reminder_sub'),
         route: '/reminders',
       ),
       (
         icon: Icons.trending_up_rounded,
-        title: 'SIP or monthly saving',
-        subtitle: 'A monthly investment, its due day and what is unpaid',
+        title: tr('shell_sip'),
+        subtitle: tr('shell_sip_sub'),
         route: '/sip',
       ),
       (
         icon: Icons.receipt_long_rounded,
-        title: 'Purchase or warranty',
-        subtitle: 'What you bought, and when its warranty ends',
+        title: tr('shell_purchase'),
+        subtitle: tr('shell_purchase_sub'),
         route: '/purchases',
       ),
       (
         icon: Icons.apartment_rounded,
-        title: 'Property payment or expense',
-        subtitle: 'Rent received, deposits, electricity and repairs',
+        title: tr('shell_property_pay'),
+        subtitle: tr('shell_property_pay_sub'),
         route: '/property',
       ),
       (
         icon: Icons.call_split_rounded,
-        title: 'Shared expense',
-        subtitle: 'Split a bill with friends or a group',
+        title: tr('shell_shared_exp'),
+        subtitle: tr('shell_shared_exp_sub'),
         route: '/tools/split',
       ),
       (
         icon: Icons.menu_book_rounded,
-        title: 'Credit book entry',
-        subtitle: 'A bill or payment for someone who owes you',
+        title: tr('shell_credit_entry'),
+        subtitle: tr('shell_credit_entry_sub'),
         route: '/ledger',
       ),
       (
         icon: Icons.credit_card_rounded,
-        title: 'Card',
-        subtitle: 'Card name, bank, last four digits and a photo',
+        title: tr('shell_card'),
+        subtitle: tr('shell_card_sub'),
         route: '/saved-cards',
       ),
       (
         icon: Icons.lock_rounded,
-        title: 'Password or note',
-        subtitle: 'Logins, PINs and anything you want to remember',
+        title: tr('shell_pw_note'),
+        subtitle: tr('shell_pw_note_sub'),
         route: '/vault',
       ),
       (
         icon: Icons.backup_rounded,
-        title: 'Backup',
-        subtitle: 'Make an encrypted copy to restore on another device',
+        title: tr('shell_backup'),
+        subtitle: tr('shell_backup_sub'),
         route: '/backup',
       ),
     ];
@@ -310,18 +310,18 @@ class _AddChooser extends StatelessWidget {
             FilledButton.icon(
               onPressed: () => Navigator.of(context).pop(onSpending),
               icon: const Icon(Icons.north_east_rounded),
-              label: const Text('Record spending'),
+              label: Text(tr('shell_record_spending')),
             ),
             FilledButton.tonalIcon(
               onPressed: () => Navigator.of(context).pop(onIncome),
               icon: const Icon(Icons.south_west_rounded),
-              label: const Text('Record income'),
+              label: Text(tr('shell_record_income')),
             ),
             if (onAccountEntry != null)
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).pop(onAccountEntry),
                 icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: const Text('Account entry'),
+                label: Text(tr('shell_account_entry')),
               ),
           ],
         ),
@@ -607,21 +607,21 @@ class _PhoneTopBar extends ConsumerWidget {
             const Spacer(),
             // Settings stays in the bottom bar, so the header keeps room for calendar and clock.
             IconButton(
-              tooltip: 'Hindu calendar',
+              tooltip: tr('shell_hindu_calendar'),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               icon: const Icon(Icons.calendar_month_rounded, size: 20),
               onPressed: () => context.push('/tools/calendar'),
             ),
             IconButton(
-              tooltip: 'World clocks',
+              tooltip: tr('shell_world_clocks'),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               icon: const Icon(Icons.schedule_rounded, size: 20),
               onPressed: () => context.push('/tools/clocks'),
             ),
             IconButton(
-              tooltip: 'Speak or type an entry',
+              tooltip: tr('shell_speak_entry'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.mic_rounded),
               onPressed: () => showVoiceSheet(context),
@@ -635,7 +635,7 @@ class _PhoneTopBar extends ConsumerWidget {
               customBorder: const CircleBorder(),
               onTap: () => context.push('/profile'),
               child: Tooltip(
-                message: 'Your profile',
+                message: tr('shell_your_profile'),
                 child: ProfileAvatar(
                   name: profile?.name ?? '',
                   photo: profile?.photo ?? '',
@@ -645,21 +645,21 @@ class _PhoneTopBar extends ConsumerWidget {
             ),
             // One small menu after the profile: the features most used from Home.
             PopupMenuButton<String>(
-              tooltip: 'Quick links',
+              tooltip: tr('shell_quick_links'),
               padding: EdgeInsets.zero,
               icon: const Icon(Icons.apps_rounded, size: 20),
               onSelected: (route) => context.push(route),
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
                   value: '/tools/split',
-                  child: Text('Split a bill'),
+                  child: Text(tr('shell_split_bill')),
                 ),
-                PopupMenuItem(value: '/ledger', child: Text('Customers')),
+                PopupMenuItem(value: '/ledger', child: Text(tr('nav_credit_book'))),
                 PopupMenuItem(
                   value: '/credit-manager',
-                  child: Text('Credit manager'),
+                  child: Text(tr('shell_credit_manager')),
                 ),
-                PopupMenuItem(value: '/vault-hub', child: Text('Vault')),
+                PopupMenuItem(value: '/vault-hub', child: Text(tr('shell_vault'))),
               ],
             ),
           ],
@@ -690,7 +690,7 @@ class _TopBar extends StatelessWidget {
         children: [
           // Always one click back to the dashboard from any page.
           IconButton(
-            tooltip: 'Dashboard',
+            tooltip: tr('shell_dashboard'),
             icon: const Icon(Icons.home_rounded),
             onPressed: () => context.go('/home'),
           ),
@@ -706,17 +706,17 @@ class _TopBar extends StatelessWidget {
           ),
           // Language and theme are one tap away on every page, like a web app's header controls.
           IconButton(
-            tooltip: 'Hindu calendar',
+            tooltip: tr('shell_hindu_calendar'),
             icon: const Icon(Icons.calendar_month_rounded, size: 20),
             onPressed: () => context.push('/tools/calendar'),
           ),
           IconButton(
-            tooltip: 'World clocks',
+            tooltip: tr('shell_world_clocks'),
             icon: const Icon(Icons.schedule_rounded, size: 20),
             onPressed: () => context.push('/tools/clocks'),
           ),
           IconButton(
-            tooltip: 'Speak or type an entry',
+            tooltip: tr('shell_speak_entry'),
             icon: const Icon(Icons.mic_rounded),
             onPressed: () => showVoiceSheet(context),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
 import '../../core/local_store.dart';
 import '../../core/theme.dart';
 import '../../core/voice/assistant_engine.dart';
@@ -58,14 +59,13 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Download the voice model?'),
-        content: const Text(
-          'The model is about 0.6 GB and downloads once. Use Wi-Fi, and keep about 1 GB of free storage. '
-          'It runs on this phone and does not send your sentences anywhere. Keep the app open until it finishes.',
+        title: Text(tr('asst_confirm_title')),
+        content: Text(
+          tr('asst_confirm_body'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Download')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('asst_not_now'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('asst_download'))),
         ],
       ),
     );
@@ -81,7 +81,7 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
     setState(() {
       _busy = true;
       _pending = false;
-      _message = 'Downloading. Keep the app open on Wi-Fi until it finishes.';
+      _message = tr('asst_downloading');
     });
     try {
       await downloader.run(onProgress: (p) {
@@ -89,26 +89,26 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
       });
       if (!mounted) return;
       if (downloader.wasCancelled) {
-        _stopped('Download stopped. Tap Continue to resume it.');
+        _stopped(tr('asst_stopped'));
         return;
       }
       await _setStarted(false);
       setState(() {
         _busy = false;
         _installed = true;
-        _message = 'Installed. The assistant now understands any sentence.';
+        _message = tr('asst_installed');
       });
     } catch (e) {
       if (!mounted) return;
       if (downloader.wasCancelled) {
-        _stopped('Download stopped. Tap Continue to resume it.');
+        _stopped(tr('asst_stopped'));
         return;
       }
       final text = '$e';
       // The partial file is kept, so Continue resumes it. Only a finished download clears the flag.
       _stopped(text.contains('403')
-          ? 'Hugging Face refused the download. Sign in to Hugging Face with the account that made the token, open the Gemma 3 1B model page, accept its licence, then try again.'
-          : 'The download stopped ($text). Tap Continue to resume it.');
+          ? tr('asst_hf_refused')
+          : trf('asst_stopped_err', {'text': text}));
     }
   }
 
@@ -139,27 +139,27 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
             children: [
               Icon(Icons.record_voice_over_rounded, color: c.accentStart),
               const SizedBox(width: 12),
-              const Expanded(child: Text('Voice assistant model', style: TextStyle(fontWeight: FontWeight.w700))),
+              Expanded(child: Text(tr('asst_model_title'), style: const TextStyle(fontWeight: FontWeight.w700))),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             installed
-                ? 'Installed on this phone.'
-                : 'Not installed. The assistant uses its built-in rules until the model is downloaded.',
+                ? tr('asst_installed_here')
+                : tr('asst_not_installed'),
             style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
           ),
           if (!assistantTokenSet && !installed) ...[
             const SizedBox(height: 6),
             Text(
-              'This build has no Hugging Face token, so the model cannot be downloaded.',
+              tr('asst_no_token'),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
             ),
           ],
           if (_pending && !_busy && !installed) ...[
             const SizedBox(height: 6),
             Text(
-              'A download was started earlier and did not finish. Tap Continue to resume it.',
+              tr('asst_pending'),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
             ),
           ],
@@ -172,7 +172,7 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
             FilledButton.icon(
               onPressed: _pending ? _startInstall : _confirmDownload,
               icon: const Icon(Icons.download_rounded),
-              label: Text(_pending ? 'Continue download' : 'Download model'),
+              label: Text(_pending ? tr('asst_continue_dl') : tr('asst_download_model')),
             ),
           ],
           if (showProgress) ...[
@@ -181,8 +181,8 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
             const SizedBox(height: 4),
             Text(
               _progress.totalBytes > 0
-                  ? 'Downloaded ${_mb(_progress.receivedBytes)} of ${_mb(_progress.totalBytes)} (${_progress.percent}%)'
-                  : 'Downloaded ${_mb(_progress.receivedBytes)}',
+                  ? trf('asst_progress', {'got': _mb(_progress.receivedBytes), 'total': _mb(_progress.totalBytes), 'pct': _progress.percent})
+                  : trf('asst_progress_only', {'got': _mb(_progress.receivedBytes)}),
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
           ],
@@ -190,7 +190,7 @@ class _AssistantModelCardState extends State<AssistantModelCard> {
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: _stop, child: const Text('Stop download')),
+              child: TextButton(onPressed: _stop, child: Text(tr('asst_stop'))),
             ),
           ],
         ],

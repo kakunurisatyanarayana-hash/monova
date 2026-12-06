@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Everything kept private on this phone: passwords and notes, and saved cards. One place from Home.
 class VaultHubScreen extends StatelessWidget {
@@ -41,20 +42,20 @@ class VaultHubScreen extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('Vault')),
+      appBar: AppBar(title: Text(tr('ledger_vault_hub_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           MonovaCard(
             padding: const EdgeInsets.all(14),
             child: Text(
-              'Stored only on this phone, in its secure storage. Nothing is uploaded.',
+              tr('ledger_vault_hub_note'),
               style: TextStyle(color: c.muted, height: 1.4),
             ),
           ),
           const SizedBox(height: 14),
-          tile(Icons.key_rounded, 'Passwords and notes', 'Logins, PINs, account numbers and private notes', '/vault'),
-          tile(Icons.credit_card_rounded, 'Cards', 'Card name, bank, last four digits and a photo', '/saved-cards'),
+          tile(Icons.key_rounded, tr('nav_vault'), tr('ledger_vault_hub_pw_sub'), '/vault'),
+          tile(Icons.credit_card_rounded, tr('ledger_vault_hub_cards'), tr('ledger_vault_hub_cards_sub'), '/saved-cards'),
         ],
       ),
     );

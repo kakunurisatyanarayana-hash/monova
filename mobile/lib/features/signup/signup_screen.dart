@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/test_backend.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Sign-up with a one-time code. You choose email or mobile, the server sends a code to it,
 /// and you type the code to verify. Works in test builds that have the test server set up.
@@ -44,11 +45,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (_byEmail) {
       return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(t)
           ? null
-          : 'Type a valid email address.';
+          : tr('signup_valid_email');
     }
     return RegExp(r'^\+\d{8,15}$').hasMatch(t)
         ? null
-        : 'Type the mobile number with + and the country code, for example +919848012345.';
+        : tr('signup_valid_mobile');
   }
 
   Future<void> _sendCode() async {
@@ -72,8 +73,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
       setState(() {
         _codeSent = true;
         _message = testCode != null
-            ? 'Code sent. (Test server also shows it: $testCode)'
-            : 'Code sent to your ${_byEmail ? 'email' : 'mobile'}. Enter it below.';
+            ? trf('signup_sent_test', {'code': testCode})
+            : tr(_byEmail ? 'signup_sent_email' : 'signup_sent_mobile');
       });
     } on DioException catch (e) {
       final error = (e.response?.data is Map)
@@ -82,7 +83,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       setState(
         () => _message =
             error?.toString() ??
-            'Could not send the code: ${e.message ?? e.type.name}',
+            trf('signup_send_failed', {'msg': e.message ?? e.type.name}),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -107,12 +108,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
       final ok = r.data?['verified'] == true;
       setState(() {
         _verified = ok;
-        _message = ok ? 'Verified. Your account is confirmed.' : 'That code is wrong, expired, or already used. Ask for a new code.';
+        _message = ok ? tr('signup_verified') : tr('signup_code_wrong');
       });
     } on DioException catch (e) {
       setState(
         () =>
-            _message = 'Could not check the code: ${e.message ?? e.type.name}',
+            _message = trf('signup_check_failed', {'msg': e.message ?? e.type.name}),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -123,18 +124,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: const Text('Create your account')),
+      appBar: AppBar(title: Text(tr('signup_title'))),
       body: !testBackendEnabled
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.person_add_alt_1_rounded,
-              title: 'Not available in this build',
-              message: 'Sign-up with a code needs the test server. Use a test build to try it.',
+              title: tr('signup_na_title'),
+              message: tr('signup_na_msg'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  'Choose how to verify it is you.',
+                  tr('signup_choose'),
                   style: TextStyle(color: c.muted),
                 ),
                 const SizedBox(height: 10),
@@ -142,7 +143,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   spacing: 8,
                   children: [
                     ChoiceChip(
-                      label: const Text('Email'),
+                      label: Text(tr('auth_email')),
                       selected: _byEmail,
                       onSelected: (_) => setState(() {
                         _byEmail = true;
@@ -150,7 +151,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       }),
                     ),
                     ChoiceChip(
-                      label: const Text('Mobile SMS'),
+                      label: Text(tr('signup_sms')),
                       selected: !_byEmail && !_byWhatsApp,
                       onSelected: (_) => setState(() {
                         _byEmail = false;
@@ -178,28 +179,28 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       : TextInputType.phone,
                   decoration: InputDecoration(
                     labelText: _byEmail
-                        ? 'Email address'
-                        : 'Mobile number (+ and country code)',
+                        ? tr('signup_email_address')
+                        : tr('signup_mobile_cc'),
                   ),
                 ),
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: (_busy || _verified) ? null : _sendCode,
-                  child: Text(_codeSent ? 'Send a new code' : 'Send code'),
+                  child: Text(_codeSent ? tr('signup_send_new') : tr('auth_send_code')),
                 ),
                 if (_codeSent && !_verified) ...[
                   const SizedBox(height: 16),
                   TextField(
                     controller: _code,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: '6-digit code',
+                    decoration: InputDecoration(
+                      labelText: tr('auth_code6'),
                     ),
                   ),
                   const SizedBox(height: 10),
                   FilledButton(
                     onPressed: _busy ? null : _verify,
-                    child: const Text('Verify code'),
+                    child: Text(tr('signup_verify_code')),
                   ),
                 ],
                 if (_message != null) ...[

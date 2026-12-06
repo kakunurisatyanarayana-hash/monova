@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/loan_calc.dart';
 import '../../core/theme.dart';
 import 'saved_loan_scenarios.dart';
@@ -23,19 +24,19 @@ IconData _iconFor(String key) => switch (key) {
     };
 
 String _tenureShort(int months) {
-  if (months < 12) return '$months mo';
+  if (months < 12) return trf('fin_lc_mo', {'n': months});
   final years = months ~/ 12;
   final rest = months % 12;
-  if (rest == 0) return '$years yr';
-  return '$years yr $rest mo';
+  if (rest == 0) return trf('fin_lc_yr', {'n': years});
+  return trf('fin_lc_yr_mo', {'y': years, 'm': rest});
 }
 
 String _tenureText(int months) {
-  if (months < 12) return '$months months';
+  if (months < 12) return trf('fin_lc_months_n', {'n': months});
   final years = months ~/ 12;
   final rest = months % 12;
-  if (rest == 0) return years == 1 ? '1 year' : '$years years';
-  return '$years years $rest months';
+  if (rest == 0) return years == 1 ? tr('fin_lc_year1') : trf('fin_lc_years_n', {'n': years});
+  return trf('fin_lc_years_months', {'y': years, 'm': rest});
 }
 
 double _parse(String text) => double.tryParse(text.replaceAll(',', '').trim()) ?? 0;
@@ -84,11 +85,11 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
 
   ({LoanResult? result, String? error}) _compute() {
     final principal = _parse(_amount.text);
-    if (principal <= 0) return (result: null, error: 'Type the loan amount to see the EMI and the comparison.');
+    if (principal <= 0) return (result: null, error: tr('fin_lc_err_amount'));
     final processing = _parse(_processing.text);
     final services = _parse(_services.text);
     final other = _parse(_other.text);
-    if (processing < 0 || services < 0 || other < 0) return (result: null, error: 'Fees must be zero or positive.');
+    if (processing < 0 || services < 0 || other < 0) return (result: null, error: tr('fin_lc_err_fees'));
     try {
       final r = LoanCalculator.calculate(LoanInput(
         principal: principal,
@@ -103,7 +104,7 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
       ));
       return (result: r, error: null);
     } catch (_) {
-      return (result: null, error: 'Check the inputs and try again.');
+      return (result: null, error: tr('fin_lc_err_inputs'));
     }
   }
 
@@ -138,16 +139,16 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
     final amount = _parse(_amount.text);
 
     return CalcPage(
-      title: 'Loan calculator',
+      title: tr('fin_lc_title'),
       children: [
-        _section(c, 'Loan type', _typeRow(c)),
+        _section(c, tr('fin_lc_loan_type'), _typeRow(c)),
         const SizedBox(height: 10),
-        _section(c, 'Loan details', _inputs(c, p)),
+        _section(c, tr('fin_lc_loan_details'), _inputs(c, p)),
         const SizedBox(height: 10),
         if (r != null) ...[
           _resultCard(c, r, amount),
           const SizedBox(height: 10),
-          _section(c, 'Compare all loan types at ${money(amount)}', _comparison(c, amount)),
+          _section(c, trf('fin_lc_compare', {'amount': money(amount)}), _comparison(c, amount)),
           const SizedBox(height: 10),
           _scheduleCard(c, r),
         ] else
@@ -155,7 +156,7 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
         const SizedBox(height: 10),
         SavedLoanScenarios(snapshot: _snapshot, onLoad: (s) => setState(() => _load(s))),
         const SizedBox(height: 10),
-        Text('${p.note} Estimates only. Verify with the lender before you sign.', style: TextStyle(color: c.muted, fontSize: 11, height: 1.4)),
+        Text('${p.note} ${tr('fin_lc_estimates')}', style: TextStyle(color: c.muted, fontSize: 11, height: 1.4)),
       ],
     );
   }
@@ -186,13 +187,13 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c.ink),
-          decoration: const InputDecoration(labelText: 'Loan amount', prefixText: '₹ ', isDense: true),
+          decoration: InputDecoration(labelText: tr('fin_lc_loan_amount'), prefixText: '₹ ', isDense: true),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
         _slider(
           c,
-          'Loan term',
+          tr('fin_lc_loan_term'),
           _tenureText(_months),
           _months.toDouble(),
           6,
@@ -201,11 +202,11 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
           (v) => setState(() => _months = v.round()),
         ),
         if (longerThanUsual)
-          Text('${p.name} usually runs up to ${_tenureText(p.maxTenureMonths)}. Check with the lender.', style: TextStyle(color: c.warning, fontSize: 11)),
+          Text(trf('fin_lc_usually_up_to', {'name': p.name, 'term': _tenureText(p.maxTenureMonths)}), style: TextStyle(color: c.warning, fontSize: 11)),
         _slider(
           c,
-          'Interest rate',
-          '${_rate.toStringAsFixed(2)}% a year',
+          tr('fin_lc_interest_rate'),
+          trf('fin_lc_rate_year', {'rate': _rate.toStringAsFixed(2)}),
           _rate,
           0,
           20,
@@ -215,18 +216,18 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           shape: const Border(),
-          title: Text('Charges (optional)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: c.ink)),
+          title: Text(tr('fin_lc_charges'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: c.ink)),
           childrenPadding: const EdgeInsets.only(bottom: 4),
           children: [
-            _numberField(c, _processing, 'Processing fee', suffix: '%'),
-            _numberField(c, _services, 'Documentation, valuation and legal', prefix: '₹ '),
-            _numberField(c, _other, 'Insurance and stamp duty (no GST)', prefix: '₹ '),
+            _numberField(c, _processing, tr('fin_lc_processing'), suffix: '%'),
+            _numberField(c, _services, tr('fin_lc_doc_fees'), prefix: '₹ '),
+            _numberField(c, _other, tr('fin_lc_insurance'), prefix: '₹ '),
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               value: _gst,
               onChanged: (v) => setState(() => _gst = v),
-              title: const Text('18% GST on service fees', style: TextStyle(fontSize: 14)),
+              title: Text(tr('fin_lc_gst_fees'), style: const TextStyle(fontSize: 14)),
             ),
           ],
         ),
@@ -283,9 +284,9 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Monthly EMI', style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text(tr('fin_lc_monthly_emi'), style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), fontWeight: FontWeight.w700, fontSize: 13)),
                     Text(money(r.emi), style: TextStyle(color: c.onAccent, fontSize: 28, fontWeight: FontWeight.w800)),
-                    Text('APR ${r.effectiveAnnualRatePercent.toStringAsFixed(2)}% · ${_tenureShort(_months)}',
+                    Text(trf('fin_lc_apr_tenure', {'apr': r.effectiveAnnualRatePercent.toStringAsFixed(2), 'tenure': _tenureShort(_months)}),
                         style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), fontSize: 12)),
                   ],
                 ),
@@ -294,21 +295,21 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
                 size: 104,
                 showLegend: false,
                 parts: [
-                  (amount, c.onAccent, 'Loan'),
-                  (r.totalInterest, c.warning, 'Interest'),
-                  (r.upfrontCharges, c.expense, 'Charges'),
+                  (amount, c.onAccent, tr('fin_lc_part_loan')),
+                  (r.totalInterest, c.warning, tr('fin_lc_part_interest')),
+                  (r.upfrontCharges, c.expense, tr('fin_lc_part_charges')),
                 ],
-                centerLabel: 'Total',
+                centerLabel: tr('fin_lc_total'),
                 centerValue: money(r.totalCost),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          _resultLine(c, 'Loan amount', money(amount)),
-          _resultLine(c, 'Total interest', money(r.totalInterest)),
-          _resultLine(c, 'Upfront charges', money(r.upfrontCharges)),
-          _resultLine(c, 'Net amount you receive', money(r.netDisbursed)),
-          _resultLine(c, 'Total you pay back', money(r.totalCost), bold: true),
+          _resultLine(c, tr('fin_lc_loan_amount'), money(amount)),
+          _resultLine(c, tr('fin_lc_total_interest'), money(r.totalInterest)),
+          _resultLine(c, tr('fin_lc_upfront'), money(r.upfrontCharges)),
+          _resultLine(c, tr('fin_lc_net_received'), money(r.netDisbursed)),
+          _resultLine(c, tr('fin_lc_total_payback'), money(r.totalCost), bold: true),
         ],
       ),
     );
@@ -327,17 +328,17 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   /// Every loan type at this amount, one dense row each. Tap a row to use that loan type.
   Widget _comparison(MonovaColors c, double amount) {
     final rows = amount > 0 ? LoanCalculator.compareAll(amount) : const [];
-    if (rows.isEmpty) return Text('Type an amount to compare.', style: TextStyle(color: c.muted, fontSize: 13));
+    if (rows.isEmpty) return Text(tr('fin_lc_type_amount_compare'), style: TextStyle(color: c.muted, fontSize: 13));
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Row(
             children: [
-              Expanded(flex: 5, child: Text('Loan type', style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
-              Expanded(flex: 3, child: Text('Rate', textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
-              Expanded(flex: 3, child: Text('EMI', textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
-              Expanded(flex: 3, child: Text('Interest', textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
+              Expanded(flex: 5, child: Text(tr('fin_lc_loan_type'), style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
+              Expanded(flex: 3, child: Text(tr('fin_lc_col_rate'), textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
+              Expanded(flex: 3, child: Text(tr('fin_lc_col_emi'), textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
+              Expanded(flex: 3, child: Text(tr('fin_lc_part_interest'), textAlign: TextAlign.right, style: TextStyle(color: c.muted, fontSize: 11, fontWeight: FontWeight.w700))),
             ],
           ),
         ),
@@ -382,15 +383,15 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
     }
     return _section(
       c,
-      'Repayment schedule',
+      tr('fin_lc_schedule'),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
         shape: const Border(),
         childrenPadding: const EdgeInsets.only(bottom: 6),
-        title: Text('Show year by year or month by month', style: TextStyle(color: c.muted, fontSize: 13)),
+        title: Text(tr('fin_lc_show_by'), style: TextStyle(color: c.muted, fontSize: 13)),
         children: [
           SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: false, label: Text('Yearly')), ButtonSegment(value: true, label: Text('Monthly'))],
+            segments: [ButtonSegment(value: false, label: Text(tr('fin_lc_yearly'))), ButtonSegment(value: true, label: Text(tr('fin_lc_monthly')))],
             selected: {_monthly},
             showSelectedIcon: false,
             onSelectionChanged: (s) => setState(() => _monthly = s.first),
@@ -398,12 +399,20 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
           const SizedBox(height: 8),
           if (!_monthly)
             for (final y in years.entries)
-              _scheduleRow(c, 'Year ${y.key}', 'Interest ${money(y.value.fold<double>(0, (a, b) => a + b.interest))} · Principal ${money(y.value.fold<double>(0, (a, b) => a + b.principal))}', 'Left ${money(y.value.last.balance)}')
+              _scheduleRow(
+                c,
+                trf('fin_lc_year_n', {'n': y.key}),
+                trf('fin_lc_interest_principal', {'interest': money(y.value.fold<double>(0, (a, b) => a + b.interest)), 'principal': money(y.value.fold<double>(0, (a, b) => a + b.principal))}),
+                trf('fin_lc_left', {'amount': money(y.value.last.balance)}))
           else ...[
             for (final row in r.schedule.take(120))
-              _scheduleRow(c, 'Month ${row.month} · EMI ${money(row.emi)}', 'Interest ${money(row.interest)} · Principal ${money(row.principal)}', 'Left ${money(row.balance)}'),
+              _scheduleRow(
+                c,
+                trf('fin_lc_month_emi', {'n': row.month, 'emi': money(row.emi)}),
+                trf('fin_lc_interest_principal', {'interest': money(row.interest), 'principal': money(row.principal)}),
+                trf('fin_lc_left', {'amount': money(row.balance)})),
             if (r.schedule.length > 120)
-              Text('Showing the first 120 months. The loan closes at ${money(r.schedule.last.balance)} left.', style: TextStyle(color: c.muted, fontSize: 11)),
+              Text(trf('fin_lc_first120', {'amount': money(r.schedule.last.balance)}), style: TextStyle(color: c.muted, fontSize: 11)),
           ],
         ],
       ),

@@ -6,13 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 
 Future<void> showQuickAdd(BuildContext context) => FormSheet.show<void>(
       context,
-      title: 'Add',
+      title: tr('nav_add'),
       child: const QuickAddForm(),
     );
 
@@ -110,7 +111,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
           ref.invalidate(accountsProvider);
           break;
       }
-    }, success: 'Saved');
+    }, success: tr('home_saved'));
 
     if (!mounted) return;
     setState(() => _saving = false);
@@ -130,12 +131,12 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedButton<_Kind>(
-            segments: const [
-              ButtonSegment(value: _Kind.expense, label: Text('Expense')),
-              ButtonSegment(value: _Kind.income, label: Text('Income')),
-              ButtonSegment(value: _Kind.transfer, label: Text('Transfer')),
-              ButtonSegment(value: _Kind.lend, label: Text('Lend')),
-              ButtonSegment(value: _Kind.borrow, label: Text('Borrow')),
+            segments: [
+              ButtonSegment(value: _Kind.expense, label: Text(tr('add_expense'))),
+              ButtonSegment(value: _Kind.income, label: Text(tr('add_income'))),
+              ButtonSegment(value: _Kind.transfer, label: Text(tr('add_transfer'))),
+              ButtonSegment(value: _Kind.lend, label: Text(tr('add_lend'))),
+              ButtonSegment(value: _Kind.borrow, label: Text(tr('add_borrow'))),
             ],
             selected: {_kind},
             showSelectedIcon: false,
@@ -150,41 +151,41 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
             style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
-            decoration: const InputDecoration(prefixText: '₹ ', labelText: 'Amount'),
+            decoration: InputDecoration(prefixText: '₹ ', labelText: tr('home_amount')),
             validator: validateAmount,
           ),
           const SizedBox(height: 12),
           if (_kind == _Kind.expense || _kind == _Kind.income)
             TextFormField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'What was it for? (optional)'),
+              decoration: InputDecoration(labelText: tr('home_what_for')),
             ),
           if (_kind == _Kind.lend || _kind == _Kind.borrow)
             TextFormField(
               controller: _counterparty,
-              decoration: InputDecoration(labelText: _kind == _Kind.lend ? 'Lent to' : 'Borrowed from'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+              decoration: InputDecoration(labelText: _kind == _Kind.lend ? tr('home_lent_to') : tr('home_borrowed_from')),
+              validator: (v) => (v == null || v.trim().isEmpty) ? tr('home_enter_name') : null,
             ),
           if ((_kind == _Kind.expense || _kind == _Kind.income)) ...[
             const SizedBox(height: 12),
             categories.when(
               data: (list) => DropdownButtonFormField<String>(
                 initialValue: _categoryId,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: tr('home_category')),
                 menuMaxHeight: 260,
                 items: [for (final CategoryItem c in list) DropdownMenuItem(value: c.id, child: Text(c.name))],
                 onChanged: (v) => setState(() => _categoryId = v),
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => Text('Could not load categories'),
+              error: (e, _) => Text(tr('add_err_categories')),
             ),
           ],
           const SizedBox(height: 12),
           if (_kind == _Kind.expense) ...[
             SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Bank / cash')),
-                ButtonSegment(value: true, label: Text('Credit card')),
+              segments: [
+                ButtonSegment(value: false, label: Text(tr('add_bank_cash'))),
+                ButtonSegment(value: true, label: Text(tr('add_credit_card'))),
               ],
               selected: {_onCard},
               showSelectedIcon: false,
@@ -196,38 +197,38 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             cards.when(
               data: (list) => DropdownButtonFormField<String>(
                 initialValue: _cardId,
-                decoration: const InputDecoration(labelText: 'Credit card'),
+                decoration: InputDecoration(labelText: tr('add_credit_card')),
                 menuMaxHeight: 260,
                 items: [for (final CardItem card in list) DropdownMenuItem(value: card.id, child: Text('${card.name} ••${card.last4}'))],
                 onChanged: (v) => setState(() => _cardId = v),
-                validator: (v) => v == null ? 'Choose a card' : null,
+                validator: (v) => v == null ? tr('home_choose_card') : null,
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => const Text('Could not load cards'),
+              error: (e, _) => Text(tr('add_err_cards')),
             )
           else
             accounts.when(
               data: (list) => DropdownButtonFormField<String>(
                 initialValue: _accountId,
-                decoration: InputDecoration(labelText: _kind == _Kind.transfer ? 'From account' : (isMoneyIn ? 'Receive into' : 'Account')),
+                decoration: InputDecoration(labelText: _kind == _Kind.transfer ? tr('home_from_account') : (isMoneyIn ? tr('home_receive_into') : tr('home_account'))),
                 menuMaxHeight: 260,
                 items: [for (final AccountItem a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text(a.name))],
                 onChanged: (v) => setState(() => _accountId = v),
-                validator: (v) => v == null ? 'Choose an account' : null,
+                validator: (v) => v == null ? tr('home_choose_account') : null,
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => const Text('Could not load accounts'),
+              error: (e, _) => Text(tr('add_err_accounts')),
             ),
           if (_kind == _Kind.transfer) ...[
             const SizedBox(height: 12),
             accounts.maybeWhen(
               data: (list) => DropdownButtonFormField<String>(
                 initialValue: _toAccountId,
-                decoration: const InputDecoration(labelText: 'To account'),
+                decoration: InputDecoration(labelText: tr('home_to_account')),
                 menuMaxHeight: 260,
                 items: [for (final AccountItem a in list.where((a) => a.isActive && a.id != _accountId)) DropdownMenuItem(value: a.id, child: Text(a.name))],
                 onChanged: (v) => setState(() => _toAccountId = v),
-                validator: (v) => v == null ? 'Choose the destination' : null,
+                validator: (v) => v == null ? tr('home_choose_dest') : null,
               ),
               orElse: () => const SizedBox.shrink(),
             ),
@@ -237,7 +238,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             TextFormField(
               controller: _rate,
               keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-              decoration: const InputDecoration(labelText: 'Annual interest % (0 for none)'),
+              decoration: InputDecoration(labelText: tr('home_annual_interest')),
             ),
           ],
           const SizedBox(height: 12),
@@ -249,14 +250,14 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _note,
-            decoration: const InputDecoration(labelText: 'Note (optional)'),
+            decoration: InputDecoration(labelText: tr('home_note_optional')),
           ),
           const SizedBox(height: 20),
           FilledButton(
             onPressed: _saving ? null : _save,
             child: _saving
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                : const Text('Save'),
+                : Text(tr('common_save')),
           ),
           if (_kind == _Kind.expense) ...[
             const SizedBox(height: 8),
@@ -266,7 +267,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
                 GoRouter.of(context).go('/groups');
               },
               icon: const Icon(Icons.call_split_rounded),
-              label: const Text('Split a group expense instead'),
+              label: Text(tr('add_split_group')),
             ),
           ],
         ],

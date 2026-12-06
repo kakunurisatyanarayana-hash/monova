@@ -6,6 +6,7 @@ import '../../core/health_assessment.dart';
 import '../../core/health_measures.dart';
 import '../../core/health_plan.dart';
 import '../../core/health_summary.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'health_result_view.dart';
@@ -138,11 +139,11 @@ class _HealthScreenState extends State<HealthScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this check?'),
-        content: const Text('It will be removed from this phone. This cannot be undone.'),
+        title: Text(tr('health_delete_title')),
+        content: Text(tr('health_delete_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('common_delete'))),
         ],
       ),
     );
@@ -155,7 +156,7 @@ class _HealthScreenState extends State<HealthScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.editing == null ? 'Health check' : 'Edit health check')),
+      appBar: AppBar(title: Text(widget.editing == null ? tr('health_title') : tr('health_title_edit'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -163,7 +164,7 @@ class _HealthScreenState extends State<HealthScreen> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             onPressed: _showResult,
             icon: const Icon(Icons.insights_rounded),
-            label: const Text('Show my result', style: TextStyle(fontSize: 16)),
+            label: Text(tr('health_show_result'), style: const TextStyle(fontSize: 16)),
           ),
         ),
       ),
@@ -210,34 +211,34 @@ class _HealthScreenState extends State<HealthScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your BMI right now', style: TextStyle(color: c.onAccent.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
+                Text(tr('health_bmi_now'), style: TextStyle(color: c.onAccent.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(bmi.toStringAsFixed(1), style: TextStyle(color: c.onAccent, fontSize: 44, fontWeight: FontWeight.w800, height: 1.1)),
                 Text(categoryLabel(cat), style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
-          Text('Tap and slide.\nIt updates live.', textAlign: TextAlign.right, style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), height: 1.35)),
+          Text(tr('health_tap_slide'), textAlign: TextAlign.right, style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), height: 1.35)),
         ],
       ),
     );
   }
 
-  Widget _sexCard(MonovaColors c) => _card(c, 'Sex', Icons.person_outline_rounded, [
+  Widget _sexCard(MonovaColors c) => _card(c, tr('health_sex'), Icons.person_outline_rounded, [
         Row(
           children: [
-            Expanded(child: _bigChoice(c, 'Male', Icons.male_rounded, _male == true, () => setState(() => _male = true))),
+            Expanded(child: _bigChoice(c, tr('health_male'), Icons.male_rounded, _male == true, () => setState(() => _male = true))),
             const SizedBox(width: 10),
-            Expanded(child: _bigChoice(c, 'Female', Icons.female_rounded, _male == false, () => setState(() => _male = false))),
+            Expanded(child: _bigChoice(c, tr('health_female'), Icons.female_rounded, _male == false, () => setState(() => _male = false))),
           ],
         ),
       ]);
 
-  Widget _ageCard(MonovaColors c) => _card(c, 'Age', Icons.cake_outlined, [
-        _sliderRow(c, '${_age.round()}', 'years', _age, 5, 90, (v) => setState(() => _age = v)),
+  Widget _ageCard(MonovaColors c) => _card(c, tr('health_age'), Icons.cake_outlined, [
+        _sliderRow(c, '${_age.round()}', tr('health_years'), _age, 5, 90, (v) => setState(() => _age = v)),
       ]);
 
-  Widget _heightCard(MonovaColors c) => _card(c, 'Height', Icons.height_rounded, [
+  Widget _heightCard(MonovaColors c) => _card(c, tr('health_height'), Icons.height_rounded, [
         SegmentedButton<bool>(
           segments: const [ButtonSegment(value: false, label: Text('cm')), ButtonSegment(value: true, label: Text('ft / in'))],
           selected: {_feetInches},
@@ -248,11 +249,11 @@ class _HealthScreenState extends State<HealthScreen> {
           Row(
             children: [
               Expanded(
-                child: _dropdown<int>(c, 'Feet', _feet, [for (var f = 4; f <= 7; f++) f], (v) => setState(() => _feet = v), suffix: 'ft'),
+                child: _dropdown<int>(c, tr('health_feet'), _feet, [for (var f = 4; f <= 7; f++) f], (v) => setState(() => _feet = v), suffix: 'ft'),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _dropdown<int>(c, 'Inches', _inches, [for (var i = 0; i <= 11; i++) i], (v) => setState(() => _inches = v), suffix: 'in'),
+                child: _dropdown<int>(c, tr('health_inches'), _inches, [for (var i = 0; i <= 11; i++) i], (v) => setState(() => _inches = v), suffix: 'in'),
               ),
             ],
           )
@@ -260,7 +261,7 @@ class _HealthScreenState extends State<HealthScreen> {
           _sliderRow(c, _heightCm.round().toString(), 'cm', _heightCm, 130, 210, (v) => setState(() => _heightCm = v)),
       ]);
 
-  Widget _weightCard(MonovaColors c) => _card(c, 'Weight', Icons.monitor_weight_outlined, [
+  Widget _weightCard(MonovaColors c) => _card(c, tr('health_weight'), Icons.monitor_weight_outlined, [
         SegmentedButton<bool>(
           segments: const [ButtonSegment(value: false, label: Text('kg')), ButtonSegment(value: true, label: Text('lb'))],
           selected: {_pounds},
@@ -278,7 +279,7 @@ class _HealthScreenState extends State<HealthScreen> {
         ),
       ]);
 
-  Widget _activityCard(MonovaColors c) => _card(c, 'How active are you?', Icons.directions_walk_rounded, [
+  Widget _activityCard(MonovaColors c) => _card(c, tr('health_how_active'), Icons.directions_walk_rounded, [
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -294,25 +295,25 @@ class _HealthScreenState extends State<HealthScreen> {
 
   Widget _optionalMeasures(MonovaColors c) => _optional(
         c,
-        'Waist, hips and where you notice fat',
+        tr('health_measures_title'),
         Icons.accessibility_new_rounded,
         [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('I know my waist'),
+            title: Text(tr('health_know_waist')),
             value: _useWaist,
             onChanged: (v) => setState(() => _useWaist = v),
           ),
           if (_useWaist) _sliderRow(c, _waistCm.round().toString(), 'cm', _waistCm, 50, 140, (v) => setState(() => _waistCm = v)),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('I know my hips'),
+            title: Text(tr('health_know_hips')),
             value: _useHip,
             onChanged: (v) => setState(() => _useHip = v),
           ),
           if (_useHip) _sliderRow(c, _hipCm.round().toString(), 'cm', _hipCm, 60, 150, (v) => setState(() => _hipCm = v)),
           const SizedBox(height: 8),
-          Text('Tap where you notice extra fat (your own notes):', style: TextStyle(color: c.muted, fontSize: 13)),
+          Text(tr('health_tap_fat'), style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 10),
           BodyFigure(
             selected: _areas,
@@ -323,18 +324,18 @@ class _HealthScreenState extends State<HealthScreen> {
 
   Widget _optionalEnergy(MonovaColors c) => _optional(
         c,
-        'How are you feeling? (energy)',
+        tr('health_energy_title'),
         Icons.bolt_rounded,
         [
-          Text('Pick the one that fits best, or leave it closed.', style: TextStyle(color: c.muted, fontSize: 13)),
+          Text(tr('health_energy_hint'), style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 10),
           Row(
             children: [
-              for (final (i, label, icon) in const [
-                (0, 'Great', Icons.sentiment_very_satisfied_rounded),
-                (1, 'Okay', Icons.sentiment_satisfied_rounded),
-                (2, 'Tired', Icons.sentiment_neutral_rounded),
-                (3, 'Very tired', Icons.sentiment_very_dissatisfied_rounded),
+              for (final (i, label, icon) in [
+                (0, tr('health_mood_great'), Icons.sentiment_very_satisfied_rounded),
+                (1, tr('health_mood_okay'), Icons.sentiment_satisfied_rounded),
+                (2, tr('health_mood_tired'), Icons.sentiment_neutral_rounded),
+                (3, tr('health_mood_very_tired'), Icons.sentiment_very_dissatisfied_rounded),
               ])
                 Expanded(
                   child: Padding(
@@ -345,10 +346,10 @@ class _HealthScreenState extends State<HealthScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          _sliderRow(c, _sleep.toStringAsFixed(1), 'hours sleep', _sleep, 3, 12, (v) => setState(() => _sleep = v)),
-          _sliderRow(c, _weeks.round().toString(), 'weeks like this', _weeks, 0, 52, (v) => setState(() => _weeks = v)),
+          _sliderRow(c, _sleep.toStringAsFixed(1), tr('health_hours_sleep'), _sleep, 3, 12, (v) => setState(() => _sleep = v)),
+          _sliderRow(c, _weeks.round().toString(), tr('health_weeks_like_this'), _weeks, 0, 52, (v) => setState(() => _weeks = v)),
           const SizedBox(height: 6),
-          Text('Anything of these right now? Tap to tell us.', style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+          Text(tr('health_warning_signs'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           for (final s in urgentWarningSigns)
             CheckboxListTile(
@@ -364,7 +365,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
   Widget _historyCard(MonovaColors c) => _optional(
         c,
-        'Saved checks (${_history.length})',
+        trf('health_saved_checks', {'n': _history.length}),
         Icons.history_rounded,
         [
           Text(progressMessage(_history), style: TextStyle(color: c.ink, height: 1.4)),
@@ -381,11 +382,11 @@ class _HealthScreenState extends State<HealthScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Edit',
+                  tooltip: tr('health_edit'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HealthScreen(editing: e))),
                 ),
-                IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(e)),
+                IconButton(tooltip: tr('common_delete'), icon: const Icon(Icons.delete_outline), onPressed: () => _delete(e)),
               ],
             ),
         ],
@@ -423,7 +424,7 @@ class _HealthScreenState extends State<HealthScreen> {
             expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
             leading: Icon(icon, color: c.accentStart),
             title: Text(title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-            subtitle: Text('Optional', style: TextStyle(color: c.muted, fontSize: 12)),
+            subtitle: Text(tr('health_optional'), style: TextStyle(color: c.muted, fontSize: 12)),
             children: children,
           ),
         )),
@@ -486,10 +487,10 @@ class _HealthScreenState extends State<HealthScreen> {
       );
 
   String _activityShort(ActivityLevel a) => switch (a) {
-        ActivityLevel.low => 'Mostly sitting',
-        ActivityLevel.light => 'On my feet',
-        ActivityLevel.moderate => 'Exercise 3 to 4 days',
-        ActivityLevel.high => 'Active most days',
+        ActivityLevel.low => tr('health_act_low'),
+        ActivityLevel.light => tr('health_act_light'),
+        ActivityLevel.moderate => tr('health_act_moderate'),
+        ActivityLevel.high => tr('health_act_high'),
       };
 
   IconData _activityIcon(ActivityLevel a) => switch (a) {

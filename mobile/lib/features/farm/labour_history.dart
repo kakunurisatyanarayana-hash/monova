@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../core/agri/agri_model.dart';
 import '../../core/agri/farm_manage.dart';
 import '../../core/agri/farm_store_json.dart';
@@ -93,7 +95,7 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
     return ExpansionTile(
       initiallyExpanded: false,
       tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-      title: Text('Teams on each field (${_teams.length})', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+      title: Text(trf('farm_teams_on_fields', {'n': _teams.length}), style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
       children: [
         for (final t in _teams)
           Card(
@@ -108,24 +110,24 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
                 children: [
                   Text(
                     t.job.job.workerIds.isEmpty
-                        ? 'No team yet'
-                        : t.job.job.workerIds.map((id) => _people.where((p) => p.id == id).map((p) => p.name).firstOrNull ?? 'Unknown').join(', '),
+                        ? tr('farm_no_team_yet')
+                        : t.job.job.workerIds.map((id) => _people.where((p) => p.id == id).map((p) => p.name).firstOrNull ?? tr('farm_unknown')).join(', '),
                     style: TextStyle(color: c.muted),
                   ),
                   if (t.job.job.leaderId != null && t.job.job.leaderId!.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Builder(builder: (_) {
-                      final leader = _people.where((p) => p.id == t.job.job.leaderId).map((p) => p.name).firstOrNull ?? 'Leader';
+                      final leader = _people.where((p) => p.id == t.job.job.leaderId).map((p) => p.name).firstOrNull ?? tr('farm_leader');
                       final s = t.job.job.teamSummary;
                       return Text(
-                        'Mestri: $leader  ·  ${s.days} days  ·  ${s.personDays.toStringAsFixed(s.personDays % 1 == 0 ? 0 : 1)} person-days  ·  wages ${_rs(s.wagesPaise)}  ·  commission ${_rs(s.commissionPaise)}',
+                        trf('farm_leader_summary', {'leader': leader, 'days': s.days, 'pd': s.personDays.toStringAsFixed(s.personDays % 1 == 0 ? 0 : 1), 'wages': _rs(s.wagesPaise), 'commission': _rs(s.commissionPaise)}),
                         style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
                       );
                     }),
                   ],
                 ],
               ),
-              trailing: TextButton(onPressed: () => _changeTeam(t.job), child: const Text('Change team')),
+              trailing: TextButton(onPressed: () => _changeTeam(t.job), child: Text(tr('farm_change_team'))),
             ),
           ),
       ],
@@ -145,9 +147,9 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Who is on this team?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(tr('farm_who_on_team'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('Tick the people who work on this field. Past days are not changed.'),
+                Text(tr('farm_tick_people')),
                 const SizedBox(height: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 360),
@@ -165,7 +167,7 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save team')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('farm_save_team'))),
               ],
             ),
           ),
@@ -185,7 +187,7 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('No labour days saved yet. Enter a day on the first tab.', style: TextStyle(color: c.muted, fontSize: 16), textAlign: TextAlign.center),
+          child: Text(tr('farm_hist_empty'), style: TextStyle(color: c.muted, fontSize: 16), textAlign: TextAlign.center),
         ),
       );
     }
@@ -216,15 +218,15 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
                         Text(r.customer, style: TextStyle(color: c.muted)),
                         const SizedBox(height: 4),
                         Text(
-                          '$came came  ·  ${_rs(total)}${pending > 0 ? '  ·  $pending wage pending' : ''}${r.job.job.leaderCommissionForDay(r.dayKey) > 0 ? '  ·  mestri ${_rs(r.job.job.leaderCommissionForDay(r.dayKey))}' : ''}',
+                          '${trf('farm_came_summary', {'n': came, 'amt': _rs(total)})}${pending > 0 ? '  ·  ${trf('farm_day_wage_pending', {'n': pending})}' : ''}${r.job.job.leaderCommissionForDay(r.dayKey) > 0 ? '  ·  ${trf('farm_day_mestri_amt', {'amt': _rs(r.job.job.leaderCommissionForDay(r.dayKey))})}' : ''}',
                           style: TextStyle(fontWeight: FontWeight.w700, color: pending > 0 ? c.expense : c.ink),
                         ),
                       ],
                     ),
                   ),
                 ),
-                IconButton(tooltip: 'Edit', onPressed: () => _open(r), icon: const Icon(Icons.edit_outlined)),
-                IconButton(tooltip: 'Delete day', onPressed: () => _deleteDay(r), icon: Icon(Icons.delete_outline, color: c.expense)),
+                IconButton(tooltip: tr('farm_edit'), onPressed: () => _open(r), icon: const Icon(Icons.edit_outlined)),
+                IconButton(tooltip: tr('farm_delete_day'), onPressed: () => _deleteDay(r), icon: Icon(Icons.delete_outline, color: c.expense)),
               ],
             ),
           ),
@@ -240,18 +242,18 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: Text('Delete the day ${_dayText(r.date)}?'),
+          title: Text(trf('farm_delete_day_title', {'date': _dayText(r.date)})),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${r.field}. Everyone\'s entry for this day is removed. The reason is kept in the job history.'),
+              Text(trf('farm_delete_day_body', {'field': r.field})),
               const SizedBox(height: 12),
-              TextField(controller: reason, autofocus: true, decoration: InputDecoration(labelText: 'Why is it being deleted?', errorText: error)),
+              TextField(controller: reason, autofocus: true, decoration: InputDecoration(labelText: tr('farm_why_deleted'), errorText: error)),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('farm_keep_it'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
               onPressed: () {
@@ -262,7 +264,7 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text('Delete day'),
+              child: Text(tr('farm_delete_day')),
             ),
           ],
         ),
@@ -390,7 +392,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
           for (final e in day.entries)
             _Entry(
               workerId: e.key,
-              name: employees.where((w) => w.id == e.key).map((w) => w.name).firstOrNull ?? 'Unknown person',
+              name: employees.where((w) => w.id == e.key).map((w) => w.name).firstOrNull ?? tr('farm_unknown_person'),
               original: e.value,
               wageText: e.value.wagePaise == null ? '' : _rupees(e.value.wagePaise!),
             ),
@@ -407,7 +409,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
     if (lj == null) return;
     final changed = _entries.where((e) => e.changed).toList();
     if (changed.isEmpty) {
-      setState(() => _error = 'Nothing has changed.');
+      setState(() => _error = tr('farm_nothing_changed'));
       return;
     }
     final why = checkEditReason(_reason.text);
@@ -445,7 +447,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
     if (lj == null) return;
     final why = checkEditReason(_reason.text);
     if (why != null) {
-      setState(() => _error = 'Type the reason above first. $why');
+      setState(() => _error = trf('farm_type_reason_first', {'why': why}));
       return;
     }
     try {
@@ -465,14 +467,14 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
     setState(() => _busy = false);
     await _load();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved on this phone.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('farm_saved_phone'))));
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text('${_fieldName.isEmpty ? 'Labour day' : _fieldName} · ${_dayText(_date)}')),
+      appBar: AppBar(title: Text('${_fieldName.isEmpty ? tr('farm_labour_day') : _fieldName} · ${_dayText(_date)}')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -489,7 +491,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
                 height: 52,
                 child: FilledButton(
                   onPressed: _busy ? null : _saveChanges,
-                  child: Text(_busy ? 'Saving...' : 'Save changes', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(_busy ? tr('farm_saving') : tr('farm_save_changes'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -503,11 +505,11 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
               children: [
                 TextField(
                   controller: _reason,
-                  decoration: const InputDecoration(labelText: 'Why are you changing this? (at least 8 letters)', helperText: 'Kept in the job history with every change.'),
+                  decoration: InputDecoration(labelText: tr('farm_reason_change'), helperText: tr('farm_kept_history')),
                   onChanged: (_) => setState(() => _error = null),
                 ),
                 const SizedBox(height: 14),
-                if (_entries.isEmpty) Text('No one is recorded for this day.', style: TextStyle(color: c.muted)),
+                if (_entries.isEmpty) Text(tr('farm_no_one_day'), style: TextStyle(color: c.muted)),
                 for (final e in _entries) _entryCard(e),
               ],
             ),
@@ -535,13 +537,13 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
                 SegmentedButton<bool>(
                   showSelectedIcon: false,
                   style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                  segments: const [ButtonSegment(value: true, label: Text('In')), ButtonSegment(value: false, label: Text('Out'))],
+                  segments: [ButtonSegment(value: true, label: Text(tr('farm_in'))), ButtonSegment(value: false, label: Text(tr('farm_out')))],
                   selected: {e.came},
                   onSelectionChanged: (s) => setState(() => e.came = s.first),
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Delete this person\'s entry',
+                  tooltip: tr('farm_delete_entry'),
                   onPressed: () => _deletePerson(e),
                   icon: Icon(Icons.delete_outline, color: c.expense, size: 20),
                 ),
@@ -553,14 +555,14 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
                 children: [
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    tooltip: 'Fewer people',
+                    tooltip: tr('farm_fewer_people'),
                     onPressed: e.people > 1 ? () => setState(() => e.people--) : null,
                     icon: const Icon(Icons.remove, size: 18),
                   ),
                   SizedBox(width: 22, child: Text('${e.people}', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    tooltip: 'More people',
+                    tooltip: tr('farm_more_people'),
                     onPressed: e.people < 20 ? () => setState(() => e.people++) : null,
                     icon: const Icon(Icons.add, size: 18),
                   ),
@@ -569,10 +571,10 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
                     isDense: true,
                     underline: const SizedBox.shrink(),
                     value: e.dayKind,
-                    items: const [
-                      DropdownMenuItem(value: 0, child: Text('Full')),
-                      DropdownMenuItem(value: 1, child: Text('Half')),
-                      DropdownMenuItem(value: 2, child: Text('Part')),
+                    items: [
+                      DropdownMenuItem(value: 0, child: Text(tr('farm_full'))),
+                      DropdownMenuItem(value: 1, child: Text(tr('farm_half'))),
+                      DropdownMenuItem(value: 2, child: Text(tr('farm_part'))),
                     ],
                     onChanged: (v) => setState(() => e.dayKind = v ?? 0),
                   ),
@@ -582,7 +584,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
                       controller: e.wage,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       textAlign: TextAlign.end,
-                      decoration: const InputDecoration(labelText: 'Wage ₹', isDense: true, hintText: 'pending'),
+                      decoration: InputDecoration(labelText: tr('farm_wage_rs'), isDense: true, hintText: tr('farm_pending')),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
@@ -594,7 +596,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
                   child: TextField(
                     controller: e.part,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Part of the day (0 to 1)', isDense: true),
+                    decoration: InputDecoration(labelText: tr('farm_part_of_day'), isDense: true),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -602,7 +604,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
             if (e.changed)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('Changed. Saved with the reason above.', style: TextStyle(color: c.accentStart, fontSize: 12, fontWeight: FontWeight.w600)),
+                child: Text(tr('farm_changed_note'), style: TextStyle(color: c.accentStart, fontSize: 12, fontWeight: FontWeight.w600)),
               ),
           ],
         ),

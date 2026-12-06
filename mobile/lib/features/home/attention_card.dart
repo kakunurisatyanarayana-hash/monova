@@ -104,7 +104,7 @@ class _AttentionCardState extends State<AttentionCard> {
               ),
               if (_items.length > shown.length)
                 Text(
-                  '+${_items.length - shown.length} more',
+                  trf('home_n_more', {'n': _items.length - shown.length}),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
             ],
@@ -163,10 +163,9 @@ List<AttentionItem> sipAttention(List<SipPlan> plans, DateTime now) {
       if (pendingCents(p, now) > 0)
         AttentionItem(
           title: sipStateFor(p, now) == SipState.pending
-              ? 'SIP due today: ${p.name}'
-              : 'SIP unpaid: ${p.name}',
-          detail:
-              '${money(pendingCents(p, now) / 100)} unpaid · tap to mark paid',
+              ? trf('home_sip_due_today', {'name': p.name})
+              : trf('home_sip_unpaid', {'name': p.name}),
+          detail: trf('home_unpaid_tap', {'amount': money(pendingCents(p, now) / 100)}),
           route: '/sip',
           urgent: sipStateFor(p, now) == SipState.pending,
         ),

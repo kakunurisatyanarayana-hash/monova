@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
@@ -72,16 +73,16 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this entry?'),
-        content: Text(t.isExpense ? 'Its balance effect and any refunds will be reversed.' : 'Its balance effect will be reversed.'),
+        title: Text(tr('act_delete_entry_q')),
+        content: Text(t.isExpense ? tr('actv_reverse_expense') : tr('actv_reverse_income')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('common_delete'))),
         ],
       ),
     );
     if (confirmed != true) return;
-    final ok = await runAction(context, () => ref.read(repositoryProvider).deleteTransaction(t.id), success: 'Deleted');
+    final ok = await runAction(context, () => ref.read(repositoryProvider).deleteTransaction(t.id), success: tr('actv_deleted'));
     if (ok) {
       ref.invalidate(dashboardProvider);
       ref.invalidate(accountsProvider);
@@ -95,15 +96,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final amount = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Record a refund'),
+        title: Text(tr('act_record_refund')),
         content: TextField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
-          decoration: InputDecoration(labelText: 'Refund amount (up to ${money(t.amount - t.refundedTotal)})'),
+          decoration: InputDecoration(labelText: trf('actv_refund_amount', {'max': money(t.amount - t.refundedTotal)})),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Refund')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: Text(tr('act_refund'))),
         ],
       ),
     );
@@ -111,10 +112,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     if (amount == null) return;
     final value = parseAmount(amount);
     if (value == null) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a positive amount')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('act_positive_amount'))));
       return;
     }
-    final ok = await runAction(context, () => ref.read(repositoryProvider).refund(t.id, value), success: 'Refund recorded');
+    final ok = await runAction(context, () => ref.read(repositoryProvider).refund(t.id, value), success: tr('actv_refund_recorded'));
     if (ok) {
       ref.invalidate(dashboardProvider);
       ref.invalidate(accountsProvider);
@@ -133,7 +134,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final days = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity')),
+      appBar: AppBar(title: Text(tr('nav_activity'))),
       body: RefreshIndicator(
         onRefresh: () => _loadNext(reset: true),
         child: ListView(
@@ -144,7 +145,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _loadNext(reset: true),
               decoration: InputDecoration(
-                hintText: 'Search title or note',
+                hintText: tr('actv_search_hint'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _search.text.isEmpty
                     ? null
@@ -161,7 +162,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             Wrap(
               spacing: 8,
               children: [
-                for (final entry in const {null: 'All', 'Expense': 'Expenses', 'Income': 'Income', 'Refund': 'Refunds'}.entries)
+                for (final entry in {null: tr('actv_all'), 'Expense': tr('actv_expenses'), 'Income': tr('add_income'), 'Refund': tr('actv_refunds')}.entries)
                   ChoiceChip(
                     label: Text(entry.value),
                     selected: _type == entry.key,
@@ -176,7 +177,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             if (_error != null && _items.isEmpty)
               ErrorState(error: _error!, onRetry: () => _loadNext(reset: true))
             else if (!_loading && _items.isEmpty)
-              const EmptyState(icon: Icons.receipt_long_rounded, title: 'Nothing here yet', message: 'Expenses, income and refunds will appear here.'),
+              EmptyState(icon: Icons.receipt_long_rounded, title: tr('actv_nothing_title'), message: tr('actv_nothing_msg')),
             for (final day in days) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 8, bottom: 8),
@@ -195,7 +196,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                               if (t.isExpense)
                                 ListTile(
                                   leading: const Icon(Icons.undo_rounded),
-                                  title: const Text('Record a refund'),
+                                  title: Text(tr('act_record_refund')),
                                   onTap: () {
                                     Navigator.pop(ctx);
                                     _refund(t);
@@ -203,7 +204,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                                 ),
                               ListTile(
                                 leading: Icon(Icons.delete_outline_rounded, color: c.expense),
-                                title: Text('Delete', style: TextStyle(color: c.expense)),
+                                title: Text(tr('common_delete'), style: TextStyle(color: c.expense)),
                                 onTap: () {
                                   Navigator.pop(ctx);
                                   _delete(t);
@@ -222,7 +223,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         ),
                         title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
-                          [t.categoryName, t.accountName ?? (t.creditCardName == null ? null : 'Card · ${t.creditCardName}')]
+                          [t.categoryName, t.accountName ?? (t.creditCardName == null ? null : trf('actv_card_name', {'name': t.creditCardName}))]
                               .whereType<String>()
                               .join(' · '),
                           style: TextStyle(color: c.muted),
@@ -241,7 +242,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ],
             if (_loading) const LoadingBox(),
             if (!_loading && _page < _totalPages && _items.isNotEmpty)
-              Center(child: TextButton(onPressed: () => _loadNext(), child: const Text('Load more'))),
+              Center(child: TextButton(onPressed: () => _loadNext(), child: Text(tr('common_load_more')))),
           ],
         ),
       ),

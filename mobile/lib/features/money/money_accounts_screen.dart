@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 
 import '../../core/format.dart';
 import '../../core/money_accounts.dart';
@@ -49,7 +50,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Net worth by month',
+          tr('macc_net_by_month'),
           style: TextStyle(
             color: c.ink,
             fontWeight: FontWeight.w800,
@@ -64,8 +65,8 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
                 letter: _monthName(months[i].month)[0],
                 title: _monthName(months[i].month),
                 subtitle: i + 1 < months.length
-                    ? 'Change ${_signed(months[i].netWorthCents - months[i + 1].netWorthCents)} from last month'
-                    : 'First month saved',
+                    ? trf('macc_change', {'amount': _signed(months[i].netWorthCents - months[i + 1].netWorthCents)})
+                    : tr('macc_first_month'),
                 amount: money(months[i].netWorthCents / 100),
                 amountColor: months[i].netWorthCents >= 0
                     ? c.income
@@ -75,26 +76,15 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'A month is saved the first time you change an entry in it. Months before that are not shown.',
+          tr('macc_month_note'),
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
       ],
     );
   }
 
-  static const _monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
+  static List<String> get _monthNames => [
+    for (var m = 1; m <= 12; m++) tr('home_mon_$m'),
   ];
 
   static String _monthName(String ym) {
@@ -128,16 +118,16 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete ${a.name}?'),
-        content: const Text('This entry is removed from your net worth.'),
+        title: Text(trf('macc_delete_q', {'name': a.name})),
+        content: Text(tr('macc_delete_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('common_cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -154,7 +144,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
     final c = context.monova;
     final list = _accounts;
     return Scaffold(
-      appBar: AppBar(title: const Text('Accounts and balances')),
+      appBar: AppBar(title: Text(tr('shell_accounts_balances'))),
       body: list == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -162,7 +152,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
               children: [
                 MonovaActionRow(
                   primary: MonovaAction(
-                    label: 'Add an account or balance',
+                    label: tr('macc_add'),
                     onPressed: () => _edit(),
                   ),
                   secondary: const [],
@@ -172,13 +162,13 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
                 const SizedBox(height: 16),
                 _section(
                   c,
-                  'Money you have',
+                  tr('macc_have'),
                   list.where((a) => a.isAsset).toList(),
                 ),
                 const SizedBox(height: 16),
                 _section(
                   c,
-                  'Money you owe',
+                  tr('macc_owe'),
                   list.where((a) => !a.isAsset).toList(),
                 ),
                 if (_history.isNotEmpty) ...[
@@ -189,7 +179,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
-                      'Add your bank and savings balances, cards and loans. Enter them as they are today; you can change them any time.',
+                      tr('macc_empty_hint'),
                       style: TextStyle(color: c.muted),
                     ),
                   ),
@@ -204,7 +194,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MonovaHeroFigure(
-          label: 'Net worth (what you have minus what you owe)',
+          label: tr('macc_net_label'),
           value: money(n.netWorthCents / 100),
           color: n.netWorthCents >= 0 ? c.accentStart : c.expense,
         ),
@@ -213,7 +203,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
           children: [
             Expanded(
               child: MonovaStatTile(
-                label: 'You have',
+                label: tr('macc_you_have'),
                 icon: Icons.account_balance_wallet_outlined,
                 value: money(n.assetsCents / 100),
                 color: c.income,
@@ -222,7 +212,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: MonovaStatTile(
-                label: 'You owe',
+                label: tr('macc_you_owe'),
                 icon: Icons.credit_card_outlined,
                 value: money(n.liabilitiesCents / 100),
                 color: c.expense,
@@ -231,7 +221,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: MonovaStatTile(
-                label: 'Unused card credit',
+                label: tr('macc_unused_credit'),
                 icon: Icons.add_card_outlined,
                 value: money(n.availableCreditCents / 100),
               ),
@@ -256,7 +246,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
         ),
         const SizedBox(height: 8),
         if (items.isEmpty)
-          Text('Nothing here yet.', style: TextStyle(color: c.muted))
+          Text(tr('macc_nothing'), style: TextStyle(color: c.muted))
         else
           MonovaRecordGroup(
             children: [
@@ -266,13 +256,13 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
                   title: a.name,
                   subtitle:
                       a.kind == MoneyAccountKind.creditCard && a.limitCents > 0
-                      ? '${a.kind.label} · used ${money(a.balanceCents / 100)} of ${money(a.limitCents / 100)}'
+                      ? trf('macc_used_of', {'kind': a.kind.label, 'used': money(a.balanceCents / 100), 'limit': money(a.limitCents / 100)})
                       : a.kind.label,
                   amount: money(a.balanceCents / 100),
                   amountColor: a.isAsset ? c.income : c.expense,
                   onTap: () => _edit(existing: a),
                   trailing: IconButton(
-                    tooltip: 'Delete',
+                    tooltip: tr('common_delete'),
                     visualDensity: VisualDensity.compact,
                     icon: Icon(
                       Icons.delete_outline_rounded,
@@ -333,22 +323,21 @@ class _AccountDialogState extends State<_AccountDialog> {
     final limit = double.tryParse(_limit.text.trim()) ?? 0;
     if (name.isEmpty) {
       setState(
-        () => _error = 'Type a name, for example "SBI savings" or "HDFC card".',
+        () => _error = tr('macc_err_name'),
       );
       return;
     }
     if (balance == null || balance < 0) {
       setState(
         () => _error = _kind.asset
-            ? 'Type the balance you have, as a number.'
-            : 'Type the amount owed, as a number.',
+            ? tr('macc_err_balance_asset')
+            : tr('macc_err_balance_owe'),
       );
       return;
     }
     if (_kind == MoneyAccountKind.creditCard && limit > 0 && balance > limit) {
       setState(
-        () => _error =
-            'The amount used is more than the card limit. Check both numbers.',
+        () => _error = tr('macc_err_limit'),
       );
       return;
     }
@@ -373,8 +362,8 @@ class _AccountDialogState extends State<_AccountDialog> {
     return AlertDialog(
       title: Text(
         widget.existing == null
-            ? 'Add an account or balance'
-            : 'Edit this entry',
+            ? tr('macc_add')
+            : tr('macc_edit'),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -385,8 +374,8 @@ class _AccountDialogState extends State<_AccountDialog> {
               initialValue: _kind,
               isExpanded: true,
               menuMaxHeight: 320,
-              decoration: const InputDecoration(
-                labelText: 'What is it?',
+              decoration: InputDecoration(
+                labelText: tr('macc_what_is_it'),
                 isDense: true,
               ),
               items: [
@@ -399,8 +388,8 @@ class _AccountDialogState extends State<_AccountDialog> {
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Name',
+              decoration: InputDecoration(
+                labelText: tr('macc_name'),
                 isDense: true,
               ),
             ),
@@ -412,10 +401,10 @@ class _AccountDialogState extends State<_AccountDialog> {
               ),
               decoration: InputDecoration(
                 labelText: isCard
-                    ? 'Amount used now ₹'
+                    ? tr('macc_amount_used')
                     : (_kind.asset
-                          ? 'Balance now ₹'
-                          : 'Amount still to repay ₹'),
+                          ? tr('macc_balance_now')
+                          : tr('macc_still_repay')),
                 isDense: true,
               ),
             ),
@@ -426,8 +415,8 @@ class _AccountDialogState extends State<_AccountDialog> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Card limit ₹',
+                decoration: InputDecoration(
+                  labelText: tr('macc_card_limit'),
                   isDense: true,
                 ),
               ),
@@ -445,9 +434,9 @@ class _AccountDialogState extends State<_AccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('common_cancel')),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('common_save'))),
       ],
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+
 import '../../shared/calendar_nav.dart';
 
 import '../../core/agri/agri_model.dart';
@@ -164,7 +166,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
 
   Future<void> _save() async {
     if (_team.isEmpty) {
-      setState(() => _error = 'No one is on this field\'s team yet. Tap Team and wages to add people.');
+      setState(() => _error = tr('farm_no_team_err'));
       return;
     }
     setState(() {
@@ -201,7 +203,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
     setState(() => _saving = false);
     await _loadTeam();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved on this phone.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('farm_saved_phone'))));
   }
 
   /// Side space that keeps the content at most [_maxWidth] wide, measured from the space the page really has.
@@ -246,14 +248,14 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                           child: Text(_error!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
                         ),
                       Text(
-                        '$came came  ·  ₹ ${(total / 100).toStringAsFixed(2)}${pending > 0 ? '  ·  $pending wage${pending == 1 ? '' : 's'} missing' : ''}',
+                        '${trf('farm_came_summary', {'n': came, 'amt': '₹ ${(total / 100).toStringAsFixed(2)}'})}${pending > 0 ? '  ·  ${trf(pending == 1 ? 'farm_wage_missing_one' : 'farm_wage_missing_many', {'n': pending})}' : ''}',
                         style: TextStyle(color: c.muted),
                       ),
                       const SizedBox(height: 6),
                       FilledButton(
                         onPressed: _saving ? null : _save,
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                        child: Text(_saving ? 'Saving...' : 'Save this day', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        child: Text(_saving ? tr('farm_saving') : tr('farm_save_day'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       ),
                     ],
                   ),
@@ -269,7 +271,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: _maxWidth),
                 child: SegmentedButton<int>(
-                  segments: const [ButtonSegment(value: 0, label: Text('Enter a day')), ButtonSegment(value: 1, label: Text('History'))],
+                  segments: [ButtonSegment(value: 0, label: Text(tr('farm_enter_day'))), ButtonSegment(value: 1, label: Text(tr('farm_history')))],
                   selected: {_tab},
                   onSelectionChanged: (s) => setState(() => _tab = s.first),
                 ),
@@ -289,7 +291,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _openTeam,
                               icon: const Icon(Icons.groups_outlined, size: 18),
-                              label: const Text('Team and wages'),
+                              label: Text(tr('farm_team_wages_title')),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -297,20 +299,20 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                             child: OutlinedButton.icon(
                               onPressed: _openSettle,
                               icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                              label: const Text('Settle bills'),
+                              label: Text(tr('farm_settle_title')),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 14),
-                      _card(c, 'Where', [
+                      _card(c, tr('farm_where'), [
                         Row(
                           children: [
                             Expanded(
                               child: TextField(
                                 controller: _customer,
                                 textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(labelText: 'Customer', isDense: true),
+                                decoration: InputDecoration(labelText: tr('farm_sec_customer'), isDense: true),
                                 onChanged: (_) {
                                   setState(() {});
                                   _loadTeam();
@@ -322,7 +324,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                               child: TextField(
                                 controller: _field,
                                 textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(labelText: 'Field', isDense: true),
+                                decoration: InputDecoration(labelText: tr('farm_sec_field'), isDense: true),
                                 onChanged: (_) {
                                   setState(() {});
                                   _loadTeam();
@@ -353,11 +355,11 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                               _loadTeam();
                             },
                             icon: const Icon(Icons.search, size: 18),
-                            label: const Text('Choose a saved farm'),
+                            label: Text(tr('farm_choose_saved')),
                           ),
                         ),
                       ]),
-                      _card(c, 'Day', [
+                      _card(c, tr('farm_sec_day'), [
                         Row(
                           children: [
                             OutlinedButton.icon(
@@ -368,17 +370,17 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                             const SizedBox(width: 10),
                             if (_lastDay != null)
                               Expanded(
-                                child: Text('Wages copied from ${_dayText(_lastDay!)}', style: TextStyle(color: c.muted, fontSize: 12)),
+                                child: Text(trf('farm_wages_copied', {'date': _dayText(_lastDay!)}), style: TextStyle(color: c.muted, fontSize: 12)),
                               ),
                           ],
                         ),
                       ]),
-                      _card(c, 'Who came', [
+                      _card(c, tr('farm_who_came'), [
                         if (_team.isEmpty)
                           Text(
                             _customer.text.trim().isEmpty || _field.text.trim().isEmpty
-                                ? 'Type the customer and field first.'
-                                : 'No one is on this field\'s team yet. Tap Team and wages to add people.',
+                                ? tr('farm_type_cust_field')
+                                : tr('farm_no_team_err'),
                             style: TextStyle(color: c.muted),
                           ),
                         for (final w in _team) _personRow(c, w),
@@ -412,7 +414,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
               ),
               SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const [ButtonSegment(value: true, label: Text('Came')), ButtonSegment(value: false, label: Text('Absent'))],
+                segments: [ButtonSegment(value: true, label: Text(tr('farm_came'))), ButtonSegment(value: false, label: Text(tr('farm_absent')))],
                 selected: {l.came},
                 onSelectionChanged: (s) => setState(() => l.came = s.first),
               ),
@@ -424,7 +426,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
               children: [
                 SegmentedButton<bool>(
                   showSelectedIcon: false,
-                  segments: const [ButtonSegment(value: false, label: Text('Full')), ButtonSegment(value: true, label: Text('Half'))],
+                  segments: [ButtonSegment(value: false, label: Text(tr('farm_full'))), ButtonSegment(value: true, label: Text(tr('farm_half')))],
                   selected: {l.half},
                   onSelectionChanged: (s) => setState(() => l.half = s.first),
                 ),
@@ -435,7 +437,7 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                     controller: l.wage,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     textAlign: TextAlign.end,
-                    decoration: InputDecoration(labelText: 'Wage ₹', isDense: true, hintText: w.headcount > 1 ? 'each' : null),
+                    decoration: InputDecoration(labelText: tr('farm_wage_rs'), isDense: true, hintText: w.headcount > 1 ? tr('farm_each') : null),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),

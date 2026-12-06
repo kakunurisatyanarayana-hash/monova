@@ -6,6 +6,7 @@ import '../../core/property_store.dart';
 import '../../core/rent_status.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// Rent that needs attention, grouped by property, then floor, then room, so the owner sees the building at a glance.
 /// Filters: all, overdue, due today, due soon. Each row opens that tenant's page.
@@ -37,9 +38,9 @@ class _RentDueScreenState extends State<RentDueScreen> {
   }
 
   static String _kindLabel(RentDueKind k) => switch (k) {
-    RentDueKind.overdue => 'Overdue',
-    RentDueKind.today => 'Due today',
-    RentDueKind.soon => 'Due soon',
+    RentDueKind.overdue => tr('prop_rent_overdue'),
+    RentDueKind.today => tr('prop_rent_due_today'),
+    RentDueKind.soon => tr('prop_rent_due_soon'),
   };
 
   @override
@@ -59,7 +60,7 @@ class _RentDueScreenState extends State<RentDueScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Rent due')),
+      appBar: AppBar(title: Text(tr('prop_rent_title'))),
       body: !_loaded
           ? const LoadingBox()
           : ListView(
@@ -70,7 +71,7 @@ class _RentDueScreenState extends State<RentDueScreen> {
                   runSpacing: 8,
                   children: [
                     ChoiceChip(
-                      label: Text('All (${all.length})'),
+                      label: Text(trf('prop_rent_all_n', {'n': all.length})),
                       selected: _filter == null,
                       onSelected: (_) => setState(() => _filter = null),
                     ),
@@ -88,12 +89,12 @@ class _RentDueScreenState extends State<RentDueScreen> {
                 if (rows.isEmpty)
                   EmptyState(
                     icon: Icons.check_circle_outline_rounded,
-                    title: 'No rent needs attention',
-                    message: 'Nothing is overdue or due in the next few days.',
+                    title: tr('prop_rent_empty_title'),
+                    message: tr('prop_rent_empty_msg'),
                   ),
                 for (final entry in byProperty.entries) ...[
                   Text(
-                    _book.propertyById(entry.key)?.name ?? 'Property',
+                    _book.propertyById(entry.key)?.name ?? tr('prop_property'),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 6),
@@ -168,7 +169,7 @@ class _RentDueScreenState extends State<RentDueScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '${money(r.status.owedCents / 100)} due ${dayLabel(r.status.dueOn)}',
+                  trf('prop_rent_amount_due', {'amount': money(r.status.owedCents / 100), 'date': dayLabel(r.status.dueOn)}),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ],

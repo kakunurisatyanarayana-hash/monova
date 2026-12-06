@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/calc_ui.dart';
+import '../../core/i18n.dart';
 import '../../core/local_store.dart';
 import '../../core/theme.dart';
 import '../../core/time_calc.dart';
@@ -87,10 +88,10 @@ class _WorldClocksScreenState extends State<WorldClocksScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return CalcPage(
-      title: 'World clocks',
+      title: tr('fin_clock_title'),
       children: [
         Text(
-          'Up to $_maxClocks clocks, live. Tap a clock to change its city.',
+          trf('fin_clock_hint', {'max': _maxClocks}),
           style: TextStyle(color: c.muted, fontSize: 13),
         ),
         const SizedBox(height: 12),
@@ -111,7 +112,7 @@ class _WorldClocksScreenState extends State<WorldClocksScreen> {
             OutlinedButton.icon(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add a clock'),
+              label: Text(tr('fin_clock_add')),
             ),
         ],
       ],
@@ -141,8 +142,8 @@ class _ClockCard extends StatelessWidget {
         final day = t.hour >= 6 && t.hour < 18;
         final diff = t.timeZoneOffset.inMinutes - instant.timeZoneOffset.inMinutes;
         final vsPhone = diff == 0
-            ? 'Same time as this phone'
-            : '${diff > 0 ? 'Ahead' : 'Behind'} this phone by ${formatMinutes(diff.abs())}';
+            ? tr('fin_clock_same')
+            : trf(diff > 0 ? 'fin_clock_ahead' : 'fin_clock_behind', {'diff': formatMinutes(diff.abs())});
         return Material(
           color: c.raised,
           borderRadius: BorderRadius.circular(20),
@@ -172,7 +173,7 @@ class _ClockCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(tooltip: 'Remove clock', onPressed: onRemove, icon: Icon(Icons.close_rounded, color: c.muted)),
+                  IconButton(tooltip: tr('fin_clock_remove'), onPressed: onRemove, icon: Icon(Icons.close_rounded, color: c.muted)),
                 ],
               ),
             ),

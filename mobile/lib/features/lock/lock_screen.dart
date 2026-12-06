@@ -9,6 +9,7 @@ import '../../core/app_lock.dart';
 import '../../core/local_erase.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// The app locks itself after this long without any touch, click or scroll (when a PIN is set).
 const autoLockAfter = Duration(minutes: 2);
@@ -166,9 +167,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     child: Icon(Icons.lock_rounded, color: c.onAccent, size: 30),
                   ),
                   const SizedBox(height: 16),
-                  Text('Enter your PIN', style: Theme.of(context).textTheme.titleLarge),
+                  Text(tr('lock_enter_pin'), style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 6),
-                  Text('MONOVA is locked.', style: TextStyle(color: c.muted)),
+                  Text(tr('lock_is_locked'), style: TextStyle(color: c.muted)),
                   const SizedBox(height: 22),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -199,17 +200,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: (_busy || _pin.length < _minLength) ? null : _unlock,
-                      child: Text(_busy ? 'Checking...' : 'Unlock'),
+                      child: Text(_busy ? tr('lock_checking') : tr('lock_unlock')),
                     ),
                   ),
                   if (failures >= 3) ...[
                     const SizedBox(height: 8),
-                    Text('Forgot the PIN? The only way back in is to erase this app\'s data on this device.',
+                    Text(tr('lock_forgot'),
                         textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
                   ],
                   TextButton(
                     onPressed: _eraseEverything,
-                    child: Text('Erase data and remove PIN', style: TextStyle(color: c.expense)),
+                    child: Text(tr('lock_erase_remove'), style: TextStyle(color: c.expense)),
                   ),
                 ],
               ),
@@ -299,30 +300,27 @@ class _EraseConfirmState extends State<_EraseConfirm> {
   Widget build(BuildContext context) {
     final ready = _controller.text.trim() == 'ERASE';
     return AlertDialog(
-      title: const Text('Erase all data?'),
+      title: Text(tr('lock_erase_title')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Passwords, cards, bills and calculator history on this device will be deleted, and the PIN removed. '
-            'This cannot be undone. A backup you made earlier can be restored afterwards.',
-          ),
+          Text(tr('lock_erase_body')),
           const SizedBox(height: 12),
           TextField(
             controller: _controller,
             autofocus: true,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Type ERASE to confirm'),
+            decoration: InputDecoration(labelText: tr('lock_type_erase')),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('common_cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
           onPressed: ready ? () => Navigator.pop(context, true) : null,
-          child: const Text('Erase'),
+          child: Text(tr('lock_erase')),
         ),
       ],
     );
@@ -364,11 +362,11 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
   void _save() {
     final pin = _pin.text;
     if (pin.length != _length) {
-      setState(() => _error = 'Type exactly $_length digits.');
+      setState(() => _error = trf('lock_type_digits', {'n': _length}));
       return;
     }
     if (pin != _confirm.text) {
-      setState(() => _error = 'The two PINs do not match.');
+      setState(() => _error = tr('lock_pins_differ'));
       return;
     }
     Navigator.of(context).pop(pin);
@@ -380,13 +378,13 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('PIN length', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(tr('lock_pin_length'), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 4, label: Text('4 digits')),
-            ButtonSegment(value: 5, label: Text('5 digits')),
-            ButtonSegment(value: 6, label: Text('6 digits')),
+          segments: [
+            ButtonSegment(value: 4, label: Text(trf('lock_n_digits', {'n': 4}))),
+            ButtonSegment(value: 5, label: Text(trf('lock_n_digits', {'n': 5}))),
+            ButtonSegment(value: 6, label: Text(trf('lock_n_digits', {'n': 6}))),
           ],
           selected: {_length},
           showSelectedIcon: false,
@@ -399,7 +397,7 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
           maxLength: _length,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_length)],
-          decoration: InputDecoration(labelText: 'New PIN ($_length digits)', prefixIcon: const Icon(Icons.lock_outline_rounded), counterText: ''),
+          decoration: InputDecoration(labelText: trf('lock_new_pin', {'n': _length}), prefixIcon: const Icon(Icons.lock_outline_rounded), counterText: ''),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -408,17 +406,17 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
           maxLength: _length,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_length)],
-          decoration: const InputDecoration(labelText: 'Type the PIN again', prefixIcon: Icon(Icons.lock_outline_rounded), counterText: ''),
+          decoration: InputDecoration(labelText: tr('lock_pin_again'), prefixIcon: const Icon(Icons.lock_outline_rounded), counterText: ''),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 16),
-        FilledButton(onPressed: _save, child: const Text('Set PIN')),
+        FilledButton(onPressed: _save, child: Text(tr('lock_set_pin'))),
         const SizedBox(height: 8),
         Text(
-          'The PIN is needed each time you open MONOVA. If you forget it, the only way back in is to erase the data on this device.',
+          tr('lock_needed_note'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
         ),
       ],
@@ -431,10 +429,10 @@ Future<void> togglePinFromSettings(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final state = ref.read(appLockProvider);
   if (state.status == LockStatus.disabled) {
-    final pin = await FormSheet.show<String>(context, title: 'Set an app PIN', child: const PinSetupSheet());
+    final pin = await FormSheet.show<String>(context, title: tr('lock_set_title'), child: const PinSetupSheet());
     if (pin == null) return;
     await ref.read(appLockProvider.notifier).setPin(pin);
-    messenger.showSnackBar(const SnackBar(content: Text('PIN set. MONOVA will ask for it when you open it.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('lock_pin_set_done'))));
     return;
   }
   final current = await showDialog<String>(
@@ -443,11 +441,11 @@ Future<void> togglePinFromSettings(BuildContext context, WidgetRef ref) async {
   );
   if (current == null) return;
   if (!await PinStore.matches(current)) {
-    messenger.showSnackBar(const SnackBar(content: Text('That PIN is not right.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('lock_pin_wrong'))));
     return;
   }
   await ref.read(appLockProvider.notifier).removePin();
-  messenger.showSnackBar(const SnackBar(content: Text('PIN turned off.')));
+  messenger.showSnackBar(SnackBar(content: Text(tr('lock_pin_off'))));
 }
 
 class _CurrentPinDialog extends StatefulWidget {
@@ -467,17 +465,17 @@ class _CurrentPinDialogState extends State<_CurrentPinDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Turn off the PIN'),
+      title: Text(tr('lock_turn_off_title')),
       content: TextField(
         controller: _controller,
         obscureText: true,
         autofocus: true,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'Current PIN'),
+        decoration: InputDecoration(labelText: tr('lock_current_pin')),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Turn off')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('common_cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: Text(tr('lock_turn_off'))),
       ],
     );
   }

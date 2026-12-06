@@ -90,7 +90,7 @@ class ThemeMenuButton extends ConsumerWidget {
       ThemeMode.system => Icons.brightness_auto_rounded,
     };
     return PopupMenuButton<ThemeMode>(
-      tooltip: 'Theme',
+      tooltip: tr('home_theme'),
       onSelected: (m) => ref.read(themeModeProvider.notifier).set(m),
       itemBuilder: (_) => [
         for (final m in ThemeMode.values)

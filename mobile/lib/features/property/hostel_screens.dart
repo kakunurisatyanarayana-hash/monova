@@ -14,7 +14,8 @@ import '../../core/complaints.dart';
 import '../../core/notification_store.dart';
 import '../../core/notifications.dart';
 import '../../core/format.dart';
-import '../../core/i18n_hostel.dart';
+import '../../core/i18n.dart';
+import '../../core/i18n_property.dart';
 import '../../core/input_rules.dart';
 import '../../core/property_store.dart';
 import '../../core/share_text.dart';
@@ -71,8 +72,8 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('QR complaints are on. Print the one hostel code.'),
+          SnackBar(
+            content: Text(tr('prop_qr_on_print')),
           ),
         );
       }
@@ -94,8 +95,8 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(updated
-            ? 'Room list updated. The printed code does not change.'
-            : 'Turn on QR complaints first.'),
+            ? tr('prop_rooms_updated')
+            : tr('prop_qr_turn_on_first')),
       ));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -115,7 +116,7 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     if (!mounted) return;
     await FormSheet.show<void>(
       context,
-      title: 'Complaint QR code',
+      title: tr('prop_qr_code_title'),
       child: HostelQrSheet(
         property: property,
         rooms: list,
@@ -131,22 +132,22 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     final c = context.monova;
     final book = _book;
     if (_error != null) {
-      return const Scaffold(
+      return Scaffold(
         body: EmptyState(
           icon: Icons.error_outline_rounded,
-          title: 'Could not open the hostel',
-          message: 'Nothing was changed. Try again.',
+          title: tr('prop_hostel_open_err'),
+          message: tr('prop_nothing_changed_try'),
         ),
       );
     }
     if (book == null) return const Scaffold(body: LoadingBox());
     final property = book.propertyById(widget.id);
     if (property == null) {
-      return const Scaffold(
+      return Scaffold(
         body: EmptyState(
           icon: Icons.search_off_rounded,
-          title: 'Property not found',
-          message: 'It may have been deleted.',
+          title: tr('prop_not_found'),
+          message: tr('prop_may_be_deleted'),
         ),
       );
     }
@@ -173,7 +174,7 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Text(
-            'Floors, rooms, beds and complaints for this hostel.',
+            tr('prop_hub_intro'),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 12),
@@ -181,27 +182,27 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
             minTileWidth: 150,
             tileHeight: 92,
             children: [
-              _Stat(label: ht('Floors'), value: '${property.floors}', c: c),
-              _Stat(label: ht('Rooms'), value: '${rooms.length}', c: c),
-              _Stat(label: ht('Total beds'), value: '$totalBeds', c: c),
-              _Stat(label: ht('Occupied beds'), value: '$occupied', c: c),
-              _Stat(label: ht('Vacant beds'), value: '$vacant', c: c),
-              _Stat(label: ht('Occupancy'), value: '$occupancy%', c: c),
+              _Stat(label: tr('prop_floors'), value: '${property.floors}', c: c),
+              _Stat(label: tr('prop_rooms_label'), value: '${rooms.length}', c: c),
+              _Stat(label: tr('prop_total_beds'), value: '$totalBeds', c: c),
+              _Stat(label: tr('prop_occupied_beds'), value: '$occupied', c: c),
+              _Stat(label: tr('prop_vacant_beds'), value: '$vacant', c: c),
+              _Stat(label: tr('prop_occupancy'), value: '$occupancy%', c: c),
               _Stat(
-                label: ht('Pending complaints'),
+                label: tr('prop_pending_complaints'),
                 value: '${counts.pending}',
                 c: c,
                 alert: counts.pending > 0,
               ),
               _Stat(
-                label: ht('Maintenance rooms'),
+                label: tr('prop_maint_rooms'),
                 value: '$maintenance',
                 c: c,
               ),
             ],
           ),
           const SizedBox(height: 16),
-          SectionTitle(ht('Do next')),
+          SectionTitle(tr('prop_do_next')),
           const SizedBox(height: 8),
           EqualTileGrid(
             minTileWidth: 150,
@@ -209,37 +210,37 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
             children: [
               _Action(
                 icon: Icons.apartment_rounded,
-                label: ht('Floors and rooms'),
+                label: tr('prop_floors_rooms'),
                 onTap: () => context.push('/property/${property.id}'),
               ),
               _Action(
                 icon: Icons.person_add_alt_rounded,
-                label: ht('Add resident'),
+                label: tr('prop_add_resident'),
                 onTap: () => context.push('/property/${property.id}'),
               ),
               _Action(
                 icon: Icons.report_problem_outlined,
                 label: counts.pending > 0
-                    ? '${ht('Complaints')} · ${counts.pending} ${ht('pending')}'
-                    : ht('Complaints'),
+                    ? trf('prop_complaints_pending', {'n': counts.pending})
+                    : tr('prop_complaints'),
                 alert: counts.pending > 0,
                 onTap: () =>
                     context.push('/property/${property.id}/complaints'),
               ),
               _Action(
                 icon: Icons.rate_review_outlined,
-                label: ht('Reviews and suggestions'),
+                label: tr('prop_reviews_suggestions'),
                 onTap: () => context.push('/property/${property.id}/feedback'),
               ),
               _Action(
                 icon: Icons.qr_code_2_rounded,
-                label: ht('Complaint QR code'),
+                label: tr('prop_qr_code_title'),
                 onTap: () => _showHostelQr(property, rooms),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          SectionTitle(ht('Vacancies')),
+          SectionTitle(tr('prop_vacancies')),
           const SizedBox(height: 8),
           _VacancyPanel(
             propertyId: property.id,
@@ -247,20 +248,20 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
             openByRoom: openComplaintsByRoom(mine),
           ),
           const SizedBox(height: 16),
-          SectionTitle(ht('Complaints')),
+          SectionTitle(tr('prop_complaints')),
           const SizedBox(height: 8),
           ComplaintStatusTiles(
             complaints: mine,
             onPick: (_) => context.push('/property/${property.id}/complaints'),
           ),
           const SizedBox(height: 16),
-          SectionTitle(ht('Recent reviews and suggestions')),
+          SectionTitle(tr('prop_recent_reviews')),
           const SizedBox(height: 8),
           if (myFeedback.isEmpty)
             MonovaCard(
               padding: const EdgeInsets.all(14),
               child: Text(
-                'None yet. Record a review or suggestion when a resident gives one.',
+                tr('prop_feedback_none_msg'),
                 style: TextStyle(color: c.muted, height: 1.4),
               ),
             )
@@ -455,7 +456,7 @@ class _VacancyPanelState extends State<_VacancyPanel> {
         ),
         const SizedBox(height: 6),
         Text(
-          ht('Green: has a free bed. Grey: full. Red: open complaint.'),
+          tr('prop_vacancy_legend'),
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
       ],
@@ -505,7 +506,7 @@ class _FeedbackTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${feedbackKindLabel(item.kind)} · ${item.residentName} · ${dayLabel(item.createdAt)}',
+              '${propLabel(feedbackKindLabel(item.kind))} · ${item.residentName} · ${dayLabel(item.createdAt)}',
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
             if (item.rating > 0)
@@ -518,7 +519,7 @@ class _FeedbackTile extends StatelessWidget {
             if (item.ownerReply.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
-                'Owner reply: ${item.ownerReply}',
+                trf('prop_owner_reply', {'text': item.ownerReply}),
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
               ),
             ],
@@ -579,7 +580,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     if (book == null) return;
     await FormSheet.show<void>(
       context,
-      title: 'Register a complaint',
+      title: tr('prop_register_complaint'),
       child: _NewComplaintForm(
         property: property,
         rooms: book.roomsOf(property.id),
@@ -594,7 +595,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   Future<void> _open(Property property, Complaint c) async {
     await FormSheet.show<void>(
       context,
-      title: 'Complaint ${c.ticket}',
+      title: trf('prop_complaint_ticket', {'t': c.ticket}),
       child: _ComplaintDetail(
         complaint: c,
         hostel: property.name,
@@ -613,11 +614,11 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     if (!_loaded || book == null) return const Scaffold(body: LoadingBox());
     final property = book.propertyById(widget.id);
     if (property == null) {
-      return const Scaffold(
+      return Scaffold(
         body: EmptyState(
           icon: Icons.search_off_rounded,
-          title: 'Property not found',
-          message: 'It may have been deleted.',
+          title: tr('prop_not_found'),
+          message: tr('prop_may_be_deleted'),
         ),
       );
     }
@@ -635,11 +636,11 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     final floors = {for (final x in mine) x.floor}.toList()..sort();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Complaints')),
+      appBar: AppBar(title: Text(tr('prop_complaints'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _register(property),
         icon: const Icon(Icons.add_rounded),
-        label: Text(ht('Register')),
+        label: Text(tr('prop_register')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -655,13 +656,13 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('All status'),
+                label: Text(tr('prop_all_status')),
                 selected: _status == null,
                 onSelected: (_) => setState(() => _status = null),
               ),
               for (final s in ComplaintStatus.values)
                 ChoiceChip(
-                  label: Text(complaintStatusLabel(s)),
+                  label: Text(propLabel(complaintStatusLabel(s))),
                   selected: _status == s,
                   onSelected: (_) => setState(() => _status = s),
                 ),
@@ -675,14 +676,14 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                   key: ValueKey('cat-$_category'),
                   initialValue: _category,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: tr('prop_category')),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('All categories'),
+                      child: Text(tr('prop_all_categories')),
                     ),
                     for (final cat in complaintCategories)
-                      DropdownMenuItem<String?>(value: cat, child: Text(cat)),
+                      DropdownMenuItem<String?>(value: cat, child: Text(propLabel(cat))),
                   ],
                   onChanged: (v) => setState(() => _category = v),
                 ),
@@ -693,11 +694,11 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                   key: ValueKey('floor-$_floor'),
                   initialValue: _floor,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Floor'),
+                  decoration: InputDecoration(labelText: tr('prop_floor')),
                   items: [
-                    const DropdownMenuItem<int?>(
+                    DropdownMenuItem<int?>(
                       value: null,
-                      child: Text('All floors'),
+                      child: Text(tr('prop_all_floors')),
                     ),
                     for (final f in floors)
                       DropdownMenuItem<int?>(
@@ -716,8 +717,8 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
               padding: const EdgeInsets.all(16),
               child: Text(
                 mine.isEmpty
-                    ? 'No complaints yet. Residents can send one by WhatsApp or the room QR code. Register it here when it arrives.'
-                    : 'No complaint matches these filters.',
+                    ? tr('prop_no_complaints_msg')
+                    : tr('prop_no_match_filters'),
                 style: TextStyle(color: c.muted, height: 1.4),
               ),
             )
@@ -754,7 +755,7 @@ class _ComplaintRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${ht(x.category)} · ${ht('Room')} ${x.roomNumber}',
+                    '${propLabel(x.category)} · ${tr('prop_room_word')} ${x.roomNumber}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
@@ -794,7 +795,7 @@ class _ComplaintRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
-                    ht(complaintStatusLabel(x.status)),
+                    propLabel(complaintStatusLabel(x.status)),
                     style: TextStyle(
                       color: color,
                       fontSize: 11,
@@ -859,11 +860,11 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
   Future<void> _submit() async {
     final room = _room;
     final problem = room == null
-        ? 'Choose the room.'
+        ? tr('prop_err_choose_room')
         : _name.text.trim().isEmpty
-        ? 'Enter the resident\'s name.'
+        ? tr('prop_err_resident_name')
         : _description.text.trim().length < 5
-        ? 'Describe the problem in a few words.'
+        ? tr('prop_err_describe')
         : null;
     if (problem != null) {
       setState(() => _error = problem);
@@ -872,8 +873,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
     final dup = _duplicate;
     if (dup != null && !_confirmDuplicate) {
       setState(() {
-        _error =
-            'This problem is already open as ${dup.ticket}. Press Register again to log it anyway.';
+        _error = trf('prop_err_dup', {'t': dup.ticket});
         _confirmDuplicate = true;
       });
       return;
@@ -899,9 +899,8 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
       AppNotification(
         id: 'complaint|${complaint.id}|open',
         kind: NotificationKind.complaint,
-        title: 'New complaint ${complaint.ticket}',
-        body:
-            'Room ${complaint.roomNumber} · ${complaint.category}. Open it to acknowledge.',
+        title: trf('prop_notif_new_title', {'t': complaint.ticket}),
+        body: trf('prop_notif_body', {'room': complaint.roomNumber, 'cat': propLabel(complaint.category)}),
         createdAt: now,
         route: '/property/${complaint.propertyId}/complaints',
       ),
@@ -926,12 +925,12 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
           key: ValueKey('room-${_room?.id}'),
           initialValue: _room,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Room *'),
+          decoration: InputDecoration(labelText: tr('prop_room_req')),
           items: [
             for (final r in rooms)
               DropdownMenuItem(
                 value: r,
-                child: Text('${floorLabel(r.floor)} · Room ${r.number}'),
+                child: Text(trf('prop_floor_room', {'floor': floorLabel(r.floor), 'n': r.number})),
               ),
           ],
           onChanged: (v) => setState(() {
@@ -944,25 +943,25 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Resident name *'),
+          decoration: InputDecoration(labelText: tr('prop_resident_name_req')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
-          decoration: const InputDecoration(
-            labelText: 'Contact number (optional)',
+          decoration: InputDecoration(
+            labelText: tr('prop_contact_opt'),
           ),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _category,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Category'),
+          decoration: InputDecoration(labelText: tr('prop_category')),
           items: [
             for (final cat in complaintCategories)
-              DropdownMenuItem(value: cat, child: Text(cat)),
+              DropdownMenuItem(value: cat, child: Text(propLabel(cat))),
           ],
           onChanged: (v) => setState(() {
             _category = v ?? _category;
@@ -973,19 +972,19 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         TextField(
           controller: _description,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Problem *',
-            hintText: 'Bathroom water leakage',
+          decoration: InputDecoration(
+            labelText: tr('prop_problem_req'),
+            hintText: tr('prop_problem_hint'),
           ),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _source,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'How it arrived'),
+          decoration: InputDecoration(labelText: tr('prop_how_arrived')),
           items: [
             for (final s in complaintSources)
-              DropdownMenuItem(value: s, child: Text(s)),
+              DropdownMenuItem(value: s, child: Text(propLabel(s))),
           ],
           onChanged: (v) => setState(() => _source = v ?? _source),
         ),
@@ -997,7 +996,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         FilledButton(
           onPressed: _submit,
           child: Text(
-            _confirmDuplicate ? 'Register anyway' : 'Register complaint',
+            _confirmDuplicate ? tr('prop_register_anyway') : tr('prop_register_complaint'),
           ),
         ),
       ],
@@ -1054,9 +1053,8 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
         AppNotification(
           id: 'complaint|${next.id}|${next.status.name}',
           kind: NotificationKind.complaint,
-          title:
-              'Complaint ${next.ticket}: ${complaintStatusLabel(next.status)}',
-          body: 'Room ${next.roomNumber} · ${next.category}',
+          title: trf('prop_notif_status_title', {'t': next.ticket, 's': propLabel(complaintStatusLabel(next.status))}),
+          body: trf('prop_notif_body', {'room': next.roomNumber, 'cat': propLabel(next.category)}),
           createdAt: DateTime.now(),
           route: '/property/${next.propertyId}/complaints',
         ),
@@ -1117,9 +1115,9 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
     if (link == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'This complaint has no contact number. Add one, or reply in person.',
+              tr('prop_no_contact_msg'),
             ),
           ),
         );
@@ -1138,7 +1136,7 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '${_c.category} · ${floorLabel(_c.floor)} · Room ${_c.roomNumber}',
+          trf('prop_detail_head', {'cat': propLabel(_c.category), 'floor': floorLabel(_c.floor), 'n': _c.roomNumber}),
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
         ),
         const SizedBox(height: 4),
@@ -1150,7 +1148,7 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
         Text(_c.description, style: TextStyle(color: c.ink, height: 1.4)),
         const SizedBox(height: 6),
         Text(
-          'Ref ${_c.ticket} · ${_c.source} · ${dayLabel(_c.createdAt)}',
+          trf('prop_ref_line', {'ticket': _c.ticket, 'source': propLabel(_c.source), 'date': dayLabel(_c.createdAt)}),
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         const SizedBox(height: 12),
@@ -1158,14 +1156,14 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
           children: [
             Expanded(
               child: Text(
-                'Status: ${complaintStatusLabel(_c.status)}',
+                trf('prop_status_line', {'s': propLabel(complaintStatusLabel(_c.status))}),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             if (next != null)
               FilledButton(
                 onPressed: _advance,
-                child: Text('Mark ${complaintStatusLabel(next).toLowerCase()}'),
+                child: Text(trf('prop_mark_status', {'s': propLabel(complaintStatusLabel(next)).toLowerCase()})),
               ),
           ],
         ),
@@ -1175,16 +1173,16 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
             Expanded(
               child: TextField(
                 controller: _assign,
-                decoration: const InputDecoration(
-                  labelText: 'Assigned to',
-                  hintText: 'Plumber or staff name',
+                decoration: InputDecoration(
+                  labelText: tr('prop_assigned_to'),
+                  hintText: tr('prop_assigned_hint'),
                 ),
               ),
             ),
             const SizedBox(width: 10),
             OutlinedButton(
               onPressed: _saveAssignment,
-              child: const Text('Save'),
+              child: Text(tr('common_save')),
             ),
           ],
         ),
@@ -1194,14 +1192,14 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
             Expanded(
               child: TextField(
                 controller: _note,
-                decoration: const InputDecoration(
-                  labelText: 'Internal note',
-                  helperText: 'Only the owner and staff see this',
+                decoration: InputDecoration(
+                  labelText: tr('prop_internal_note'),
+                  helperText: tr('prop_internal_note_help'),
                 ),
               ),
             ),
             const SizedBox(width: 10),
-            OutlinedButton(onPressed: _addNote, child: const Text('Add')),
+            OutlinedButton(onPressed: _addNote, child: Text(tr('prop_add'))),
           ],
         ),
         for (final n in _c.internalNotes)
@@ -1216,34 +1214,34 @@ class _ComplaintDetailState extends State<_ComplaintDetail> {
         TextField(
           controller: _resolution,
           maxLines: 2,
-          decoration: const InputDecoration(
-            labelText: 'Resolution comments',
-            helperText: 'What was done, shown to the resident',
+          decoration: InputDecoration(
+            labelText: tr('prop_resolution'),
+            helperText: tr('prop_resolution_help'),
           ),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: _saveResolution,
-          child: const Text('Save resolution'),
+          child: Text(tr('prop_save_resolution')),
         ),
         const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: _sendUpdate,
           icon: const Icon(Icons.chat_rounded, size: 18),
-          label: const Text('Open WhatsApp with this update'),
+          label: Text(tr('prop_open_wa_update')),
         ),
         const SizedBox(height: 14),
-        Text('History', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(tr('prop_history'), style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         if (_c.history.isEmpty)
           Text(
-            'Registered as ${complaintStatusLabel(ComplaintStatus.open)}. No status changes yet.',
+            trf('prop_registered_as', {'s': propLabel(complaintStatusLabel(ComplaintStatus.open))}),
             style: TextStyle(color: c.muted, fontSize: 12),
           )
         else
           for (final h in _c.history)
             Text(
-              '${dayLabel(h.at)}: ${h.from == null ? '' : '${complaintStatusLabel(h.from!)} → '}${complaintStatusLabel(h.to)}',
+              '${dayLabel(h.at)}: ${h.from == null ? '' : '${propLabel(complaintStatusLabel(h.from!))} → '}${propLabel(complaintStatusLabel(h.to))}',
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
       ],
@@ -1288,7 +1286,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Future<void> _record(Property property) async {
     await FormSheet.show<void>(
       context,
-      title: 'Record feedback',
+      title: tr('prop_record_feedback'),
       child: _FeedbackForm(
         propertyId: property.id,
         existing: _all,
@@ -1304,7 +1302,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Future<void> _reply(ResidentFeedback f) async {
     await FormSheet.show<void>(
       context,
-      title: 'Reply',
+      title: tr('prop_reply'),
       child: _ReplyForm(
         initial: f.ownerReply,
         onSave: (text) async {
@@ -1325,11 +1323,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     if (!_loaded || book == null) return const Scaffold(body: LoadingBox());
     final property = book.propertyById(widget.id);
     if (property == null) {
-      return const Scaffold(
+      return Scaffold(
         body: EmptyState(
           icon: Icons.search_off_rounded,
-          title: 'Property not found',
-          message: 'It may have been deleted.',
+          title: tr('prop_not_found'),
+          message: tr('prop_may_be_deleted'),
         ),
       );
     }
@@ -1345,11 +1343,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         ? null
         : rated.fold<int>(0, (t, r) => t + r) / rated.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Reviews and suggestions')),
+      appBar: AppBar(title: Text(tr('prop_reviews_suggestions'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _record(property),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Record'),
+        label: Text(tr('prop_record')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -1358,8 +1356,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             padding: const EdgeInsets.all(14),
             child: Text(
               average == null
-                  ? 'No ratings yet. Residents can give a review, a suggestion, a maintenance request, or feedback on a resolved complaint.'
-                  : 'Average rating ${average.toStringAsFixed(1)} from ${rated.length} review${rated.length == 1 ? '' : 's'}.',
+                  ? tr('prop_no_ratings_msg')
+                  : rated.length == 1
+                      ? trf('prop_avg_rating_one', {'avg': average.toStringAsFixed(1)})
+                      : trf('prop_avg_rating_n', {'avg': average.toStringAsFixed(1), 'n': rated.length}),
               style: TextStyle(color: c.ink, height: 1.4),
             ),
           ),
@@ -1368,7 +1368,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             MonovaCard(
               padding: const EdgeInsets.all(14),
               child: Text(
-                'Nothing recorded yet.',
+                tr('prop_nothing_recorded'),
                 style: TextStyle(color: c.muted),
               ),
             )
@@ -1406,7 +1406,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       if (f.ownerReply.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
-                          'Owner reply: ${f.ownerReply}',
+                          trf('prop_owner_reply', {'text': f.ownerReply}),
                           style: TextStyle(
                             color: c.muted,
                             fontSize: 12,
@@ -1419,7 +1419,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                         child: TextButton(
                           onPressed: () => _reply(f),
                           child: Text(
-                            f.ownerReply.isEmpty ? 'Reply' : 'Edit reply',
+                            f.ownerReply.isEmpty ? tr('prop_reply') : tr('prop_edit_reply'),
                           ),
                         ),
                       ),
@@ -1486,7 +1486,7 @@ class _FeedbackFormState extends State<_FeedbackForm> {
           f.createdAt.day == today.day,
     );
     if (dup) {
-      setState(() => _error = 'This was already recorded today.');
+      setState(() => _error = tr('prop_err_already_today'));
       return;
     }
     await widget.onSave(
@@ -1513,10 +1513,10 @@ class _FeedbackFormState extends State<_FeedbackForm> {
         DropdownButtonFormField<FeedbackKind>(
           initialValue: _kind,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Type'),
+          decoration: InputDecoration(labelText: tr('prop_type')),
           items: [
             for (final k in FeedbackKind.values)
-              DropdownMenuItem(value: k, child: Text(feedbackKindLabel(k))),
+              DropdownMenuItem(value: k, child: Text(propLabel(feedbackKindLabel(k)))),
           ],
           onChanged: (v) => setState(() => _kind = v ?? _kind),
         ),
@@ -1541,20 +1541,20 @@ class _FeedbackFormState extends State<_FeedbackForm> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Resident name *'),
+          decoration: InputDecoration(labelText: tr('prop_resident_name_req')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _text,
           maxLines: 4,
-          decoration: const InputDecoration(labelText: 'What they said *'),
+          decoration: InputDecoration(labelText: tr('prop_what_they_said')),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense, height: 1.4)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
+        FilledButton(onPressed: _submit, child: Text(tr('common_save'))),
       ],
     );
   }
@@ -1588,9 +1588,9 @@ class _ReplyFormState extends State<_ReplyForm> {
         TextField(
           controller: _text,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Your reply',
-            helperText: 'The resident\'s own words stay unchanged',
+          decoration: InputDecoration(
+            labelText: tr('prop_your_reply'),
+            helperText: tr('prop_reply_help'),
           ),
         ),
         const SizedBox(height: 12),
@@ -1599,7 +1599,7 @@ class _ReplyFormState extends State<_ReplyForm> {
             await widget.onSave(_text.text.trim());
             if (context.mounted) Navigator.of(context).pop();
           },
-          child: const Text('Save reply'),
+          child: Text(tr('prop_save_reply')),
         ),
       ],
     );
@@ -1645,8 +1645,8 @@ class HostelQrSheet extends StatelessWidget {
       hostelName: property.name,
     );
     final roomText = rooms.isEmpty
-        ? 'No rooms yet. Add rooms first.'
-        : '${rooms.length} rooms: ${rooms.map((r) => r.number).join(', ')}';
+        ? tr('prop_qr_no_rooms')
+        : trf('prop_qr_rooms_list', {'n': rooms.length, 'list': rooms.map((r) => r.number).join(', ')});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1658,8 +1658,8 @@ class HostelQrSheet extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           online
-              ? 'Print this one code and put it up in the building. A resident scans it, chooses their room from the list and sends the complaint. The code stays the same when rooms change.'
-              : 'Residents can already send by WhatsApp with this code. Turn on direct complaints to Monova too, so they can choose either. The code stays the same afterwards.',
+              ? tr('prop_qr_online_msg')
+              : tr('prop_qr_offline_msg'),
           style: TextStyle(color: c.muted, height: 1.45),
         ),
         const SizedBox(height: 14),
@@ -1677,7 +1677,7 @@ class HostelQrSheet extends StatelessWidget {
           )
         else
           Text(
-            'No code yet. Add the hostel WhatsApp number in the hostel details, or turn on direct complaints below. Then this code appears.',
+            tr('prop_qr_nocode_msg'),
             style: TextStyle(color: c.muted, height: 1.45),
           ),
         const SizedBox(height: 12),
@@ -1687,23 +1687,23 @@ class HostelQrSheet extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: onTurnOn,
             icon: const Icon(Icons.cloud_done_rounded, size: 18),
-            label: const Text('Turn on direct complaints'),
+            label: Text(tr('prop_turn_on_direct')),
           ),
         if (online && onUpdateRooms != null)
           OutlinedButton.icon(
             onPressed: onUpdateRooms,
             icon: const Icon(Icons.sync_rounded, size: 18),
-            label: const Text('Update the room list online'),
+            label: Text(tr('prop_update_rooms_online')),
           ),
         const SizedBox(height: 8),
         if (canPrint)
         FilledButton.icon(
           onPressed: () => shareText(
-            'Complaint form for ${property.name}: $link',
-            subject: '${property.name} complaint code',
+            trf('prop_share_msg', {'name': property.name, 'link': link}),
+            subject: trf('prop_share_subject', {'name': property.name}),
           ),
           icon: const Icon(Icons.share_rounded, size: 18),
-          label: const Text('Share code link'),
+          label: Text(tr('prop_share_code')),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/loans.dart';
 import '../../core/monthly_report.dart';
 import '../../core/money_plans.dart';
@@ -56,7 +57,7 @@ class _ReportScreenState extends State<ReportScreen> {
       await Printing.sharePdf(bytes: bytes, filename: name);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('The PDF could not be made. $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('rep_pdf_failed', {'err': '$e'}))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -75,7 +76,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final c = context.monova;
     final r = _report;
     return Scaffold(
-      appBar: AppBar(title: const Text('Monthly report')),
+      appBar: AppBar(title: Text(tr('money_report'))),
       body: r == null
           ? const LoadingBox()
           : ListView(
@@ -98,54 +99,54 @@ class _ReportScreenState extends State<ReportScreen> {
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [
-                      Expanded(child: _Figure(label: 'Money in', value: money(r.moneyIn / 100), onHero: true)),
-                      Expanded(child: _Figure(label: 'Money out', value: money(r.moneyOut / 100), onHero: true)),
-                      Expanded(child: _Figure(label: 'Left over', value: money(r.leftOver / 100), onHero: true)),
+                      Expanded(child: _Figure(label: tr('money_in'), value: money(r.moneyIn / 100), onHero: true)),
+                      Expanded(child: _Figure(label: tr('money_out'), value: money(r.moneyOut / 100), onHero: true)),
+                      Expanded(child: _Figure(label: tr('money_left'), value: money(r.leftOver / 100), onHero: true)),
                     ],
                   ),
                 ),
                 const SizedBox(height: 14),
-                const SectionTitle('Spending by category'),
+                SectionTitle(tr('ins_spend_by_cat')),
                 const SizedBox(height: 8),
                 if (r.categories.isEmpty)
-                  MonovaCard(child: Text('No spending recorded this month.', style: TextStyle(color: c.muted)))
+                  MonovaCard(child: Text(tr('ins_no_spend_month'), style: TextStyle(color: c.muted)))
                 else
                   for (final cat in r.categories)
                     _Row(label: cat.category, value: money(cat.cents / 100), color: c.ink),
                 if (r.budgets.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  const SectionTitle('Budgets'),
+                  SectionTitle(tr('rep_budgets')),
                   const SizedBox(height: 8),
                   for (final b in r.budgets)
                     _Row(
                       label: b.category,
-                      value: '${money(b.spentCents / 100)} of ${money(b.limitCents / 100)}',
+                      value: trf('rep_of', {'spent': money(b.spentCents / 100), 'limit': money(b.limitCents / 100)}),
                       color: b.spentCents > b.limitCents ? c.expense : (b.spentCents >= b.limitCents * 0.8 ? c.warning : c.income),
                     ),
                 ],
                 const SizedBox(height: 14),
-                const SectionTitle('Loans and property'),
+                SectionTitle(tr('rep_loans_property')),
                 const SizedBox(height: 8),
-                _Row(label: 'Still to repay on loans', value: money(r.loansOutstanding / 100), color: c.ink),
-                _Row(label: 'Loan instalments each month', value: money(r.loansEachMonth / 100), color: c.ink),
-                _Row(label: 'Rent collected', value: money(r.rentCollected / 100), color: c.income),
-                _Row(label: 'Property expenses', value: money(r.propertyExpenses / 100), color: c.expense),
-                _Row(label: 'Deposits held (not income)', value: money(r.depositsHeld / 100), color: c.muted),
+                _Row(label: tr('rep_still_repay'), value: money(r.loansOutstanding / 100), color: c.ink),
+                _Row(label: tr('rep_loan_monthly'), value: money(r.loansEachMonth / 100), color: c.ink),
+                _Row(label: tr('rep_rent'), value: money(r.rentCollected / 100), color: c.income),
+                _Row(label: tr('rep_prop_exp'), value: money(r.propertyExpenses / 100), color: c.expense),
+                _Row(label: tr('rep_deposits'), value: money(r.depositsHeld / 100), color: c.muted),
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _busy ? null : _share,
                   icon: const Icon(Icons.picture_as_pdf_rounded),
-                  label: Text(_busy ? 'Making the PDF…' : 'Save or share as PDF'),
+                  label: Text(_busy ? tr('rep_making_pdf') : tr('rep_share_pdf')),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: _print,
                   icon: const Icon(Icons.print_rounded),
-                  label: const Text('Print'),
+                  label: Text(tr('rep_print')),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'The PDF is made on this phone. Nothing is uploaded.',
+                  tr('rep_pdf_note'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),

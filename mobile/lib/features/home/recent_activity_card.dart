@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/bill_store.dart';
@@ -66,7 +67,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
             _Activity(
               date: b.date,
               title: b.description.isEmpty
-                  ? 'Bill for ${a.name}'
+                  ? trf('home_bill_for', {'name': a.name})
                   : b.description,
               subtitle: '${a.name} · ${_short(b.date)}',
               cents: b.finalCents,
@@ -79,7 +80,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
           items.add(
             _Activity(
               date: p.date,
-              title: p.note.isEmpty ? 'Payment received' : 'Payment: ${p.note}',
+              title: p.note.isEmpty ? tr('home_payment_received') : trf('home_payment_note', {'note': p.note}),
               subtitle: '${a.name} · ${_short(p.date)}',
               cents: p.cents,
               incoming: true,
@@ -93,8 +94,8 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
         items.add(
           _Activity(
             date: b.createdAt,
-            title: b.title.isEmpty ? 'Split bill' : b.title,
-            subtitle: 'Paid by ${b.payer} · ${_short(b.createdAt)}',
+            title: b.title.isEmpty ? tr('home_split_bill_l') : b.title,
+            subtitle: '${trf('home_paid_by', {'name': b.payer})} · ${_short(b.createdAt)}',
             cents: b.totalCents,
             incoming: false,
             route: '/tools/split',
@@ -138,13 +139,13 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
             children: [
               Expanded(
                 child: Text(
-                  'Recent activity',
+                  tr('home_recent_activity'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               TextButton(
                 onPressed: () => context.push('/ledger'),
-                child: const Text('Customers'),
+                child: Text(tr('nav_credit_book')),
               ),
             ],
           ),
@@ -158,7 +159,7 @@ class _RecentActivityCardState extends State<RecentActivityCard> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
-                'Bills, payments and split bills you record will appear here, newest first.',
+                tr('home_recent_empty'),
                 style: TextStyle(color: c.muted, fontSize: 13, height: 1.4),
               ),
             )

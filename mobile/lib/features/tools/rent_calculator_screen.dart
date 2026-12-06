@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/calc_ui.dart';
 import '../../core/date_calc.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 
 /// Rent over a lease with a yearly increase: total rent, the rent at the end, the deposit, and each year.
@@ -41,9 +42,9 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
     RentResult? result;
     String? hint;
     if (rent <= 0) {
-      hint = 'Type the monthly rent to see the total.';
+      hint = tr('fin_rent_hint_monthly');
     } else if (termValue <= 0) {
-      hint = 'Type the lease length.';
+      hint = tr('fin_rent_hint_length');
     } else {
       try {
         result = RentCalc.calculate(
@@ -57,25 +58,25 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
     }
 
     return CalcPage(
-      title: 'Rent calculator',
+      title: tr('fin_rent_title'),
       children: [
         if (result != null) ...[
-          CalcHeroTile(label: 'Total rent for the lease', value: money(result.totalRent)),
+          CalcHeroTile(label: tr('fin_rent_total'), value: money(result.totalRent)),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Text('Rent at the end: ${money(result.finalMonthlyRent)} a month', style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
+            child: Text(trf('fin_rent_at_end', {'amount': money(result.finalMonthlyRent)}), style: TextStyle(color: c.muted, fontWeight: FontWeight.w600)),
           ),
         ],
         CalcCard(
-          title: 'Lease',
+          title: tr('fin_rent_lease'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CalcBigInput(controller: _rent, label: 'Monthly rent', onChanged: () => setState(() {})),
+              CalcBigInput(controller: _rent, label: tr('fin_rent_monthly'), onChanged: () => setState(() {})),
               const SizedBox(height: 14),
               CalcSlider(
-                label: 'Increase every year',
+                label: tr('fin_rent_increase'),
                 valueText: '${_increase.toStringAsFixed(1)}%',
                 value: _increase,
                 min: 0,
@@ -93,25 +94,25 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
                       controller: _term,
                       keyboardType: TextInputType.number,
                       style: TextStyle(fontWeight: FontWeight.w700, color: c.ink),
-                      decoration: const InputDecoration(labelText: 'Lease length', isDense: true),
+                      decoration: InputDecoration(labelText: tr('fin_rent_length'), isDense: true),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
                   const SizedBox(width: 12),
                   CalcSwitch<TermUnit>(
                     value: _unit,
-                    options: const [(TermUnit.months, 'Months'), (TermUnit.years, 'Years')],
+                    options: [(TermUnit.months, tr('fin_months')), (TermUnit.years, tr('fin_rent_years'))],
                     onChanged: (u) => setState(() => _unit = u),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
-              CalcDateField(label: 'Lease start (optional)', value: _start, firstYear: 1990, clearable: true, onChanged: (d) => setState(() => _start = d)),
+              CalcDateField(label: tr('fin_rent_start'), value: _start, firstYear: 1990, clearable: true, onChanged: (d) => setState(() => _start = d)),
               const SizedBox(height: 14),
               TextField(
                 controller: _deposit,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Security deposit (optional)', prefixText: '₹ ', isDense: true),
+                decoration: InputDecoration(labelText: tr('fin_rent_deposit_opt'), prefixText: '₹ ', isDense: true),
                 onChanged: (_) => setState(() {}),
               ),
             ],
@@ -121,14 +122,14 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
           CalcCard(child: Text(hint, style: TextStyle(color: c.muted))),
         if (result != null) ...[
           CalcStatGrid(items: [
-            ('Lease length', '${result.months} months'),
-            ('Ends on', _start == null ? 'Set a start date' : dayLabel(DateCalc.termEnd(_start!, termValue, _unit))),
-            ('Security deposit', deposit > 0 ? money(deposit) : '-'),
-            ('Rent plus deposit', deposit > 0 ? money(result.totalRent + deposit) : money(result.totalRent)),
+            (tr('fin_rent_length'), trf('fin_rent_n_months', {'n': result.months})),
+            (tr('fin_rent_ends'), _start == null ? tr('fin_rent_set_start') : dayLabel(DateCalc.termEnd(_start!, termValue, _unit))),
+            (tr('fin_rent_deposit'), deposit > 0 ? money(deposit) : '-'),
+            (tr('fin_rent_plus_deposit'), deposit > 0 ? money(result.totalRent + deposit) : money(result.totalRent)),
           ]),
           const SizedBox(height: 12),
           CalcCard(
-            title: 'Year by year',
+            title: tr('fin_rent_year_by_year'),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             child: Column(
               children: [
@@ -141,8 +142,8 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Year ${y.year}', style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-                              Text('${money(y.monthlyRent)} a month', style: TextStyle(color: c.muted, fontSize: 12)),
+                              Text(trf('fin_rent_year_n', {'n': y.year}), style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+                              Text(trf('fin_rent_per_month', {'amount': money(y.monthlyRent)}), style: TextStyle(color: c.muted, fontSize: 12)),
                             ],
                           ),
                         ),

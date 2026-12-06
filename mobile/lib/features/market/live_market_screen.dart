@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/local_store.dart';
 import '../../core/market/bullion_feed.dart';
 import '../../core/market/bullion_repository.dart';
@@ -54,11 +55,11 @@ class LiveMarketScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Market rates'),
-          bottom: const TabBar(
+          title: Text(tr('grp_market_title')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Gold & silver'),
-              Tab(text: 'Mandi'),
+              Tab(text: tr('grp_market_tab_metals')),
+              Tab(text: tr('grp_market_tab_mandi')),
             ],
           ),
         ),
@@ -144,7 +145,7 @@ class _MetalsTabState extends State<_MetalsTab> {
       if (!mounted) return;
       setState(() {
         _loaded = true;
-        _message = 'Saved rates could not be read. Nothing was changed.';
+        _message = tr('grp_market_err_read');
       });
     }
   }
@@ -172,12 +173,12 @@ class _MetalsTabState extends State<_MetalsTab> {
         final report = await _repo.refresh();
         await _reload();
         if (!report.allOk) {
-          problem = '${report.failedDatasets.values.join(' ')} Showing the rates saved earlier.';
+          problem = '${report.failedDatasets.values.join(' ')} ${tr('grp_market_showing_saved')}';
           break;
         }
       } catch (e) {
         debugPrint('Market rates update failed: $e');
-        problem = 'Could not reach the source. Showing the rates saved on this phone.';
+        problem = tr('grp_market_err_reach');
         break;
       }
       if (!await _repo.historyPending()) break;
@@ -197,7 +198,7 @@ class _MetalsTabState extends State<_MetalsTab> {
     ]);
   }
 
-  List<(String, String)> get _options => _metal == 'gold' ? _purities : const [('silver', 'Silver')];
+  List<(String, String)> get _options => _metal == 'gold' ? _purities : [('silver', tr('grp_market_silver'))];
 
   String get _selectedId => _options.any((o) => o.$1 == _purityId) ? _purityId : _options.first.$1;
 
@@ -224,7 +225,7 @@ class _MetalsTabState extends State<_MetalsTab> {
     if (!_loaded) return const LoadingBox();
     final selected = _selectedId;
     final behindNote = kNationalFeedPaused
-        ? 'National rate not updated. Its source is paused until a licensed feed is connected. Jeweller quotes you add for a city are still current.'
+        ? tr('grp_market_paused_note')
         : sourceBehindMessage(
             latestDate: latestAndPrevious(_prices, selected).latest?.date,
             today: DateTime.now(),
@@ -270,7 +271,7 @@ class _MetalsTabState extends State<_MetalsTab> {
               if (i > 0) const SizedBox(width: 12),
               Expanded(
                 child: _RateCard(
-                  label: _metal == 'gold' ? '${_options[i].$2} gold per gram' : 'Silver per gram',
+                  label: _metal == 'gold' ? trf('grp_market_gold_per_gram', {'purity': _options[i].$2}) : tr('grp_market_silver_per_gram'),
                   productId: _options[i].$1,
                   prices: _prices,
                   quote: _latestQuote(_options[i].$1),
@@ -345,8 +346,7 @@ class _MetalsTabState extends State<_MetalsTab> {
         ),
         const SizedBox(height: 14),
         Text(
-          'National rate: IBJA daily benchmark, per gram, through snapdata.dev. It excludes GST, making charges and shop premiums. '
-          'A city shows a jeweller\'s rate only from quotes entered for that city. Quotes are kept on this phone.',
+          tr('grp_market_footnote'),
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.5),
         ),
       ],
@@ -356,7 +356,7 @@ class _MetalsTabState extends State<_MetalsTab> {
   Future<void> _openAddQuote(String productId) async {
     await FormSheet.show<void>(
       context,
-      title: 'Add a quote for $_city',
+      title: trf('grp_market_add_quote_for', {'city': _city}),
       child: _QuoteForm(
         city: _city,
         options: _options,
@@ -388,10 +388,10 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final metalSwitch = SegmentedButton<String>(
       showSelectedIcon: false,
-      segments: const [
-        ButtonSegment(value: 'gold', label: Text('Gold')),
-        ButtonSegment(value: 'silver', label: Text('Silver')),
-        ButtonSegment(value: 'platinum', label: Text('Platinum'), enabled: false),
+      segments: [
+        ButtonSegment(value: 'gold', label: Text(tr('grp_market_gold'))),
+        ButtonSegment(value: 'silver', label: Text(tr('grp_market_silver'))),
+        ButtonSegment(value: 'platinum', label: Text(tr('grp_market_platinum')), enabled: false),
       ],
       selected: {metal},
       onSelectionChanged: (s) {
@@ -407,7 +407,7 @@ class _Header extends StatelessWidget {
           for (final s in _cities)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(label: Text(s), selected: s == city, onSelected: (_) => onCity(s)),
+              child: ChoiceChip(label: Text(s == _nationalCity ? tr('grp_market_national') : s), selected: s == city, onSelected: (_) => onCity(s)),
             ),
         ],
       ),
@@ -417,7 +417,7 @@ class _Header extends StatelessWidget {
       children: [
         metalSwitch,
         const SizedBox(height: 12),
-        Text('City', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12, fontWeight: FontWeight.w700)),
+        Text(tr('grp_market_city'), style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         cityChips,
       ],
@@ -458,10 +458,10 @@ class _RateCard extends StatelessWidget {
     final diff = (latestPerGram != null && prevPerGram != null) ? latestPerGram - prevPerGram : null;
     final up = diff != null && diff >= 0;
     final subtitle = quote != null
-        ? '${quote!.shop}, quoted ${dayLabel(quote!.quotedOn)}'
+        ? trf('grp_market_quoted_on', {'shop': quote!.shop, 'date': dayLabel(quote!.quotedOn)})
         : city == _nationalCity
-            ? 'National benchmark'
-            : 'No quote for $city yet. Showing national.';
+            ? tr('grp_market_national_benchmark')
+            : trf('grp_market_no_quote_city', {'city': city});
     return Material(
       color: c.glassFill,
       shape: RoundedRectangleBorder(
@@ -489,7 +489,7 @@ class _RateCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: (up ? c.income : c.expense).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
                   child: Text(
-                    '${up ? '▲ +' : '▼ −'}${money(diff.abs())} national',
+                    trf('grp_market_change_national', {'change': '${up ? '▲ +' : '▼ −'}${money(diff.abs())}'}),
                     style: TextStyle(color: up ? c.income : c.expense, fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -534,10 +534,10 @@ class _Calculator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Jewellery calculator', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(tr('grp_market_calc_title'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 12),
           if (options.length > 1) ...[
-            Text('Purity', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(tr('grp_market_purity'), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             SegmentedButton<String>(
               showSelectedIcon: false,
@@ -551,7 +551,7 @@ class _Calculator extends StatelessWidget {
             controller: weight,
             onChanged: (_) => onChanged(),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Weight (grams)'),
+            decoration: InputDecoration(labelText: tr('grp_market_weight')),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -560,8 +560,8 @@ class _Calculator extends StatelessWidget {
             onChanged: (_) => onChanged(),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              labelText: 'Making (%)',
-              helperText: quoteInUse ? 'The quote\'s own making charge is used' : 'Making charges vary by shop',
+              labelText: tr('grp_market_making'),
+              helperText: quoteInUse ? tr('grp_market_making_quote') : tr('grp_market_making_vary'),
             ),
           ),
           const SizedBox(height: 10),
@@ -575,7 +575,7 @@ class _Calculator extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'GST 3% is added to gold and making.',
+            tr('grp_market_gst_note'),
             style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
           ),
         ],
@@ -601,12 +601,12 @@ class _ResultCard extends StatelessWidget {
       return MonovaCard(
         padding: const EdgeInsets.all(16),
         child: Text(
-          rate == null ? 'No rate saved yet. It appears once the page has updated.' : 'Enter the weight in grams to see the full cost.',
+          rate == null ? tr('grp_market_no_rate_yet') : tr('grp_market_enter_weight'),
           style: TextStyle(color: c.muted, height: 1.4),
         ),
       );
     }
-    final title = quote != null ? 'Final cost from ${quote!.shop}' : 'Estimated cost at the national rate';
+    final title = quote != null ? trf('grp_market_final_from', {'shop': quote!.shop}) : tr('grp_market_est_national');
     return MonovaCard(
       gradient: c.hero,
       padding: const EdgeInsets.all(18),
@@ -621,17 +621,17 @@ class _ResultCard extends StatelessWidget {
             child: Text(money(e.total), style: TextStyle(color: c.onAccent, fontSize: 32, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 12),
-          _ResultRow(label: 'Gold value', value: e.baseValue, c: c),
-          _ResultRow(label: 'Making charges', value: e.makingCharges, c: c),
-          _ResultRow(label: 'GST 3% on gold and making', value: e.gst, c: c),
-          if (e.otherCharges > 0) _ResultRow(label: 'Other charges', value: e.otherCharges, c: c),
+          _ResultRow(label: tr('grp_market_gold_value'), value: e.baseValue, c: c),
+          _ResultRow(label: tr('grp_market_making_charges'), value: e.makingCharges, c: c),
+          _ResultRow(label: tr('grp_market_gst_gold_making'), value: e.gst, c: c),
+          if (e.otherCharges > 0) _ResultRow(label: tr('grp_market_other_charges'), value: e.otherCharges, c: c),
           const SizedBox(height: 10),
           Text(
             quote != null
-                ? '$city quote from ${quote!.shop}, dated ${dayLabel(quote!.quotedOn)}. This is the full cost they quoted, with GST added. Confirm it when you buy.'
+                ? trf('grp_market_quote_note', {'city': city, 'shop': quote!.shop, 'date': dayLabel(quote!.quotedOn)})
                 : nationalDate == null
-                    ? 'Estimate only. Shop premiums, discounts and hallmarking are not included.'
-                    : 'National benchmark for ${dayLabel(nationalDate!)}. Estimate only: shop premiums, discounts and hallmarking are not included.',
+                    ? tr('grp_market_estimate_only')
+                    : trf('grp_market_national_for', {'date': dayLabel(nationalDate!)}),
             style: TextStyle(color: c.onAccent.withValues(alpha: 0.8), fontSize: 11, height: 1.4),
           ),
         ],
@@ -695,19 +695,19 @@ class _QuotesCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('$label quotes in $city', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                child: Text(trf('grp_market_quotes_in', {'label': label, 'city': city}), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
               FilledButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add quote'),
+                label: Text(tr('grp_market_add_quote')),
               ),
             ],
           ),
           const SizedBox(height: 10),
           if (list.isEmpty)
             Text(
-              'No jeweller quotes for $city yet. Add the rate a shop quoted you, and it is kept here with its date.',
+              trf('grp_market_no_quotes', {'city': city}),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
             )
           else
@@ -733,13 +733,13 @@ class _QuotesCard extends StatelessWidget {
               children: [
                 Text(q.shop, style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(
-                  '${dayLabel(q.quotedOn)} · ${money(q.perGram)} per gram'
-                  '${change == null ? '' : ' · ${change >= 0 ? '▲ +' : '▼ −'}${money(change.abs())} from their last'}',
+                  trf('grp_market_quote_line', {'date': dayLabel(q.quotedOn), 'price': money(q.perGram)}) +
+                      (change == null ? '' : ' · ${trf('grp_market_change_last', {'change': '${change >= 0 ? '▲ +' : '▼ −'}${money(change.abs())}'})}'),
                   style: TextStyle(color: c.muted, fontSize: 12, height: 1.35),
                 ),
                 if (gap != null)
                   Text(
-                    'National that day ${money(national!)}: ${gap >= 0 ? '+' : '−'}${money(gap.abs())} against it',
+                    trf('grp_market_national_that_day', {'price': money(national!), 'gap': '${gap >= 0 ? '+' : '−'}${money(gap.abs())}'}),
                     style: TextStyle(color: c.muted, fontSize: 11, height: 1.35),
                   ),
               ],
@@ -748,10 +748,10 @@ class _QuotesCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(cost == null ? 'Enter weight' : money(cost), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
-              Text(cost == null ? '' : 'final, ${grams.toStringAsFixed(grams == grams.roundToDouble() ? 0 : 2)} g', style: TextStyle(color: c.muted, fontSize: 11)),
+              Text(cost == null ? tr('grp_market_enter_weight_short') : money(cost), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+              Text(cost == null ? '' : trf('grp_market_final_grams', {'grams': grams.toStringAsFixed(grams == grams.roundToDouble() ? 0 : 2)}), style: TextStyle(color: c.muted, fontSize: 11)),
               IconButton(
-                tooltip: 'Delete quote',
+                tooltip: tr('grp_market_delete_quote'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => onDelete(q),
                 icon: Icon(Icons.delete_outline_rounded, size: 18, color: c.expense),
@@ -805,7 +805,7 @@ class _QuoteFormState extends State<_QuoteForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Write down what the shop quoted you today, before making and GST. Only quotes you enter are shown.',
+          tr('grp_market_quote_intro'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
         ),
         const SizedBox(height: 12),
@@ -821,7 +821,7 @@ class _QuoteFormState extends State<_QuoteForm> {
           controller: _shop,
           onChanged: (_) => setState(() {}),
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Shop or jeweller'),
+          decoration: InputDecoration(labelText: tr('grp_market_shop_label')),
         ),
         const SizedBox(height: 12),
         Row(
@@ -831,7 +831,7 @@ class _QuoteFormState extends State<_QuoteForm> {
                 controller: _rate,
                 onChanged: (_) => setState(() {}),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Rate per gram (₹)'),
+                decoration: InputDecoration(labelText: tr('grp_market_rate_label')),
               ),
             ),
             const SizedBox(width: 12),
@@ -840,7 +840,7 @@ class _QuoteFormState extends State<_QuoteForm> {
                 controller: _making,
                 onChanged: (_) => setState(() {}),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Making (%)'),
+                decoration: InputDecoration(labelText: tr('grp_market_making')),
               ),
             ),
           ],
@@ -850,12 +850,12 @@ class _QuoteFormState extends State<_QuoteForm> {
           controller: _other,
           onChanged: (_) => setState(() {}),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Other charges (₹)', helperText: 'Hallmarking or similar, if the shop adds them'),
+          decoration: InputDecoration(labelText: tr('grp_market_other_label'), helperText: tr('grp_market_other_helper')),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _note,
-          decoration: const InputDecoration(labelText: 'Note (optional)'),
+          decoration: InputDecoration(labelText: tr('grp_market_note_opt')),
         ),
         const SizedBox(height: 14),
         FilledButton(
@@ -876,7 +876,7 @@ class _QuoteFormState extends State<_QuoteForm> {
                   ));
                   if (context.mounted) Navigator.of(context).pop();
                 },
-          child: const Text('Save quote'),
+          child: Text(tr('grp_market_save_quote')),
         ),
       ],
     );
@@ -900,14 +900,14 @@ class _StatusLine extends StatelessWidget {
     // Two separate facts, so the day of the rate is never mistaken for the day the app checked the source.
     final checked = times.isEmpty ? null : _stamp(times.reduce((a, b) => a.isBefore(b) ? a : b));
     final text = updating
-        ? 'Updating the national rate…'
+        ? tr('grp_market_updating_national')
         : rateDate == null && checked == null
             ? (kNationalFeedPaused
-                ? 'National rate paused until a licensed source is connected.'
-                : 'The national rate appears when you have an internet connection.')
+                ? tr('grp_market_paused_short')
+                : tr('grp_market_appears_online'))
             : [
-                if (rateDate != null) 'Rate for ${dayLabel(rateDate!)}',
-                if (checked != null) 'last checked $checked',
+                if (rateDate != null) trf('grp_market_rate_for', {'date': dayLabel(rateDate!)}),
+                if (checked != null) trf('grp_market_last_checked', {'time': checked}),
               ].join(' · ');
     if (!updating && message == null) {
       return Text(text, style: TextStyle(color: c.muted, fontSize: 12));
@@ -951,11 +951,11 @@ class _HistoryCard extends StatelessWidget {
         children: [
           SegmentedButton<String>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: '7', label: Text('7 days')),
-              ButtonSegment(value: '30', label: Text('30 days')),
-              ButtonSegment(value: 'months', label: Text('Months')),
-              ButtonSegment(value: 'days', label: Text('Day by day')),
+            segments: [
+              ButtonSegment(value: '7', label: Text(tr('grp_market_7_days'))),
+              ButtonSegment(value: '30', label: Text(tr('grp_market_30_days'))),
+              ButtonSegment(value: 'months', label: Text(tr('grp_market_months'))),
+              ButtonSegment(value: 'days', label: Text(tr('grp_market_day_by_day'))),
             ],
             selected: {view},
             onSelectionChanged: (s) => onView(s.first),
@@ -973,6 +973,16 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
+/// Translates the day labels from the comparison list; unknown labels are shown as they are.
+String _compareLabel(String label) => switch (label) {
+  'Previous day' => tr('grp_market_lbl_prev_day'),
+  'A week earlier' => tr('grp_market_lbl_week'),
+  'A month earlier' => tr('grp_market_lbl_month'),
+  'Three months earlier' => tr('grp_market_lbl_3months'),
+  'A year earlier' => tr('grp_market_lbl_year'),
+  _ => label,
+};
+
 /// The newest stored day compared with earlier days, so a person can see how the rate moved.
 class _CompareCard extends StatelessWidget {
   const _CompareCard({required this.prices, required this.productId, required this.unit});
@@ -988,7 +998,7 @@ class _CompareCard extends StatelessWidget {
     if (latest == null) {
       return MonovaCard(
         padding: const EdgeInsets.all(14),
-        child: Text('No saved national rate yet. Comparisons appear once days are downloaded.', style: TextStyle(color: c.muted, height: 1.4)),
+        child: Text(tr('grp_market_no_compare'), style: TextStyle(color: c.muted, height: 1.4)),
       );
     }
     final reference = perGram(latest.value, unit);
@@ -999,22 +1009,22 @@ class _CompareCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Compared with ${dayLabel(latest.date)}', style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(trf('grp_market_compared_with', {'date': dayLabel(latest.date)}), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text('${money(reference)} per gram', style: TextStyle(color: c.ink, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(trf('grp_market_per_gram', {'price': money(reference)}), style: TextStyle(color: c.ink, fontSize: 22, fontWeight: FontWeight.w800)),
           const Divider(height: 18),
           Row(
             children: [
-              Expanded(flex: 4, child: Text('Earlier day', style: header)),
-              Expanded(flex: 3, child: Text('Rate', textAlign: TextAlign.right, style: header)),
-              Expanded(flex: 3, child: Text('Change to now', textAlign: TextAlign.right, style: header)),
+              Expanded(flex: 4, child: Text(tr('grp_market_earlier_day'), style: header)),
+              Expanded(flex: 3, child: Text(tr('grp_market_rate_col'), textAlign: TextAlign.right, style: header)),
+              Expanded(flex: 3, child: Text(tr('grp_market_change_now'), textAlign: TextAlign.right, style: header)),
             ],
           ),
           const SizedBox(height: 6),
           for (final r in rows) _compareRow(c, r, reference),
           const SizedBox(height: 6),
           Text(
-            'Shows only days that were downloaded. A day with no rate from the source shows "No rate".',
+            tr('grp_market_compare_note'),
             style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
           ),
         ],
@@ -1032,14 +1042,14 @@ class _CompareCard extends StatelessWidget {
           Expanded(
             flex: 4,
             child: Text(
-              '${r.label}\n${dayLabel(r.date)}',
+              '${_compareLabel(r.label)}\n${dayLabel(r.date)}',
               style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13, height: 1.3),
             ),
           ),
           Expanded(
             flex: 3,
             child: Text(
-              r.value == null ? 'No rate' : money(r.value!),
+              r.value == null ? tr('grp_market_no_rate') : money(r.value!),
               textAlign: TextAlign.right,
               style: TextStyle(color: r.value == null ? c.muted : c.ink, fontWeight: FontWeight.w700),
             ),
@@ -1071,7 +1081,7 @@ class _DayTable extends StatelessWidget {
     final c = context.monova;
     final mine = [for (final p in prices) if (p.productId == productId) p]..sort((a, b) => b.date.compareTo(a.date));
     if (mine.isEmpty) {
-      return Text('No saved rates yet. Days appear here as they are downloaded.', style: TextStyle(color: c.muted, height: 1.4));
+      return Text(tr('grp_market_no_days'), style: TextStyle(color: c.muted, height: 1.4));
     }
     final shown = mine.take(30).toList();
     final header = TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700);
@@ -1080,16 +1090,16 @@ class _DayTable extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(flex: 3, child: Text('Day', style: header)),
-            Expanded(flex: 3, child: Text('Rate per gram', textAlign: TextAlign.right, style: header)),
-            Expanded(flex: 3, child: Text('Change', textAlign: TextAlign.right, style: header)),
+            Expanded(flex: 3, child: Text(tr('grp_market_day_col'), style: header)),
+            Expanded(flex: 3, child: Text(tr('grp_market_rate_per_gram'), textAlign: TextAlign.right, style: header)),
+            Expanded(flex: 3, child: Text(tr('grp_market_change'), textAlign: TextAlign.right, style: header)),
           ],
         ),
         const Divider(height: 14),
         for (var i = 0; i < shown.length; i++) _row(c, shown[i], i + 1 < mine.length ? mine[i + 1] : null),
         const SizedBox(height: 6),
         Text(
-          'Newest first. Change compares with the previous day that has a rate, so a gap is skipped. Showing the latest 30 stored days.',
+          tr('grp_market_day_note'),
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
         ),
       ],
@@ -1099,7 +1109,7 @@ class _DayTable extends StatelessWidget {
   Widget _row(MonovaColors c, StoredPrice day, StoredPrice? before) {
     final value = perGram(day.value, unit);
     final change = percentChange(before == null ? null : perGram(before.value, unit), value);
-    final changeText = change == null ? 'First day' : '${change >= 0 ? '▲ +' : '▼ '}${change.toStringAsFixed(2)}%';
+    final changeText = change == null ? tr('grp_market_first_day') :'${change >= 0 ? '▲ +' : '▼ '}${change.toStringAsFixed(2)}%';
     final changeColor = change == null ? c.muted : (change >= 0 ? c.income : c.expense);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1134,7 +1144,7 @@ class _DayChart extends StatelessWidget {
     if (points.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text('No saved national rates in the last $days days yet.', textAlign: TextAlign.center, style: TextStyle(color: c.muted, height: 1.4)),
+        child: Text(trf('grp_market_no_chart', {'days': days}), textAlign: TextAlign.center, style: TextStyle(color: c.muted, height: 1.4)),
       );
     }
     final values = [for (final p in points) perGram(p.value, unit)];
@@ -1144,7 +1154,7 @@ class _DayChart extends StatelessWidget {
         SizedBox(height: 180, child: LineChart(_chartData(points, start, values, c.accentStart, c.border))),
         const SizedBox(height: 6),
         Text(
-          '${points.length} of $days days have a value. Gaps are days the source reported no rate. National, per gram.',
+          trf('grp_market_chart_note', {'count': points.length, 'days': days}),
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
         ),
       ],
@@ -1196,7 +1206,7 @@ class _MonthTable extends StatelessWidget {
     final c = context.monova;
     final months = monthlyAverages(prices, productId, unit).reversed.toList();
     if (months.isEmpty) {
-      return Text('Previous days are being downloaded. Months appear here as they arrive.', style: TextStyle(color: c.muted, height: 1.4));
+      return Text(tr('grp_market_months_wait'), style: TextStyle(color: c.muted, height: 1.4));
     }
     final header = TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700);
     return Column(
@@ -1204,16 +1214,16 @@ class _MonthTable extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(flex: 3, child: Text('Month', style: header)),
-            Expanded(flex: 3, child: Text('Average per gram', textAlign: TextAlign.right, style: header)),
-            Expanded(flex: 3, child: Text('Change', textAlign: TextAlign.right, style: header)),
+            Expanded(flex: 3, child: Text(tr('grp_market_month_col'), style: header)),
+            Expanded(flex: 3, child: Text(tr('grp_market_avg_col'), textAlign: TextAlign.right, style: header)),
+            Expanded(flex: 3, child: Text(tr('grp_market_change'), textAlign: TextAlign.right, style: header)),
           ],
         ),
         const Divider(height: 14),
         for (var i = 0; i < months.length; i++) _row(c, months, i),
         const SizedBox(height: 6),
         Text(
-          'National averages of days with a published benchmark. The first and current months are partial.',
+          tr('grp_market_month_note'),
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
         ),
       ],
@@ -1224,7 +1234,7 @@ class _MonthTable extends StatelessWidget {
     final m = months[i];
     final before = i + 1 < months.length ? months[i + 1] : null;
     final change = before == null ? null : (m.average - before.average) / before.average * 100;
-    final changeText = change == null ? 'First month' : '${change >= 0 ? '▲ +' : '▼ '}${change.toStringAsFixed(1)}%';
+    final changeText = change == null ? tr('grp_market_first_month') :'${change >= 0 ? '▲ +' : '▼ '}${change.toStringAsFixed(1)}%';
     final changeColor = change == null ? c.muted : (change >= 0 ? c.income : c.expense);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1232,7 +1242,7 @@ class _MonthTable extends StatelessWidget {
         children: [
           Expanded(
             flex: 3,
-            child: Text('${monthLabel(m.year, m.month)}\n${m.days} ${m.days == 1 ? 'day' : 'days'}', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13, height: 1.3)),
+            child: Text('${monthLabel(m.year, m.month)}\n${m.days == 1 ? tr('grp_market_one_day') : trf('grp_market_n_days', {'n': m.days})}', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 13, height: 1.3)),
           ),
           Expanded(flex: 3, child: Text(money(m.average), textAlign: TextAlign.right, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
           Expanded(flex: 3, child: Text(changeText, textAlign: TextAlign.right, style: TextStyle(color: changeColor, fontWeight: FontWeight.w700, fontSize: 13))),
@@ -1288,7 +1298,7 @@ class _MandiTabState extends State<_MandiTab> {
 
   Future<void> _fetch({bool automatic = false}) async {
     if (!_hasKey) {
-      setState(() => _message = 'Set your free data.gov.in key first (button above).');
+      setState(() => _message = tr('grp_market_set_key_first'));
       return;
     }
     setState(() {
@@ -1302,7 +1312,7 @@ class _MandiTabState extends State<_MandiTab> {
       setState(() {
         _busy = false;
         _rows = rows.take(30).toList();
-        _message = automatic ? null : (n == 0 ? 'No mandi rows for that state and commodity today.' : 'Read $n rows from the source.');
+        _message = automatic ? null : (n == 0 ? tr('grp_market_no_rows_today') : trf('grp_market_read_rows', {'n': n}));
       });
     } on MandiException catch (e) {
       if (mounted) {
@@ -1317,7 +1327,7 @@ class _MandiTabState extends State<_MandiTab> {
   Future<void> _openKeySheet() async {
     await FormSheet.show<void>(
       context,
-      title: 'data.gov.in key',
+      title: tr('grp_market_key_sheet_title'),
       child: _KeyForm(repo: _repo, onSaved: () async {
         await _init();
       }),
@@ -1334,7 +1344,7 @@ class _MandiTabState extends State<_MandiTab> {
           children: [
             Expanded(
               child: Text(
-                _hasKey ? 'Mandi prices are kept on this phone and refresh when you open this tab.' : 'Wholesale mandi prices need your free data.gov.in key.',
+                _hasKey ? tr('grp_market_mandi_kept') : tr('grp_market_mandi_need_key'),
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
               ),
             ),
@@ -1342,7 +1352,7 @@ class _MandiTabState extends State<_MandiTab> {
             OutlinedButton.icon(
               onPressed: _openKeySheet,
               icon: Icon(_hasKey ? Icons.key_rounded : Icons.vpn_key_outlined, size: 18),
-              label: Text(_hasKey ? 'Key' : 'Set key'),
+              label: Text(_hasKey ? tr('grp_market_key_btn') : tr('grp_market_set_key_btn')),
             ),
           ],
         ),
@@ -1352,7 +1362,7 @@ class _MandiTabState extends State<_MandiTab> {
           key: ValueKey('mandi-state-${_state.text}'),
           initialValue: _mandiStates.contains(_state.text) ? _state.text : _mandiStates.first,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'State'),
+          decoration: InputDecoration(labelText: tr('grp_market_state')),
           items: [for (final s in _mandiStates) DropdownMenuItem(value: s, child: Text(s))],
           onChanged: (v) {
             if (v == null) return;
@@ -1361,7 +1371,7 @@ class _MandiTabState extends State<_MandiTab> {
           },
         ),
         const SizedBox(height: 14),
-        Text('Commodity', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12, fontWeight: FontWeight.w700)),
+        Text(tr('grp_market_commodity'), style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         // Pick one commodity.
         ListenableBuilder(
@@ -1384,11 +1394,11 @@ class _MandiTabState extends State<_MandiTab> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Vegetables, fruit and grains from government mandi data. Poultry is not available yet.',
+          tr('grp_market_mandi_note'),
           style: TextStyle(color: c.muted, fontSize: 11, height: 1.4),
         ),
         const SizedBox(height: 10),
-        if (_busy) Text('Updating mandi prices…', style: TextStyle(color: c.muted, fontSize: 12)),
+        if (_busy) Text(tr('grp_market_updating_mandi'), style: TextStyle(color: c.muted, fontSize: 12)),
         if (_message != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -1398,7 +1408,7 @@ class _MandiTabState extends State<_MandiTab> {
           MonovaCard(
             padding: const EdgeInsets.all(16),
             child: Text(
-              _hasKey ? 'No rows saved for this state and commodity yet. Press done in the fields above.' : 'Set your key to see mandi prices.',
+              _hasKey ? tr('grp_market_no_rows_saved') : tr('grp_market_set_key_to_see'),
               style: TextStyle(color: c.muted, height: 1.4),
             ),
           )
@@ -1425,8 +1435,8 @@ class _MandiTabState extends State<_MandiTab> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('${money(r.modalPrice!)} / quintal', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
-                            Text('${money(perKilogram(r.modalPrice!))} per kg', style: TextStyle(color: c.muted, fontSize: 12)),
+                            Text(trf('grp_market_per_quintal', {'price': money(r.modalPrice!)}), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+                            Text(trf('grp_market_per_kg', {'price': money(perKilogram(r.modalPrice!))}), style: TextStyle(color: c.muted, fontSize: 12)),
                           ],
                         ),
                       ],
@@ -1434,7 +1444,7 @@ class _MandiTabState extends State<_MandiTab> {
                   ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text('Modal price is the most common price that day. Source: $mandiSourceName.', style: TextStyle(color: c.muted, fontSize: 11, height: 1.4)),
+                  child: Text(trf('grp_market_modal_note', {'source': mandiSourceName}), style: TextStyle(color: c.muted, fontSize: 11, height: 1.4)),
                 ),
               ],
             ),
@@ -1471,7 +1481,7 @@ class _KeyFormState extends State<_KeyForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Get a free key from data.gov.in: sign in, then open your profile for the API key. It is kept only on this phone and is never part of the app.',
+          tr('grp_market_key_help'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
         ),
         const SizedBox(height: 12),
@@ -1481,7 +1491,7 @@ class _KeyFormState extends State<_KeyForm> {
           autocorrect: false,
           enableSuggestions: false,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'data.gov.in API key'),
+          decoration: InputDecoration(labelText: tr('grp_market_key_label')),
         ),
         const SizedBox(height: 12),
         Row(
@@ -1495,7 +1505,7 @@ class _KeyFormState extends State<_KeyForm> {
                         await widget.onSaved();
                         if (context.mounted) Navigator.of(context).pop();
                       },
-                child: const Text('Save key'),
+                child: Text(tr('grp_market_save_key')),
               ),
             ),
             const SizedBox(width: 10),
@@ -1505,7 +1515,7 @@ class _KeyFormState extends State<_KeyForm> {
                 await widget.onSaved();
                 if (context.mounted) Navigator.of(context).pop();
               },
-              child: const Text('Remove'),
+              child: Text(tr('grp_market_remove')),
             ),
           ],
         ),
@@ -1519,18 +1529,19 @@ class _KeyFormState extends State<_KeyForm> {
 class _CoverageTab extends StatelessWidget {
   const _CoverageTab();
 
+  // Keys of the title and text for each item (see grp_market_cov_*).
   static const _items = [
-    ('National gold and silver', 'Daily IBJA benchmark with history', true),
-    ('Jeweller quotes by city', 'Rates a shop quoted you, with its full final cost and history', true),
-    ('Mandi prices', 'Wholesale, by state and commodity, once you set your key', true),
-    ('City-wise published rates', 'Not in a free verified source. Planned as a paid city feed later', false),
-    ('Platinum', 'Not in the verified free feed yet', false),
-    ('Diamonds', 'No free daily benchmark. Needs a dealer quote', false),
-    ('Petrol and diesel', 'Needs a permitted source with city rates', false),
-    ('Grains, pulses and flour', 'Awaiting a verified source or community entries', false),
-    ('Vegetables and fruits', 'Awaiting a verified source or community entries', false),
-    ('Milk, dairy and oils', 'Awaiting a verified source or community entries', false),
-    ('Eggs, chicken and fish', 'Awaiting a verified source or community entries', false),
+    ('grp_market_cov_nat', 'grp_market_cov_nat_d', true),
+    ('grp_market_cov_quotes', 'grp_market_cov_quotes_d', true),
+    ('grp_market_cov_mandi', 'grp_market_cov_mandi_d', true),
+    ('grp_market_cov_city', 'grp_market_cov_city_d', false),
+    ('grp_market_cov_platinum', 'grp_market_cov_platinum_d', false),
+    ('grp_market_cov_diamonds', 'grp_market_cov_diamonds_d', false),
+    ('grp_market_cov_petrol', 'grp_market_cov_petrol_d', false),
+    ('grp_market_cov_grains', 'grp_market_cov_awaiting', false),
+    ('grp_market_cov_veg', 'grp_market_cov_awaiting', false),
+    ('grp_market_cov_dairy', 'grp_market_cov_awaiting', false),
+    ('grp_market_cov_eggs', 'grp_market_cov_awaiting', false),
   ];
 
   @override
@@ -1543,16 +1554,14 @@ class _CoverageTab extends StatelessWidget {
           minTileWidth: 220,
           tileHeight: 96,
           children: [
-            for (final r in _items) _CoverageTile(title: r.$1, text: r.$2, available: r.$3),
+            for (final r in _items) _CoverageTile(title: tr(r.$1), text: tr(r.$2), available: r.$3),
           ],
         ),
         const SizedBox(height: 10),
         MonovaCard(
           padding: const EdgeInsets.all(14),
           child: Text(
-            'Sources: India Bullion and Jewellers Association (IBJA), through snapdata.dev, for national gold and silver. '
-            'AGMARKNET, through data.gov.in, for mandi prices. Jeweller quotes are entered by you and are not verified by MONOVA. '
-            'The IBJA licence is "republished with attribution, no formal licence", so this app shows the source on every national rate.',
+            tr('grp_market_cov_sources'),
             style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
           ),
         ),

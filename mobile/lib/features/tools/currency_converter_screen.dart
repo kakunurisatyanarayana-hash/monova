@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/currency_calc.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 
 /// Currency converter for every currency the provider publishes. Rates come online once a day when the phone is
@@ -75,8 +76,8 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
       setState(() {
         _updating = false;
         _note = _online.isEmpty
-            ? 'No rates yet. Connect to the internet and tap Update, or type a rate.'
-            : 'Could not reach the internet. Using the rates saved on this phone.';
+            ? tr('fin_cur_no_rates')
+            : tr('fin_cur_offline');
       });
       return;
     }
@@ -120,32 +121,32 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
     final result = await showDialog<_RateEdit>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Rate for ${currencyName(code)}'),
+        title: Text(trf('fin_cur_rate_for', {'name': currencyName(code)})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Rupees for one $code. Your typed rate is used instead of the online one.',
+            Text(trf('fin_cur_rupees_one', {'code': code}),
                 style: TextStyle(color: context.monova.muted, fontSize: 13)),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(prefixText: '₹ ', labelText: 'Rupees per 1 $code'),
+              decoration: InputDecoration(prefixText: '₹ ', labelText: trf('fin_cur_rupees_per', {'code': code})),
             ),
           ],
         ),
         actions: [
           if (_typed.containsKey(code))
-            TextButton(onPressed: () => Navigator.pop(ctx, const _RateEdit.useOnline()), child: const Text('Use online rate')),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, const _RateEdit.useOnline()), child: Text(tr('fin_cur_use_online'))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('common_cancel'))),
           FilledButton(
             onPressed: () {
               final v = double.tryParse(controller.text.trim().replaceAll(',', ''));
               Navigator.pop(ctx, v == null || v <= 0 ? null : _RateEdit.typed(v));
             },
-            child: const Text('Save'),
+            child: Text(tr('common_save')),
           ),
         ],
       ),
@@ -156,12 +157,12 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
   }
 
   String _ago(DateTime? at) {
-    if (at == null) return 'never';
+    if (at == null) return tr('fin_cur_never');
     final d = DateTime.now().difference(at);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inHours < 1) return '${d.inMinutes} min ago';
-    if (d.inDays < 1) return '${d.inHours} h ago';
-    return '${d.inDays} days ago';
+    if (d.inMinutes < 1) return tr('fin_cur_just_now');
+    if (d.inHours < 1) return trf('fin_cur_min_ago', {'n': d.inMinutes});
+    if (d.inDays < 1) return trf('fin_cur_h_ago', {'n': d.inHours});
+    return trf('fin_cur_days_ago', {'n': d.inDays});
   }
 
   @override
@@ -178,23 +179,23 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
     ];
 
     return CalcPage(
-      title: 'Currency converter',
+      title: tr('fin_cur_title'),
       children: [
         _ConvertResult(
           amountLabel: '${_rateDigits.format(amount)} $_from',
           value: converted == null ? null : '${_twoDecimals.format(converted)} $_to',
-          rateLine: oneFrom == null ? 'Rate needed: type it under All rates.' : '1 $_from = ${_rateDigits.format(oneFrom)} $_to',
+          rateLine: oneFrom == null ? tr('fin_cur_rate_needed') : '1 $_from = ${_rateDigits.format(oneFrom)} $_to',
         ),
         const SizedBox(height: 12),
-        CalcBigInput(controller: _amount, label: 'Amount', prefix: '', onChanged: () => setState(() {})),
+        CalcBigInput(controller: _amount, label: tr('fin_amount'), prefix: '', onChanged: () => setState(() {})),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _CodeCard(label: 'From', code: _from, onTap: () => _pick(true))),
+            Expanded(child: _CodeCard(label: tr('fin_cur_from'), code: _from, onTap: () => _pick(true))),
             const SizedBox(width: 8),
-            IconButton.filledTonal(tooltip: 'Swap', onPressed: _swap, icon: const Icon(Icons.swap_horiz_rounded)),
+            IconButton.filledTonal(tooltip: tr('fin_cur_swap'), onPressed: _swap, icon: const Icon(Icons.swap_horiz_rounded)),
             const SizedBox(width: 8),
-            Expanded(child: _CodeCard(label: 'To', code: _to, onTap: () => _pick(false))),
+            Expanded(child: _CodeCard(label: tr('fin_cur_to'), code: _to, onTap: () => _pick(false))),
           ],
         ),
         const SizedBox(height: 12),
@@ -208,14 +209,14 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
               Expanded(
                 child: Text(
                   _loaded
-                      ? '${_onlineDate == null ? 'Online rates not fetched yet' : 'Rates for $_onlineDate'} · updated ${_ago(_fetchedAt)}\n$fxAttribution'
-                      : 'Loading rates…',
+                      ? '${trf('fin_cur_status', {'when': _onlineDate == null ? tr('fin_cur_not_fetched') : trf('fin_cur_rates_for', {'date': _onlineDate}), 'ago': _ago(_fetchedAt)})}\n$fxAttribution'
+                      : tr('fin_cur_loading'),
                   style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
                 ),
               ),
               TextButton(
                 onPressed: _updating ? null : () => _updateOnline(),
-                child: Text(_updating ? 'Updating…' : 'Update'),
+                child: Text(_updating ? tr('fin_cur_updating') : tr('fin_cur_update')),
               ),
             ],
           ),
@@ -225,14 +226,14 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
           Text(_note!, style: TextStyle(color: c.expense, fontWeight: FontWeight.w600, fontSize: 13)),
         ],
         const SizedBox(height: 20),
-        Text('All rates', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
+        Text(tr('fin_cur_all_rates'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 4),
-        Text('Rupees for one unit. Tap a rate to type your own; typed rates are marked.',
+        Text(tr('fin_cur_all_hint'),
             style: TextStyle(color: c.muted, fontSize: 12)),
         const SizedBox(height: 10),
         TextField(
           controller: _search,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search a currency'),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('fin_cur_search_cur')),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
@@ -355,10 +356,10 @@ class _RateRow extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(color: c.accentStart.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(99)),
-                child: Text('typed', style: TextStyle(color: c.accentStart, fontSize: 11, fontWeight: FontWeight.w700)),
+                child: Text(tr('fin_cur_typed'), style: TextStyle(color: c.accentStart, fontSize: 11, fontWeight: FontWeight.w700)),
               ),
             Text(
-              rupees == null ? 'no rate' : '₹ ${format.format(rupees)}',
+              rupees == null ? tr('fin_cur_no_rate') : '₹ ${format.format(rupees)}',
               style: TextStyle(color: rupees == null ? c.expense : c.ink, fontWeight: FontWeight.w700),
             ),
           ],
@@ -402,7 +403,7 @@ Future<String?> showCurrencyPicker(BuildContext context, String current, Map<Str
                   child: TextField(
                     controller: search,
                     autofocus: true,
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search code or name'),
+                    decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('fin_cur_search_code')),
                     onChanged: (_) => setSheet(() {}),
                   ),
                 ),
@@ -415,7 +416,7 @@ Future<String?> showCurrencyPicker(BuildContext context, String current, Map<Str
                       return ListTile(
                         selected: code == current,
                         title: Text('$code  ${currencyName(code)}'),
-                        trailing: Text(rupees == null ? 'no rate' : '₹ ${rupees.toStringAsFixed(2)}'),
+                        trailing: Text(rupees == null ? tr('fin_cur_no_rate') : '₹ ${rupees.toStringAsFixed(2)}'),
                         onTap: () => Navigator.pop(ctx, code),
                       );
                     },

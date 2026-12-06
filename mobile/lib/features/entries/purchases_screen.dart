@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/attachments.dart';
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -72,18 +73,18 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         await AttachmentStore.save([for (final a in all) if (a.ownerId != removed.id) a]);
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The purchase could not be saved. Please try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_purchases_save_err'))));
     }
   }
 
   Future<void> _add() async {
-    final result = await FormSheet.show<Purchase>(context, title: 'Add a purchase', child: const _PurchaseForm());
+    final result = await FormSheet.show<Purchase>(context, title: tr('ledger_purchases_add_title'), child: const _PurchaseForm());
     if (result == null) return;
     await _save([result, ..._items]);
   }
 
   Future<void> _edit(Purchase p) async {
-    final result = await FormSheet.show<Purchase>(context, title: 'Edit purchase', child: _PurchaseForm(initial: p));
+    final result = await FormSheet.show<Purchase>(context, title: tr('ledger_purchases_edit_title'), child: _PurchaseForm(initial: p));
     if (result == null) return;
     await _save([for (final x in _items) x.id == p.id ? result : x]);
   }
@@ -92,14 +93,14 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this purchase?'),
-        content: Text('"${p.name}", its receipts, its warranty reminder and its entry in Monova Finance will be removed from this device.'),
+        title: Text(tr('ledger_purchases_delete_q')),
+        content: Text(trf('ledger_purchases_delete_body', {'name': p.name})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('common_delete')),
           ),
         ],
       ),
@@ -111,8 +112,8 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   void _receipts(Purchase p) {
     FormSheet.show<void>(
       context,
-      title: 'Receipts for ${p.name}',
-      child: AttachmentsPanel(ownerId: p.id, kind: 'receipt', emptyText: 'No receipt yet. Take a photo of the bill or the warranty card.'),
+      title: trf('ledger_purchases_receipts_title', {'name': p.name}),
+      child: AttachmentsPanel(ownerId: p.id, kind: 'receipt', emptyText: tr('ledger_purchases_no_receipt')),
     );
   }
 
@@ -122,14 +123,14 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final today = DateTime.now();
     final open = openWarranties(_items, today);
     return Scaffold(
-      appBar: AppBar(title: const Text('Purchases and warranty')),
+      appBar: AppBar(title: Text(tr('ledger_purchases_title'))),
       floatingActionButton: _loaded && _error == null
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('Add'))
+          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('nav_add')))
           : null,
       body: !_loaded
           ? const LoadingBox()
           : _error != null
-              ? const EmptyState(icon: Icons.error_outline_rounded, title: 'Could not open purchases', message: 'Nothing has been changed. Close and open the page again.')
+              ? EmptyState(icon: Icons.error_outline_rounded, title: tr('ledger_purchases_open_err'), message: tr('ledger_purchases_open_msg'))
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                   children: [
@@ -142,8 +143,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                           Expanded(
                             child: Text(
                               open.isEmpty
-                                  ? 'No warranty is running right now.'
-                                  : '${open.length} ${open.length == 1 ? 'warranty is' : 'warranties are'} still running. The soonest ends ${_dmy(open.first.warrantyUntil!)}.',
+                                  ? tr('ledger_purchases_none_running')
+                                  : open.length == 1
+                                      ? trf('ledger_purchases_running_one', {'date': _dmy(open.first.warrantyUntil!)})
+                                      : trf('ledger_purchases_running_many', {'count': open.length, 'date': _dmy(open.first.warrantyUntil!)}),
                               style: TextStyle(color: c.ink, height: 1.4),
                             ),
                           ),
@@ -154,9 +157,9 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                     if (_items.isEmpty)
                       EmptyState(
                         icon: Icons.receipt_long_rounded,
-                        title: 'No purchases yet',
-                        message: 'Record what you bought, where, and the warranty. You will see when each one runs out, and get a reminder before.',
-                        actionLabel: 'Add the first purchase',
+                        title: tr('ledger_purchases_empty_title'),
+                        message: tr('ledger_purchases_empty_msg'),
+                        actionLabel: tr('ledger_purchases_add_first'),
                         onAction: _add,
                       )
                     else
@@ -205,7 +208,7 @@ class _PurchaseTile extends StatelessWidget {
                 Text(purchase.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
-                  '${purchase.retailer.isEmpty ? 'Shop not noted' : purchase.retailer} · ${_dmy(purchase.date)} · ${money(purchase.cents / 100)}',
+                  '${purchase.retailer.isEmpty ? tr('ledger_purchases_no_shop') : purchase.retailer} · ${_dmy(purchase.date)} · ${money(purchase.cents / 100)}',
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 8),
@@ -215,19 +218,19 @@ class _PurchaseTile extends StatelessWidget {
                   children: [
                     if (until != null)
                       _Chip(
-                        text: left! >= 0 ? 'Warranty: $left days left' : 'Warranty ended ${_dmy(until)}',
+                        text: left! >= 0 ? trf('ledger_purchases_days_left', {'days': left!}) : trf('ledger_purchases_ended', {'date': _dmy(until)}),
                         color: left >= 0 ? c.income : c.muted,
                       ),
-                    if (returnOpen) _Chip(text: 'Return by ${_dmy(returnBy)}', color: c.warning),
-                    if (purchase.recordSpend) _Chip(text: 'In Monova Finance', color: c.accentStart),
-                    if (purchase.remindWarranty && until != null && left! >= 0) _Chip(text: 'Reminder set', color: c.accentEnd),
+                    if (returnOpen) _Chip(text: trf('ledger_purchases_return_by', {'date': _dmy(returnBy)}), color: c.warning),
+                    if (purchase.recordSpend) _Chip(text: tr('ledger_purchases_in_finance'), color: c.accentStart),
+                    if (purchase.remindWarranty && until != null && left! >= 0) _Chip(text: tr('ledger_purchases_reminder_set'), color: c.accentEnd),
                   ],
                 ),
               ],
             ),
           ),
-          IconButton(tooltip: 'Receipts and documents', icon: Icon(Icons.receipt_outlined, color: c.accentStart), onPressed: onReceipts),
-          IconButton(tooltip: 'Delete', icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: onDelete),
+          IconButton(tooltip: tr('ledger_purchases_receipts_tip'), icon: Icon(Icons.receipt_outlined, color: c.accentStart), onPressed: onReceipts),
+          IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: onDelete),
         ],
       ),
     );
@@ -288,15 +291,15 @@ class _PurchaseFormState extends State<_PurchaseForm> {
     final warranty = int.tryParse(_warranty.text.trim()) ?? -1;
     final ret = int.tryParse(_returnDays.text.trim()) ?? -1;
     if (name.isEmpty) {
-      setState(() => _error = 'Name the item, for example "Ceiling fan".');
+      setState(() => _error = tr('ledger_purchases_name_req'));
       return;
     }
     if (amount == null || amount <= 0) {
-      setState(() => _error = 'Enter the amount paid.');
+      setState(() => _error = tr('ledger_purchases_amount_req'));
       return;
     }
     if (warranty < 0 || warranty > 120 || ret < 0 || ret > 365) {
-      setState(() => _error = 'Warranty is 0 to 120 months, and the return period is 0 to 365 days. Use 0 for none.');
+      setState(() => _error = tr('ledger_purchases_range_err'));
       return;
     }
     Navigator.of(context).pop(Purchase(
@@ -318,33 +321,33 @@ class _PurchaseFormState extends State<_PurchaseForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Item')),
+        TextField(controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_purchases_item'))),
         const SizedBox(height: 12),
-        TextField(controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Shop or website (optional)')),
+        TextField(controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_purchases_shop'))),
         const SizedBox(height: 12),
-        TextField(controller: _amount, textInputAction: TextInputAction.next, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: const InputDecoration(labelText: 'Amount paid', prefixText: '₹ ')),
+        TextField(controller: _amount, textInputAction: TextInputAction.next, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_amount_paid'), prefixText: '₹ ')),
         const SizedBox(height: 12),
-        DateSelector(label: 'Purchase date', value: _date, firstYear: 2000, onChanged: (d) => setState(() => _date = d)),
+        DateSelector(label: tr('ledger_purchases_date'), value: _date, firstYear: 2000, onChanged: (d) => setState(() => _date = d)),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: TextField(controller: _warranty, textInputAction: TextInputAction.next, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: const InputDecoration(labelText: 'Warranty (months)', helperText: '0 for none'))),
+            Expanded(child: TextField(controller: _warranty, textInputAction: TextInputAction.next, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_warranty'), helperText: tr('ledger_zero_none')))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _returnDays, textInputAction: TextInputAction.done, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: const InputDecoration(labelText: 'Return within (days)', helperText: '0 for none'))),
+            Expanded(child: TextField(controller: _returnDays, textInputAction: TextInputAction.done, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_return_within'), helperText: tr('ledger_zero_none')))),
           ],
         ),
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Record the money spent'),
-          subtitle: const Text('Adds it to your spending in Monova Finance.'),
+          title: Text(tr('ledger_purchases_record_spend')),
+          subtitle: Text(tr('ledger_purchases_record_spend_sub')),
           value: _recordSpend,
           onChanged: (v) => setState(() => _recordSpend = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Remind me before the warranty ends'),
-          subtitle: const Text('A reminder 30 days before the warranty runs out.'),
+          title: Text(tr('ledger_purchases_remind')),
+          subtitle: Text(tr('ledger_purchases_remind_sub')),
           value: _remind,
           onChanged: (v) => setState(() => _remind = v),
         ),
@@ -353,7 +356,7 @@ class _PurchaseFormState extends State<_PurchaseForm> {
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? 'Save purchase' : 'Save changes')),
+        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('ledger_save_new_purchase') : tr('ledger_save_changes'))),
       ],
     );
   }
