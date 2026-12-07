@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/local_store.dart';
+import '../../core/notify.dart';
+import '../../core/reminders.dart';
 import '../../core/panchang/calendar.dart';
 import '../../core/panchang/daily.dart';
 import '../../core/panchang/elements.dart';
@@ -524,6 +526,50 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         SnackBar(content: Text(text.isEmpty ? tr('cal_note_removed') : tr('cal_note_saved'))),
       );
     }
+  }
+
+  /// Saves the note and makes a reminder for it at a chosen time on the selected day. The reminder joins the
+  /// Reminders list and sounds as a device alert, the same as every other reminder.
+  Future<void> _remindMe() async {
+    final text = _noteController.text.trim();
+    final messenger = ScaffoldMessenger.of(context);
+    if (text.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('pscr_remind_needs_note'))));
+      return;
+    }
+    final picked = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
+    if (picked == null || !mounted) return;
+    final due = DateTime(_selected.year, _selected.month, _selected.day, picked.hour, picked.minute);
+    if (!due.isAfter(DateTime.now())) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('pscr_remind_past'))));
+      return;
+    }
+    await _saveNote();
+    final now = DateTime.now();
+    final firstLine = text.split('\n').first.trim();
+    final reminder = Reminder(
+      id: now.microsecondsSinceEpoch.toString(),
+      title: firstLine.length > 60 ? '${firstLine.substring(0, 60)}…' : firstLine,
+      notes: text,
+      dueAt: due,
+      route: '/tools/calendar',
+      createdAt: now,
+    );
+    if (reminderAlertsSupported) {
+      await requestReminderAlertPermission();
+    }
+    final all = await ReminderStore.load();
+    await ReminderStore.save([...all, reminder]);
+    await scheduleReminderAlert(reminder);
+    if (!mounted) return;
+    final hh = picked.hour.toString().padLeft(2, '0');
+    final mm = picked.minute.toString().padLeft(2, '0');
+    messenger.showSnackBar(SnackBar(
+      content: Text(trf('pscr_remind_saved', {
+        'date': '${numberText(due.day)} ${_monthShortName(due.month)}',
+        'time': numberText('$hh:$mm'),
+      })),
+    ));
   }
 
   void _select(DateTime d) {
@@ -1110,8 +1156,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           ),
         ),
         const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        // Wraps onto a second line on a narrow phone instead of running off the edge.
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 6,
           children: [
             if (saved)
               TextButton(
@@ -1121,6 +1170,11 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                 },
                 child: Text(tr('cal_delete_note')),
               ),
+            OutlinedButton.icon(
+              onPressed: _remindMe,
+              icon: const Icon(Icons.alarm_add_rounded, size: 18),
+              label: Text(tr('pscr_remind_me')),
+            ),
             FilledButton(onPressed: _saveNote, child: Text(tr('cal_save_note'))),
           ],
         ),
