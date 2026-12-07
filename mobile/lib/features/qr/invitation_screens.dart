@@ -376,7 +376,7 @@ Future<Uint8List> invitationPdf(Invitation inv) async {
         pw.SizedBox(height: 24),
         pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: payload, width: 180, height: 180),
         pw.SizedBox(height: 6),
-        pw.Text('Scan the code to see the invitation', style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
+        pw.Text(tr('qrs_pdf_scan'), style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700)),
       ],
     ),
   ));
@@ -484,7 +484,7 @@ class _InvitationFormState extends State<InvitationForm> {
           controller: _schedule,
           minLines: 3,
           maxLines: 6,
-          decoration: InputDecoration(labelText: tr('grp_invite_schedule'), hintText: '10:00 Muhurtham\n19:30 Dinner', alignLabelWithHint: true),
+          decoration: InputDecoration(labelText: tr('grp_invite_schedule'), hintText: tr('qrs_schedule_hint'), alignLabelWithHint: true),
         ),
         const SizedBox(height: 12),
         TextField(controller: _message, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr('grp_invite_message_opt'), alignLabelWithHint: true)),

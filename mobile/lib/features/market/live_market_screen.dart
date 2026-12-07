@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/i18n_ledger_extra.dart';
 import '../../core/local_store.dart';
 import '../../core/market/bullion_feed.dart';
 import '../../core/market/bullion_repository.dart';
@@ -87,7 +88,7 @@ class _MetalsTab extends StatefulWidget {
 
 class _MetalsTabState extends State<_MetalsTab> {
   static const _staleAfter = Duration(hours: 6);
-  static const _weights = [(1.0, '1 g'), (5.0, '5 g'), (10.0, '10 g'), (50.0, '50 g'), (100.0, '100 g'), (1000.0, '1 kg')];
+  static const _weights = [1.0, 5.0, 10.0, 50.0, 100.0, 1000.0];
   static const _purities = [('gold_24k', '24K'), ('gold_22k', '22K'), ('gold_18k', '18K')];
 
   late final BullionRepository _repo = widget.repository ?? BullionRepository();
@@ -356,7 +357,7 @@ class _MetalsTabState extends State<_MetalsTab> {
   Future<void> _openAddQuote(String productId) async {
     await FormSheet.show<void>(
       context,
-      title: trf('grp_market_add_quote_for', {'city': _city}),
+      title: trf('grp_market_add_quote_for', {'city': marketNameText(_city)}),
       child: _QuoteForm(
         city: _city,
         options: _options,
@@ -407,7 +408,7 @@ class _Header extends StatelessWidget {
           for (final s in _cities)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(label: Text(s == _nationalCity ? tr('grp_market_national') : s), selected: s == city, onSelected: (_) => onCity(s)),
+              child: ChoiceChip(label: Text(marketNameText(s)), selected: s == city, onSelected: (_) => onCity(s)),
             ),
         ],
       ),
@@ -461,7 +462,7 @@ class _RateCard extends StatelessWidget {
         ? trf('grp_market_quoted_on', {'shop': quote!.shop, 'date': dayLabel(quote!.quotedOn)})
         : city == _nationalCity
             ? tr('grp_market_national_benchmark')
-            : trf('grp_market_no_quote_city', {'city': city});
+            : trf('grp_market_no_quote_city', {'city': marketNameText(city)});
     return Material(
       color: c.glassFill,
       shape: RoundedRectangleBorder(
@@ -521,7 +522,7 @@ class _Calculator extends StatelessWidget {
   final ValueChanged<String> onPurity;
   final TextEditingController weight;
   final TextEditingController making;
-  final List<(double, String)> weights;
+  final List<double> weights;
   final bool quoteInUse;
   final VoidCallback onChanged;
   final ValueChanged<double> onWeight;
@@ -570,7 +571,7 @@ class _Calculator extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final w in weights)
-                ActionChip(label: Text(w.$2), onPressed: () => onWeight(w.$1)),
+                ActionChip(label: Text(marketWeightText(w)), onPressed: () => onWeight(w)),
             ],
           ),
           const SizedBox(height: 8),
@@ -628,7 +629,7 @@ class _ResultCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             quote != null
-                ? trf('grp_market_quote_note', {'city': city, 'shop': quote!.shop, 'date': dayLabel(quote!.quotedOn)})
+                ? trf('grp_market_quote_note', {'city': marketNameText(city), 'shop': quote!.shop, 'date': dayLabel(quote!.quotedOn)})
                 : nationalDate == null
                     ? tr('grp_market_estimate_only')
                     : trf('grp_market_national_for', {'date': dayLabel(nationalDate!)}),
@@ -695,7 +696,7 @@ class _QuotesCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(trf('grp_market_quotes_in', {'label': label, 'city': city}), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                child: Text(trf('grp_market_quotes_in', {'label': label, 'city': marketNameText(city)}), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
               FilledButton.icon(
                 onPressed: onAdd,
@@ -707,7 +708,7 @@ class _QuotesCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (list.isEmpty)
             Text(
-              trf('grp_market_no_quotes', {'city': city}),
+              trf('grp_market_no_quotes', {'city': marketNameText(city)}),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
             )
           else
@@ -1363,7 +1364,7 @@ class _MandiTabState extends State<_MandiTab> {
           initialValue: _mandiStates.contains(_state.text) ? _state.text : _mandiStates.first,
           isExpanded: true,
           decoration: InputDecoration(labelText: tr('grp_market_state')),
-          items: [for (final s in _mandiStates) DropdownMenuItem(value: s, child: Text(s))],
+          items: [for (final s in _mandiStates) DropdownMenuItem(value: s, child: Text(marketNameText(s)))],
           onChanged: (v) {
             if (v == null) return;
             _state.text = v;
@@ -1382,7 +1383,7 @@ class _MandiTabState extends State<_MandiTab> {
             children: [
               for (final name in _mandiCommodities)
                 ChoiceChip(
-                  label: Text(name),
+                  label: Text(marketNameText(name)),
                   selected: _commodity.text == name,
                   onSelected: (_) {
                     _commodity.text = name;

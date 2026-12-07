@@ -20,6 +20,7 @@ import '../../core/rate_presets.dart';
 import 'ledger_extras.dart';
 import 'settle_preview.dart';
 import '../../core/ui/monova_components.dart';
+import '../../core/i18n_ledger_extra.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
@@ -917,7 +918,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${dayLabel(b.date)} · ${b.billerName.isEmpty ? b.description : b.billerName}',
+                      '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -949,7 +950,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${dayLabel(p.date)} · ${p.note.isEmpty ? tr('ledger_led_payment_word') : p.note}',
+                          '${dayLabel(p.date)} · ${p.note.isEmpty ? tr('ledger_led_payment_word') : ledgerNoteText(p.note)}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         Text(
@@ -1027,7 +1028,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${dayLabel(b.bill.date)} · ${b.bill.billerName.isEmpty ? b.bill.description : b.bill.billerName}',
+                          '${dayLabel(b.bill.date)} · ${b.bill.billerName.isEmpty ? creditDescriptionText(b.bill.description) : b.bill.billerName}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -1139,7 +1140,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   /// The biller (or description) of the bill with this id, or null when no such bill exists.
   String? _billNameFor(CreditAccount account, String billId) {
     for (final b in account.bills) {
-      if (b.id == billId) return b.billerName.isEmpty ? b.description : b.billerName;
+      if (b.id == billId) return b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName;
     }
     return null;
   }
@@ -1191,8 +1192,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           for (final b in day.bills)
             _entryRow(
               title: b.billerName.isEmpty
-                  ? (b.description.isEmpty ? tr('ledger_led_bill_word') : b.description)
-                  : '${b.billerName}${b.description.isEmpty ? '' : ' - ${b.description}'}',
+                  ? (b.description.isEmpty ? tr('ledger_led_bill_word') : creditDescriptionText(b.description))
+                  : '${b.billerName}${b.description.isEmpty ? '' : ' - ${creditDescriptionText(b.description)}'}',
               notes: b.notes,
               amount: '+ ${money(b.finalCents / 100)}',
               color: c.expense,
@@ -1201,7 +1202,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
             ),
           for (final p in day.payments)
             _entryRow(
-              title: p.note.isEmpty ? tr('ledger_led_payment_word') : trf('ledger_led_payment_note', {'n': p.note}),
+              title: p.note.isEmpty ? tr('ledger_led_payment_word') : trf('ledger_led_payment_note', {'n': ledgerNoteText(p.note)}),
               notes: p.note.isEmpty ? '' : '',
               amount: '- ${money(p.cents / 100)}',
               color: c.income,
@@ -1851,7 +1852,7 @@ class _PaymentFormState extends State<_PaymentForm> {
                 DropdownMenuItem(
                   value: b.id,
                   child: Text(
-                    '${dayLabel(b.date)} · ${b.billerName.isEmpty ? b.description : b.billerName} · ${money(b.finalCents / 100)}',
+                    '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -2241,7 +2242,7 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
                   DropdownMenuItem(
                     value: b.id,
                     child: Text(
-                      '${dayLabel(b.date)} · ${b.billerName.isEmpty ? b.description : b.billerName} · ${money(b.finalCents / 100)}',
+                      '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -2322,7 +2323,7 @@ class _BillDetail extends StatelessWidget {
           _line(tr('ledger_led_cust_or_sup'), name, c),
           _line(
             tr('ledger_led_what_bought'),
-            bill.description.isEmpty ? '-' : bill.description,
+            bill.description.isEmpty ? '-' : creditDescriptionText(bill.description),
             c,
           ),
           _line(tr('ledger_led_bill_amount'), money(bill.finalCents / 100), c),

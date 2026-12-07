@@ -5,6 +5,7 @@ import '../../core/ledger_activity.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../core/i18n.dart';
+import '../../core/i18n_ledger_extra.dart';
 
 /// Everything added, edited, deleted or settled for customers, newest first, with who did it and the reason given.
 class LedgerActivityScreen extends StatefulWidget {
@@ -98,7 +99,7 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(e.label, style: const TextStyle(fontSize: 13)),
+                        Text(ledgerActivityLabelText(e.label), style: const TextStyle(fontSize: 13)),
                         const SizedBox(height: 4),
                         Text(
                           trf('ledger_act_by_at', {'who': e.who, 'time': _time(e.at)}),

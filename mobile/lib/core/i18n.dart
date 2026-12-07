@@ -4,6 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'i18n_indic.dart';
 import 'i18n_auth.dart';
 import 'i18n_calendar.dart';
+import 'i18n_festival_notes.dart';
+import 'i18n_festivals.dart';
+import 'i18n_panchang_a.dart';
+import 'i18n_panchang_b.dart';
+import 'i18n_panchang_help.dart';
+import 'i18n_panchang_screen.dart';
+import 'i18n_qr_shell.dart';
+import 'i18n_home_misc.dart';
+import 'i18n_voice.dart';
+import 'i18n_property_ui.dart';
+import 'i18n_ledger_extra.dart';
 import 'i18n_core_home.dart';
 import 'i18n_misc.dart';
 import 'i18n_farm.dart';
@@ -132,7 +143,49 @@ const screenTables = <Map<String, Map<AppLang, String>>>[
   authStrings,
   miscStrings,
   calendarStrings,
+  festivalNameStrings,
+  festivalNoteStrings,
+  panchangTermsAStrings,
+  panchangTermsBStrings,
+  panchangHelpStrings,
+  panchangScreenStrings,
+  qrShellStrings,
+  homeMiscStrings,
+  voiceStrings,
+  propertyUiStrings,
+  ledgerExtraStrings,
 ];
+
+/// Digits in each language's own script. Tamil and English keep the usual 0–9.
+const _nativeDigits = <AppLang, String>{
+  AppLang.hi: '०१२३४५६७८९',
+  AppLang.mr: '०१२३४५६७८९',
+  AppLang.te: '౦౧౨౩౪౫౬౭౮౯',
+  AppLang.bn: '০১২৩৪৫৬৭৮৯',
+  AppLang.as: '০১২৩৪৫৬৭৮৯',
+  AppLang.kn: '೦೧೨೩೪೫೬೭೮೯',
+  AppLang.ml: '൦൧൨൩൪൫൬൭൮൯',
+  AppLang.gu: '૦૧૨૩૪૫૬૭૮૯',
+  AppLang.pa: '੦੧੨੩੪੫੬੭੮੯',
+  AppLang.or: '୦୧୨୩୪୫୬୭୮୯',
+  AppLang.ur: '۰۱۲۳۴۵۶۷۸۹',
+};
+
+/// Shows the ASCII digits in [text] in the current language's digits (for example 2083 in Hindi is २०८३).
+/// Only digits change; letters, punctuation and separators stay as they are.
+String localDigits(String text) {
+  final digits = _nativeDigits[currentLang];
+  if (digits == null) return text;
+  final out = StringBuffer();
+  for (final ch in text.runes) {
+    if (ch >= 0x30 && ch <= 0x39) {
+      out.write(digits[ch - 0x30]);
+    } else {
+      out.writeCharCode(ch);
+    }
+  }
+  return out.toString();
+}
 
 /// Like [tr], then fills in `{name}` placeholders from [args], for sentences that carry a value.
 String trf(String key, Map<String, Object?> args) {

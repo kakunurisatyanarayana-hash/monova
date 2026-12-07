@@ -16,6 +16,7 @@ import '../../core/panchang/festivals/traditions.dart';
 import '../../core/theme.dart';
 import '../../shared/calendar_nav.dart';
 import '../../core/i18n.dart';
+import 'panchang_text.dart';
 
 /// Festival icons, chosen by what the day is. Fasting and moon days use a different colour from festivals.
 /// One emoji per festival, chosen for what people recognise it by. Festivals that share an image
@@ -311,11 +312,11 @@ String? _termHelp(String term) {
     case 'Moonset':
     case 'Brahma':
     case 'Abhijit':
-      return tr('cal_help_${term.toLowerCase()}');
+      return tr('pan_help_${term.toLowerCase()}');
     case 'Rahu':
     case 'Yamagandam':
     case 'Gulika':
-      return trf('cal_help_avoid', {'name': _termLabel(term)});
+      return tr('pan_help_${term.toLowerCase()}');
   }
   return null;
 }
@@ -329,25 +330,6 @@ const panchangLocation = PanchangLocation(
 );
 
 const _notesKey = 'panchang_notes';
-
-/// Plain-language explanations shown on hover for each Panchang term.
-const panchangGlossary = <String, String>{
-  'Tithi': 'Lunar day: one thirtieth of a lunar month. "Ends at" is when the next tithi begins.',
-  'Nakshatra': 'Lunar mansion: the star group the Moon is passing through. "Ends at" is when it changes.',
-  'Yoga': 'Combined longitude of Sun and Moon. "Ends at" is when the next yoga begins.',
-  'Karana': 'Half a tithi. "Ends at" is when the next karana begins.',
-  'Sunrise': 'Local sunrise time.',
-  'Sunset': 'Local sunset time.',
-  'Moonrise': 'Local moonrise time.',
-  'Moonset': 'Local moonset time.',
-  'Brahma': 'Brahma Muhurtham: a quiet pre-dawn period, about 96 to 48 minutes before sunrise, traditionally used for prayer.',
-  'Abhijit': 'Abhijit Muhurtham: the middle of the day, traditionally considered auspicious for new beginnings.',
-  'Rahu': 'Rahu Kalam: a period traditionally avoided for starting new work.',
-  'Yamagandam':
-      'Yamagandam: a period traditionally avoided for starting new work.',
-  'Gulika':
-      'Gulika Kalam: a period traditionally avoided for starting new work.',
-};
 
 /// One observance on one civil day, from either the Hindu rules or another tradition.
 class _Entry {
@@ -564,7 +546,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       for (final o in festivals)
         _Entry(
           id: o.rule.id,
-          name: o.rule.name,
+          name: festivalNameText(o.rule.id, o.rule.name),
           tradition: o.rule.tradition,
           date: o.civilDate,
           tithiOnly: _tithiOnly.contains(o.rule.id),
@@ -574,7 +556,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         if (t.date.month == _month.month)
           _Entry(
             id: t.festival.id,
-            name: t.festival.name,
+            name: festivalNameText(t.festival.id, t.festival.name),
             tradition: t.festival.tradition,
             date: t.date,
             tithiOnly: false,
@@ -644,7 +626,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       children: [
         for (final t in traditionOrder)
           _TraditionChip(
-            label: traditionLabels[t] ?? t,
+            label: traditionText(t, traditionLabels[t] ?? t),
             color: traditionColor(t),
             on: _show[t] ?? true,
             muted: c.muted,
@@ -667,7 +649,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final today = _today();
     final c = context.monova;
     final cells = <Widget>[
-      for (final w in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+      for (final w in [for (var i = 0; i < 7; i++) tr('pscr_wd_$i')])
         Center(
           child: Text(
             w,
@@ -787,7 +769,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                             : null,
                       ),
                       child: Text(
-                        '${d.day}',
+                        numberText(d.day),
                         style: TextStyle(
                           color: fg,
                           fontWeight: selected || isToday
@@ -834,7 +816,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
 
   String _tooltip(DateTime d, List<_Entry> entries, bool hasNote) {
     final lines = <String>[
-      '${_weekdayName(d)}, ${d.day} ${_monthShortName(d.month)}',
+      '${_weekdayName(d)}, ${numberText(d.day)} ${_monthShortName(d.month)}',
     ];
     for (final e in entries) {
       lines.add(e.label);
@@ -892,10 +874,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final h = info.hindu;
     final d = _selected;
     final tiles = <(String, String)>[
-      ('Tithi', trf('cal_ends_at', {'name': Elements.tithiName(h.tithi), 'time': _till(p.tithis)})),
-      ('Nakshatra', trf('cal_ends_at', {'name': _first(p.nakshatras), 'time': _till(p.nakshatras)})),
-      ('Yoga', trf('cal_ends_at', {'name': _first(p.yogas), 'time': _till(p.yogas)})),
-      ('Karana', trf('cal_ends_at', {'name': _first(p.karanas), 'time': _till(p.karanas)})),
+      ('Tithi', trf('cal_ends_at', {'name': tithiPeriodText(h.tithi), 'time': _till(p.tithis)})),
+      ('Nakshatra', trf('cal_ends_at', {'name': _first(p.nakshatras, (e) => nakshatraText(e.index, e.name)), 'time': _till(p.nakshatras)})),
+      ('Yoga', trf('cal_ends_at', {'name': _first(p.yogas, (e) => yogaText(e.index, e.name)), 'time': _till(p.yogas)})),
+      ('Karana', trf('cal_ends_at', {'name': _first(p.karanas, (e) => karanaText(e.name, e.name)), 'time': _till(p.karanas)})),
       ('Sunrise', _hm(p.sunrise, p)),
       ('Sunset', _hm(p.sunset, p)),
       ('Moonrise', p.moonrise == null ? '–' : _hm(p.moonrise!, p)),
@@ -920,7 +902,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         Row(
           children: [
             Text(
-              '${d.day}',
+              numberText(d.day),
               style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w800,
@@ -931,7 +913,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${_weekdayName(d)}\n${_monthShortName(d.month)} ${d.year}',
+                '${_weekdayName(d)}\n${_monthShortName(d.month)} ${numberText(d.year)}',
                 style: TextStyle(color: c.muted, height: 1.2, fontSize: 13),
               ),
             ),
@@ -946,7 +928,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '${h.amantaName} · ${h.paksha}',
+                  '${amantaLabel(h.amantaName)} · ${paksha(h.paksha == 'Shukla')}',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: scheme.onPrimaryContainer,
@@ -960,7 +942,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          trf('cal_samvat', {'vara': p.vara, 'v': h.vikramSamvat, 's': h.shakaSamvat}),
+          trf('cal_samvat', {'vara': varaLabel(p.vara), 'v': numberText(h.vikramSamvat), 's': numberText(h.shakaSamvat)}),
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
         const SizedBox(height: 8),
@@ -979,7 +961,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           for (final k in muhurtaOrder)
             if (p.muhurtas[k] != null)
               (
-                k.replaceAll(' Muhurtham', '').replaceAll(' Kalam', ''),
+                _termLabel(k.replaceAll(' Muhurtham', '').replaceAll(' Kalam', '')),
                 '${_hm(p.muhurtas[k]!.start, p)}–${_hm(p.muhurtas[k]!.end, p)}',
               ),
         ]),
@@ -1000,7 +982,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final photo = festivalPhotos[first];
     final names = [for (final e in entries) e.name].join(' · ');
     final subtitle =
-        trf('cal_dates_unverified', {'date': '${_weekdayName(d)}, ${d.day} ${_monthShortName(d.month)} ${d.year}'});
+        trf('cal_dates_unverified', {'date': '${_weekdayName(d)}, ${numberText(d.day)} ${_monthShortName(d.month)} ${numberText(d.year)}'});
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1175,7 +1157,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                       ),
                     ),
                     Text(
-                      '${e.date.day} ${_monthShortName(e.date.month)}',
+                      '${numberText(e.date.day)} ${_monthShortName(e.date.month)}',
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                   ],
@@ -1280,17 +1262,17 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     );
   }
 
-  static String _first(List<ElementPeriod> l) => l.isEmpty ? '–' : l.first.name;
+  static String _first(List<ElementPeriod> l, String Function(ElementPeriod) label) => l.isEmpty ? '–' : label(l.first);
 
   static String _till(List<ElementPeriod> l) {
     if (l.isEmpty) return '–';
     final t = l.first.end.add(panchangLocation.utcOffset);
-    return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return '${numberText(t.hour.toString().padLeft(2, '0'))}:${numberText(t.minute.toString().padLeft(2, '0'))}';
   }
 
   static String _hm(DateTime utc, DailyPanchang p) {
     final t = utc.add(p.location.utcOffset);
-    return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return '${numberText(t.hour.toString().padLeft(2, '0'))}:${numberText(t.minute.toString().padLeft(2, '0'))}';
   }
 }
 

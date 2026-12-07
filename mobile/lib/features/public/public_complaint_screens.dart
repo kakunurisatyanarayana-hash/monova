@@ -105,7 +105,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
       setState(() {
         _loading = false;
         if (data != null) {
-          _hostelName = '${data['name'] ?? _hostelName ?? 'Hostel'}';
+          _hostelName = '${data['name'] ?? _hostelName ?? tr('prop_v_hostel')}';
           _ownerUid = '${data['ownerUid'] ?? ''}';
           _rooms = hostelRoomsFromStore(data['rooms']);
           if (_room.isEmpty && _rooms.isNotEmpty) _room = _rooms.first.number;
@@ -120,7 +120,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
   bool get _directAvailable =>
       widget.code.isNotEmpty && _ownerUid != null && _ownerUid!.isNotEmpty;
 
-  String get _hostel => _hostelName ?? 'the hostel';
+  String get _hostel => _hostelName ?? tr('hm_the_hostel');
 
   Future<void> _sendWhatsApp() async {
     final problem = publicComplaintProblem(

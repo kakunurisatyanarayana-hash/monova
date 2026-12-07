@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
+import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../services/services_screen.dart';
@@ -25,7 +26,7 @@ class AllFeaturesCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Everything in MONOVA',
+            tr('hm_everything_in_monova'),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           for (final section in sections) ...[

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/cloud_sync.dart';
 import '../../core/hostel_publish.dart';
+import '../../core/i18n.dart';
 import '../../core/property_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -45,34 +46,34 @@ class _OnboardingCardState extends State<OnboardingCard> {
     final firstId = book.properties.isEmpty ? null : book.properties.first.id;
     final steps = <_Step>[
       _Step(
-        'Add a property',
+        tr('prop_add_property'),
         firstId != null,
         widget.onAddProperty,
-        'The hotel, hostel, PG or flat you manage.',
+        tr('propui_step_property_hint'),
       ),
       _Step(
-        'Add floors and rooms',
+        tr('propui_step_rooms_label'),
         book.rooms.isNotEmpty,
         firstId == null ? null : () => context.push('/property/$firstId'),
-        'Rooms and how many people share each one.',
+        tr('propui_step_rooms_hint'),
       ),
       _Step(
-        'Add tenants',
+        tr('propui_step_tenants_label'),
         book.persons.any((p) => !p.isOwner),
         firstId == null ? null : () => context.push('/property/$firstId'),
-        'People who stay, so rent and messages can be sent.',
+        tr('propui_step_tenants_hint'),
       ),
       _Step(
-        'Publish the complaint form',
+        tr('propui_step_form_label'),
         _hostelOn,
         firstId == null ? null : () => context.push('/property/$firstId/hub'),
-        'Lets tenants send complaints from the room QR code straight to this app, as well as through WhatsApp. Optional.',
+        tr('propui_step_form_hint'),
       ),
       _Step(
-        'Sign in the owner account',
+        tr('propui_step_signin_label'),
         OwnerAccount.user?.emailVerified ?? false,
         () => context.push('/owner-account'),
-        'Needed only to receive those direct complaints on this phone. Verify your email once.',
+        tr('propui_step_signin_hint'),
       ),
     ];
     final done = steps.where((s) => s.done).length;
@@ -83,7 +84,7 @@ class _OnboardingCardState extends State<OnboardingCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Get started · $done of ${steps.length} done',
+            trf('propui_onb_title', {'done': done, 'total': steps.length}),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),

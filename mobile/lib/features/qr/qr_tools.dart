@@ -46,7 +46,7 @@ class QrHubScreen extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('Monova QR')),
+      appBar: AppBar(title: Text(tr('ledger_svc_sec_qr'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -133,7 +133,7 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Lat ${_point!.latitude.toStringAsFixed(5)}, Lng ${_point!.longitude.toStringAsFixed(5)}',
+                trf('qrs_lat_lng', {'lat': _point!.latitude.toStringAsFixed(5), 'lng': _point!.longitude.toStringAsFixed(5)}),
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
             ),

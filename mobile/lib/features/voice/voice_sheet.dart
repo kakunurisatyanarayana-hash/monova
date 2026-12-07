@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/agri/farm_store_json.dart';
 import '../../core/i18n.dart';
+import '../../core/i18n_voice.dart';
 import '../../core/property_store.dart';
 import '../../core/voice/assistant_engine.dart';
 import '../../core/voice/assistant_model.dart';
@@ -54,13 +55,6 @@ class VoiceSheet extends StatefulWidget {
 }
 
 class _VoiceSheetState extends State<VoiceSheet> {
-  static const _languageNames = {
-    'as': 'Assamese', 'bn': 'Bengali', 'en': 'English', 'fr': 'French',
-    'de': 'German', 'gu': 'Gujarati', 'hi': 'Hindi', 'kn': 'Kannada',
-    'ml': 'Malayalam', 'mr': 'Marathi', 'or': 'Odia', 'pa': 'Punjabi',
-    'es': 'Spanish', 'ta': 'Tamil', 'te': 'Telugu', 'ur': 'Urdu',
-  };
-
   final _text = TextEditingController();
   List<String> _languages = ['en-IN', 'hi-IN', 'te-IN'];
 
@@ -90,7 +84,7 @@ class _VoiceSheetState extends State<VoiceSheet> {
 
   String _languageLabel(String id) {
     final parts = id.replaceAll('_', '-').split('-');
-    final name = _languageNames[parts.first];
+    final name = voiceLanguageName(parts.first);
     return name == null ? id : '$name ($id)';
   }
 

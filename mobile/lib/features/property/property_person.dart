@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/contacts_picker.dart';
 import '../../core/format.dart';
+import '../../core/i18n_property_ui.dart';
 import '../../core/property_money.dart';
 import '../../core/property_store.dart';
 import '../../core/theme.dart';
@@ -263,7 +264,7 @@ class _PersonFormState extends State<PersonForm> {
           decoration: InputDecoration(labelText: tr('prop_person_role')),
           items: [
             for (final r in personRoles)
-              DropdownMenuItem(value: r, child: Text(propLabel(r))),
+              DropdownMenuItem(value: r, child: Text(personRoleText(r))),
           ],
           onChanged: (v) => setState(() => _role = v ?? _role),
         ),
@@ -380,7 +381,7 @@ class _SavedPicker extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '${propLabel(p.role)} · ${p.phone}',
+                        '${personRoleText(p.role)} · ${p.phone}',
                         style: TextStyle(color: c.muted, fontSize: 12),
                       ),
                     ],
@@ -692,7 +693,7 @@ class _PersonScreenState extends State<PersonScreen> {
                             ),
                           ),
                           Text(
-                            '${propLabel(p.role)}${property == null ? '' : ' · ${property.name}'}',
+                            '${personRoleText(p.role)}${property == null ? '' : ' · ${property.name}'}',
                             style: TextStyle(color: c.muted, fontSize: 12),
                           ),
                         ],

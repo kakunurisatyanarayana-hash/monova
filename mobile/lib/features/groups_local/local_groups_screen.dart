@@ -274,7 +274,7 @@ class _GroupFormState extends State<_GroupForm> {
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             labelText: tr('grp_local_people'),
-            hintText: 'Asha, Ravi, Meena',
+            hintText: tr('hm_people_hint'),
             helperText: tr('grp_local_people_help'),
             alignLabelWithHint: true,
           ),

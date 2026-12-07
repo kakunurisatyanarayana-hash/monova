@@ -173,7 +173,7 @@ class _WorkspaceDashboardState extends State<WorkspaceDashboard> {
         ],
         const SizedBox(height: 14),
         Center(
-          child: TextButton(onPressed: () => context.push('/services'), child: const Text('All services')),
+          child: TextButton(onPressed: () => context.push('/services'), child: Text(tr('nav_all_services'))),
         ),
       ],
     );
