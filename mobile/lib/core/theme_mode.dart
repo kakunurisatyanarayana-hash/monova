@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'i18n.dart';
 import 'local_store.dart';
 
 const themeKey = 'monova.theme';
@@ -37,7 +38,7 @@ final themeModeProvider = NotifierProvider<ThemeController, ThemeMode>(ThemeCont
 
 /// Short label for each theme choice, shown in menus.
 String themeLabel(ThemeMode mode) => switch (mode) {
-      ThemeMode.light => 'Light',
-      ThemeMode.dark => 'Dark',
-      ThemeMode.system => 'Device',
+      ThemeMode.light => tr('theme_light'),
+      ThemeMode.dark => tr('theme_dark'),
+      ThemeMode.system => tr('theme_device'),
     };

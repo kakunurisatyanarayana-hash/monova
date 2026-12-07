@@ -29,7 +29,7 @@ const _festivalEmoji = <String, String>{
   'govardhan_puja': '⛰️', 'gudi_padwa': '🚩', 'guru_purnima': '🙏', 'hanuman_jayanti': '🐒',
   'holi': '🎨', 'janmashtami': '🪈', 'kalabhairav_jayanti': '🐕', 'kanuma': '🐄',
   'kartika_purnima': '🕯️', 'karva_chauth': '🌜', 'maha_shivaratri': '🔱', 'masik_shivaratri': '🌘',
-  'mahalaya_amavasya': '🍚', 'makar_sankranti': '☀️', 'nag_panchami': '🐍', 'narasimha_jayanti': '🦁',
+  'mahalaya_amavasya': '🍚', 'makar_sankranti': '🪁', 'valentines_day': '💘', 'april_fools': '🃏', 'labour_day': '✊', 'halloween': '🎃', 'nag_panchami': '🐍', 'narasimha_jayanti': '🦁',
   'navaratri': '💃', 'pradosham': '🐂', 'purnima': '🌕', 'raksha_bandhan': '🪢',
   'ram_navami': '🏹', 'ratha_saptami': '🛞', 'sankashti_chaturthi': '🌒', 'tulsi_pujan_diwas': '🪴',
   'ugadi': '🌱', 'vaikuntha_ekadashi': '🌌','vaisakhi': '🌾', 'vasant_panchami': '🦢',
@@ -892,7 +892,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     ];
     final mainEntries = [
       for (final e in dayEntries)
-        if (!e.tithiOnly) e,
+        e,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1123,7 +1123,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     final scheme = Theme.of(context).colorScheme;
     final inMonth = [
       for (final e in entries)
-        if (!e.tithiOnly) e,
+        e,
     ];
     if (inMonth.isEmpty) return const SizedBox.shrink();
     return CalcCard(

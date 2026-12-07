@@ -43,13 +43,13 @@ class HomeScreen extends ConsumerWidget {
     return Column(children: [
       ListTile(
         leading: Icon(role.icon),
-        title: Text(trf('home_dashboard_of', {'role': role.label})),
+        title: Text(trf('home_dashboard_of', {'role': role.text})),
         trailing: PopupMenuButton<Workspace>(
           tooltip: tr('home_change_dashboard'),
           icon: const Icon(Icons.tune),
           initialValue: role,
           onSelected: (role) => selectWorkspace(ref, role),
-          itemBuilder: (_) => [for (final option in Workspace.values) PopupMenuItem(value: option, child: Text(option.label))],
+          itemBuilder: (_) => [for (final option in Workspace.values) PopupMenuItem(value: option, child: Text(option.text))],
         ),
       ),
       Expanded(child: role == Workspace.personal ? const _PersonalHome() : WorkspaceDashboard(role: role)),
@@ -885,11 +885,6 @@ class _QuickActions extends StatelessWidget {
       runSpacing: 8,
       children: [
         _ActionCircle(
-          icon: Icons.call_split_rounded,
-          label: tr('shell_split'),
-          onTap: () => context.push('/tools/split'),
-        ),
-        _ActionCircle(
           icon: Icons.menu_book_rounded,
           label: tr('nav_credit_book'),
           onTap: () => context.push('/ledger'),
@@ -968,11 +963,6 @@ class _FreeToolsGrid extends StatelessWidget {
       icon: Icons.request_quote_rounded,
       label: tr('home_tool_tax'),
       route: '/tools/tax',
-    ),
-    (
-      icon: Icons.call_split_rounded,
-      label: tr('shell_split_bill'),
-      route: '/tools/split',
     ),
     (
       icon: Icons.calculate_outlined,

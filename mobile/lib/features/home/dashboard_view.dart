@@ -145,11 +145,6 @@ class _DashboardViewState extends State<DashboardView> {
       c,
       title: tr('home_split_balances'),
       subtitle: tr('home_split_sub'),
-      action: TextButton.icon(
-        onPressed: () => context.push('/tools/split'),
-        icon: const Icon(Icons.add_circle_outline, size: 18),
-        label: Text(tr('shell_split_bill')),
-      ),
       child: Text(
         _splitBills == 0 ? tr('home_no_split_bills') : trf('home_n_split_bills_saved', {'n': _splitBills}),
         style: TextStyle(color: c.muted),
@@ -207,8 +202,6 @@ class _DashboardViewState extends State<DashboardView> {
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: action(Icons.call_split_rounded, tr('shell_split_bill'), '/tools/split')),
-          const SizedBox(width: 8),
           Expanded(child: action(Icons.lock_rounded, tr('home_open_vault'), '/vault-hub')),
         ]),
         const SizedBox(height: 8),

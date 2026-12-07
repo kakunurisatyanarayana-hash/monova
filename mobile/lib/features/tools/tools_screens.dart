@@ -112,12 +112,6 @@ class ToolsScreen extends ConsumerWidget {
             subtitle: tr('fin_tools_clocks_s'),
             onTap: () => context.push('/tools/clocks'),
           ),
-          _ToolTile(
-            icon: Icons.call_split_rounded,
-            title: tr('fin_tools_split_t'),
-            subtitle: tr('fin_tools_split_s'),
-            onTap: () => context.push('/tools/split'),
-          ),
           SectionTitle(tr('fin_tools_sec_health')),
           _ToolTile(
             icon: Icons.favorite_rounded,
@@ -354,9 +348,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
     loadProfile().then((p) {
       if (p != null && mounted && _names.first.text.trim().isEmpty) _names.first.text = p.name;
     });
-    GroupStore.load().then((groups) {
-      if (mounted) setState(() => _groups = groups);
-    });
+    _loadGroups();
     BillStore.load().then((bills) {
       if (!mounted) return;
       setState(() {
@@ -443,6 +435,28 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
       }
     });
   }
+  /// Reads the saved groups. A group chosen for this bill that no longer exists is cleared.
+  Future<void> _loadGroups() async {
+    final groups = await GroupStore.load();
+    if (!mounted) return;
+    setState(() {
+      _groups = groups;
+      if (_billGroupId.isNotEmpty && !groups.any((g) => g.id == _billGroupId)) _billGroupId = '';
+    });
+  }
+
+  /// The one group choice for this bill: it is saved with the bill, and its people are loaded when a group is picked.
+  void _chooseGroup(String id) {
+    setState(() => _billGroupId = id);
+    if (id.isNotEmpty) _useGroup(id);
+  }
+
+  /// Opens the group screen to create a group, then reloads the list so the new group can be picked here.
+  Future<void> _createGroup() async {
+    await context.push('/groups');
+    await _loadGroups();
+  }
+
   /// Fills the people from a saved group, so the bill can be split among the same people.
   void _useGroup(String id) {
     final matches = _groups.where((g) => g.id == id).toList();
@@ -598,22 +612,36 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_groups.isNotEmpty)
-                  _section(
-                    c,
-                    tr('fin_tools_start_group'),
-                    DropdownButtonFormField<String>(
-                      key: const ValueKey('group-picker'),
-                      hint: Text(tr('fin_tools_choose_group')),
-                      isExpanded: true,
-                      menuMaxHeight: 260,
-                      decoration: InputDecoration(labelText: tr('fin_tools_load_group'), isDense: true),
-                      items: [for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name))],
-                      onChanged: (id) {
-                        if (id != null) _useGroup(id);
-                      },
-                    ),
+                // One group choice: it sets the people (if picked here) and is saved with the bill.
+                _section(
+                  c,
+                  tr('nav_groups'),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        key: const ValueKey('group-picker'),
+                        initialValue: _billGroupId,
+                        isExpanded: true,
+                        menuMaxHeight: 260,
+                        decoration: InputDecoration(labelText: tr('fin_tools_add_to_group'), helperText: tr('fin_tools_load_group'), isDense: true),
+                        items: [
+                          DropdownMenuItem(value: '', child: Text(tr('fin_tools_no_group'))),
+                          for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name)),
+                        ],
+                        onChanged: (id) => _chooseGroup(id ?? ''),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const ValueKey('create-group'),
+                        onPressed: _createGroup,
+                        icon: const Icon(Icons.group_add_rounded, size: 18),
+                        label: Text(tr('grp_create_a_group')),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                      ),
+                    ],
                   ),
+                ),
                 _section(
                   c,
                   tr('fin_tools_the_bill'),
@@ -736,21 +764,6 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                       ],
                     ),
                   ),
-                  if (_groups.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: DropdownButtonFormField<String>(
-                        key: const ValueKey('bill-group'),
-                        initialValue: _billGroupId,
-                        menuMaxHeight: 260,
-                        decoration: InputDecoration(labelText: tr('fin_tools_add_to_group'), isDense: true),
-                        items: [
-                          DropdownMenuItem(value: '', child: Text(tr('fin_tools_no_group'))),
-                          for (final g in _groups) DropdownMenuItem(value: g.id, child: Text(g.name)),
-                        ],
-                        onChanged: (v) => setState(() => _billGroupId = v ?? ''),
-                      ),
-                    ),
                   CalcButton(label: tr('fin_tools_save_bill'), outlined: true, onTap: _pending == null ? null : _savePending),
                 ],
                 const SizedBox(height: 12),

@@ -270,12 +270,6 @@ class _AddChooser extends StatelessWidget {
         route: '/property',
       ),
       (
-        icon: Icons.call_split_rounded,
-        title: tr('shell_shared_exp'),
-        subtitle: tr('shell_shared_exp_sub'),
-        route: '/tools/split',
-      ),
-      (
         icon: Icons.menu_book_rounded,
         title: tr('shell_credit_entry'),
         subtitle: tr('shell_credit_entry_sub'),
@@ -460,7 +454,7 @@ class _Sidebar extends StatelessWidget {
                   children: [
                     for (final section in [
                       if (role.destinations.isNotEmpty)
-                        _SidebarSection(role.label, [
+                        _SidebarSection(role.text, [
                           for (final action in role.destinations)
                             _SidebarItem(action.$1, action.$2, action.$3),
                         ]),
@@ -650,10 +644,6 @@ class _PhoneTopBar extends ConsumerWidget {
               icon: const Icon(Icons.apps_rounded, size: 20),
               onSelected: (route) => context.push(route),
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: '/tools/split',
-                  child: Text(tr('shell_split_bill')),
-                ),
                 PopupMenuItem(value: '/ledger', child: Text(tr('nav_credit_book'))),
                 PopupMenuItem(
                   value: '/credit-manager',

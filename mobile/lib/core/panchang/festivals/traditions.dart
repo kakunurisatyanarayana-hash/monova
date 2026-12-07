@@ -8,12 +8,13 @@
 library;
 
 /// Traditions a user can show or hide on the calendar.
-const traditionOrder = ['hindu', 'civil', 'international', 'christian', 'islamic', 'sikh', 'jain', 'buddhist', 'parsi'];
+const traditionOrder = ['hindu', 'civil', 'international', 'observance', 'christian', 'islamic', 'sikh', 'jain', 'buddhist', 'parsi'];
 
 const traditionLabels = {
   'hindu': 'Hindu',
   'civil': 'National',
   'international': 'UN days',
+  'observance': 'Observances',
   'christian': 'Christian',
   'islamic': 'Islamic',
   'sikh': 'Sikh',
@@ -60,6 +61,10 @@ class FixedFestival {
 
 const fixedFestivals = <FixedFestival>[
   // National (India)
+  FixedFestival(id: 'valentines_day', name: "Valentine's Day", tradition: 'observance', kind: FixedKind.gregorian, month: 2, day: 14),
+  FixedFestival(id: 'april_fools', name: "April Fools' Day", tradition: 'observance', kind: FixedKind.gregorian, month: 4, day: 1),
+  FixedFestival(id: 'labour_day', name: 'Labour Day', tradition: 'observance', kind: FixedKind.gregorian, month: 5, day: 1),
+  FixedFestival(id: 'halloween', name: 'Halloween', tradition: 'observance', kind: FixedKind.gregorian, month: 10, day: 31),
   FixedFestival(id: 'new_year', name: "New Year's Day", tradition: 'civil', kind: FixedKind.gregorian, month: 1, day: 1),
   FixedFestival(id: 'republic_day', name: 'Republic Day', tradition: 'civil', kind: FixedKind.gregorian, month: 1, day: 26),
   FixedFestival(id: 'ambedkar_jayanti', name: 'Ambedkar Jayanti', tradition: 'civil', kind: FixedKind.gregorian, month: 4, day: 14),

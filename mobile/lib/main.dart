@@ -13,7 +13,7 @@ import 'core/sync/sync_config.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Cloud sync is optional: if Firebase is not configured or cannot start, the app runs offline as before.
-  await startCloud();
+  await startCloud().timeout(const Duration(seconds: 4), onTimeout: () {});
   // Sync once at start, without waiting for a button press. It does nothing unless the owner is signed in.
   AutoSync.atStart();
   // Online builds: send the queue and pull the owner's records from the server once they are signed in.

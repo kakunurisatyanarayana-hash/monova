@@ -15,6 +15,7 @@ import 'i18n_home_misc.dart';
 import 'i18n_voice.dart';
 import 'i18n_property_ui.dart';
 import 'i18n_ledger_extra.dart';
+import 'i18n_workspace.dart';
 import 'i18n_core_home.dart';
 import 'i18n_misc.dart';
 import 'i18n_farm.dart';
@@ -85,30 +86,30 @@ const _strings = <String, Map<AppLang, String>>{
     AppLang.hi: 'पूरा ऐप एक साथ इसी भाषा में बदल जाता है।',
     AppLang.te: 'మొత్తం యాప్ ఒకేసారి ఈ భాషలోకి మారుతుంది.',
   },
-  'nav_money': {AppLang.en: 'Money', AppLang.te: 'డబ్బు'},
-  'nav_explore': {AppLang.en: 'Explore', AppLang.te: 'అన్వేషించు'},
-  'nav_profile': {AppLang.en: 'Profile', AppLang.te: 'ప్రొఫైల్'},
-  'money_this_month': {AppLang.en: 'This month', AppLang.te: 'ఈ నెల'},
-  'money_in': {AppLang.en: 'Money in', AppLang.te: 'వచ్చిన డబ్బు'},
-  'money_out': {AppLang.en: 'Money out', AppLang.te: 'ఖర్చైన డబ్బు'},
-  'money_left': {AppLang.en: 'Left over', AppLang.te: 'మిగిలింది'},
-  'money_record_check': {AppLang.en: 'Record and check', AppLang.te: 'నమోదు చేసి చూడండి'},
-  'money_income_spending': {AppLang.en: 'Income and spending', AppLang.te: 'ఆదాయం, ఖర్చు'},
-  'money_purchases': {AppLang.en: 'Purchases and warranties', AppLang.te: 'కొనుగోళ్లు, వారంటీలు'},
-  'money_credit_book': {AppLang.en: 'Customers', AppLang.te: 'క్రెడిట్ పుస్తకం'},
-  'money_split': {AppLang.en: 'Split bills and groups', AppLang.te: 'బిల్లులు, గ్రూపులు పంచుకోండి'},
-  'money_property': {AppLang.en: 'Property rent and expenses', AppLang.te: 'అద్దె, ఆస్తి ఖర్చులు'},
-  'money_cards': {AppLang.en: 'Saved cards', AppLang.te: 'సేవ్ చేసిన కార్డులు'},
-  'money_calculators': {AppLang.en: 'Calculators', AppLang.te: 'కాలిక్యులేటర్లు'},
-  'money_loans': {AppLang.en: 'Loans and borrowing', AppLang.te: 'అప్పులు, తీసుకున్న డబ్బు'},
-  'money_plans': {AppLang.en: 'Budgets, goals and recurring', AppLang.te: 'బడ్జెట్, లక్ష్యాలు, నెలవారీ ఖర్చులు'},
-  'money_documents': {AppLang.en: 'Documents and receipts', AppLang.te: 'పత్రాలు, రసీదులు'},
-  'money_report': {AppLang.en: 'Monthly report', AppLang.te: 'నెలవారీ నివేదిక'},
-  'add_options_title': {AppLang.en: 'What would you like to save?', AppLang.te: 'మీరు ఏమి సేవ్ చేయాలనుకుంటున్నారు?'},
-  'attention_title': {AppLang.en: 'Needs attention', AppLang.te: 'శ్రద్ధ అవసరం'},
-  'attention_none': {AppLang.en: 'Nothing needs your attention today.', AppLang.te: 'ఈ రోజు శ్రద్ధ అవసరమైనది ఏదీ లేదు.'},
-  'reminders_title': {AppLang.en: 'Reminders', AppLang.te: 'రిమైండర్లు'},
-  'add_reminder': {AppLang.en: 'Add reminder', AppLang.te: 'రిమైండర్ జోడించు'},
+  'nav_money': {AppLang.en: 'Money', AppLang.hi: 'पैसा', AppLang.te: 'డబ్బు'},
+  'nav_explore': {AppLang.en: 'Explore', AppLang.hi: 'खोजें', AppLang.te: 'అన్వేషించు'},
+  'nav_profile': {AppLang.en: 'Profile', AppLang.hi: 'प्रोफ़ाइल', AppLang.te: 'ప్రొఫైల్'},
+  'money_this_month': {AppLang.en: 'This month', AppLang.hi: 'इस महीने', AppLang.te: 'ఈ నెల'},
+  'money_in': {AppLang.en: 'Money in', AppLang.hi: 'आया हुआ पैसा', AppLang.te: 'వచ్చిన డబ్బు'},
+  'money_out': {AppLang.en: 'Money out', AppLang.hi: 'खर्च हुआ पैसा', AppLang.te: 'ఖర్చైన డబ్బు'},
+  'money_left': {AppLang.en: 'Left over', AppLang.hi: 'बचा हुआ', AppLang.te: 'మిగిలింది'},
+  'money_record_check': {AppLang.en: 'Record and check', AppLang.hi: 'दर्ज करें और जाँचें', AppLang.te: 'నమోదు చేసి చూడండి'},
+  'money_income_spending': {AppLang.en: 'Income and spending', AppLang.hi: 'आय और खर्च', AppLang.te: 'ఆదాయం, ఖర్చు'},
+  'money_purchases': {AppLang.en: 'Purchases and warranties', AppLang.hi: 'खरीदारी और वारंटी', AppLang.te: 'కొనుగోళ్లు, వారంటీలు'},
+  'money_credit_book': {AppLang.en: 'Customers', AppLang.hi: 'ग्राहक', AppLang.te: 'క్రెడిట్ పుస్తకం'},
+  'money_split': {AppLang.en: 'Split bills and groups', AppLang.hi: 'बिल और समूह बाँटें', AppLang.te: 'బిల్లులు, గ్రూపులు పంచుకోండి'},
+  'money_property': {AppLang.en: 'Property rent and expenses', AppLang.hi: 'संपत्ति का किराया और खर्च', AppLang.te: 'అద్దె, ఆస్తి ఖర్చులు'},
+  'money_cards': {AppLang.en: 'Saved cards', AppLang.hi: 'सेव किए गए कार्ड', AppLang.te: 'సేవ్ చేసిన కార్డులు'},
+  'money_calculators': {AppLang.en: 'Calculators', AppLang.hi: 'कैलकुलेटर', AppLang.te: 'కాలిక్యులేటర్లు'},
+  'money_loans': {AppLang.en: 'Loans and borrowing', AppLang.hi: 'उधार और कर्ज़', AppLang.te: 'అప్పులు, తీసుకున్న డబ్బు'},
+  'money_plans': {AppLang.en: 'Budgets, goals and recurring', AppLang.hi: 'बजट, लक्ष्य और आवर्ती', AppLang.te: 'బడ్జెట్, లక్ష్యాలు, నెలవారీ ఖర్చులు'},
+  'money_documents': {AppLang.en: 'Documents and receipts', AppLang.hi: 'दस्तावेज़ और रसीदें', AppLang.te: 'పత్రాలు, రసీదులు'},
+  'money_report': {AppLang.en: 'Monthly report', AppLang.hi: 'मासिक रिपोर्ट', AppLang.te: 'నెలవారీ నివేదిక'},
+  'add_options_title': {AppLang.en: 'What would you like to save?', AppLang.hi: 'आप क्या सेव करना चाहेंगे?', AppLang.te: 'మీరు ఏమి సేవ్ చేయాలనుకుంటున్నారు?'},
+  'attention_title': {AppLang.en: 'Needs attention', AppLang.hi: 'ध्यान देने योग्य', AppLang.te: 'శ్రద్ధ అవసరం'},
+  'attention_none': {AppLang.en: 'Nothing needs your attention today.', AppLang.hi: 'आज आपका ध्यान देने वाली कोई बात नहीं है।', AppLang.te: 'ఈ రోజు శ్రద్ధ అవసరమైనది ఏదీ లేదు.'},
+  'reminders_title': {AppLang.en: 'Reminders', AppLang.hi: 'रिमाइंडर', AppLang.te: 'రిమైండర్లు'},
+  'add_reminder': {AppLang.en: 'Add reminder', AppLang.hi: 'रिमाइंडर जोड़ें', AppLang.te: 'రిమైండర్ జోడించు'},
 };
 
 /// Looks up a label in the current language: main strings, then the extra Indian languages,
@@ -131,6 +132,9 @@ String tr(String key) {
 }
 
 /// Every screen table. Each group of screens has its own file, so groups can be translated in parallel.
+/// The main table, exposed so the completeness test can check it.
+const mainStrings = _strings;
+
 const screenTables = <Map<String, Map<AppLang, String>>>[
   screenStrings,
   coreHomeStrings,
@@ -154,6 +158,7 @@ const screenTables = <Map<String, Map<AppLang, String>>>[
   voiceStrings,
   propertyUiStrings,
   ledgerExtraStrings,
+  workspaceStrings,
 ];
 
 /// Digits in each language's own script. Tamil and English keep the usual 0–9.

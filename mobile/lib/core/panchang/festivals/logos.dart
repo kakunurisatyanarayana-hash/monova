@@ -49,6 +49,10 @@ final _flower = _svg(
     '<circle cx="32" cy="32" r="6"/><path d="M32 8a8 8 0 010 16 8 8 0 010-16zM32 40a8 8 0 010 16 8 8 0 010-16zM8 32a8 8 0 0116 0 8 8 0 01-16 0zM40 32a8 8 0 0116 0 8 8 0 01-16 0z"/>');
 final _wheat = _svg('<path d="M32 58V10"/><path d="M32 18c-6 0-8-4-8-8 4 0 8 4 8 8zM32 18c6 0 8-4 8-8-4 0-8 4-8 8zM32 30c-6 0-8-4-8-8 4 0 8 4 8 8zM32 30c6 0 8-4 8-8-4 0-8 4-8 8zM32 42c-6 0-8-4-8-8 4 0 8 4 8 8zM32 42c6 0 8-4 8-8-4 0-8 4-8 8z"/>');
 final _bowl = _svg('<path d="M10 32h44c0 12-10 20-22 20S10 44 10 32zM22 20c0-4 4-6 10-6s10 2 10 6"/>');
+final _heart = _svg('<path d="M32 54C14 40 8 30 8 22c0-8 6-14 13-14 5 0 9 3 11 7 2-4 6-7 11-7 7 0 13 6 13 14 0 8-6 18-24 32z"/>');
+final _pumpkin = _svg('<path d="M32 20c-10-4-22 0-22 14 0 12 10 20 22 20s22-8 22-20c0-14-12-18-22-14z"/><path d="M32 20c0-4 2-8 6-10M22 30l4 4M42 30l-4 4M24 42q8 6 16 0"/>');
+final _fist = _svg('<path d="M20 58V40l-4-8c-1-3 2-5 4-3l4 6V20c0-3 6-3 6 0v12M26 30V16c0-3 6-3 6 0v14M32 30V16c0-3 6-3 6 0v14M38 30v-6c0-3 6-3 6 0v10c0 12-6 18-14 18h-6"/>');
+final _card = _svg('<rect x="16" y="10" width="32" height="44" rx="4"/><path d="M28 24q4-6 8 0-2 6-4 8v4M32 44h.01"/>');
 final _book = _svg('<path d="M10 14h16c3 0 6 2 6 4 0-2 3-4 6-4h16v36H38c-3 0-6 2-6 4 0-2-3-4-6-4H10z"/>');
 final _veena = _svg('<path d="M48 14L18 46"/><circle cx="18" cy="48" r="9"/><circle cx="30" cy="36" r="8"/>');
 final _cowHead = _svg('<path d="M10 24h34c3 0 4 2 4 5v8c0 3-2 4-4 4H10c-2 0-4-1-4-4v-8c0-3 1-5 4-5z"/><path d="M44 24c0-6 3-9 8-9s7 3 7 8v3c0 2-1 3-3 3h-9c-2 0-3-1-3-3z"/><path d="M48 15l-4-6M55 15l4-6M14 37v14M24 37v14M34 37v14M42 37v14M10 26c-5 2-6 8-3 12"/><circle cx="51" cy="20" r="2" fill="currentColor" stroke="none"/>');
@@ -101,7 +105,7 @@ final Map<String, String> _logos = {
   'govardhan_puja': _hill, 'gudi_padwa': _flag, 'guru_purnima': _book, 'hanuman_jayanti': _monkey,
   'holi': _splash, 'janmashtami': _flute, 'kalabhairav_jayanti': _dog, 'kanuma': _cowHead,
   'kartika_purnima': _fullMoon, 'karva_chauth': _crescent, 'maha_shivaratri': _linga,
-  'masik_shivaratri': _waning, 'mahalaya_amavasya': _bowl, 'makar_sankranti': _kite, 'nag_panchami': _snake,
+  'masik_shivaratri': _waning, 'mahalaya_amavasya': _bowl, 'makar_sankranti': _kite, 'valentines_day': _heart, 'halloween': _pumpkin, 'labour_day': _fist, 'april_fools': _card, 'nag_panchami': _snake,
   'narasimha_jayanti': _lion, 'navaratri': _dandiya, 'pradosham': _bull, 'purnima': _fullMoon,
   'raksha_bandhan': _rakhi, 'ram_navami': _bow, 'ratha_saptami': _wheel, 'sankashti_chaturthi': _elephant,
   'tulsi_pujan_diwas': _tulsi, 'ugadi': _sapling, 'vaikuntha_ekadashi': _conch, 'vaisakhi': _wheat,

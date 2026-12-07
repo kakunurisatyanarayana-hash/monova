@@ -1,0 +1,96 @@
+import 'i18n.dart';
+
+/// Workspace and theme labels, all 13 languages.
+const workspaceStrings = <String, Map<AppLang, String>>{
+  'ws_personal': {
+    AppLang.en: 'Personal', AppLang.hi: 'निजी', AppLang.te: 'వ్యక్తిగతం',
+    AppLang.bn: 'ব্যক্তিগত', AppLang.mr: 'वैयक्तिक', AppLang.ta: 'தனிப்பட்ட',
+    AppLang.kn: 'ವೈಯಕ್ತಿಕ', AppLang.ml: 'വ്യക്തിഗതം', AppLang.gu: 'અંગત',
+    AppLang.pa: 'ਨਿੱਜੀ', AppLang.or: 'ବ୍ୟକ୍ତିଗତ', AppLang.ur: 'ذاتی',
+    AppLang.as: 'ব্যক্তিগত',
+  },
+  'ws_hostel': {
+    AppLang.en: 'Hostel', AppLang.hi: 'हॉस्टल', AppLang.te: 'హాస్టల్',
+    AppLang.bn: 'হোস্টেল', AppLang.mr: 'हॉस्टेल', AppLang.ta: 'விடுதி',
+    AppLang.kn: 'ಹಾಸ್ಟೆಲ್', AppLang.ml: 'ഹോസ്റ്റൽ', AppLang.gu: 'હોસ્ટેલ',
+    AppLang.pa: 'ਹੋਸਟਲ', AppLang.or: 'ହଷ୍ଟେଲ', AppLang.ur: 'ہاسٹل',
+    AppLang.as: 'হস্টেল',
+  },
+  'ws_commercial': {
+    AppLang.en: 'Commercial business', AppLang.hi: 'व्यावसायिक व्यापार', AppLang.te: 'వాణిజ్య వ్యాపారం',
+    AppLang.bn: 'বাণিজ্যিক ব্যবসা', AppLang.mr: 'व्यावसायिक व्यवसाय', AppLang.ta: 'வணிக வர்த்தகம்',
+    AppLang.kn: 'ವಾಣಿಜ್ಯ ವ್ಯವಹಾರ', AppLang.ml: 'വാണിജ്യ ബിസിനസ്', AppLang.gu: 'વાણિજ્યિક ધંધો',
+    AppLang.pa: 'ਵਪਾਰਕ ਕਾਰੋਬਾਰ', AppLang.or: 'ବାଣିଜ୍ୟିକ ବ୍ୟବସାୟ', AppLang.ur: 'تجارتی کاروبار',
+    AppLang.as: 'বাণিজ্যিক ব্যৱসায়',
+  },
+  'ws_vendor': {
+    AppLang.en: 'Vendor', AppLang.hi: 'विक्रेता', AppLang.te: 'విక్రేత',
+    AppLang.bn: 'বিক্রেতা', AppLang.mr: 'विक्रेता', AppLang.ta: 'விற்பனையாளர்',
+    AppLang.kn: 'ಮಾರಾಟಗಾರ', AppLang.ml: 'വിൽപ്പനക്കാരൻ', AppLang.gu: 'વિક્રેતા',
+    AppLang.pa: 'ਵਿਕਰੇਤਾ', AppLang.or: 'ବିକ୍ରେତା', AppLang.ur: 'فروش کنندہ',
+    AppLang.as: 'বিক্ৰেতা',
+  },
+  'ws_dest_properties': {
+    AppLang.en: 'Properties and rooms', AppLang.hi: 'प्रॉपर्टी और कमरे', AppLang.te: 'ఆస్తులు మరియు గదులు',
+    AppLang.bn: 'সম্পত্তি ও ঘর', AppLang.mr: 'मालमत्ता आणि खोल्या', AppLang.ta: 'சொத்துகள் மற்றும் அறைகள்',
+    AppLang.kn: 'ಆಸ್ತಿಗಳು ಮತ್ತು ಕೊಠಡಿಗಳು', AppLang.ml: 'സ്വത്തുക്കളും മുറികളും', AppLang.gu: 'મિલકતો અને રૂમ',
+    AppLang.pa: 'ਜਾਇਦਾਦਾਂ ਅਤੇ ਕਮਰੇ', AppLang.or: 'ସମ୍ପତ୍ତି ଓ କୋଠରୀ', AppLang.ur: 'جائیدادیں اور کمرے',
+    AppLang.as: 'সম্পত্তি আৰু কোঠা',
+  },
+  'ws_dest_rent': {
+    AppLang.en: 'Rent and expenses', AppLang.hi: 'किराया और खर्च', AppLang.te: 'అద్దె మరియు ఖర్చులు',
+    AppLang.bn: 'ভাড়া ও খরচ', AppLang.mr: 'भाडे आणि खर्च', AppLang.ta: 'வாடகை மற்றும் செலவுகள்',
+    AppLang.kn: 'ಬಾಡಿಗೆ ಮತ್ತು ಖರ್ಚುಗಳು', AppLang.ml: 'വാടകയും ചെലവുകളും', AppLang.gu: 'ભાડું અને ખર્ચ',
+    AppLang.pa: 'ਕਿਰਾਇਆ ਅਤੇ ਖਰਚੇ', AppLang.or: 'ଭଡ଼ା ଓ ଖର୍ଚ୍ଚ', AppLang.ur: 'کرایہ اور اخراجات',
+    AppLang.as: 'ভাড়া আৰু খৰচ',
+  },
+  'ws_dest_customers': {
+    AppLang.en: 'Customers', AppLang.hi: 'ग्राहक', AppLang.te: 'కస్టమర్లు',
+    AppLang.bn: 'গ্রাহক', AppLang.mr: 'ग्राहक', AppLang.ta: 'வாடிக்கையாளர்கள்',
+    AppLang.kn: 'ಗ್ರಾಹಕರು', AppLang.ml: 'ഉപഭോക്താക്കൾ', AppLang.gu: 'ગ્રાહકો',
+    AppLang.pa: 'ਗਾਹਕ', AppLang.or: 'ଗ୍ରାହକ', AppLang.ur: 'گاہک',
+    AppLang.as: 'গ্ৰাহক',
+  },
+  'ws_dest_purchases': {
+    AppLang.en: 'Purchases', AppLang.hi: 'खरीद', AppLang.te: 'కొనుగోళ్లు',
+    AppLang.bn: 'কেনাকাটা', AppLang.mr: 'खरेदी', AppLang.ta: 'கொள்முதல்கள்',
+    AppLang.kn: 'ಖರೀದಿಗಳು', AppLang.ml: 'വാങ്ങലുകൾ', AppLang.gu: 'ખરીદી',
+    AppLang.pa: 'ਖਰੀਦਾਂ', AppLang.or: 'କିଣାକିଣି', AppLang.ur: 'خریداری',
+    AppLang.as: 'ক্ৰয়',
+  },
+  'ws_dest_bills': {
+    AppLang.en: 'Customer bills and payments', AppLang.hi: 'ग्राहक बिल और भुगतान', AppLang.te: 'కస్టమర్ బిల్లులు మరియు చెల్లింపులు',
+    AppLang.bn: 'গ্রাহকের বিল ও পেমেন্ট', AppLang.mr: 'ग्राहक बिले आणि पेमेंट', AppLang.ta: 'வாடிக்கையாளர் பில்கள் மற்றும் பணம் செலுத்தல்கள்',
+    AppLang.kn: 'ಗ್ರಾಹಕರ ಬಿಲ್‌ಗಳು ಮತ್ತು ಪಾವತಿಗಳು', AppLang.ml: 'ഉപഭോക്തൃ ബില്ലുകളും പേയ്‌മെന്റുകളും', AppLang.gu: 'ગ્રાહક બિલ અને ચુકવણી',
+    AppLang.pa: 'ਗਾਹਕ ਬਿੱਲ ਅਤੇ ਭੁਗਤਾਨ', AppLang.or: 'ଗ୍ରାହକ ବିଲ୍ ଓ ଦେୟ', AppLang.ur: 'گاہک کے بل اور ادائیگیاں',
+    AppLang.as: 'গ্ৰাহকৰ বিল আৰু পৰিশোধ',
+  },
+  'ws_dest_market': {
+    AppLang.en: 'Market rates', AppLang.hi: 'बाज़ार भाव', AppLang.te: 'మార్కెట్ ధరలు',
+    AppLang.bn: 'বাজারদর', AppLang.mr: 'बाजारभाव', AppLang.ta: 'சந்தை விலைகள்',
+    AppLang.kn: 'ಮಾರುಕಟ್ಟೆ ದರಗಳು', AppLang.ml: 'വിപണി നിരക്കുകൾ', AppLang.gu: 'બજાર ભાવ',
+    AppLang.pa: 'ਬਾਜ਼ਾਰ ਭਾਅ', AppLang.or: 'ବଜାର ଦର', AppLang.ur: 'بازار کے نرخ',
+    AppLang.as: 'বজাৰ দৰ',
+  },
+  'theme_light': {
+    AppLang.en: 'Light', AppLang.hi: 'हल्का', AppLang.te: 'లైట్',
+    AppLang.bn: 'হালকা', AppLang.mr: 'हलका', AppLang.ta: 'ஒளி',
+    AppLang.kn: 'ಲೈಟ್', AppLang.ml: 'ലൈറ്റ്', AppLang.gu: 'લાઇટ',
+    AppLang.pa: 'ਲਾਈਟ', AppLang.or: 'ଲାଇଟ', AppLang.ur: 'ہلکا',
+    AppLang.as: 'পোহৰ',
+  },
+  'theme_dark': {
+    AppLang.en: 'Dark', AppLang.hi: 'गहरा', AppLang.te: 'డార్క్',
+    AppLang.bn: 'গাঢ়', AppLang.mr: 'गडद', AppLang.ta: 'இருண்ட',
+    AppLang.kn: 'ಡಾರ್ಕ್', AppLang.ml: 'ഡാർക്ക്', AppLang.gu: 'ડાર્ક',
+    AppLang.pa: 'ਡਾਰਕ', AppLang.or: 'ଡାର୍କ', AppLang.ur: 'گہرا',
+    AppLang.as: 'ডাৰ্ক',
+  },
+  'theme_device': {
+    AppLang.en: 'Device', AppLang.hi: 'डिवाइस', AppLang.te: 'పరికరం',
+    AppLang.bn: 'ডিভাইস', AppLang.mr: 'डिव्हाइस', AppLang.ta: 'சாதனம்',
+    AppLang.kn: 'ಸಾಧನ', AppLang.ml: 'ഉപകരണം', AppLang.gu: 'ડિવાઇસ',
+    AppLang.pa: 'ਡਿਵਾਈਸ', AppLang.or: 'ଡିଭାଇସ', AppLang.ur: 'ڈیوائس',
+    AppLang.as: 'ডিভাইচ',
+  },
+};
