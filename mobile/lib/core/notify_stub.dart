@@ -15,3 +15,8 @@ Future<void> scheduleReminderAlert(Reminder r) async {}
 Future<void> cancelReminderAlert(Reminder r) async {}
 
 Future<void> cancelReminderAlertById(String id) async {}
+
+/// Morning digest alerts. Nothing is scheduled in this build.
+Future<void> scheduleDailyAlert({required int id, required String title, required String body, required DateTime when}) async {}
+
+Future<void> cancelDailyAlert(int id) async {}

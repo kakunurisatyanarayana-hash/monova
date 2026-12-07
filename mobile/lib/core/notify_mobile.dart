@@ -65,3 +65,36 @@ Future<void> scheduleReminderAlert(Reminder r) async {
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
   );
 }
+
+const _digestChannelId = 'monova_digest';
+const _digestChannelName = 'Morning digest';
+const _digestChannelDescription = 'A short morning message with the day\'s greeting, festival and dues';
+
+/// Schedules one morning digest at [when] under a fixed [id]. Replaces any earlier digest with that id.
+Future<void> scheduleDailyAlert({required int id, required String title, required String body, required DateTime when}) async {
+  await initReminderAlerts();
+  await _plugin.cancel(id: id);
+  if (!when.isAfter(DateTime.now())) return;
+  await _plugin.zonedSchedule(
+    id: id,
+    title: title,
+    body: body,
+    scheduledDate: tz.TZDateTime.from(when, tz.local),
+    notificationDetails: const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _digestChannelId,
+        _digestChannelName,
+        channelDescription: _digestChannelDescription,
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+      ),
+    ),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+  );
+}
+
+/// Removes a digest that was scheduled under [id].
+Future<void> cancelDailyAlert(int id) async {
+  await initReminderAlerts();
+  await _plugin.cancel(id: id);
+}
