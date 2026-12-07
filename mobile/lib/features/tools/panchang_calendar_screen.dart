@@ -1131,9 +1131,10 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   Widget _monthFestivals(BuildContext context, List<_Entry> entries) {
     final c = context.monova;
     final scheme = Theme.of(context).colorScheme;
+    // Only festivals here. Fasting and moon days are already marked on the grid, so they stay out of this list.
     final inMonth = [
       for (final e in entries)
-        e,
+        if (!e.tithiOnly) e,
     ];
     if (inMonth.isEmpty) return const SizedBox.shrink();
     return CalcCard(
