@@ -202,6 +202,8 @@ class _DashboardViewState extends State<DashboardView> {
         ]),
         const SizedBox(height: 8),
         Row(children: [
+          Expanded(child: action(Icons.call_split_rounded, tr('shell_split_bill'), '/tools/split')),
+          const SizedBox(width: 8),
           Expanded(child: action(Icons.lock_rounded, tr('home_open_vault'), '/vault-hub')),
         ]),
         const SizedBox(height: 8),
