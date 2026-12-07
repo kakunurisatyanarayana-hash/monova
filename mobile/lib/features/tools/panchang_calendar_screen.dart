@@ -712,14 +712,19 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }) {
     final c = context.monova;
     final fg = selected ? scheme.onPrimary : c.ink;
+    // Same lead as the day banner: Makar Sankranti first when it shares a day with another festival.
+    final leading = [
+      ...entries.where((e) => e.id == 'makar_sankranti'),
+      ...entries.where((e) => e.id != 'makar_sankranti'),
+    ];
     _Entry? main;
-    for (final e in entries) {
+    for (final e in leading) {
       if (!e.tithiOnly) {
         main = e;
         break;
       }
     }
-    final shown = main ?? (entries.isNotEmpty ? entries.first : null);
+    final shown = main ?? (leading.isNotEmpty ? leading.first : null);
     final moonDay = entries.any((e) => e.id == 'purnima' || e.id == 'amavasya');
     final markerColor = shown == null
         ? Colors.transparent
@@ -978,9 +983,14 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     DateTime d,
   ) {
     final c = context.monova;
-    final first = entries.first.id;
-    final photo = festivalPhotos[first];
-    final names = [for (final e in entries) e.name].join(' · ');
+    // Makar Sankranti leads when it shares a day with another festival (for example Thai Pongal),
+    // so the kite photo and the name come first.
+    final ordered = [
+      ...entries.where((e) => e.id == 'makar_sankranti'),
+      ...entries.where((e) => e.id != 'makar_sankranti'),
+    ];
+    final photo = festivalPhotos[ordered.first.id];
+    final names = [for (final e in ordered) e.name].join(' · ');
     final subtitle =
         trf('cal_dates_unverified', {'date': '${_weekdayName(d)}, ${numberText(d.day)} ${_monthShortName(d.month)} ${numberText(d.year)}'});
     final text = Column(
@@ -1067,7 +1077,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
               color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: FestivalLogo(id: first, size: 60, color: Colors.white),
+            child: FestivalLogo(id: ordered.first.id, size: 60, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Expanded(child: text),
