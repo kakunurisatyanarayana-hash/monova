@@ -7,26 +7,44 @@ import 'app.dart';
 import 'core/auto_alerts.dart';
 import 'core/voice/assistant_engine.dart';
 import 'core/cloud.dart';
+import 'core/cloud_status.dart';
 import 'core/cloud_sync.dart';
+import 'core/public_complaints.dart';
 import 'core/morning_digest.dart';
 import 'core/sync/sync_config.dart';
 
+/// True for the public complaint form and status page, opened from a link (web hash routes such as /#/track?t=...).
+bool _isPublicPage() {
+  final fragment = Uri.base.fragment;
+  final path = Uri.base.path;
+  return fragment.startsWith(complaintFormRoute) ||
+      fragment.startsWith(trackRoute) ||
+      path == complaintFormRoute ||
+      path == trackRoute;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Cloud sync is optional: if Firebase is not configured or cannot start, the app runs offline as before.
-  await startCloud().timeout(const Duration(seconds: 4), onTimeout: () {});
-  // Sync once at start, without waiting for a button press. It does nothing unless the owner is signed in.
-  AutoSync.atStart();
-  // Online builds: send the queue and pull the owner's records from the server once they are signed in.
-  unawaited(syncAtStart());
-  // Rent and EMI alerts are set up from the saved dates, with no manual step. Refreshed again on resume.
-  unawaited(syncAutoAlerts());
+  final container = ProviderContainer();
+  // Cloud sync is optional and starts in the background, so the first screen is not held up by it.
+  // If Firebase cannot start, the app runs offline as before.
+  final cloud = startCloud().then((_) {
+    container.read(cloudStatusProvider.notifier).markReady(cloudReady);
+    // Sync once at start, without waiting for a button press. It does nothing unless the owner is signed in.
+    AutoSync.atStart();
+    // Online builds: send the queue and pull the owner's records from the server once they are signed in.
+    unawaited(syncAtStart());
+    // Rent and EMI alerts are set up from the saved dates, with no manual step. Refreshed again on resume.
+    unawaited(syncAutoAlerts());
+  });
+  // The public complaint form and status page read cloud state on their first frame, so they wait for it (4 seconds at most).
+  if (_isPublicPage()) await cloud.timeout(const Duration(seconds: 4), onTimeout: () {});
   // The morning digest: seven days of greetings, festivals and dues, refreshed each time the app opens.
   unawaited(refreshMorningDigest());
   // The on-device voice assistant engine. Nothing is downloaded here; the model is installed from Settings.
   unawaited(initOnDeviceAssistant().catchError((_) {}));
   WidgetsBinding.instance.addObserver(_SyncOnResume());
-  runApp(const ProviderScope(child: MonovaApp()));
+  runApp(UncontrolledProviderScope(container: container, child: const MonovaApp()));
 }
 
 /// Syncs again whenever the app comes back to the foreground. AutoSync limits how often this really runs.

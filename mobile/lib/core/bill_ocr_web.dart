@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:js_interop';
 
 import 'package:image_picker/image_picker.dart';
+import 'package:web/web.dart' as web;
 
 import 'bill_scan_common.dart';
 import 'bill_text_parser.dart';
@@ -14,9 +16,29 @@ extension type TesseractResult(JSObject _) implements JSObject {
   external TesseractData get data;
 }
 
-/// Browser version: reads the photo with Tesseract.js, loaded from cdnjs in web/index.html. The photo is read in the browser.
+/// Browser version: reads the photo with Tesseract.js. The script is loaded only when a photo is scanned,
+/// so it does not slow down the first screen of every visit.
 @JS('Tesseract.recognize')
 external JSPromise<TesseractResult> _tesseractRecognize(JSString image, JSString language);
+
+const _tesseractUrl = 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js';
+
+@JS('window.Tesseract')
+external JSAny? get _tesseractGlobal;
+
+Future<void> _loadTesseract() async {
+  if (_tesseractGlobal != null) return;
+  final loaded = Completer<void>();
+  final script = web.document.createElement('script') as web.HTMLScriptElement;
+  script.src = _tesseractUrl;
+  script.async = true;
+  script.onload = ((web.Event _) => loaded.complete()).toJS;
+  script.onerror = ((web.Event _) => loaded.completeError(const BillScanException('The text reader could not be downloaded. Check the internet connection, or type the details.'))).toJS;
+  web.document.head!.appendChild(script);
+  await loaded.future.timeout(const Duration(seconds: 30), onTimeout: () {
+    throw const BillScanException('The text reader took too long to download. Check the internet connection, or type the details.');
+  });
+}
 
 Future<ParsedBill> scanBillPhoto({required bool camera}) async {
   final XFile? file;
@@ -33,6 +55,7 @@ Future<ParsedBill> scanBillPhoto({required bool camera}) async {
   if (file == null) throw const BillScanException('No photo was chosen.');
 
   try {
+    await _loadTesseract();
     final result = await _tesseractRecognize(file.path.toJS, 'eng'.toJS).toDart;
     final parsed = parseBillText(result.data.text.toDart);
     if (parsed.isEmpty) {
@@ -56,6 +79,7 @@ Future<String> readPhotoText({required bool camera}) async {
   }
   if (file == null) throw const BillScanException('No photo was chosen.');
   try {
+    await _loadTesseract();
     final result = await _tesseractRecognize(file.path.toJS, 'eng'.toJS).toDart;
     final text = result.data.text.toDart.trim();
     if (text.isEmpty) throw const BillScanException('No text was found in the photo. Try a flatter, brighter photo, or type the numbers.');

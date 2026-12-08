@@ -19,6 +19,7 @@ const appScreens = <(String, String, Set<String>)>[
   ('SIP and savings', '/sip', {'sip', 'savings', 'saving', 'बचत', 'పొదుపు'}),
   ('Purchases and warranty', '/purchases', {'purchases', 'warranty', 'purchase'}),
   ('Reminders', '/reminders', {'reminder', 'reminders', 'remind', 'రిమైండర్', 'रिमाइंडर'}),
+  ('Birthdays', '/birthdays', {'birthday', 'birthdays', 'birth', 'బర్త్‌డే', 'जन्मदिन', 'वाढदिवस'}),
   ('Notifications', '/notifications', {'notifications', 'notification', 'alerts'}),
   ('Report', '/report', {'report', 'reports'}),
   ('Monthly review', '/monthly-review', {'monthlyreview', 'review', 'reviews'}),

@@ -34,7 +34,7 @@ jobs:
           FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
           FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
         run: |
-          flutter build web --release \
+          flutter build web --release --pwa-strategy=none \
             --dart-define=MONOVA_OFFLINE=true \
             --dart-define=PUBLIC_BASE_URL=https://monova-7516a.web.app \
             --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID \

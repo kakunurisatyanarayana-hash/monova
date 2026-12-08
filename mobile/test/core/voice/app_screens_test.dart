@@ -15,7 +15,8 @@ void main() {
 
   test('every user-facing static route in the router is in the catalogue', () {
     // Sign-in, setup and the root splash page are not voice destinations.
-    const notUserFacing = {'/', '/auth', '/setup', '/sign-up'};
+    // /quick-add is the home-screen widget's entry: it opens the spending form, not a page to browse to.
+    const notUserFacing = {'/', '/auth', '/setup', '/sign-up', '/quick-add'};
     final router = File('lib/app/router.dart').readAsStringSync();
     final catalogued = {for (final (_, route, _) in appScreens) route};
     final staticRoutes = [

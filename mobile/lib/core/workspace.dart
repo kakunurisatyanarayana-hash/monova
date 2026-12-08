@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/providers.dart';
 import 'cloud.dart';
+import 'cloud_status.dart';
 import 'i18n.dart';
 
 enum Workspace {
@@ -34,6 +35,8 @@ extension WorkspaceNavigation on Workspace {
 final _cloudOwner = StreamProvider<User?>((ref) => FirebaseAuth.instance.authStateChanges());
 final workspaceKeyProvider = Provider<String>((ref) {
   final account = ref.watch(sessionProvider).user;
+  // Rebuilds once cloud has started in the background (see cloud_status.dart).
+  ref.watch(cloudStatusProvider);
   final cloudUser = cloudReady ? ref.watch(_cloudOwner).asData?.value ?? FirebaseAuth.instance.currentUser : null;
   final owner = account != null ? 'api.${account.id}' : cloudUser != null ? 'cloud.${cloudUser.uid}' : 'local';
   return 'monova.workspace.$owner';

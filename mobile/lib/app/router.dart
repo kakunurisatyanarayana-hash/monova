@@ -33,6 +33,8 @@ import '../features/qr/invitation_screens.dart';
 import '../features/qr/qr_tools.dart';
 import '../features/plans/plans_screen.dart';
 import '../features/report/report_screen.dart';
+import '../features/birthdays/birthdays_screen.dart';
+import '../features/entries/quick_add_screen.dart';
 import '../features/reminders/reminders_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/lending/lending_screens.dart';
@@ -211,6 +213,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => LedgerAccountScreen(id: s.pathParameters['id']!),
           ),
           GoRoute(path: '/entries', builder: (_, __) => const EntriesScreen()),
+          GoRoute(path: '/quick-add', builder: (_, __) => const QuickAddScreen()),
           GoRoute(
             path: '/monthly-review',
             builder: (_, __) => const MonthlyReviewScreen(),
@@ -224,6 +227,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/reminders',
             builder: (_, __) => const RemindersScreen(),
           ),
+          GoRoute(path: '/birthdays', builder: (_, __) => const BirthdaysScreen()),
           GoRoute(path: '/plans', builder: (_, __) => const PlansScreen()),
           GoRoute(path: '/report', builder: (_, __) => const ReportScreen()),
           GoRoute(
