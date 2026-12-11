@@ -1,12 +1,15 @@
 """Read public OAuth build identifiers without exposing the Firebase config."""
 import argparse
 import json
+import re
 from pathlib import Path
 
 
-def public_config(path, package):
+def public_config(path, package, web_client_id=''):
+    if web_client_id and not re.fullmatch(r'[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com', web_client_id):
+        raise ValueError('Invalid public OAuth client ID.')
     if not path.exists():
-        return {'package': package, 'webClientId': '', 'androidClients': []}
+        return {'package': package, 'webClientId': web_client_id, 'androidClients': []}
     data = json.loads(path.read_text(encoding='utf-8'))
     clients = [c for c in data.get('client', []) if
                c.get('client_info', {}).get('android_client_info', {}).get('package_name') == package]
@@ -17,11 +20,11 @@ def public_config(path, package):
         oauth.extend(client.get('oauth_client', []))
         oauth.extend(client.get('services', {}).get('appinvite_service', {}).get('other_platform_oauth_client', []))
     web = sorted({c['client_id'] for c in oauth if c.get('client_type') == 3})
-    if len(web) > 1:
+    if len(web) > 1 and not web_client_id:
         raise ValueError('Multiple Web OAuth clients found; set an explicit build client ID.')
     return {
         'package': package,
-        'webClientId': web[0] if web else '',
+        'webClientId': web_client_id or (web[0] if web else ''),
         'androidClients': [
             {'clientId': c.get('client_id', ''),
              'sha1': c.get('android_info', {}).get('certificate_hash', '')}
@@ -35,9 +38,10 @@ if __name__ == '__main__':
     parser.add_argument('config', type=Path)
     parser.add_argument('--package', default='com.monova.monova_app')
     parser.add_argument('--github-env', type=Path)
+    parser.add_argument('--web-client-id', default='')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    info = public_config(args.config, args.package)
+    info = public_config(args.config, args.package, args.web_client_id)
     args.output.write_text(json.dumps(info, indent=2), encoding='utf-8')
     if args.github_env and info['webClientId']:
         client = info['webClientId']

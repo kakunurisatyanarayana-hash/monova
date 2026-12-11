@@ -60,12 +60,13 @@ jobs:
 
       - name: Build offline web app
         env:
+          MONOVA_GOOGLE_WEB_CLIENT_ID: ${{ vars.MONOVA_GOOGLE_WEB_CLIENT_ID }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
           FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
           FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
           FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
           FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
-        run: flutter build web --release --dart-define=MONOVA_OFFLINE=true --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
+        run: flutter build web --release --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_WEB_CLIENT_ID=$MONOVA_GOOGLE_WEB_CLIENT_ID --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
 
       - name: Upload web app
         uses: actions/upload-artifact@v4
@@ -132,7 +133,9 @@ jobs:
           fi
 
       - name: Read Google backup OAuth identifiers
-        run: python3 tool/prepare_google_backup.py android/app/google-services.json --github-env "$GITHUB_ENV" --output backup-build-info.json
+        env:
+          MONOVA_GOOGLE_SERVER_CLIENT_ID: ${{ vars.MONOVA_GOOGLE_SERVER_CLIENT_ID }}
+        run: python3 tool/prepare_google_backup.py android/app/google-services.json --web-client-id "$MONOVA_GOOGLE_SERVER_CLIENT_ID" --github-env "$GITHUB_ENV" --output backup-build-info.json
 
       - name: Require Google Drive configuration for the backup test APK
         if: inputs.require_drive_backup
