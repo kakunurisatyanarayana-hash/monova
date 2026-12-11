@@ -6,6 +6,11 @@ name: Offline tools APK
 
 on:
   workflow_dispatch:
+    inputs:
+      require_drive_backup:
+        description: Fail if Google Drive OAuth is not configured for this APK
+        type: boolean
+        default: false
 
 jobs:
   test:
@@ -128,6 +133,16 @@ jobs:
 
       - name: Read Google backup OAuth identifiers
         run: python3 tool/prepare_google_backup.py android/app/google-services.json --github-env "$GITHUB_ENV" --output backup-build-info.json
+
+      - name: Require Google Drive configuration for the backup test APK
+        if: inputs.require_drive_backup
+        env:
+          MONOVA_GOOGLE_SERVER_CLIENT_ID: ${{ vars.MONOVA_GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          if [ -z "${MONOVA_GOOGLE_SERVER_CLIENT_ID:-$GOOGLE_CONFIG_WEB_CLIENT_ID}" ]; then
+            echo "Google Drive OAuth is not configured. Set MONOVA_GOOGLE_SERVER_CLIENT_ID or supply an updated Firebase Android configuration."
+            exit 1
+          fi
 
       - name: Record release signing fingerprint
         env:
