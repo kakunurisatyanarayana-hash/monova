@@ -102,55 +102,82 @@ class BackupOverview extends StatefulWidget {
   State<BackupOverview> createState() => _BackupOverviewState();
 }
 
-class _BackupOverviewState extends State<BackupOverview> {
+class _BackupOverviewState extends State<BackupOverview>
+    with WidgetsBindingObserver {
   BackupSchedule? _schedule;
   List<Map<String, dynamic>> _history = [];
   bool _busy = false;
+  bool _loadFailed = false;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
-  Future<void> _load() async {
-    final s = await AutomaticBackup.load();
-    final history = await AutomaticBackup.history();
-    if (mounted)
-      setState(() {
-        _schedule = s;
-        _history = history;
-      });
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
-  Future<void> _action(Future<void> Function() action) async {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final s = await AutomaticBackup.load();
+      final history = await AutomaticBackup.history();
+      if (mounted)
+        setState(() {
+          _schedule = s;
+          _history = history;
+          _loadFailed = false;
+        });
+    } catch (_) {
+      if (mounted) setState(() => _loadFailed = true);
+    }
+  }
+
+  Future<void> _action(
+    Future<void> Function() action, {
+    String failureKey = 'backup_create_failed',
+  }) async {
     if (_busy) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
       await action();
-      await _load();
     } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(tr('backup_create_failed'))),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(tr(failureKey))));
     } finally {
+      await _load();
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _setup() async {
-    final hasPassword = await AutomaticBackup.hasPassword();
-    if (!mounted) return;
-    final result = await FormSheet.show<BackupSchedule>(
-      context,
-      title: tr('auto_setup'),
-      child: _BackupSetup(initial: _schedule!, hasPassword: hasPassword),
-    );
-    if (result != null)
-      await _action(() async {
-        await AutomaticBackup.configure(result);
-        await AutomaticBackup.run(force: true);
-      });
+    if (_busy) return;
+    try {
+      final hasPassword = await AutomaticBackup.hasPassword();
+      if (!mounted) return;
+      final result = await FormSheet.show<BackupSchedule>(
+        context,
+        title: tr('auto_setup'),
+        child: _BackupSetup(initial: _schedule!, hasPassword: hasPassword),
+      );
+      if (result != null)
+        await _action(() async {
+          await AutomaticBackup.configure(result);
+          await AutomaticBackup.run(force: true);
+        });
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(tr('auto_access_error'))));
+    }
   }
 
   Future<void> _run() async {
@@ -183,7 +210,7 @@ class _BackupOverviewState extends State<BackupOverview> {
     );
     if (picked != null)
       await widget.onRestoreText(await DriveBackup.download('${picked['id']}'));
-  });
+  }, failureKey: 'backup_restore_failed');
   Widget _destination(String name, DateTime? at, String error) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: Row(
@@ -208,13 +235,16 @@ class _BackupOverviewState extends State<BackupOverview> {
               Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 3),
               Text(
-                error.isNotEmpty
-                    ? tr('auto_failed')
-                    : at == null
+                at == null
                     ? tr('auto_never')
-                    : backupTime(context, at),
+                    : trf('auto_last', {'date': backupTime(context, at)}),
                 style: TextStyle(color: context.monova.muted, fontSize: 12),
               ),
+              if (error.isNotEmpty)
+                Text(
+                  tr('auto_failed'),
+                  style: TextStyle(color: context.monova.expense),
+                ),
             ],
           ),
         ),
@@ -224,6 +254,18 @@ class _BackupOverviewState extends State<BackupOverview> {
   @override
   Widget build(BuildContext context) {
     final s = _schedule;
+    if (_loadFailed)
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(tr('auto_access_error')),
+          TextButton(onPressed: _load, child: Text(tr('auto_retry'))),
+          OutlinedButton(
+            onPressed: widget.onRestoreFile,
+            child: Text(tr('safe_import')),
+          ),
+        ],
+      );
     if (s == null) return const LinearProgressIndicator();
     final hasTargets = s.localFolder.isNotEmpty || s.drive;
     return Column(
@@ -273,6 +315,11 @@ class _BackupOverviewState extends State<BackupOverview> {
                       onPressed: _busy ? null : _setup,
                       icon: const Icon(Icons.tune_rounded),
                     ),
+                  IconButton(
+                    tooltip: tr('auto_retry'),
+                    onPressed: _busy ? null : _load,
+                    icon: const Icon(Icons.refresh),
+                  ),
                 ],
               ),
               if (s.localFolder.isNotEmpty)
@@ -283,6 +330,50 @@ class _BackupOverviewState extends State<BackupOverview> {
                 ),
               if (s.drive)
                 _destination('Google Drive', s.driveAt, s.driveError),
+              if (s.localError.isNotEmpty || s.driveError.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  tr(
+                    s.localError == 'data' || s.driveError == 'data'
+                        ? 'backup_create_failed'
+                        : 'auto_access_error',
+                  ),
+                  style: TextStyle(color: context.monova.muted),
+                ),
+                if (s.localError == 'folder')
+                  TextButton.icon(
+                    onPressed: _busy ? null : _setup,
+                    icon: const Icon(Icons.folder_open_outlined),
+                    label: Text(tr('auto_choose_folder')),
+                  ),
+                if (s.driveError == 'drive' && DriveBackup.configured)
+                  TextButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _action(() async {
+                            await DriveBackup.connect();
+                            await AutomaticBackup.run(force: true);
+                          }),
+                    icon: const Icon(Icons.sync),
+                    label: Text(tr('auto_reconnect')),
+                  ),
+                if (s.localError == 'unlock' || s.driveError == 'unlock')
+                  TextButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _action(() async {
+                            final password = await requestRecoveryPassword(
+                              context,
+                              restoring: true,
+                            );
+                            if (password == null) return;
+                            await AutomaticBackup.rememberPassword(password);
+                            await AutomaticBackup.run(force: true);
+                          }),
+                    icon: const Icon(Icons.lock_open_outlined),
+                    label: Text(tr('lock_unlock')),
+                  ),
+              ],
               const SizedBox(height: 24),
               FilledButton.icon(
                 onPressed: _busy ? null : _run,
@@ -544,15 +635,19 @@ class _BackupSetupState extends State<_BackupSetup> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.cloud_outlined),
               title: const Text('Google Drive'),
+              subtitle: TextButton.icon(
+                onPressed: _busy ? null : () => _connect(false),
+                icon: Icon(_drive ? Icons.sync : Icons.login),
+                label: Text(tr(_drive ? 'auto_reconnect' : 'sign_in')),
+              ),
               trailing: _drive
-                  ? IconButton(
-                      onPressed: () => setState(() => _drive = false),
-                      icon: const Icon(Icons.check_circle_outline),
+                  ? Checkbox(
+                      value: true,
+                      onChanged: _busy
+                          ? null
+                          : (_) => setState(() => _drive = false),
                     )
-                  : TextButton(
-                      onPressed: _busy ? null : () => _connect(false),
-                      child: Text(tr('sign_in')),
-                    ),
+                  : null,
             ),
           ),
         ],

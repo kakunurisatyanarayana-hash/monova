@@ -1,4 +1,5 @@
 import 'data_revision.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -11,9 +12,9 @@ enum VaultKind { password, note }
 
 extension VaultKindLabel on VaultKind {
   String get label => switch (this) {
-        VaultKind.password => tr('cvault_kind_password'),
-        VaultKind.note => tr('cvault_kind_note'),
-      };
+    VaultKind.password => tr('cvault_kind_password'),
+    VaultKind.note => tr('cvault_kind_note'),
+  };
 }
 
 /// One saved item: a login (username, password, website) or a free note.
@@ -63,31 +64,41 @@ class VaultEntry {
   String get preview {
     if (kind == VaultKind.password && username.isNotEmpty) return username;
     final firstLine = notes.trim().split('\n').first;
-    return firstLine.isEmpty ? (url.isEmpty ? tr('cvault_no_details') : url) : firstLine;
+    return firstLine.isEmpty
+        ? (url.isEmpty ? tr('cvault_no_details') : url)
+        : firstLine;
   }
 
   bool matches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return [title, username, url, notes].any((field) => field.toLowerCase().contains(q));
+    return [
+      title,
+      username,
+      url,
+      notes,
+    ].any((field) => field.toLowerCase().contains(q));
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind.name,
-        'title': title,
-        'username': username,
-        'password': password,
-        'url': url,
-        'notes': notes,
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'kind': kind.name,
+    'title': title,
+    'username': username,
+    'password': password,
+    'url': url,
+    'notes': notes,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory VaultEntry.fromJson(Map<String, dynamic> j) {
     final kindName = j['kind'] as String?;
     return VaultEntry(
       id: '${j['id']}',
-      kind: VaultKind.values.firstWhere((k) => k.name == kindName, orElse: () => VaultKind.note),
+      kind: VaultKind.values.firstWhere(
+        (k) => k.name == kindName,
+        orElse: () => VaultKind.note,
+      ),
       title: '${j['title'] ?? ''}',
       username: '${j['username'] ?? ''}',
       password: '${j['password'] ?? ''}',
@@ -115,15 +126,14 @@ class VaultStore {
         ? (await SharedPreferences.getInstance()).getString(_key)
         : await _secure.read(key: _key);
     if (raw == null || raw.isEmpty) return [];
-    try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      final entries = list.map((e) => VaultEntry.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-      entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-      return entries;
-    } catch (_) {
-      // A damaged vault is treated as empty rather than crashing the app.
-      return [];
-    }
+    // Never back up or overwrite a damaged vault as though it were empty.
+    // The vault screen already handles load failures and disables editing.
+    final list = jsonDecode(raw) as List<dynamic>;
+    final entries = list
+        .map((e) => VaultEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return entries;
   }
 
   static Future<void> save(List<VaultEntry> entries) async {
@@ -134,7 +144,9 @@ class VaultStore {
   static Future<void> _saveRaw(List<VaultEntry> entries) async {
     final raw = jsonEncode(entries.map((e) => e.toJson()).toList());
     if (kIsWeb) {
-      await (await SharedPreferences.getInstance()).setString(_key, raw);
+      if (!await (await SharedPreferences.getInstance()).setString(_key, raw)) {
+        throw StateError('Could not save the vault.');
+      }
     } else {
       await _secure.write(key: _key, value: raw);
     }

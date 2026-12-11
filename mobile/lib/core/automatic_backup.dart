@@ -82,6 +82,9 @@ class AutomaticBackup {
   }) async {
     if (schedule.enabled && schedule.localFolder.isEmpty && !schedule.drive)
       throw ArgumentError('Choose a backup destination.');
+    if (schedule.enabled && passphrase == null && !await hasPassword()) {
+      throw StateError('Set a recovery password before enabling backups.');
+    }
     schedule = BackupSchedule.fromJson({
       ...schedule.toJson(),
       'revision': DateTime.now().microsecondsSinceEpoch.toString(),
@@ -150,15 +153,26 @@ class AutomaticBackup {
       if (!schedule.localDue(now, force: force) &&
           !schedule.driveDue(now, force: force))
         return;
-      final passphrase = await _secure.read(key: _secretKey);
-      if (passphrase == null) {
-        await _saveResult(
-          schedule,
-          schedule.result(
-            localError: schedule.localFolder.isEmpty ? '' : 'unlock',
-            driveError: schedule.drive ? 'unlock' : '',
-          ),
+      String? passphrase;
+      try {
+        passphrase = await _secure.read(key: _secretKey);
+      } catch (_) {
+        // A temporarily unavailable secure store must not produce a backup.
+        passphrase = null;
+      }
+      final password = passphrase;
+      if (password == null) {
+        final failed = schedule.result(
+          localError: schedule.localFolder.isEmpty ? '' : 'unlock',
+          driveError: schedule.drive ? 'unlock' : '',
         );
+        await _saveResult(schedule, failed);
+        await _recordRun(
+          schedule,
+          failed,
+          now,
+          force: force,
+        ).catchError((_) {});
         return;
       }
       final name =
@@ -169,20 +183,17 @@ class AutomaticBackup {
           now: now,
           force: force,
           createEncrypted: () async =>
-              BackupCodec.encrypt(await readBackupSnapshot(), passphrase),
+              BackupCodec.encrypt(await readBackupSnapshot(), password),
           saveLocal: (text) async {
             if (!localSupported)
               throw StateError('Folder backups need Android.');
-            final saved = await _folder.invokeMethod<String>(
-              'save',
-              {
-                'directory': schedule.localFolder,
-                'data': Uint8List.fromList(utf8.encode(text)),
-                'fileName': name,
-                'mimeType': 'application/octet-stream',
-                'replace': false,
-              },
-            );
+            final saved = await _folder.invokeMethod<String>('save', {
+              'directory': schedule.localFolder,
+              'data': Uint8List.fromList(utf8.encode(text)),
+              'fileName': name,
+              'mimeType': 'application/octet-stream',
+              'replace': false,
+            });
             if (saved == null)
               throw StateError('The folder did not confirm the backup.');
           },
@@ -230,12 +241,20 @@ class AutomaticBackup {
   static Future<List<Map<String, dynamic>>> history() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
-    return [
-      for (final row in jsonDecode(
+    // History is diagnostic metadata. A damaged row must not block recovery.
+    try {
+      final decoded = jsonDecode(
         prefs.getString('monova.backup.history') ?? '[]',
-      ) as List)
-        Map<String, dynamic>.from(row as Map),
-    ];
+      );
+      if (decoded is! List) return [];
+      return [
+        for (final row in decoded)
+          if (row is Map && DateTime.tryParse('${row['at']}') != null)
+            Map<String, dynamic>.from(row),
+      ].take(30).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   static Future<void> recordFileExport({required bool confirmed}) async {

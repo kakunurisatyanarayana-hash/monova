@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,35 +12,95 @@ import 'package:monova_app/features/backup/backup_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Android setup offers schedule choices and preferred time after choosing a shared folder', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    const folder = MethodChannel('monova/backup_folder');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(folder, (call) async => 'content://provider/tree/primary%3ADocuments%2FMONOVA%20Backups');
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(folder, null));
-    await tester.pumpWidget(MaterialApp(theme: MonovaTheme.build(Brightness.light), home: const BackupScreen()));
+  testWidgets(
+    'backup failures keep the last successful date and explain recovery',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'monova.backup.schedule': jsonEncode({
+          'enabled': true,
+          'localFolder': 'content://provider/tree/primary%3ADocuments',
+          'localAt': '2026-12-10T10:00:00Z',
+          'localError': 'folder',
+        }),
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MonovaTheme.build(Brightness.light),
+          home: const BackupScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(tr('auto_access_error')), findsOneWidget);
+      expect(find.textContaining('Last backup:'), findsOneWidget);
+      expect(find.text(tr('auto_failed')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('damaged settings still allow file recovery and refresh', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'monova.backup.schedule': '{broken',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: const BackupScreen(),
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(tr('auto_setup')));
-    await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.text(tr('auto_choose_folder')));
-    await tester.pumpAndSettle();
-    expect(find.text('Documents/MONOVA Backups'), findsOneWidget);
-    await tester.tap(find.text(tr('setup_continue')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    expect(find.text(tr('auto_six_hours')), findsOneWidget);
-    expect(find.text(tr('auto_weekly')), findsOneWidget);
-    await tester.tap(find.text(tr('auto_monthly')).last);
-    await tester.pumpAndSettle();
-    expect(find.text(tr('auto_monthday')), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.schedule).last);
-    await tester.pumpAndSettle();
-    expect(find.byType(TimePickerDialog), findsOneWidget);
-    expect((await AutomaticBackup.load()).enabled, isFalse);
+    expect(find.text(tr('safe_import')), findsOneWidget);
+    expect(find.text(tr('auto_retry')), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Android setup offers schedule choices and preferred time after choosing a shared folder',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const folder = MethodChannel('monova/backup_folder');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        folder,
+        (call) async =>
+            'content://provider/tree/primary%3ADocuments%2FMONOVA%20Backups',
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          folder,
+          null,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MonovaTheme.build(Brightness.light),
+          home: const BackupScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr('auto_setup')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.text(tr('auto_choose_folder')));
+      await tester.pumpAndSettle();
+      expect(find.text('Documents/MONOVA Backups'), findsOneWidget);
+      await tester.tap(find.text(tr('setup_continue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('auto_six_hours')), findsOneWidget);
+      expect(find.text(tr('auto_weekly')), findsOneWidget);
+      await tester.tap(find.text(tr('auto_monthly')).last);
+      await tester.pumpAndSettle();
+      expect(find.text(tr('auto_monthday')), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.schedule).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      expect((await AutomaticBackup.load()).enabled, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});

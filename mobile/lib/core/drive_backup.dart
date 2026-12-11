@@ -23,7 +23,8 @@ class DriveBackup {
   static bool get supported =>
       kIsWeb || defaultTargetPlatform == TargetPlatform.android;
   static bool get configured =>
-      supported && (kIsWeb ? webClientId.isNotEmpty : serverClientId.isNotEmpty);
+      supported &&
+      (kIsWeb ? webClientId.isNotEmpty : serverClientId.isNotEmpty);
 
   static Future<void> _initialize() async {
     if (!configured)
@@ -80,21 +81,24 @@ class DriveBackup {
   }
 
   static Future<List<Map<String, dynamic>>> list() async {
-    final response = await _http.get<Map<String, dynamic>>(
-      'https://www.googleapis.com/drive/v3/files',
-      queryParameters: {
-        'spaces': 'appDataFolder',
-        'q': "trashed = false and appProperties has { key='kind' and value='monova-encrypted-backup' }",
-        'fields': 'files(id,name,createdTime)',
-        'orderBy': 'createdTime desc',
-        'pageSize': 30,
-      },
-      options: await _authorization(),
-    );
-    return [
-      for (final row in response.data?['files'] as List? ?? [])
-        Map<String, dynamic>.from(row as Map),
-    ];
+    final options = await _authorization();
+    return loadDriveBackupPages((pageToken) async {
+      final response = await _http.get<Map<String, dynamic>>(
+        'https://www.googleapis.com/drive/v3/files',
+        queryParameters: {
+          'spaces': 'appDataFolder',
+          'q': "trashed = false and appProperties has { key='kind' and value='monova-encrypted-backup' }",
+          'fields': 'nextPageToken,files(id,name,createdTime)',
+          'orderBy': 'createdTime desc',
+          'pageSize': 100,
+          if (pageToken != null) 'pageToken': pageToken,
+        },
+        options: options,
+      );
+      if (response.data == null)
+        throw const FormatException('Missing Drive backup list.');
+      return response.data!;
+    });
   }
 
   static Future<String> download(String id) async {
@@ -108,4 +112,31 @@ class DriveBackup {
       throw const FormatException('Invalid backup file.');
     return text;
   }
+}
+
+/// Follow Drive pagination so older recovery points remain selectable.
+/// Fail the listing on a bad page instead of presenting a misleading empty list.
+Future<List<Map<String, dynamic>>> loadDriveBackupPages(
+  Future<Map<String, dynamic>> Function(String? pageToken) fetch,
+) async {
+  final files = <String, Map<String, dynamic>>{};
+  final tokens = <String>{};
+  String? token;
+  do {
+    final page = await fetch(token);
+    for (final row in (page['files'] as List? ?? const [])) {
+      final file = Map<String, dynamic>.from(row as Map);
+      final id = file['id'];
+      if (id is! String || id.isEmpty || file['name'] is! String) {
+        throw const FormatException('Invalid Drive backup entry.');
+      }
+      files[id] = file;
+    }
+    token = page['nextPageToken'] as String?;
+    if (token != null && token.isEmpty) token = null;
+    if (token != null && !tokens.add(token)) {
+      throw const FormatException('Repeated Drive backup page.');
+    }
+  } while (token != null);
+  return files.values.toList();
 }

@@ -236,7 +236,9 @@ Future<void> checkBrowserSpace(int extraChars) async {
   const probeKey = 'monova.restore.space-check';
   final prefs = await SharedPreferences.getInstance();
   try {
-    await prefs.setString(probeKey, 'x' * extraChars);
+    if (!await prefs.setString(probeKey, 'x' * extraChars)) {
+      throw StateError('Browser storage refused the restore space check.');
+    }
   } catch (_) {
     final mb = (extraChars * 2 / (1024 * 1024)).toStringAsFixed(1);
     throw BackupException(

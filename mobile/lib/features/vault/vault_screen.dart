@@ -130,7 +130,7 @@ class _VaultScreenState extends State<VaultScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
-              onPressed: _add,
+              onPressed: !_loaded || _loadError != null ? null : _add,
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(tr('ledger_vault_new')),
             ),
