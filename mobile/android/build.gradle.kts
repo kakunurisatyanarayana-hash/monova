@@ -21,6 +21,15 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    // file_picker 11 skips KGP on AGP 9 even when built-in Kotlin is disabled.
+    // Compile its Kotlin sources under the same compatibility mode as this app.
+    if (name == "file_picker" && providers.gradleProperty("android.builtInKotlin").orNull == "false") {
+        pluginManager.withPlugin("com.android.library") {
+            pluginManager.apply("org.jetbrains.kotlin.android")
+        }
+    }
+}
+subprojects {
     project.evaluationDependsOn(":app")
 }
 
