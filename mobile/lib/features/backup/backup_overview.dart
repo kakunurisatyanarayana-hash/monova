@@ -166,7 +166,10 @@ class _BackupOverviewState extends State<BackupOverview>
       final result = await FormSheet.show<BackupSchedule>(
         context,
         title: tr('auto_setup'),
-        child: _BackupSetup(initial: _schedule!, hasPassword: hasPassword),
+        child: _BackupSetup(
+          initial: _schedule ?? const BackupSchedule(),
+          hasPassword: hasPassword,
+        ),
       );
       if (result != null)
         await _action(() async {
@@ -264,6 +267,17 @@ class _BackupOverviewState extends State<BackupOverview>
             onPressed: widget.onRestoreFile,
             child: Text(tr('safe_import')),
           ),
+          if (DriveBackup.configured)
+            TextButton.icon(
+              onPressed: _busy ? null : _restoreDrive,
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: Text('${tr('auto_reinstall')} · Google Drive'),
+            ),
+          if (AutomaticBackup.localSupported || DriveBackup.configured)
+            TextButton(
+              onPressed: _busy ? null : _setup,
+              child: Text(tr('auto_setup')),
+            ),
         ],
       );
     if (s == null) return const LinearProgressIndicator();

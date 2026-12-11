@@ -40,6 +40,8 @@ void main() {
   testWidgets('damaged settings still allow file recovery and refresh', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     SharedPreferences.setMockInitialValues({
       'monova.backup.schedule': '{broken',
     });
@@ -53,6 +55,9 @@ void main() {
     expect(find.text(tr('safe_import')), findsOneWidget);
     expect(find.text(tr('auto_retry')), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.text(tr('auto_setup')));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('auto_destinations')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
