@@ -68,6 +68,10 @@ dependencies:
   flutter_tts: ^4.2.5
   path_provider: ^2.1.6
   flutter_svg: ^2.5.1
+  file_picker: ^11.0.3
+  google_sign_in: ^7.2.0
+  workmanager: ^0.10.10
+  flutter_file_dialog: ^3.3.6
 
 dev_dependencies:
   flutter_test:

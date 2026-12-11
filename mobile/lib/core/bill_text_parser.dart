@@ -10,7 +10,7 @@ class ParsedBill {
   final double? amountRupees;
   final String? billerName;
 
-  /// What was bought, read from the item lines of the bill (for example 'Urea 2 bags, Pesticide 1 L').
+  /// What was bought, read from the item lines of the bill (for example 'Tea and snacks').
   final String itemsText;
 
   bool get isEmpty => date == null && amountRupees == null && (billerName == null || billerName!.isEmpty) && itemsText.isEmpty;

@@ -41,7 +41,7 @@ class BackupContents {
   final List<Map<String, dynamic>> loanScenarios;
   final List<Map<String, dynamic>> calcHistory;
 
-  /// Card details only. Card photos are left out so the backup text stays small enough to copy.
+  /// Card details and saved photos. Older backups may omit the optional photos.
   final List<CardRecord> cards;
 
   /// Records kept as plain lists on this device (finance, purchases, groups, bills, credit manager, property, reminders, complaints), keyed by storage key.
@@ -57,7 +57,7 @@ class BackupContents {
     'vault': vault.map((e) => e.toJson()).toList(),
     'loanScenarios': loanScenarios,
     'calcHistory': calcHistory,
-    'cards': cards.map((c) => c.toJsonWithoutPhoto()).toList(),
+    'cards': cards.map((c) => c.toJson()).toList(),
     'records': records,
     'customerBook': customerBook,
     'farm': farm,
@@ -66,6 +66,10 @@ class BackupContents {
   factory BackupContents.fromJson(Map<String, dynamic> j) {
     if (j['format'] != 'monova-backup')
       throw const BackupException('This is not a MONOVA backup.');
+    if (j['version'] is num && (j['version'] as num) > 5)
+      throw const BackupException(
+        'Update MONOVA before restoring this newer backup.',
+      );
     List<Map<String, dynamic>> maps(String key) =>
         ((j[key] as List<dynamic>?) ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
@@ -164,8 +168,8 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
     1,
   );
 
-  // Cards: same rule as the vault. A newer backup copy replaces the device copy, but keeps the device's photo,
-  // because backups do not carry photos.
+  // A newer card replaces the device copy. Preserve its photo for older backups
+  // that did not carry the optional photo fields.
   final cardById = {for (final c in current.cards) c.id: c};
   var cardsAdded = 0;
   for (final c in incoming.cards) {
@@ -297,6 +301,9 @@ class BackupCodec {
       final env = jsonDecode(
         utf8.decode(base64Decode(trimmed.substring(_backupPrefix.length))),
       ) as Map<String, dynamic>;
+      final iterations = env['iterations'] as int;
+      if (iterations < 10000 || iterations > 1000000)
+        throw const BackupException('Unsupported backup encryption settings.');
       final key = await _deriveKey(
         passphrase,
         base64Decode(env['salt'] as String),

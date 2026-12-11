@@ -70,7 +70,7 @@ String recordIdentity(Map<String, dynamic> r) =>
 /// Reads every record list from this device, keyed by storage key.
 Future<Map<String, List<Map<String, dynamic>>>> readRecords() async {
   final store = await LocalStore.open();
-  return {for (final key in recordKeys) key: store.readList(key)};
+  return {for (final key in recordKeys) key: store.readList(key, strict: true)};
 }
 
 /// Farm records. On phones they live in secure storage, not in the records above, so they are backed up separately.

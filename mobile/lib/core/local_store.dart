@@ -1,4 +1,5 @@
 import 'data_revision.dart';
+
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,22 +11,25 @@ class LocalStore {
 
   final SharedPreferences _prefs;
 
-  static Future<LocalStore> open() async => LocalStore(await SharedPreferences.getInstance());
+  static Future<LocalStore> open() async =>
+      LocalStore(await SharedPreferences.getInstance());
 
-  List<Map<String, dynamic>> readList(String key) {
+  List<Map<String, dynamic>> readList(String key, {bool strict = false}) {
     final raw = _prefs.getString(key);
     if (raw == null) return [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
       return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } catch (_) {
+      if (strict) rethrow;
       // A damaged entry is ignored rather than crashing the calculator.
       return [];
     }
   }
 
   Future<void> writeList(String key, List<Map<String, dynamic>> items) async {
-    await _prefs.setString(key, jsonEncode(items));
+    if (!await _prefs.setString(key, jsonEncode(items)))
+      throw StateError('Could not save $key');
     markDataChanged();
   }
 
@@ -37,5 +41,6 @@ class LocalStore {
   /// A device-only cache (for example computed calendar months). Not user data, so it does not mark data as changed.
   String? readText(String key) => _prefs.getString(key);
 
-  Future<void> writeText(String key, String value) => _prefs.setString(key, value);
+  Future<void> writeText(String key, String value) =>
+      _prefs.setString(key, value);
 }

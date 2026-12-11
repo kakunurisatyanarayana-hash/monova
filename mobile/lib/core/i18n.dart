@@ -17,6 +17,9 @@ import 'i18n_property_ui.dart';
 import 'i18n_ledger_extra.dart';
 import 'i18n_workspace.dart';
 import 'i18n_digest.dart';
+import 'i18n_entry_backup.dart';
+import 'i18n_auto_backup.dart';
+import 'i18n_simple_flows.dart';
 import 'i18n_core_home.dart';
 import 'i18n_misc.dart';
 import 'i18n_farm.dart';
@@ -161,6 +164,9 @@ const screenTables = <Map<String, Map<AppLang, String>>>[
   ledgerExtraStrings,
   workspaceStrings,
   digestStrings,
+  entryBackupStrings,
+  autoBackupStrings,
+  simpleFlowStrings,
 ];
 
 /// Digits in each language's own script. Tamil and English keep the usual 0–9.

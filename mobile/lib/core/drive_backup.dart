@@ -1,0 +1,111 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+class DriveBackup {
+  static const scope = 'https://www.googleapis.com/auth/drive.appdata';
+  static const webClientId = String.fromEnvironment(
+    'MONOVA_GOOGLE_WEB_CLIENT_ID',
+  );
+  static const serverClientId = String.fromEnvironment(
+    'MONOVA_GOOGLE_SERVER_CLIENT_ID',
+  );
+  static Future<void>? _init;
+  static final _http = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(minutes: 2),
+      sendTimeout: const Duration(minutes: 2),
+    ),
+  );
+  static bool get supported =>
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+  static bool get configured =>
+      supported && (kIsWeb ? webClientId.isNotEmpty : serverClientId.isNotEmpty);
+
+  static Future<void> _initialize() async {
+    if (!configured)
+      throw StateError('Google Drive is not configured in this build.');
+    try {
+      await (_init ??= GoogleSignIn.instance.initialize(
+        clientId: kIsWeb ? webClientId : null,
+        serverClientId: serverClientId.isEmpty ? null : serverClientId,
+      ));
+    } catch (_) {
+      _init = null;
+      rethrow;
+    }
+  }
+
+  /// Only the explicit Connect button may open Google consent UI.
+  static Future<void> connect() async {
+    await _initialize();
+    await GoogleSignIn.instance.authorizationClient.authorizeScopes([scope]);
+  }
+
+  static Future<Options> _authorization({ResponseType? responseType}) async {
+    await _initialize();
+    final auth = await GoogleSignIn.instance.authorizationClient
+        .authorizationForScopes([scope]);
+    if (auth == null)
+      throw StateError('Reconnect Google Drive in Backup settings.');
+    return Options(
+      headers: {'Authorization': 'Bearer ${auth.accessToken}'},
+      responseType: responseType,
+    );
+  }
+
+  static Future<void> upload(String encrypted, String name) async {
+    if (!encrypted.startsWith('MONOVA-BACKUP-1:'))
+      throw ArgumentError('Only encrypted backups can be uploaded.');
+    final boundary = 'monova-${DateTime.now().microsecondsSinceEpoch}';
+    final body =
+        '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${jsonEncode({
+          'name': name,
+          'parents': ['appDataFolder'],
+          'appProperties': {'kind': 'monova-encrypted-backup'},
+        })}\r\n--$boundary\r\nContent-Type: application/octet-stream\r\n\r\n$encrypted\r\n--$boundary--\r\n';
+    final options = await _authorization();
+    options.contentType = 'multipart/related; boundary=$boundary';
+    final response = await _http.post<Map<String, dynamic>>(
+      'https://www.googleapis.com/upload/drive/v3/files',
+      queryParameters: {'uploadType': 'multipart', 'fields': 'id'},
+      data: body,
+      options: options,
+    );
+    if (response.data?['id'] is! String)
+      throw StateError('Google Drive did not confirm the backup.');
+  }
+
+  static Future<List<Map<String, dynamic>>> list() async {
+    final response = await _http.get<Map<String, dynamic>>(
+      'https://www.googleapis.com/drive/v3/files',
+      queryParameters: {
+        'spaces': 'appDataFolder',
+        'q': "trashed = false and appProperties has { key='kind' and value='monova-encrypted-backup' }",
+        'fields': 'files(id,name,createdTime)',
+        'orderBy': 'createdTime desc',
+        'pageSize': 30,
+      },
+      options: await _authorization(),
+    );
+    return [
+      for (final row in response.data?['files'] as List? ?? [])
+        Map<String, dynamic>.from(row as Map),
+    ];
+  }
+
+  static Future<String> download(String id) async {
+    final response = await _http.get<String>(
+      'https://www.googleapis.com/drive/v3/files/${Uri.encodeComponent(id)}',
+      queryParameters: {'alt': 'media'},
+      options: await _authorization(responseType: ResponseType.plain),
+    );
+    final text = response.data ?? '';
+    if (!text.startsWith('MONOVA-BACKUP-1:'))
+      throw const FormatException('Invalid backup file.');
+    return text;
+  }
+}

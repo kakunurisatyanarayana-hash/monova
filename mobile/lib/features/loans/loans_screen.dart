@@ -14,7 +14,7 @@ import '../../shared/date_inputs.dart';
 
 int _cents(String text) {
   final v = double.tryParse(text.replaceAll(',', '').trim());
-  if (v == null || v < 0) return 0;
+  if (v == null || !v.isFinite || v < 0) return 0;
   return (v * 100).round();
 }
 
@@ -40,14 +40,19 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
 
   Future<void> _load() async {
     final loans = await LoanStore.load();
-    if (mounted) setState(() {
-      _loans = loans;
-      _loaded = true;
-    });
+    if (mounted)
+      setState(() {
+        _loans = loans;
+        _loaded = true;
+      });
   }
 
   Future<void> _add() async {
-    final loan = await FormSheet.show<Loan>(context, title: tr('fin_loans_add_title'), child: const _LoanForm());
+    final loan = await FormSheet.show<Loan>(
+      context,
+      title: tr('fin_loans_add_title'),
+      child: const _LoanForm(),
+    );
     if (loan == null) return;
     final next = [..._loans, loan];
     setState(() => _loans = next);
@@ -58,15 +63,28 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final today = DateTime.now();
-    final open = [for (final l in _loans) if (!l.finished) l];
-    final done = [for (final l in _loans) if (l.finished) l];
+    final open = [
+      for (final l in _loans)
+        if (!l.finished) l,
+    ];
+    final done = [
+      for (final l in _loans)
+        if (l.finished) l,
+    ];
     final owed = open.fold<int>(0, (s, l) => s + l.outstandingCents());
-    final overdue = open.fold<int>(0, (s, l) => s + l.overdueInstallments(today));
+    final overdue = open.fold<int>(
+      0,
+      (s, l) => s + l.overdueInstallments(today),
+    );
     final monthly = open.fold<int>(0, (s, l) => s + l.emiCents);
     return Scaffold(
       appBar: AppBar(title: Text(tr('money_loans'))),
       floatingActionButton: _loaded
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('fin_loans_add')))
+          ? FloatingActionButton.extended(
+              onPressed: _add,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(tr('fin_loans_add')),
+            )
           : null,
       body: !_loaded
           ? const LoadingBox()
@@ -78,9 +96,27 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [
-                      Expanded(child: _Figure(label: tr('fin_loans_still_repay'), value: money(owed / 100), onHero: true)),
-                      Expanded(child: _Figure(label: tr('fin_loans_each_month'), value: money(monthly / 100), onHero: true)),
-                      Expanded(child: _Figure(label: tr('fin_loans_overdue'), value: '$overdue', onHero: true)),
+                      Expanded(
+                        child: _Figure(
+                          label: tr('fin_loans_still_repay'),
+                          value: money(owed / 100),
+                          onHero: true,
+                        ),
+                      ),
+                      Expanded(
+                        child: _Figure(
+                          label: tr('fin_loans_each_month'),
+                          value: money(monthly / 100),
+                          onHero: true,
+                        ),
+                      ),
+                      Expanded(
+                        child: _Figure(
+                          label: tr('fin_loans_overdue'),
+                          value: '$overdue',
+                          onHero: true,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -96,13 +132,23 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
                 if (open.isNotEmpty) ...[
                   SectionTitle(tr('fin_open')),
                   const SizedBox(height: 8),
-                  for (final l in open) _LoanCard(loan: l, today: today, onTap: () => _openDetail(l)),
+                  for (final l in open)
+                    _LoanCard(
+                      loan: l,
+                      today: today,
+                      onTap: () => _openDetail(l),
+                    ),
                 ],
                 if (done.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   SectionTitle(tr('fin_loans_finished')),
                   const SizedBox(height: 8),
-                  for (final l in done) _LoanCard(loan: l, today: today, onTap: () => _openDetail(l)),
+                  for (final l in done)
+                    _LoanCard(
+                      loan: l,
+                      today: today,
+                      onTap: () => _openDetail(l),
+                    ),
                 ],
               ],
             ),
@@ -116,7 +162,11 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value, this.onHero = false});
+  const _Figure({
+    required this.label,
+    required this.value,
+    this.onHero = false,
+  });
 
   final String label;
   final String value;
@@ -129,16 +179,33 @@ class _Figure extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 16)),
+        Text(
+          value,
+          style: TextStyle(
+            color: fg,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(color: onHero ? c.onAccent.withValues(alpha: 0.9) : c.muted, fontSize: 11)),
+        Text(
+          label,
+          style: TextStyle(
+            color: onHero ? c.onAccent.withValues(alpha: 0.9) : c.muted,
+            fontSize: 11,
+          ),
+        ),
       ],
     );
   }
 }
 
 class _LoanCard extends StatelessWidget {
-  const _LoanCard({required this.loan, required this.today, required this.onTap});
+  const _LoanCard({
+    required this.loan,
+    required this.today,
+    required this.onTap,
+  });
 
   final Loan loan;
   final DateTime today;
@@ -152,10 +219,10 @@ class _LoanCard extends StatelessWidget {
     final status = loan.finished
         ? tr('fin_loans_fully_repaid')
         : overdueCount > 0
-            ? trf('fin_loans_n_overdue', {'count': overdueCount})
-            : next != null
-                ? trf('fin_loans_next_inst', {'date': dayLabel(next)})
-                : tr('fin_loans_repay_any');
+        ? trf('fin_loans_n_overdue', {'count': overdueCount})
+        : next != null
+        ? trf('fin_loans_next_inst', {'date': dayLabel(next)})
+        : tr('fin_loans_repay_any');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: MonovaCard(
@@ -166,23 +233,59 @@ class _LoanCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(loan.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+                Expanded(
+                  child: Text(
+                    loan.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: c.accentStart.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
-                  child: Text(loan.isEmi ? tr('fin_loan') : tr('fin_loans_borrowed'), style: TextStyle(color: c.accentStart, fontSize: 11, fontWeight: FontWeight.w700)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.accentStart.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    loan.isEmi ? tr('fin_loan') : tr('fin_loans_borrowed'),
+                    style: TextStyle(
+                      color: c.accentStart,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              trf('fin_loans_left_of', {'left': money(loan.outstandingCents() / 100), 'total': money(loan.principalCents / 100)}),
+              trf('fin_loans_left_of', {
+                'left': money(loan.outstandingCents() / 100),
+                'total': money(loan.principalCents / 100),
+              }),
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
             const SizedBox(height: 8),
-            ProgressBar(value: loan.progress, color: loan.finished ? c.income : c.accentStart),
+            ProgressBar(
+              value: loan.progress,
+              color: loan.finished ? c.income : c.accentStart,
+            ),
             const SizedBox(height: 6),
-            Text(status, style: TextStyle(color: overdueCount > 0 ? c.expense : c.muted, fontSize: 12, fontWeight: overdueCount > 0 ? FontWeight.w700 : FontWeight.w400)),
+            Text(
+              status,
+              style: TextStyle(
+                color: overdueCount > 0 ? c.expense : c.muted,
+                fontSize: 12,
+                fontWeight: overdueCount > 0
+                    ? FontWeight.w700
+                    : FontWeight.w400,
+              ),
+            ),
           ],
         ),
       ),
@@ -213,16 +316,19 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   Future<void> _load() async {
     final all = await LoanStore.load();
     final matches = all.where((l) => l.id == widget.id).toList();
-    if (mounted) setState(() {
-      _loan = matches.isEmpty ? null : matches.first;
-      _loaded = true;
-    });
+    if (mounted)
+      setState(() {
+        _loan = matches.isEmpty ? null : matches.first;
+        _loaded = true;
+      });
   }
 
   Future<void> _save(Loan updated) async {
     setState(() => _loan = updated);
     final all = await LoanStore.load();
-    await LoanStore.save([for (final l in all) l.id == updated.id ? updated : l]);
+    await LoanStore.save([
+      for (final l in all) l.id == updated.id ? updated : l,
+    ]);
   }
 
   Future<void> _recordPayment() async {
@@ -230,8 +336,10 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
     if (loan == null) return;
     final p = await FormSheet.show<LoanPayment>(
       context,
-      title: loan.isEmi ? tr('fin_loans_record_inst') : tr('fin_loans_record_rep'),
-      child: _PaymentForm(defaultCents: loan.isEmi ? loan.emiCents : 0),
+      title: loan.isEmi
+          ? tr('fin_loans_record_inst')
+          : tr('fin_loans_record_rep'),
+      child: _PaymentForm(defaultCents: loan.isEmi ? loan.nextPaymentCents : 0),
     );
     if (p == null) return;
     await _save(loan.withPayment(p));
@@ -240,7 +348,11 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   Future<void> _edit() async {
     final loan = _loan;
     if (loan == null) return;
-    final updated = await FormSheet.show<Loan>(context, title: tr('fin_loans_edit'), child: _LoanForm(initial: loan));
+    final updated = await FormSheet.show<Loan>(
+      context,
+      title: tr('fin_loans_edit'),
+      child: _LoanForm(initial: loan),
+    );
     if (updated == null) return;
     await _save(updated);
   }
@@ -260,9 +372,14 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
         title: Text(trf('fin_loans_delete_q', {'name': loan.name})),
         content: Text(tr('fin_loans_delete_msg')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('common_cancel')),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.monova.expense,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(tr('common_delete')),
           ),
@@ -271,7 +388,10 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
     );
     if (ok != true) return;
     final all = await LoanStore.load();
-    await LoanStore.save([for (final l in all) if (l.id != loan.id) l]);
+    await LoanStore.save([
+      for (final l in all)
+        if (l.id != loan.id) l,
+    ]);
     if (mounted) context.pop();
   }
 
@@ -283,7 +403,11 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
     if (loan == null) {
       return Scaffold(
         appBar: AppBar(title: Text(tr('fin_loan'))),
-        body: EmptyState(icon: Icons.error_outline_rounded, title: tr('fin_loans_not_found'), message: tr('fin_loans_maybe_deleted')),
+        body: EmptyState(
+          icon: Icons.error_outline_rounded,
+          title: tr('fin_loans_not_found'),
+          message: tr('fin_loans_maybe_deleted'),
+        ),
       );
     }
     final today = DateTime.now();
@@ -291,8 +415,16 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
       appBar: AppBar(
         title: Text(loan.name),
         actions: [
-          IconButton(tooltip: tr('fin_loans_edit_tip'), icon: const Icon(Icons.edit_outlined), onPressed: _edit),
-          IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _delete),
+          IconButton(
+            tooltip: tr('fin_loans_edit_tip'),
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: _edit,
+          ),
+          IconButton(
+            tooltip: tr('common_delete'),
+            icon: Icon(Icons.delete_outline_rounded, color: c.expense),
+            onPressed: _delete,
+          ),
         ],
       ),
       floatingActionButton: loan.finished
@@ -300,7 +432,11 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
           : FloatingActionButton.extended(
               onPressed: _recordPayment,
               icon: const Icon(Icons.payments_rounded),
-              label: Text(loan.isEmi ? tr('fin_loans_record_inst_btn') : tr('fin_record_repayment')),
+              label: Text(
+                loan.isEmi
+                    ? tr('fin_loans_record_inst_btn')
+                    : tr('fin_record_repayment'),
+              ),
             ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -311,10 +447,34 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(trf(loan.isEmi ? 'fin_loans_loan_from' : 'fin_loans_borrowed_from', {'name': loan.name}), style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), fontSize: 12)),
+                Text(
+                  trf(
+                    loan.isEmi
+                        ? 'fin_loans_loan_from'
+                        : 'fin_loans_borrowed_from',
+                    {'name': loan.name},
+                  ),
+                  style: TextStyle(
+                    color: c.onAccent.withValues(alpha: 0.9),
+                    fontSize: 12,
+                  ),
+                ),
                 const SizedBox(height: 10),
-                Text(money(loan.outstandingCents() / 100), style: TextStyle(color: c.onAccent, fontWeight: FontWeight.w800, fontSize: 28)),
-                Text(tr('fin_loans_still_repay_lc'), style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), fontSize: 12)),
+                Text(
+                  money(loan.outstandingCents() / 100),
+                  style: TextStyle(
+                    color: c.onAccent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                  ),
+                ),
+                Text(
+                  tr('fin_loans_still_repay_lc'),
+                  style: TextStyle(
+                    color: c.onAccent.withValues(alpha: 0.9),
+                    fontSize: 12,
+                  ),
+                ),
                 const SizedBox(height: 14),
                 ProgressBar(value: loan.progress, color: c.onAccent),
                 const SizedBox(height: 14),
@@ -322,11 +482,34 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                   spacing: 18,
                   runSpacing: 10,
                   children: [
-                    _Figure(label: tr('fin_loans_borrowed'), value: money(loan.principalCents / 100), onHero: true),
-                    _Figure(label: tr('fin_loans_repaid_so_far'), value: money(loan.paidCents / 100), onHero: true),
-                    if (loan.isEmi) _Figure(label: tr('fin_loans_instalment'), value: money(loan.emiCents / 100), onHero: true),
-                    if (loan.isEmi) _Figure(label: tr('fin_loans_interest_a_year'), value: '${loan.annualRatePercent.toStringAsFixed(2)}%', onHero: true),
-                    if (loan.isEmi) _Figure(label: tr('fin_months'), value: '${loan.months}', onHero: true),
+                    _Figure(
+                      label: tr('fin_loans_borrowed'),
+                      value: money(loan.principalCents / 100),
+                      onHero: true,
+                    ),
+                    _Figure(
+                      label: tr('fin_loans_repaid_so_far'),
+                      value: money(loan.paidCents / 100),
+                      onHero: true,
+                    ),
+                    if (loan.isEmi)
+                      _Figure(
+                        label: tr('fin_loans_instalment'),
+                        value: money(loan.emiCents / 100),
+                        onHero: true,
+                      ),
+                    if (loan.isEmi)
+                      _Figure(
+                        label: tr('fin_loans_interest_a_year'),
+                        value: '${loan.annualRatePercent.toStringAsFixed(2)}%',
+                        onHero: true,
+                      ),
+                    if (loan.isEmi)
+                      _Figure(
+                        label: tr('fin_months'),
+                        value: '${loan.months}',
+                        onHero: true,
+                      ),
                   ],
                 ),
               ],
@@ -340,7 +523,17 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                 children: [
                   Icon(Icons.warning_amber_rounded, color: c.expense),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(trf('fin_loans_overdue_warn', {'count': loan.overdueInstallments(today)}), style: TextStyle(color: c.expense, fontWeight: FontWeight.w600))),
+                  Expanded(
+                    child: Text(
+                      trf('fin_loans_overdue_warn', {
+                        'count': loan.overdueInstallments(today),
+                      }),
+                      style: TextStyle(
+                        color: c.expense,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -353,16 +546,26 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
               _InstalmentRow(
                 number: k,
                 due: addMonths(loan.startDate, k),
-                cents: loan.emiCents,
-                paid: k <= loan.payments.length,
-                overdue: k > loan.payments.length && !addMonths(loan.startDate, k).isAfter(DateTime(today.year, today.month, today.day)),
+                cents: loan.installmentCents(k),
+                paid: k <= loan.paidInstallments,
+                overdue:
+                    k > loan.paidInstallments &&
+                    !addMonths(
+                      loan.startDate,
+                      k,
+                    ).isAfter(DateTime(today.year, today.month, today.day)),
               ),
           ],
           const SizedBox(height: 18),
           SectionTitle(tr('fin_loans_repayments')),
           const SizedBox(height: 8),
           if (loan.payments.isEmpty)
-            MonovaCard(child: Text(tr('fin_loans_nothing_repaid'), style: TextStyle(color: c.muted)))
+            MonovaCard(
+              child: Text(
+                tr('fin_loans_nothing_repaid'),
+                style: TextStyle(color: c.muted),
+              ),
+            )
           else
             for (final p in loan.payments.reversed) ...[
               MonovaCard(
@@ -373,12 +576,22 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(money(p.cents / 100), style: const TextStyle(fontWeight: FontWeight.w700)),
-                          Text('${dayLabel(p.date)}${p.note.isEmpty ? '' : ' · ${p.note}'}', style: TextStyle(color: c.muted, fontSize: 12)),
+                          Text(
+                            money(p.cents / 100),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            '${dayLabel(p.date)}${p.note.isEmpty ? '' : ' · ${p.note}'}',
+                            style: TextStyle(color: c.muted, fontSize: 12),
+                          ),
                         ],
                       ),
                     ),
-                    IconButton(tooltip: tr('fin_loans_delete_repayment'), icon: Icon(Icons.delete_outline_rounded, color: c.muted), onPressed: () => _deletePayment(p)),
+                    IconButton(
+                      tooltip: tr('fin_loans_delete_repayment'),
+                      icon: Icon(Icons.delete_outline_rounded, color: c.muted),
+                      onPressed: () => _deletePayment(p),
+                    ),
                   ],
                 ),
               ),
@@ -391,7 +604,13 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
 }
 
 class _InstalmentRow extends StatelessWidget {
-  const _InstalmentRow({required this.number, required this.due, required this.cents, required this.paid, required this.overdue});
+  const _InstalmentRow({
+    required this.number,
+    required this.due,
+    required this.cents,
+    required this.paid,
+    required this.overdue,
+  });
 
   final int number;
   final DateTime due;
@@ -403,16 +622,40 @@ class _InstalmentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     final color = paid ? c.income : (overdue ? c.expense : c.muted);
-    final label = paid ? tr('fin_loans_paid') : (overdue ? tr('fin_loans_overdue') : tr('fin_loans_due'));
+    final label = paid
+        ? tr('fin_loans_paid')
+        : (overdue ? tr('fin_loans_overdue') : tr('fin_loans_due'));
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          SizedBox(width: 34, child: Text('$number', style: TextStyle(color: c.muted, fontSize: 12))),
-          Expanded(child: Text(dayLabel(due), style: const TextStyle(fontWeight: FontWeight.w600))),
+          SizedBox(
+            width: 34,
+            child: Text(
+              '$number',
+              style: TextStyle(color: c.muted, fontSize: 12),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              dayLabel(due),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
           Text(money(cents / 100)),
           const SizedBox(width: 12),
-          SizedBox(width: 70, child: Text(label, textAlign: TextAlign.right, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12))),
+          SizedBox(
+            width: 70,
+            child: Text(
+              label,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -432,13 +675,22 @@ class _LoanForm extends StatefulWidget {
 class _LoanFormState extends State<_LoanForm> {
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
   late final _principal = TextEditingController(
-    text: widget.initial == null ? '' : (widget.initial!.principalCents / 100).toStringAsFixed(0),
+    text: widget.initial == null
+        ? ''
+        : (widget.initial!.principalCents / 100).toStringAsFixed(0),
   );
-  late final _rate = TextEditingController(text: widget.initial == null ? '' : '${widget.initial!.annualRatePercent}');
+  late final _rate = TextEditingController(
+    text: widget.initial == null ? '' : '${widget.initial!.annualRatePercent}',
+  );
   RateUnit _unit = RateUnit.percentYear;
-  late final _months = TextEditingController(text: widget.initial == null || widget.initial!.months == 0 ? '' : '${widget.initial!.months}');
+  late final _months = TextEditingController(
+    text: widget.initial == null || widget.initial!.months == 0
+        ? ''
+        : '${widget.initial!.months}',
+  );
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
-  late String _kind = widget.initial?.kind ?? 'emi';
+  late String _kind = widget.initial?.kind ?? 'open';
+  late bool _useInterest = (widget.initial?.annualRatePercent ?? 0) > 0;
   late DateTime _start = widget.initial?.startDate ?? DateTime.now();
   String? _error;
 
@@ -455,10 +707,17 @@ class _LoanFormState extends State<_LoanForm> {
   void _save() {
     final name = _name.text.trim();
     final principal = _cents(_principal.text);
-    final rate = toAnnualPercent(double.tryParse(_rate.text.trim()) ?? 0, _unit);
+    final typedRate = double.tryParse(_rate.text.trim());
+    final rate = _useInterest
+        ? toAnnualPercent(typedRate ?? double.nan, _unit)
+        : 0.0;
     final months = int.tryParse(_months.text.trim()) ?? 0;
     if (name.isEmpty) {
-      setState(() => _error = _kind == 'emi' ? tr('fin_loans_err_lender') : tr('fin_loans_err_from'));
+      setState(
+        () => _error = _kind == 'emi'
+            ? tr('fin_loans_err_lender')
+            : tr('fin_loans_err_from'),
+      );
       return;
     }
     if (principal <= 0) {
@@ -469,7 +728,11 @@ class _LoanFormState extends State<_LoanForm> {
       setState(() => _error = tr('fin_loans_err_months'));
       return;
     }
-    if (_kind == 'emi' && (rate < 0 || rate > 60)) {
+    if (_kind == 'emi' &&
+        (!rate.isFinite ||
+            rate < 0 ||
+            rate > 60 ||
+            (_useInterest && rate == 0))) {
       setState(() => _error = tr('fin_loans_err_rate'));
       return;
     }
@@ -509,30 +772,80 @@ class _LoanFormState extends State<_LoanForm> {
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: isEmi ? tr('fin_loans_lender_req') : tr('fin_loans_borrowed_from_req'))),
+        TextField(
+          controller: _name,
+          autofocus: widget.initial == null,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: isEmi
+                ? tr('fin_loans_lender_req')
+                : tr('fin_loans_borrowed_from_req'),
+          ),
+        ),
         const SizedBox(height: 12),
-        TextField(controller: _principal, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: isEmi ? tr('fin_loans_loan_amount_req') : tr('fin_loans_amount_borrowed_req'), prefixText: '₹ ')),
+        TextField(
+          controller: _principal,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: amountFormatters,
+          decoration: InputDecoration(
+            labelText: isEmi
+                ? tr('fin_loans_loan_amount_req')
+                : tr('fin_loans_amount_borrowed_req'),
+            prefixText: '₹ ',
+          ),
+        ),
         if (isEmi) ...[
           const SizedBox(height: 12),
-          RateInput(
-            controller: _rate,
-            unit: _unit,
-            onUnitChanged: (u) => setState(() => _unit = u),
-            onChanged: () => setState(() {}),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('safe_interest')),
+            value: _useInterest,
+            onChanged: (v) => setState(() {
+              _useInterest = v;
+              _error = null;
+            }),
           ),
+          if (_useInterest)
+            RateInput(
+              controller: _rate,
+              unit: _unit,
+              onUnitChanged: (u) => setState(() => _unit = u),
+              onChanged: () => setState(() {}),
+            ),
           const SizedBox(height: 12),
-          TextField(controller: _months, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('fin_loans_months_req'))),
+          TextField(
+            controller: _months,
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumberFormatters,
+            decoration: InputDecoration(labelText: tr('fin_loans_months_req')),
+          ),
         ],
         const SizedBox(height: 12),
-        DateSelector(label: isEmi ? tr('fin_loans_started') : tr('fin_loans_borrowed_on'), value: _start, firstYear: DateTime.now().year - 30, lastYear: DateTime.now().year + 1, onChanged: (d) => setState(() => _start = d)),
+        DateSelector(
+          label: isEmi ? tr('fin_loans_started') : tr('fin_loans_borrowed_on'),
+          value: _start,
+          firstYear: DateTime.now().year - 30,
+          lastYear: DateTime.now().year + 1,
+          onChanged: (d) => setState(() => _start = d),
+        ),
         const SizedBox(height: 12),
-        TextField(controller: _notes, decoration: InputDecoration(labelText: tr('fin_loans_note_opt'))),
+        TextField(
+          controller: _notes,
+          decoration: InputDecoration(labelText: tr('fin_loans_note_opt')),
+        ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('common_save') : tr('fin_loans_save_changes'))),
+        FilledButton(
+          onPressed: _save,
+          child: Text(
+            widget.initial == null
+                ? tr('common_save')
+                : tr('fin_loans_save_changes'),
+          ),
+        ),
       ],
     );
   }
@@ -549,7 +862,9 @@ class _PaymentForm extends StatefulWidget {
 
 class _PaymentFormState extends State<_PaymentForm> {
   late final _amount = TextEditingController(
-    text: widget.defaultCents > 0 ? (widget.defaultCents / 100).toStringAsFixed(2) : '',
+    text: widget.defaultCents > 0
+        ? (widget.defaultCents / 100).toStringAsFixed(2)
+        : '',
   );
   final _note = TextEditingController();
   DateTime _date = DateTime.now();
@@ -568,7 +883,14 @@ class _PaymentFormState extends State<_PaymentForm> {
       setState(() => _error = tr('fin_loans_err_paid'));
       return;
     }
-    Navigator.of(context).pop(LoanPayment(id: _id(), date: DateTime(_date.year, _date.month, _date.day), cents: cents, note: _note.text.trim()));
+    Navigator.of(context).pop(
+      LoanPayment(
+        id: _id(),
+        date: DateTime(_date.year, _date.month, _date.day),
+        cents: cents,
+        note: _note.text.trim(),
+      ),
+    );
   }
 
   @override
@@ -577,11 +899,29 @@ class _PaymentFormState extends State<_PaymentForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('fin_loans_amount_paid'), prefixText: '₹ ')),
+        TextField(
+          controller: _amount,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: amountFormatters,
+          decoration: InputDecoration(
+            labelText: tr('fin_loans_amount_paid'),
+            prefixText: '₹ ',
+          ),
+        ),
         const SizedBox(height: 12),
-        DateSelector(label: tr('fin_loans_paid_on'), value: _date, firstYear: DateTime.now().year - 30, lastYear: DateTime.now().year + 1, onChanged: (d) => setState(() => _date = d)),
+        DateSelector(
+          label: tr('fin_loans_paid_on'),
+          value: _date,
+          firstYear: DateTime.now().year - 30,
+          lastYear: DateTime.now().year + 1,
+          onChanged: (d) => setState(() => _date = d),
+        ),
         const SizedBox(height: 12),
-        TextField(controller: _note, decoration: InputDecoration(labelText: tr('fin_loans_note_opt'))),
+        TextField(
+          controller: _note,
+          decoration: InputDecoration(labelText: tr('fin_loans_note_opt')),
+        ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),

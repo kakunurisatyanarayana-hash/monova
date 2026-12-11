@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/calendar_nav.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
@@ -200,7 +201,9 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
 
   Widget _tile(CreditAccount a, DateTime today, MonovaColors c) {
     final total = accountTotalCents(a, today);
-    final party = a.partyType == 'thirdParty' ? tr('ledger_pc_party_third') : tr('ledger_pc_party_person');
+    final party = a.partyType == 'thirdParty'
+        ? tr('ledger_pc_party_third')
+        : tr('ledger_pc_party_person');
     final rate = a.annualRatePercent == 0
         ? tr('ledger_pc_no_interest')
         : trf('ledger_pc_rate_simple', {'rate': a.annualRatePercent});
@@ -251,6 +254,7 @@ class _PersonalFormState extends State<_PersonalForm> {
   final _name = TextEditingController();
   final _amount = TextEditingController();
   final _rate = TextEditingController(text: '0');
+  bool _useInterest = false;
   final _notes = TextEditingController();
   String? _error;
 
@@ -276,13 +280,16 @@ class _PersonalFormState extends State<_PersonalForm> {
   void _save() {
     final name = _name.text.trim();
     final amount = parseAmount(_amount.text);
-    final rate = double.tryParse(_rate.text.trim());
+    final rate = _useInterest ? double.tryParse(_rate.text.trim()) : 0.0;
     String? problem;
     if (name.isEmpty) {
       problem = tr('ledger_pc_err_name');
     } else if (amount == null) {
       problem = tr('ledger_pc_err_amount');
-    } else if (rate == null || rate < 0) {
+    } else if (rate == null ||
+        !rate.isFinite ||
+        rate < 0 ||
+        (_useInterest && rate == 0)) {
       problem = tr('ledger_pc_err_rate');
     }
     if (problem != null) {
@@ -382,15 +389,28 @@ class _PersonalFormState extends State<_PersonalForm> {
             label: Text(trf('ledger_pc_date', {'date': dayLabel(_date)})),
           ),
           const SizedBox(height: 12),
-          RatePresets(controller: _rate),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _rate,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: tr('ledger_pc_interest_label'),
-            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('safe_interest')),
+            value: _useInterest,
+            onChanged: (v) => setState(() {
+              _useInterest = v;
+              _error = null;
+            }),
           ),
+          if (_useInterest) ...[
+            RatePresets(controller: _rate),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _rate,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: tr('ledger_pc_interest_label'),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
@@ -445,9 +465,7 @@ class _PersonalDetailState extends State<_PersonalDetail> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('ledger_pc_del_title')),
-        content: Text(
-          trf('ledger_pc_del_msg', {'name': _account.name}),
-        ),
+        content: Text(trf('ledger_pc_del_msg', {'name': _account.name})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -482,18 +500,32 @@ class _PersonalDetailState extends State<_PersonalDetail> {
         children: [
           Text(
             trf('ledger_pc_summary_line', {
-              'kind': _account.iOwe ? tr('ledger_pc_kind_borrowed') : tr('ledger_pc_kind_lent'),
-              'party': _account.partyType == 'thirdParty' ? tr('ledger_pc_party_third') : tr('ledger_pc_party_person'),
-              'rate': _account.annualRatePercent == 0 ? tr('ledger_pc_no_interest') : trf('ledger_pc_rate_simple', {'rate': _account.annualRatePercent}),
+              'kind': _account.iOwe
+                  ? tr('ledger_pc_kind_borrowed')
+                  : tr('ledger_pc_kind_lent'),
+              'party': _account.partyType == 'thirdParty'
+                  ? tr('ledger_pc_party_third')
+                  : tr('ledger_pc_party_person'),
+              'rate': _account.annualRatePercent == 0
+                  ? tr('ledger_pc_no_interest')
+                  : trf('ledger_pc_rate_simple', {
+                      'rate': _account.annualRatePercent,
+                    }),
             }),
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
           const SizedBox(height: 10),
           _row(tr('ledger_acc_amount'), money(principal / 100), c),
           _row(tr('ledger_pc_repaid'), money(repaid / 100), c),
-          _row(tr('ledger_pc_interest_so_far'), money(s.interestCents / 100), c),
           _row(
-            _account.iOwe ? tr('ledger_pc_still_owe') : tr('ledger_pc_still_receive'),
+            tr('ledger_pc_interest_so_far'),
+            money(s.interestCents / 100),
+            c,
+          ),
+          _row(
+            _account.iOwe
+                ? tr('ledger_pc_still_owe')
+                : tr('ledger_pc_still_receive'),
             money(outstanding / 100),
             c,
             strong: true,
@@ -514,7 +546,10 @@ class _PersonalDetailState extends State<_PersonalDetail> {
           if (payments.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(tr('ledger_pc_none'), style: TextStyle(color: c.muted)),
+              child: Text(
+                tr('ledger_pc_none'),
+                style: TextStyle(color: c.muted),
+              ),
             )
           else
             for (final p in payments)

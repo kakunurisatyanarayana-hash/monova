@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+
+import '../../core/bill_scanner.dart';
+import '../../core/credit_ledger.dart';
+import '../../core/format.dart';
+import '../../core/i18n.dart';
+import '../../core/input_rules.dart';
+import '../../core/theme.dart';
+import '../../shared/calendar_nav.dart';
+
+/// Quick shop credit: only the amount is required. Detailed bills use the same record format.
+class CreditBillEntryForm extends StatefulWidget {
+  const CreditBillEntryForm({
+    super.key,
+    required this.defaultBiller,
+    this.chargesInterest = false,
+  });
+  final String defaultBiller;
+  final bool chargesInterest;
+  @override
+  State<CreditBillEntryForm> createState() => _CreditBillEntryFormState();
+}
+
+class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
+  final _amount = TextEditingController();
+  final _description = TextEditingController();
+  final _gross = TextEditingController();
+  final _notes = TextEditingController();
+  late final _biller = TextEditingController(text: widget.defaultBiller);
+  DateTime _date = dateOnly(DateTime.now());
+  String? _error, _scanNote;
+  bool _scanning = false;
+  @override
+  void dispose() {
+    for (final c in [_amount, _description, _gross, _notes, _biller]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await pickDate(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) setState(() => _date = dateOnly(picked));
+  }
+
+  Future<void> _scan() async {
+    setState(() => _scanning = true);
+    try {
+      final parsed = await scanBillPhoto(camera: false);
+      if (!mounted) return;
+      setState(() {
+        if (parsed.date != null) _date = dateOnly(parsed.date!);
+        if (parsed.billerName != null) _biller.text = parsed.billerName!;
+        if (parsed.itemsText.isNotEmpty) _description.text = parsed.itemsText;
+        if (parsed.amountRupees != null)
+          _amount.text = parsed.amountRupees!.toStringAsFixed(2);
+        _scanNote = tr('simple_check_scan');
+      });
+    } catch (_) {
+      if (mounted) setState(() => _scanNote = tr('ledger_led_scan_none'));
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  void _save() {
+    final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
+    if (amount == null || !amount.isFinite || (amount * 100).round() <= 0) {
+      setState(() => _error = tr('ledger_led_err_final'));
+      return;
+    }
+    final gross = double.tryParse(_gross.text.replaceAll(',', '').trim());
+    if (_gross.text.trim().isNotEmpty &&
+        (gross == null || !gross.isFinite || gross < amount)) {
+      setState(() => _error = tr('ledger_led_err_gross'));
+      return;
+    }
+    final cents = (amount * 100).round();
+    Navigator.pop(
+      context,
+      CreditBill(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        date: _date,
+        billerName: _biller.text.trim(),
+        description: _description.text.trim(),
+        amountCents: gross == null ? cents : (gross * 100).round(),
+        finalCents: cents,
+        notes: _notes.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.defaultBiller,
+          style: TextStyle(color: c.muted, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('credit-amount'),
+          controller: _amount,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: amountFormatters,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+          decoration: InputDecoration(
+            labelText: tr('simple_amount'),
+            prefixText: '₹ ',
+            hintText: '0',
+          ),
+          onSubmitted: (_) => _save(),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _description,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: tr('simple_item')),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_today_outlined, size: 17),
+            label: Text(
+              '${dateOnly(_date) == dateOnly(DateTime.now()) ? '${tr('simple_today')} · ' : ''}${dayLabel(_date)}',
+            ),
+          ),
+        ),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text(tr('simple_more')),
+          children: [
+            OutlinedButton.icon(
+              onPressed: _scanning ? null : _scan,
+              icon: const Icon(Icons.document_scanner_outlined),
+              label: Text(tr('ledger_led_scan_btn')),
+            ),
+            if (_scanNote != null)
+              Text(_scanNote!, style: TextStyle(color: c.muted)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _gross,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: amountFormatters,
+              decoration: InputDecoration(
+                labelText: tr('ledger_led_amount_gross'),
+                prefixText: '₹ ',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              minLines: 1,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: tr('ledger_ent_notes')),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _biller,
+              decoration: InputDecoration(
+                labelText: tr('ledger_led_cust_name'),
+              ),
+            ),
+          ],
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, style: TextStyle(color: c.expense)),
+          ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _scanning ? null : _save,
+          child: Text(tr('simple_save_credit')),
+        ),
+        if (widget.chargesInterest)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              tr('ledger_led_purchase_interest'),
+              style: TextStyle(color: c.muted, fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+}

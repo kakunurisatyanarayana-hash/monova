@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_lock.dart';
+import '../../core/automatic_backup.dart';
+import '../../core/backup_schedule.dart';
 import '../../core/cloud_sync.dart';
 import '../../core/build_info.dart';
 import '../../core/i18n.dart';
@@ -54,19 +56,38 @@ class SettingsScreen extends ConsumerWidget {
           _SettingRow(
             icon: Icons.lock_outline_rounded,
             title: tr('set_app_pin'),
-            subtitle: pinOn
-                ? tr('set_pin_on')
-                : tr('set_pin_off'),
+            subtitle: pinOn ? tr('set_pin_on') : tr('set_pin_off'),
             onTap: () => togglePinFromSettings(context, ref),
           ),
           const SizedBox(height: 22),
           SectionTitle(tr('set_data_section')),
           const SizedBox(height: 8),
-          _SettingRow(
-            icon: Icons.backup_rounded,
-            title: tr('nav_backup'),
-            subtitle: tr('set_backup_sub'),
-            onTap: () => context.push('/backup'),
+          FutureBuilder<BackupSchedule>(
+            future: AutomaticBackup.load(),
+            builder: (context, snapshot) {
+              final s = snapshot.data;
+              final times = [
+                if (s?.localAt != null) s!.localAt!,
+                if (s?.driveAt != null) s!.driveAt!,
+              ]..sort();
+              return _SettingRow(
+                icon: Icons.backup_rounded,
+                title: tr('nav_backup'),
+                subtitle: s == null || !s.enabled
+                    ? tr('set_backup_sub')
+                    : s.localError.isNotEmpty || s.driveError.isNotEmpty
+                    ? tr('auto_access_error')
+                    : times.isEmpty
+                    ? tr('auto_never')
+                    : trf('auto_last', {
+                        'date': times.first.toLocal().toString().substring(
+                          0,
+                          16,
+                        ),
+                      }),
+                onTap: () => context.push('/backup'),
+              );
+            },
           ),
           _SettingRow(
             icon: Icons.grid_view_rounded,
@@ -248,7 +269,10 @@ class _LanguageCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Text(tr('set_theme'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            tr('set_theme'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,

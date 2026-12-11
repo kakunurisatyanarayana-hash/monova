@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/auto_alerts.dart';
+import 'core/automatic_backup.dart';
 import 'core/voice/assistant_engine.dart';
 import 'core/cloud.dart';
 import 'core/cloud_status.dart';
@@ -41,6 +42,7 @@ Future<void> main() async {
   if (_isPublicPage()) await cloud.timeout(const Duration(seconds: 4), onTimeout: () {});
   // The morning digest: seven days of greetings, festivals and dues, refreshed each time the app opens.
   unawaited(refreshMorningDigest());
+  unawaited(AutomaticBackup.start().catchError((_) {}));
   // The on-device voice assistant engine. Nothing is downloaded here; the model is installed from Settings.
   unawaited(initOnDeviceAssistant().catchError((_) {}));
   WidgetsBinding.instance.addObserver(_SyncOnResume());
@@ -56,6 +58,7 @@ class _SyncOnResume extends WidgetsBindingObserver {
       scheduleSync();
       unawaited(syncAutoAlerts());
       unawaited(refreshMorningDigest());
+      unawaited(AutomaticBackup.run().catchError((_) {}));
     }
   }
 }

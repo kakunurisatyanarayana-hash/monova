@@ -33,9 +33,11 @@ jobs:
           FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
           FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
           FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
+          MONOVA_GOOGLE_WEB_CLIENT_ID: ${{ vars.MONOVA_GOOGLE_WEB_CLIENT_ID }}
         run: |
           flutter build web --release --pwa-strategy=none \
             --dart-define=MONOVA_OFFLINE=true \
+            --dart-define=MONOVA_GOOGLE_WEB_CLIENT_ID=$MONOVA_GOOGLE_WEB_CLIENT_ID \
             --dart-define=PUBLIC_BASE_URL=https://monova-7516a.web.app \
             --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID \
             --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID \
