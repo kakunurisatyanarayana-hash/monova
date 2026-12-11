@@ -37,9 +37,6 @@ void backupWorker() {
 class AutomaticBackup {
   static const _secure = FlutterSecureStorage();
   static const _folder = MethodChannel('monova/backup_folder');
-  // The plugin registers this native channel on background Flutter engines too.
-  // Its Dart DirectoryLocation has no deserializer; persist the granted tree URI and pass it to the same native operation.
-  static const _fileDialog = MethodChannel('flutter_file_dialog');
   static bool _running = false;
   static bool _workerReady = false;
   static Timer? _timer;
@@ -176,8 +173,8 @@ class AutomaticBackup {
           saveLocal: (text) async {
             if (!localSupported)
               throw StateError('Folder backups need Android.');
-            final saved = await _fileDialog.invokeMethod<String>(
-              'saveFileToDirectory',
+            final saved = await _folder.invokeMethod<String>(
+              'save',
               {
                 'directory': schedule.localFolder,
                 'data': Uint8List.fromList(utf8.encode(text)),

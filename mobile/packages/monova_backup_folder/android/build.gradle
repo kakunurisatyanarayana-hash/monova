@@ -1,0 +1,12 @@
+group 'com.monova.backup'
+version '1.0'
+apply plugin: 'com.android.library'
+android {
+    namespace 'com.monova.backup'
+    compileSdk 37
+    defaultConfig { minSdk 24 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
