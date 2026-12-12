@@ -11,6 +11,10 @@ on:
         description: Fail if Google Drive OAuth is not configured for this APK
         type: boolean
         default: false
+      emulator_apk:
+        description: Build x86-64 for Android emulator testing
+        type: boolean
+        default: false
 
 jobs:
   test:
@@ -164,6 +168,7 @@ jobs:
 
       - name: Build offline release APK
         env:
+          MONOVA_ANDROID_ABI: ${{ inputs.emulator_apk && 'x86_64' || 'arm64-v8a' }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -183,7 +188,7 @@ jobs:
             export MONOVA_GOOGLE_SERVER_CLIENT_ID="$GOOGLE_CONFIG_WEB_CLIENT_ID"
           fi
           for attempt in 1 2 3; do
-            flutter build apk --release --target-platform android-arm64 --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID --dart-define=HUGGINGFACE_TOKEN=$HUGGINGFACE_TOKEN && exit 0
+            flutter build apk --release --target-platform ${{ inputs.emulator_apk && 'android-x64' || 'android-arm64' }} --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID --dart-define=HUGGINGFACE_TOKEN=$HUGGINGFACE_TOKEN && exit 0
             echo "Attempt $attempt failed. Waiting before trying again."
             sleep $((attempt * 60))
           done
