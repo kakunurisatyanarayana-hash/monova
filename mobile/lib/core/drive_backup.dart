@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class DriveBackup {
@@ -42,8 +43,24 @@ class DriveBackup {
 
   /// Only the explicit Connect button may open Google consent UI.
   static Future<void> connect() async {
-    await _initialize();
-    await GoogleSignIn.instance.authorizationClient.authorizeScopes([scope]);
+    try {
+      await _initialize();
+      await GoogleSignIn.instance.authorizationClient.authorizeScopes([scope]);
+    } catch (error) {
+      // Record the SDK failure without logging credentials, tokens or account data.
+      final code = switch (error) {
+        GoogleSignInException e => e.code.name,
+        PlatformException e => e.code,
+        _ => error.runtimeType.toString(),
+      };
+      final description = switch (error) {
+        GoogleSignInException e => e.description ?? '',
+        PlatformException e => e.message ?? '',
+        _ => '',
+      };
+      debugPrint('MONOVA Drive connect failed [$code]: $description');
+      rethrow;
+    }
   }
 
   static Future<Options> _authorization({ResponseType? responseType}) async {
