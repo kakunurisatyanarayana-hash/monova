@@ -80,6 +80,17 @@ android {
     }
 }
 
+// A release APK must never be signed with the debug key. An installed copy can only be updated by an APK signed with the same
+// key, so a debug-signed release would force an uninstall, which deletes the phone's data. Local test builds can opt out with
+// ALLOW_DEBUG_SIGNING=1, but such builds will not update installed release copies.
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (System.getenv("ANDROID_KEYSTORE_PATH") == null && System.getenv("ALLOW_DEBUG_SIGNING") == null) {
+            throw GradleException("Release build refused: the permanent keystore is not set (ANDROID_KEYSTORE_PATH). See docs/MONOVA-Setup-and-Release-Guide.md, section 6.")
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

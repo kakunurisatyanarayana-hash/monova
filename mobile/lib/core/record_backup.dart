@@ -51,6 +51,15 @@ const recordKeys = <String>[
   paymentsKey,
   complaintsKey,
   feedbackKey,
+  // Money accounts and their monthly net-worth history (entered by hand).
+  'monova.money_accounts',
+  'monova.net_worth_months',
+  // Birthdays for the morning digest.
+  'birthdays',
+  // Jeweller quotes entered in Live Market.
+  'monova.market.quotes',
+  // World clocks chosen by the person.
+  'monova.world_clocks',
   // Hindu calendar notes (one per day). Saved with the same list format as the other records.
   'panchang_notes',
   // The hostel codes printed on QR codes. Losing them would break every code already printed.
