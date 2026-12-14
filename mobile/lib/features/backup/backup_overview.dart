@@ -28,6 +28,28 @@ Future<String?> requestRecoveryPassword(
   child: _RecoveryPassword(restoring: restoring),
 );
 
+Future<Map<String, dynamic>?> chooseDriveBackup(
+  BuildContext context,
+  List<Map<String, dynamic>> files,
+) => FormSheet.show<Map<String, dynamic>>(
+  context,
+  title: tr('backup_step2'),
+  child: Builder(
+    builder: (sheetContext) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (files.isEmpty) Text(tr('auto_never')),
+        for (final file in files)
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: Text('${file['name']}'),
+            onTap: () => Navigator.pop(sheetContext, file),
+          ),
+      ],
+    ),
+  ),
+);
+
 class _RecoveryPassword extends StatefulWidget {
   const _RecoveryPassword({this.restoring = false});
   final bool restoring;
@@ -195,22 +217,7 @@ class _BackupOverviewState extends State<BackupOverview>
     await DriveBackup.connect();
     final files = await DriveBackup.list();
     if (!mounted) return;
-    final picked = await FormSheet.show<Map<String, dynamic>>(
-      context,
-      title: tr('backup_step2'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (files.isEmpty) Text(tr('auto_never')),
-          for (final f in files)
-            ListTile(
-              leading: const Icon(Icons.cloud_download_outlined),
-              title: Text('${f['name']}'),
-              onTap: () => Navigator.pop(context, f),
-            ),
-        ],
-      ),
-    );
+    final picked = await chooseDriveBackup(context, files);
     if (picked != null)
       await widget.onRestoreText(await DriveBackup.download('${picked['id']}'));
   }, failureKey: 'backup_restore_failed');
