@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../core/i18n.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/data_revision.dart';
 import '../../core/notification_store.dart';
 import '../../core/notifications.dart';
 import '../../core/theme.dart';
@@ -13,7 +16,8 @@ class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
 
   @override
-  State<NotificationCenterScreen> createState() => _NotificationCenterScreenState();
+  State<NotificationCenterScreen> createState() =>
+      _NotificationCenterScreenState();
 }
 
 class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
@@ -24,6 +28,13 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   void initState() {
     super.initState();
     _load();
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -35,9 +46,13 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     });
   }
 
-  Future<void> _change(String id, AppNotification Function(AppNotification) change) async {
-    final next = updateNotification(_all, id, change);
-    await NotificationStore.save(next);
+  Future<void> _change(
+    String id,
+    AppNotification Function(AppNotification) change,
+  ) async {
+    final next = await NotificationStore.updateAll(
+      (all) => updateNotification(all, id, change),
+    );
     if (mounted) setState(() => _all = next);
   }
 
@@ -55,8 +70,12 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           if (unread > 0)
             TextButton(
               onPressed: () async {
-                final next = [for (final n in _all) n.isRead ? n : n.copyWith(readAt: DateTime.now())];
-                await NotificationStore.save(next);
+                final next = await NotificationStore.updateAll(
+                  (all) => [
+                    for (final n in all)
+                      n.isRead ? n : n.copyWith(readAt: DateTime.now()),
+                  ],
+                );
                 if (mounted) setState(() => _all = next);
               },
               child: Text(tr('nt_mark_all')),
@@ -73,7 +92,9 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  unread == 0 ? tr('nt_caught_up') : trf('nt_unread', {'n': unread}),
+                  unread == 0
+                      ? tr('nt_caught_up')
+                      : trf('nt_unread', {'n': unread}),
                   style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
@@ -89,7 +110,11 @@ class _Item extends StatelessWidget {
 
   final AppNotification n;
   final DateTime now;
-  final Future<void> Function(String id, AppNotification Function(AppNotification) change) onChange;
+  final Future<void> Function(
+    String id,
+    AppNotification Function(AppNotification) change,
+  )
+  onChange;
 
   @override
   Widget build(BuildContext context) {
@@ -110,13 +135,36 @@ class _Item extends StatelessWidget {
             Row(
               children: [
                 if (!n.isRead)
-                  Container(width: 8, height: 8, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: c.accentStart, shape: BoxShape.circle)),
-                Expanded(child: Text(notificationKindLabel(n.kind), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w700))),
-                Text(dayLabel(n.createdAt), style: TextStyle(color: c.muted, fontSize: 12)),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: c.accentStart,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                Expanded(
+                  child: Text(
+                    notificationKindLabel(n.kind),
+                    style: TextStyle(
+                      color: c.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  dayLabel(n.createdAt),
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
               ],
             ),
             const SizedBox(height: 4),
-            Text(n.title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+            Text(
+              n.title,
+              style: TextStyle(color: c.ink, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 2),
             Text(n.body, style: TextStyle(color: c.ink, height: 1.4)),
             const SizedBox(height: 6),
@@ -125,15 +173,24 @@ class _Item extends StatelessWidget {
               children: [
                 if (!n.isRead)
                   TextButton(
-                    onPressed: () => onChange(n.id, (x) => x.copyWith(readAt: DateTime.now())),
+                    onPressed: () => onChange(
+                      n.id,
+                      (x) => x.copyWith(readAt: DateTime.now()),
+                    ),
                     child: Text(tr('nt_mark_read')),
                   ),
                 TextButton(
-                  onPressed: () => onChange(n.id, (x) => x.copyWith(snoozedUntil: now.add(const Duration(days: 1)))),
+                  onPressed: () => onChange(
+                    n.id,
+                    (x) => x.copyWith(
+                      snoozedUntil: now.add(const Duration(days: 1)),
+                    ),
+                  ),
                   child: Text(tr('nt_snooze')),
                 ),
                 TextButton(
-                  onPressed: () => onChange(n.id, (x) => x.copyWith(dismissed: true)),
+                  onPressed: () =>
+                      onChange(n.id, (x) => x.copyWith(dismissed: true)),
                   child: Text(tr('nt_dismiss')),
                 ),
               ],

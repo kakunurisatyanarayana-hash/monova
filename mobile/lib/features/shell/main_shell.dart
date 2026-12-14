@@ -606,16 +606,31 @@ class _PhoneTopBar extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            Text(
-              'MONOVA',
-              style: TextStyle(
-                color: c.ink,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
+            Expanded(
+              child: Text(
+                'MONOVA',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: c.ink,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
               ),
             ),
-            const Spacer(),
             // Settings stays in the bottom bar, so the header keeps room for calendar and clock.
+            IconButton(
+              tooltip: tr('shell_hindu_calendar'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.calendar_month_outlined),
+              onPressed: () => context.push('/tools/calendar'),
+            ),
+            IconButton(
+              tooltip: tr('shell_world_clocks'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.access_time_rounded),
+              onPressed: () => context.push('/tools/clocks'),
+            ),
             IconButton(
               tooltip: tr('shell_speak_entry'),
               visualDensity: VisualDensity.compact,
@@ -625,7 +640,6 @@ class _PhoneTopBar extends ConsumerWidget {
             const SizedBox(width: 4),
             const LanguageMenuButton(compact: true),
             const SizedBox(width: 4),
-            const SizedBox(width: 6),
             InkWell(
               customBorder: const CircleBorder(),
               onTap: () => context.push('/profile'),
@@ -715,6 +729,16 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           // Language and theme are one tap away on every page, like a web app's header controls.
+          IconButton(
+            tooltip: tr('shell_hindu_calendar'),
+            icon: const Icon(Icons.calendar_month_outlined),
+            onPressed: () => context.push('/tools/calendar'),
+          ),
+          IconButton(
+            tooltip: tr('shell_world_clocks'),
+            icon: const Icon(Icons.access_time_rounded),
+            onPressed: () => context.push('/tools/clocks'),
+          ),
           IconButton(
             tooltip: tr('shell_speak_entry'),
             icon: const Icon(Icons.mic_rounded),

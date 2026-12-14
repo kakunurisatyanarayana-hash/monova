@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api_client.dart';
+import '../core/activity_alerts.dart';
 import '../data/finance_repository.dart';
 import '../data/models.dart';
 
@@ -73,7 +74,7 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void> register(String email, String displayName, String password) async {
     final session = await ref.read(repositoryProvider).register(email, displayName, password);
-    await _store(session);
+    await _store(session, created: true);
   }
 
   Future<void> logout() async {
@@ -97,10 +98,11 @@ class SessionController extends Notifier<SessionState> {
     state = const SessionState(status: SessionStatus.guest);
   }
 
-  Future<void> _store(AuthSession session) async {
+  Future<void> _store(AuthSession session, {bool created = false}) async {
     await ref.read(tokenStoreProvider).save(access: session.accessToken, refresh: session.refreshToken);
     _clearCaches();
     state = SessionState(status: SessionStatus.authenticated, user: session.user);
+    await recordAccountAccess(accountId: session.user.id, created: created);
   }
 
   void _clearCaches() {

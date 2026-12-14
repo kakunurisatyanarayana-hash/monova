@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'hostel_publish.dart';
+import 'activity_alerts.dart';
 import 'i18n.dart';
 import 'local_store.dart';
 
@@ -953,11 +954,20 @@ class PropertyStore {
 
   static Future<void> save(PropertyBook book) async {
     final store = await LocalStore.open();
+    final existingTenancies = {for (final t in store.readList(tenanciesKey)) '${t['id']}'};
     await store.writeList(propertiesKey, [for (final p in book.properties) p.toJson()]);
     await store.writeList(roomsKey, [for (final r in book.rooms) r.toJson()]);
     await store.writeList(tenanciesKey, [for (final t in book.tenancies) t.toJson()]);
     await store.writeList(personsKey, [for (final p in book.persons) p.toJson()]);
     await store.writeList(paymentsKey, [for (final p in book.payments) p.toJson()]);
+    for (final tenancy in book.tenancies) {
+      if (!existingTenancies.contains(tenancy.id)) {
+        await recordPersonAdded(
+          id: 'resident|${tenancy.id}', name: tenancy.name,
+          route: tenancy.personId.isEmpty ? '/property/${tenancy.propertyId}' : '/person/${tenancy.personId}',
+        );
+      }
+    }
     // Keep each published hostel's room list current for the complaint form. Runs in the background.
     unawaited(HostelPublish.syncChangedRooms({
       for (final p in book.properties)

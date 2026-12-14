@@ -24,6 +24,7 @@ import '../../core/ui/monova_components.dart';
 import '../../core/i18n_ledger_extra.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/activity_alerts.dart';
 import '../../shared/date_inputs.dart';
 
 String _id() => DateTime.now().microsecondsSinceEpoch.toString();
@@ -53,6 +54,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   bool _loaded = false;
   Object? _loadError;
   String _query = '';
+  bool _addingPerson = false;
 
   @override
   void initState() {
@@ -85,15 +87,26 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Future<void> _newCustomer() async {
-    final account = await FormSheet.show<CreditAccount>(
-      context,
-      title: tr('ledger_led_add_title'),
-      child: const _AccountForm(),
-    );
-    if (account == null) return;
-    final updated = [..._accounts, account];
-    setState(() => _accounts = updated);
-    await CreditLedgerStore.save(updated);
+    if (_addingPerson) return;
+    _addingPerson = true;
+    try {
+      final account = await FormSheet.show<CreditAccount>(
+        context,
+        title: tr('ledger_led_add_title'),
+        child: const _AccountForm(),
+      );
+      if (account == null) return;
+      final updated = [...await CreditLedgerStore.load(), account];
+      await CreditLedgerStore.save(updated);
+      if (mounted) setState(() => _accounts = updated);
+      await recordPersonAdded(
+        id: 'ledger|${account.id}',
+        name: account.name,
+        route: '/ledger/${account.id}',
+      );
+    } finally {
+      _addingPerson = false;
+    }
   }
 
   @override
@@ -708,6 +721,17 @@ class LedgerAccountScreen extends StatefulWidget {
 }
 
 class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
+  bool _entryOpen = false;
+  Future<void> _entry(Future<void> Function() action) async {
+    if (_entryOpen) return;
+    _entryOpen = true;
+    try {
+      await action();
+    } finally {
+      _entryOpen = false;
+    }
+  }
+
   CreditAccount? _account;
   bool _loaded = false;
   DateTime _asOf = dateOnly(DateTime.now());
@@ -737,7 +761,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     ]);
   }
 
-  Future<void> _addBill() async {
+  Future<void> _addBill() => _entry(() async {
     final account = _account;
     if (account == null) return;
     final bill = await FormSheet.show<CreditBill>(
@@ -763,9 +787,9 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         reason: '',
       ),
     );
-  }
+  });
 
-  Future<void> _addPayment() async {
+  Future<void> _addPayment() => _entry(() async {
     final account = _account;
     if (account == null) return;
     final payment = await FormSheet.show<CreditPayment>(
@@ -789,7 +813,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         reason: '',
       ),
     );
-  }
+  });
 
   Future<void> _editTerms() async {
     final account = _account;

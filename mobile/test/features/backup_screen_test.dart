@@ -9,6 +9,7 @@ import 'package:monova_app/core/automatic_backup.dart';
 import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/backup/backup_screen.dart';
+import 'package:monova_app/features/backup/backup_overview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -94,8 +95,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
-      expect(find.text(tr('auto_six_hours')), findsOneWidget);
+      expect(find.text(tr('ux_backup_hours_mode')), findsOneWidget);
       expect(find.text(tr('auto_weekly')), findsOneWidget);
+      await tester.tap(find.text(tr('ux_backup_hours_mode')).last);
+      await tester.pumpAndSettle();
+      final hours = find.byKey(const ValueKey('backup-hours'));
+      expect(hours, findsOneWidget);
+      await tester.tap(hours);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(backupHoursLabel(3)).last);
+      await tester.pumpAndSettle();
+      expect(find.text(backupHoursLabel(3)), findsOneWidget);
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(tr('auto_monthly')).last);
       await tester.pumpAndSettle();
       expect(find.text(tr('auto_monthday')), findsOneWidget);

@@ -19,6 +19,10 @@ String backupFolderName(String uri) {
 String backupTime(BuildContext context, DateTime at) =>
     '${dayLabel(at.toLocal())} · ${TimeOfDay.fromDateTime(at.toLocal()).format(context)}';
 
+String backupHoursLabel(int hours) => hours == 1
+    ? tr('ux_backup_hourly')
+    : trf('ux_backup_every_hours', {'hours': '$hours'});
+
 Future<String?> requestRecoveryPassword(
   BuildContext context, {
   bool restoring = false,
@@ -489,7 +493,7 @@ class _BackupOverviewState extends State<BackupOverview>
 String _scheduleLabel(BuildContext context, BackupSchedule s) {
   final time = TimeOfDay(hour: s.atHour, minute: s.atMinute).format(context);
   return switch (s.mode) {
-    'hours' => tr('auto_six_hours'),
+    'hours' => backupHoursLabel(s.hours),
     'weekly' =>
       '${tr('auto_weekly')} · ${tr('cal_wd_${s.onWeekday % 7}')} · $time',
     'monthly' => '${tr('auto_monthly')} · ${s.onMonthDay} · $time',
@@ -511,6 +515,7 @@ class _BackupSetupState extends State<_BackupSetup> {
   late String _mode = widget.initial.mode == 'interval'
       ? (widget.initial.days == 7 ? 'weekly' : 'daily')
       : widget.initial.mode;
+  late int _hours = widget.initial.hours;
   late TimeOfDay _time = TimeOfDay(
     hour: widget.initial.atHour,
     minute: widget.initial.atMinute,
@@ -572,7 +577,7 @@ class _BackupSetupState extends State<_BackupSetup> {
         localFolder: _folder,
         drive: _drive,
         mode: _mode,
-        hours: 6,
+        hours: _hours,
         atHour: _time.hour,
         atMinute: _time.minute,
         onWeekday: _weekday,
@@ -679,7 +684,7 @@ class _BackupSetupState extends State<_BackupSetup> {
           decoration: InputDecoration(labelText: tr('auto_schedule')),
           items: [
             for (final entry in [
-              ('hours', 'auto_six_hours'),
+              ('hours', 'ux_backup_hours_mode'),
               ('daily', 'auto_daily'),
               ('weekly', 'auto_weekly'),
               ('monthly', 'auto_monthly'),
@@ -688,6 +693,22 @@ class _BackupSetupState extends State<_BackupSetup> {
           ],
           onChanged: (v) => setState(() => _mode = v ?? 'daily'),
         ),
+        if (_mode == 'hours') ...[
+          const SizedBox(height: 16),
+          DropdownButtonFormField<int>(
+            key: const ValueKey('backup-hours'),
+            initialValue: _hours,
+            decoration: InputDecoration(labelText: tr('ux_backup_hours_label')),
+            items: [
+              for (var hours = 1; hours <= 24; hours++)
+                DropdownMenuItem(
+                  value: hours,
+                  child: Text(backupHoursLabel(hours)),
+                ),
+            ],
+            onChanged: (hours) => setState(() => _hours = hours ?? 6),
+          ),
+        ],
         if (_mode == 'weekly') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(

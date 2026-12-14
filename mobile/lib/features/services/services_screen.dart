@@ -105,12 +105,12 @@ List<ServiceSection> get _sections => [
         route: '/tools/units',
       ),
       ServiceItem(
-        title: tr('ledger_svc_calc_panchang'),
+        title: tr('shell_hindu_calendar'),
         icon: Icons.calendar_month_rounded,
         route: '/tools/calendar',
       ),
       ServiceItem(
-        title: tr('ledger_svc_calc_clocks'),
+        title: tr('shell_world_clocks'),
         icon: Icons.access_time_filled_rounded,
         route: '/tools/clocks',
       ),
@@ -170,38 +170,34 @@ List<ServiceSection> get _sections => [
       route: '/sip',
     ),
   ]),
-  ServiceSection(
-    tr('ledger_svc_credit_sec'),
-    subtitle: tr('ledger_svc_credit_sub'),
-    [
-      ServiceItem(
-        title: tr('ux_people'),
-        icon: Icons.menu_book_rounded,
-        route: '/ledger',
-      ),
-      ServiceItem(
-        title: tr('ledger_svc_income_spend'),
-        icon: Icons.swap_vert_rounded,
-        route: '/entries',
-      ),
-      ServiceItem(
-        title: tr('ledger_svc_lending'),
-        icon: Icons.handshake_rounded,
-        route: '/lending',
-        needsOnline: true,
-      ),
-      ServiceItem(
-        title: tr('ledger_svc_loans'),
-        icon: Icons.directions_car_rounded,
-        route: '/loans',
-      ),
-      ServiceItem(
-        title: tr('nav_credit_cards'),
-        icon: Icons.credit_card_rounded,
-        route: '/cards',
-      ),
-    ],
-  ),
+  ServiceSection(tr('nav_money'), [
+    ServiceItem(
+      title: tr('ux_people'),
+      icon: Icons.menu_book_rounded,
+      route: '/ledger',
+    ),
+    ServiceItem(
+      title: tr('ledger_svc_income_spend'),
+      icon: Icons.swap_vert_rounded,
+      route: '/entries',
+    ),
+    ServiceItem(
+      title: tr('ledger_svc_lending'),
+      icon: Icons.handshake_rounded,
+      route: '/lending',
+      needsOnline: true,
+    ),
+    ServiceItem(
+      title: tr('ledger_svc_loans'),
+      icon: Icons.directions_car_rounded,
+      route: '/loans',
+    ),
+    ServiceItem(
+      title: tr('nav_credit_cards'),
+      icon: Icons.credit_card_rounded,
+      route: '/cards',
+    ),
+  ]),
   ServiceSection(
     tr('ledger_svc_cards_sec'),
     subtitle: tr('ledger_svc_cards_sub'),
@@ -318,12 +314,29 @@ class ServicesScreen extends StatefulWidget {
 
 class _ServicesScreenState extends State<ServicesScreen> {
   String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// The sections with only the tiles whose names match the search.
   List<ServiceSection> get _matching {
     final q = _query.trim().toLowerCase();
+    final sections = _sections;
+    final ordered = [
+      ...sections.where((s) => s.items.any((i) => i.route == '/ledger')),
+      ...sections.where((s) => s.items.any((i) => i.route == '/reminders')),
+      ...sections.where(
+        (s) => !s.items.any(
+          (i) => i.route == '/ledger' || i.route == '/reminders',
+        ),
+      ),
+    ];
     return [
-      for (final section in _sections)
+      for (final section in ordered)
         if (section.items.any(
           (i) =>
               i.available(ApiConfig.offline) &&
@@ -347,7 +360,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final offline = ApiConfig.offline;
     final sections = _matching;
     return Scaffold(
       appBar: AppBar(
@@ -358,10 +370,21 @@ class _ServicesScreenState extends State<ServicesScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextField(
+              controller: _search,
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 labelText: tr('ledger_svc_search'),
                 prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: tr('common_cancel'),
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
                 isDense: true,
               ),
             ),
@@ -370,81 +393,49 @@ class _ServicesScreenState extends State<ServicesScreen> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return ListView(
+          final columns = constraints.maxWidth >= 700 ? 2 : 1;
+          return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              if (_query.trim().isEmpty) ...[
-                SectionTitle(tr('safe_start')),
-                const SizedBox(height: 8),
-                for (final item in [
-                  (
-                    title: tr('ux_people'),
-                    subtitle: tr('ledger_svc_credit_sub'),
-                    icon: Icons.people_outline,
-                    route: '/ledger',
-                  ),
-                  (
-                    title: tr('ledger_svc_income_spend'),
-                    subtitle: tr('home_each_day'),
-                    icon: Icons.swap_vert_rounded,
-                    route: '/entries',
-                  ),
-                  (
-                    title: tr('ledger_svc_groups'),
-                    subtitle: tr('ledger_svc_split_sub'),
-                    icon: Icons.groups_rounded,
-                    route: '/groups',
-                  ),
-                  (
-                    title: tr('nav_backup'),
-                    subtitle: tr('auto_title'),
-                    icon: Icons.backup_rounded,
-                    route: '/backup',
-                  ),
-                ])
-                  ListTile(
-                    leading: Icon(item.icon),
-                    title: Text(item.title),
-                    subtitle: Text(
-                      item.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(item.route),
-                  ),
-                const SizedBox(height: 16),
-              ],
-              if (sections.isEmpty) ...[
-                const SizedBox(height: 40),
-                Center(
-                  child: Text(
-                    trf('ledger_svc_no_match', {'query': _query.trim()}),
-                    style: TextStyle(color: c.muted),
-                  ),
-                ),
-              ],
-              for (final section in sections)
-                ExpansionTile(
-                  key: ValueKey('${section.title}-${_query.trim().isNotEmpty}'),
-                  initiallyExpanded: _query.trim().isNotEmpty,
-                  title: Text(section.title),
-                  subtitle: section.subtitle == null
-                      ? null
-                      : Text(
-                          section.subtitle!,
-                          style: TextStyle(color: c.muted, fontSize: 12),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: sections.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 40),
+                        child: Text(
+                          trf('ledger_svc_no_match', {'query': _query.trim()}),
+                          style: TextStyle(color: c.muted),
                         ),
-                  children: [
-                    _TileGrid(
-                      children: [
-                        for (final item in section.items)
-                          _ServiceTile(item: item, offline: offline),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var column = 0; column < columns; column++) ...[
+                            if (column > 0) const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  for (
+                                    var i = column;
+                                    i < sections.length;
+                                    i += columns
+                                  )
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 16,
+                                      ),
+                                      child: _ServiceSectionCard(
+                                        section: sections[i],
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+            ),
           );
         },
       ),
@@ -452,118 +443,73 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 }
 
-/// Every tile is the same size and sits on the same column grid in every section. The number of columns
-/// follows the screen width, so a section with one tile still lines up with the rest, and nothing is stretched.
-class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.children});
-
-  final List<Widget> children;
-
-  // Every tile has exactly this size, so none is stretched or squeezed by the screen width.
-  static const _tileWidth = 180.0;
-  static const _tileHeight = 128.0;
-  static const _gap = 12.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return EqualTileGrid(
-      minTileWidth: _tileWidth,
-      tileHeight: _tileHeight,
-      gap: _gap,
-      children: children,
-    );
-  }
-}
-
-class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.item, required this.offline});
-
-  final ServiceItem item;
-  final bool offline;
+/// Compact, always-visible groups keep every available feature discoverable.
+class _ServiceSectionCard extends StatelessWidget {
+  const _ServiceSectionCard({required this.section});
+  final ServiceSection section;
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final available = item.available(offline);
-    final needsOnline = item.route != null && !available;
-    final badge = available
-        ? null
-        : (needsOnline
-              ? tr('ledger_svc_badge_online')
-              : tr('ledger_svc_badge_soon'));
-    return Tooltip(
-      message: item.title,
-      child: MonovaCard(
-        padding: const EdgeInsets.all(12),
-        onTap: () {
-          if (available) {
-            context.push(item.route!);
-          } else {
-            FormSheet.show<void>(
-              context,
-              title: item.title,
-              child: Text(
-                needsOnline
-                    ? tr('ledger_svc_needs_account')
-                    : (item.note ?? tr('ledger_svc_planned')),
-                style: const TextStyle(height: 1.45),
-              ),
-            );
-          }
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return MonovaCard(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: available ? c.accentStart : c.border,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    item.icon,
-                    size: 20,
-                    color: available ? c.onAccent : c.muted,
+                Expanded(
+                  child: Text(
+                    section.title,
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
-                const Spacer(),
-                if (badge != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.warning.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      badge,
-                      style: TextStyle(
-                        color: c.warning,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                Text(
+                  '${section.items.length}',
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
               ],
             ),
-            const Spacer(),
-            // The full name is shown, wrapping onto a second line if needed, so no label is cut off.
-            Text(
-              item.title,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
-                height: 1.25,
-                color: available ? c.ink : c.muted,
+          ),
+          for (var i = 0; i < section.items.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1, indent: 62, endIndent: 16, color: c.border),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              minVerticalPadding: 10,
+              leading: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: c.accentStart.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  section.items[i].icon,
+                  size: 20,
+                  color: c.accentStart,
+                ),
               ),
+              title: Text(
+                section.items[i].title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  height: 1.3,
+                ),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: c.muted,
+                size: 20,
+              ),
+              onTap: () => context.push(section.items[i].route!),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

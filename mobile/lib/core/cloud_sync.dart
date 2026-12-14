@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'cloud.dart';
+import 'activity_alerts.dart';
 import 'cloud_docs.dart';
 import 'cloud_merge.dart';
 import 'hostel_publish.dart';
@@ -175,6 +176,7 @@ class OwnerAccount {
     if (blocked != null) return blocked;
     try {
       final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.trim(), password: password);
+      if (cred.user != null) await recordAccountAccess(accountId: cred.user!.uid, created: true, route: '/owner-account');
       await cred.user?.sendEmailVerification();
       return 'Account created. We sent a verification link to ${email.trim()}. Open it, then press "I have verified".';
     } on FirebaseAuthException catch (e) {
@@ -187,6 +189,7 @@ class OwnerAccount {
     if (blocked != null) return blocked;
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(email: email.trim(), password: password);
+      await recordAccountAccess(accountId: FirebaseAuth.instance.currentUser!.uid, route: '/owner-account');
       return FirebaseAuth.instance.currentUser!.emailVerified
           ? 'Signed in.'
           : 'Signed in, but the email is not verified yet. Verify it to share complaints.';
