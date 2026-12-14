@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_lock.dart';
+import '../../core/biometric_lock.dart';
 import '../../core/local_erase.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -94,12 +95,32 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   /// Digits in the saved PIN. Null while loading or for an older PIN; then six digits is the most it can be.
   int? _expected;
 
+  /// True when face or fingerprint unlock is switched on and the phone supports it.
+  bool _bioAvailable = false;
+
   @override
   void initState() {
     super.initState();
     PinStore.storedLength().then((n) {
       if (mounted) setState(() => _expected = n);
     });
+    _loadBiometric();
+  }
+
+  /// Offers face or fingerprint when it is on. It is asked once as the screen opens; the button asks again.
+  Future<void> _loadBiometric() async {
+    final on = await BiometricLock.isOn();
+    final available = on && await BiometricLock.available();
+    if (!mounted) return;
+    setState(() => _bioAvailable = available);
+    if (available) unawaited(_useBiometric());
+  }
+
+  Future<void> _useBiometric() async {
+    if (_busy) return;
+    final ok = await BiometricLock.authenticate(reason: tr('bio_unlock_reason'));
+    if (!mounted || !ok) return;
+    ref.read(appLockProvider.notifier).unlockFromBiometric();
   }
 
   void _press(String digit) {
@@ -203,6 +224,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       child: Text(_busy ? tr('lock_checking') : tr('lock_unlock')),
                     ),
                   ),
+                  if (_bioAvailable) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : _useBiometric,
+                        icon: const Icon(Icons.fingerprint_rounded),
+                        label: Text(tr('bio_unlock_button')),
+                      ),
+                    ),
+                  ],
                   if (failures >= 3) ...[
                     const SizedBox(height: 8),
                     Text(tr('lock_forgot'),
@@ -445,7 +477,64 @@ Future<void> togglePinFromSettings(BuildContext context, WidgetRef ref) async {
     return;
   }
   await ref.read(appLockProvider.notifier).removePin();
+  // Without a PIN there is no lock screen, so the face or fingerprint setting is switched off with it.
+  await BiometricLock.setOn(false);
   messenger.showSnackBar(SnackBar(content: Text(tr('lock_pin_off'))));
+}
+
+/// Settings switch for face or fingerprint unlock. Shown only when a PIN is set and the phone supports it.
+/// Turning it on asks the phone for a face or fingerprint first, so the setting is only saved once it works.
+class BiometricLockTile extends ConsumerStatefulWidget {
+  const BiometricLockTile({super.key});
+
+  @override
+  ConsumerState<BiometricLockTile> createState() => _BiometricLockTileState();
+}
+
+class _BiometricLockTileState extends ConsumerState<BiometricLockTile> {
+  bool _loaded = false;
+  bool _available = false;
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final available = await BiometricLock.available();
+    final on = await BiometricLock.isOn();
+    if (mounted) {
+      setState(() {
+        _available = available;
+        _on = on;
+        _loaded = true;
+      });
+    }
+  }
+
+  Future<void> _toggle(bool value) async {
+    if (value) {
+      final ok = await BiometricLock.authenticate(reason: tr('bio_unlock_reason'));
+      if (!ok) return;
+    }
+    await BiometricLock.setOn(value);
+    if (mounted) setState(() => _on = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = ref.watch(appLockProvider).status;
+    if (!_loaded || !_available || status == LockStatus.disabled) return const SizedBox.shrink();
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(tr('bio_unlock_title')),
+      subtitle: Text(tr('bio_unlock_sub')),
+      value: _on,
+      onChanged: _toggle,
+    );
+  }
 }
 
 class _CurrentPinDialog extends StatefulWidget {

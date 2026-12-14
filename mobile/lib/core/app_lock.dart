@@ -132,6 +132,11 @@ class AppLockController extends Notifier<AppLockState> {
     return 'Wrong PIN.';
   }
 
+  /// Unlocks after the phone confirmed a face or fingerprint. A PIN guess is not involved, so the wrong-PIN count is left alone.
+  void unlockFromBiometric() {
+    state = const AppLockState(status: LockStatus.unlocked);
+  }
+
   /// Called when the app goes to the background, so the next open asks for the PIN.
   void lockIfSet() {
     if (state.status == LockStatus.unlocked) state = state.copyWith(status: LockStatus.locked);

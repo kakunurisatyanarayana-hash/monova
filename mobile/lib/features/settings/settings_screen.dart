@@ -59,6 +59,7 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: pinOn ? tr('set_pin_on') : tr('set_pin_off'),
             onTap: () => togglePinFromSettings(context, ref),
           ),
+          const BiometricLockTile(),
           const SizedBox(height: 22),
           SectionTitle(tr('set_data_section')),
           const SizedBox(height: 8),
