@@ -63,16 +63,22 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(appLockProvider).status;
-    if (status == LockStatus.checking) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    final content = status == LockStatus.locked ? const LockScreen() : widget.child;
+    // The app stays built underneath the lock screen. Building it only after the PIN was accepted made the first
+    // frame blank while the whole app and its dashboard were built at once; now it is already ready when unlocked.
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _restartIdle(),
       onPointerMove: (_) => _restartIdle(),
       onPointerSignal: (_) => _restartIdle(),
-      child: content,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          if (status == LockStatus.checking)
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+          if (status == LockStatus.locked) const LockScreen(),
+        ],
+      ),
     );
   }
 }
