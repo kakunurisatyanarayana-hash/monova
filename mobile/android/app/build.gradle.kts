@@ -8,6 +8,7 @@ plugins {
 val monovaAbis = providers.environmentVariable("MONOVA_ANDROID_ABI").orElse("arm64-v8a,armeabi-v7a").get()
     .split(",").map { it.trim() }
 require(monovaAbis.isNotEmpty() && monovaAbis.all { it in setOf("arm64-v8a", "armeabi-v7a", "x86_64") }) { "Unsupported MONOVA Android ABI" }
+val monovaSplitPerAbi = project.findProperty("split-per-abi")?.toString()?.toBoolean() ?: false
 
 android {
     namespace = "com.monova.monova_app"
@@ -27,15 +28,15 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // CI supplies a release code above the historical per-ABI version codes.
+        // gradle.properties keeps this code identical across sideloaded APK architectures.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Keep phone builds compact; CI can select x86-64 for native emulator tests.
-        ndk {
-            abiFilters += monovaAbis
+        // Split builds use Flutter's split filters; defaultConfig filters would conflict with them.
+        if (!monovaSplitPerAbi) {
+            ndk {
+                abiFilters += monovaAbis
+            }
         }
     }
 
@@ -46,7 +47,7 @@ android {
     }
 
     // The release key is read from environment variables, which the GitHub workflow sets from its secrets.
-    // Without them (for example on a local machine) the release build falls back to the debug key.
+    // Release tasks refuse to run without the permanent key unless explicitly building a local test APK.
     signingConfigs {
         create("release") {
             val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")

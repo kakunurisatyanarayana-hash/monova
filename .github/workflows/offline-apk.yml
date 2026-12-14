@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       emulator_apk:
-        description: Build x86-64 for Android emulator testing
+        description: Emulator ONLY - leave unchecked for a phone or tablet APK
         type: boolean
         default: false
 
@@ -40,6 +40,9 @@ jobs:
 
       - name: Run unit tests
         run: flutter test
+
+      - name: Test Android release validation
+        run: python3 -m unittest discover -s tool -p test_prepare_android_apks.py
 
   web:
     runs-on: ubuntu-latest
@@ -166,6 +169,12 @@ jobs:
             mobile/release-certificate.txt
           retention-days: 30
 
+      - name: Set update-compatible release version
+        run: |
+          version_code=$(python3 tool/prepare_android_apks.py --version-for-run "$GITHUB_RUN_NUMBER" --attempt "$GITHUB_RUN_ATTEMPT")
+          echo "MONOVA_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "Release version code: $version_code"
+
       - name: Build offline release APK
         env:
           MONOVA_ANDROID_ABI: ${{ inputs.emulator_apk && 'x86_64' || 'arm64-v8a,armeabi-v7a' }}
@@ -187,16 +196,42 @@ jobs:
           if [ -z "$MONOVA_GOOGLE_SERVER_CLIENT_ID" ]; then
             export MONOVA_GOOGLE_SERVER_CLIENT_ID="$GOOGLE_CONFIG_WEB_CLIENT_ID"
           fi
+          if [ "${{ inputs.emulator_apk }}" = "true" ]; then
+            target_platform=android-x64
+            split_args=()
+          else
+            target_platform=android-arm,android-arm64
+            split_args=(--split-per-abi)
+          fi
           for attempt in 1 2 3; do
-            flutter build apk --release --build-number=${{ github.run_number }} --target-platform ${{ inputs.emulator_apk && 'android-x64' || 'android-arm,android-arm64' }} --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID --dart-define=HUGGINGFACE_TOKEN=$HUGGINGFACE_TOKEN && exit 0
+            flutter build apk --release --build-number="$MONOVA_VERSION_CODE" --target-platform "$target_platform" "${split_args[@]}" --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID --dart-define=HUGGINGFACE_TOKEN=$HUGGINGFACE_TOKEN && exit 0
             echo "Attempt $attempt failed. Waiting before trying again."
             sleep $((attempt * 60))
           done
           exit 1
 
-      - name: Upload APK
+      - name: Verify signatures, versions and processor-specific APKs
+        run: |
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          emulator_args=()
+          if [ "${{ inputs.emulator_apk }}" = "true" ]; then
+            emulator_args=(--emulator)
+          fi
+          python3 tool/prepare_android_apks.py --version "$MONOVA_VERSION_CODE" --certificate release-certificate.txt --build-tools "$build_tools" "${emulator_args[@]}"
+
+      - name: Upload phone 64-bit APK or emulator APK
         uses: actions/upload-artifact@v4
         with:
           name: monova-offline-apk
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ inputs.emulator_apk && 'mobile/build/distribution/emulator' || 'mobile/build/distribution/phone-64bit' }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload phone 32-bit APK
+        if: ${{ !inputs.emulator_apk }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: monova-phone-32bit-apk
+          path: mobile/build/distribution/phone-32bit
+          if-no-files-found: error
           retention-days: 30

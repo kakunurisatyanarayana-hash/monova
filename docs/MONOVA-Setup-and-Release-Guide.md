@@ -172,15 +172,27 @@ node --test test/server.test.js test/messages.test.js test/mailer.test.js test/r
 
 ## 8. Build the Android app
 
-**Current state:** `offline-apk.yml` builds split APKs for testing. The Play Store needs an **app bundle (AAB)**, which the repo does not build yet (gap G1).
+**Current state:** `offline-apk.yml` publishes separate APKs for each phone processor type. The Play Store needs an **app bundle (AAB)**, which the repo does not build yet (gap G1).
+
+For a phone or tablet, select the `offline` branch, enable **Require Drive backup**, and leave **Emulator ONLY** unchecked. Download **monova-offline-apk**, extract its ZIP and install `MONOVA-phone-64bit.apk`. Older 32-bit ARM devices use **monova-phone-32bit-apk** and `MONOVA-phone-32bit.apk`. Each download contains one APK, `INSTALL.txt`, and the verified checksum/version/signing details. Install only the APK matching the device. Android 7 or later is required.
+
+Checking **Emulator ONLY** instead publishes `MONOVA-emulator-x64.apk` under **monova-offline-apk**. It is intended for the x86-64 test emulator.
+
+The workflow verifies each APK's cryptographic signature against the permanent release certificate, package ID, version code, processor type and 16 KB ZIP alignment before uploading it. Phone builds no longer bundle both ARM architectures in a single large download.
+
+The public permanent signing fingerprint is pinned in `mobile/tool/prepare_android_apks.py`. Replacing the signing secret with a different key fails validation; existing users need a planned key migration rather than an accidental key replacement.
+
+For sideloaded updates, CI uses `100000 + 100 * workflow_run_number + run_attempt`, above the historical Flutter per-ABI codes. `force-version-code-ignoring-abi=true` keeps that release code identical across architectures. This prevents an older split build (for example, code 2004) rejecting a newer universal release (for example, code 68) as a downgrade. A retry receives a higher code within its run; rebuilding an older source run still has a lower code than a later release.
 
 Local release APK (test):
 
 ```
-flutter build apk --release --split-per-abi --dart-define=MONOVA_OFFLINE=true --dart-define=FIREBASE_PROJECT_ID=... --dart-define=FIREBASE_SENDER_ID=... --dart-define=FIREBASE_API_KEY=... --dart-define=FIREBASE_AUTH_DOMAIN=... --dart-define=FIREBASE_ANDROID_APP_ID=... --dart-define=FIREBASE_WEB_APP_ID=...
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number=NEXT_HIGHER_VERSION_CODE --dart-define=MONOVA_OFFLINE=true --dart-define=FIREBASE_PROJECT_ID=... --dart-define=FIREBASE_SENDER_ID=... --dart-define=FIREBASE_API_KEY=... --dart-define=FIREBASE_AUTH_DOMAIN=... --dart-define=FIREBASE_ANDROID_APP_ID=... --dart-define=FIREBASE_WEB_APP_ID=...
 ```
 
-Bump the version before every upload. In `mobile/pubspec.yaml`, `version: 1.0.2+3` means name `1.0.2`, code `3`. The Play Console rejects a code it has seen before, so increase the `+number` each time.
+Bump the version before every upload. In `mobile/pubspec.yaml`, `version: 1.0.3+100000` means name `1.0.3`, code `100000`; CI overrides the code as described above. Local releases must use the same permanent key and a code higher than the installed release. The Play Console rejects a code it has seen before, so use a higher code for each upload.
+
+If an update fails, retain the installed app while diagnosing it. Confirm that the ZIP was extracted, the APK matches the device architecture, Android is at least version 7, and the existing app uses the same signing certificate. Android's specific Package Manager error distinguishes a downgrade, signer mismatch, unsupported architecture, damaged APK and storage failure. A new version number cannot repair a different signing key. Verify an encrypted backup before considering an uninstall.
 
 ---
 
