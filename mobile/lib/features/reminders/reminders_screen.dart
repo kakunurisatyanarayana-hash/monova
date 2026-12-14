@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/data_revision.dart';
 import '../../core/i18n.dart';
 import '../../core/notify.dart';
 import '../../core/reminders.dart';
@@ -58,6 +59,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
   void initState() {
     super.initState();
     _load();
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

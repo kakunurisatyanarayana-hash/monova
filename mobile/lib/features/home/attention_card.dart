@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/attention.dart';
 import '../../core/complaint_store.dart';
+import '../../core/data_revision.dart';
 import '../../core/i18n.dart';
 import '../../core/money_plans.dart';
 import '../../core/sip.dart';
@@ -29,6 +30,13 @@ class _AttentionCardState extends State<AttentionCard> {
   void initState() {
     super.initState();
     _load();
+    dataRevision.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
