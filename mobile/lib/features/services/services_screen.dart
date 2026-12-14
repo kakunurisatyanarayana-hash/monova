@@ -308,7 +308,7 @@ List<ServiceSection> get _sections => [
   ]),
 ];
 
-/// The Services menu, grouped by what each service is for. Features that need an account are marked in the offline build.
+/// The Services menu, grouped by purpose and limited to features available in this build.
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({super.key});
 
@@ -415,12 +415,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   ),
                 const SizedBox(height: 16),
               ],
-              Text(
-                offline
-                    ? tr('ledger_svc_offline_note')
-                    : tr('ledger_svc_online_note'),
-                style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
-              ),
               if (sections.isEmpty) ...[
                 const SizedBox(height: 40),
                 Center(

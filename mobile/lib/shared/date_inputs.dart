@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/date_calc.dart';
 import '../core/i18n.dart';
 
-/// Pick a date three ways: day, month and year dropdowns, or the calendar button. The day is kept valid for the chosen month.
+/// A compact date field with a localized calendar and keyboard entry.
 class DateSelector extends StatefulWidget {
   const DateSelector({
     super.key,
