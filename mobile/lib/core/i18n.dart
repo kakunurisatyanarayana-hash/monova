@@ -17,6 +17,7 @@ import 'i18n_voice.dart';
 import 'i18n_property_ui.dart';
 import 'i18n_ledger_extra.dart';
 import 'i18n_biometric.dart';
+import 'i18n_calendar_digits.dart';
 import 'i18n_workspace.dart';
 import 'i18n_digest.dart';
 import 'i18n_entry_backup.dart';
@@ -144,6 +145,7 @@ const mainStrings = _strings;
 const screenTables = <Map<String, Map<AppLang, String>>>[
   usabilityStrings,
   biometricStrings,
+  calendarDigitsStrings,
   screenStrings,
   coreHomeStrings,
   ledgerStrings,

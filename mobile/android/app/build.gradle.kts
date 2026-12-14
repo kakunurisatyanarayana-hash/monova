@@ -4,8 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val monovaAbi = providers.environmentVariable("MONOVA_ANDROID_ABI").orElse("arm64-v8a").get()
-require(monovaAbi in setOf("arm64-v8a", "x86_64")) { "Unsupported MONOVA Android ABI" }
+// Phones: 64-bit and 32-bit ARM, so older 32-bit phones can install the APK too. Emulator builds select x86_64 only.
+val monovaAbis = providers.environmentVariable("MONOVA_ANDROID_ABI").orElse("arm64-v8a,armeabi-v7a").get()
+    .split(",").map { it.trim() }
+require(monovaAbis.isNotEmpty() && monovaAbis.all { it in setOf("arm64-v8a", "armeabi-v7a", "x86_64") }) { "Unsupported MONOVA Android ABI" }
 
 android {
     namespace = "com.monova.monova_app"
@@ -33,7 +35,7 @@ android {
         versionName = flutter.versionName
         // Keep phone builds compact; CI can select x86-64 for native emulator tests.
         ndk {
-            abiFilters += listOf(monovaAbi)
+            abiFilters += monovaAbis
         }
     }
 
@@ -60,7 +62,7 @@ android {
     // Include only the selected CPU architecture in this APK.
     packaging {
         jniLibs {
-            excludes += (setOf("x86", "x86_64", "armeabi-v7a", "arm64-v8a") - monovaAbi)
+            excludes += (setOf("x86", "x86_64", "armeabi-v7a", "arm64-v8a") - monovaAbis.toSet())
                 .map { "lib/$it/**" }
         }
     }

@@ -494,7 +494,15 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
       for (final t in traditionOrder) {
         _show[t] = store.readFlag('panchang_show_$t') ?? true;
       }
+      plainCalendarDigits = store.readFlag('panchang_plain_digits') ?? false;
     });
+  }
+
+  /// Plain 0-9 numbers on the calendar. Off by default; the choice is kept on the device.
+  Future<void> _setPlainDigits(bool value) async {
+    setState(() => plainCalendarDigits = value);
+    final store = await LocalStore.open();
+    await store.writeFlag('panchang_plain_digits', value);
   }
 
   Future<void> _setShow(String tradition, bool value) async {
@@ -680,6 +688,15 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
             border: c.border,
             onTap: () => _setShow(t, !(_show[t] ?? true)),
           ),
+        _TraditionChip(
+          label: tr('cal_plain_digits'),
+          color: c.accentStart,
+          on: plainCalendarDigits,
+          muted: c.muted,
+          ink: c.ink,
+          border: c.border,
+          onTap: () => _setPlainDigits(!plainCalendarDigits),
+        ),
       ],
     );
   }

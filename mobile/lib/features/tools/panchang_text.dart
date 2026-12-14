@@ -57,5 +57,8 @@ String amantaLabel(String english) {
   return monthText(english, english);
 }
 
-/// Numbers and dates in the language's own digits.
-String numberText(Object value) => localDigits('$value');
+/// Set by the calendar's "Plain 0-9 numbers" option. When on, numbers show as 0-9 in every language; when off, in the language's own digits.
+bool plainCalendarDigits = false;
+
+/// Numbers and dates in the language's own digits, or plain 0-9 when the person chose that on the calendar.
+String numberText(Object value) => plainCalendarDigits ? '$value' : localDigits('$value');
