@@ -1,3 +1,5 @@
+import '../../core/scan_suggestion.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/bill_scanner.dart';
@@ -30,6 +32,16 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
   DateTime _date = dateOnly(DateTime.now());
   String? _error, _scanNote;
   bool _scanning = false;
+  final _amountScan = ScanSuggestion<String>(),
+      _descriptionScan = ScanSuggestion<String>();
+  final _dateScan = ScanSuggestion<DateTime>();
+  late final DateTime _initialDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialDate = _date;
+  }
   @override
   void dispose() {
     for (final c in [_amount, _description, _gross, _notes, _biller]) {
@@ -49,16 +61,37 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
   }
 
   Future<void> _scan() async {
+    if (_scanning) return;
+    final amountBefore = _amount.text,
+        descriptionBefore = _description.text,
+        dateBefore = _date;
+    final initialDate = _initialDate;
     setState(() => _scanning = true);
     try {
       final parsed = await scanBillPhoto(camera: false);
       if (!mounted) return;
       setState(() {
-        if (parsed.date != null) _date = dateOnly(parsed.date!);
-        if (parsed.billerName != null) _biller.text = parsed.billerName!;
-        if (parsed.itemsText.isNotEmpty) _description.text = parsed.itemsText;
-        if (parsed.amountRupees != null)
-          _amount.text = parsed.amountRupees!.toStringAsFixed(2);
+        _date = _dateScan.apply(
+          current: _date,
+          before: dateBefore,
+          suggested: parsed.date == null ? null : dateOnly(parsed.date!),
+          empty: _date == initialDate,
+        );
+        // A merchant name must not replace the selected customer account.
+        if (_biller.text.trim().isEmpty && parsed.billerName != null)
+          _biller.text = parsed.billerName!;
+        _description.text = _descriptionScan.apply(
+          current: _description.text,
+          before: descriptionBefore,
+          suggested: parsed.itemsText.isEmpty ? null : parsed.itemsText,
+          empty: _description.text.trim().isEmpty,
+        );
+        _amount.text = _amountScan.apply(
+          current: _amount.text,
+          before: amountBefore,
+          suggested: parsed.amountRupees?.toStringAsFixed(2),
+          empty: _amount.text.trim().isEmpty,
+        );
         _scanNote = tr('simple_check_scan');
       });
     } catch (_) {
@@ -69,6 +102,7 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
   }
 
   void _save() {
+    if (_scanning) return;
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (amount == null || !amount.isFinite || (amount * 100).round() <= 0) {
       setState(() => _error = tr('ledger_led_err_final'));

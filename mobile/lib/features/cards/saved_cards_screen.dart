@@ -1,3 +1,4 @@
+import '../../core/scan_suggestion.dart';
 import 'package:monova_app/core/input_rules.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -470,6 +471,15 @@ class _CardEditorState extends State<_CardEditor> {
   PickedPhoto? _newPhoto;
   bool _removePhoto = false;
   bool _busy = false;
+  final _numberScan = ScanSuggestion<String>(), _holderScan = ScanSuggestion<String>(), _bankScan = ScanSuggestion<String>();
+  final _expiryScan = ScanSuggestion<(int,int)>();
+  late final (int,int) _initialExpiry;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialExpiry = (_month,_year);
+  }
   String? _scanNote;
   String? _error;
 
@@ -491,6 +501,13 @@ class _CardEditorState extends State<_CardEditor> {
 
   /// Takes or picks a card photo, reads the number, expiry, name and bank from it, and fills them in for checking.
   Future<void> _takePhoto({required bool camera}) async {
+    if (_busy) return;
+    final beforeNumber = _number.text,
+        beforeHolder = _holder.text,
+        beforeBank = _bank.text;
+    final beforeExpiry = (_month, _year);
+    final defaultExpiry = _initialExpiry;
+    setState(() => _busy = true);
     try {
       final result = await scanCardPhoto(camera: camera);
       final photo = result.photo;
@@ -503,16 +520,37 @@ class _CardEditorState extends State<_CardEditor> {
           _newPhoto = photo;
           _removePhoto = false;
         }
-        if (p.digits != null) _number.text = p.digits!;
-        if (p.holder != null && _holder.text.trim().isEmpty) _holder.text = p.holder!;
-        if (p.bank != null && _bank.text.trim().isEmpty) _bank.text = p.bank!;
-        if (p.expiryMonth != null) _month = p.expiryMonth!;
-        if (p.expiryYear != null) {
-          _year = p.expiryYear!;
-          if (!_years.contains(_year)) {
-            _years.add(_year);
-            _years.sort();
-          }
+        _number.text = _numberScan.apply(
+          current: _number.text,
+          before: beforeNumber,
+          suggested: p.digits,
+          empty: _number.text.trim().isEmpty,
+        );
+        _holder.text = _holderScan.apply(
+          current: _holder.text,
+          before: beforeHolder,
+          suggested: p.holder,
+          empty: _holder.text.trim().isEmpty,
+        );
+        _bank.text = _bankScan.apply(
+          current: _bank.text,
+          before: beforeBank,
+          suggested: p.bank,
+          empty: _bank.text.trim().isEmpty,
+        );
+        final expiry = _expiryScan.apply(
+          current: (_month, _year),
+          before: beforeExpiry,
+          suggested: p.expiryMonth != null && p.expiryYear != null
+              ? (p.expiryMonth!, p.expiryYear!)
+              : null,
+          empty: widget.initial == null && (_month, _year) == defaultExpiry,
+        );
+        _month = expiry.$1;
+        _year = expiry.$2;
+        if (!_years.contains(_year)) {
+          _years.add(_year);
+          _years.sort();
         }
         final found = [
           if (p.digits != null) tr('ledger_card_f_number'),
@@ -528,10 +566,15 @@ class _CardEditorState extends State<_CardEditor> {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       debugPrint('Card photo failed: $e');
-      if (mounted) setState(() => _error = trf('ledger_card_photo_err', {'error': e}));
+      if (mounted)
+        setState(() => _error = trf('ledger_card_photo_err', {'error': e}));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
+
   void _save() {
+    if (_busy) return;
     final initial = widget.initial;
     final digits = digitsOnly(_number.text);
     final bank = _bank.text.trim();

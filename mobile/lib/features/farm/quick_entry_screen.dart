@@ -201,6 +201,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
   Future<void> _scanPaper() async {
     try {
       final text = await readPhotoText(camera: true);
+      if (!mounted) return;
       final values = parseBagWeightText(text);
       setState(() {
         _pasteOpen = true;

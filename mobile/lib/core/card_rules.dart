@@ -9,7 +9,7 @@ String lastFour(String digits) => digits.length <= 4 ? digits : digits.substring
 
 /// Length 12 to 19 digits and a passing Luhn check. Catches most typing mistakes before saving.
 bool isValidCardNumber(String digits) {
-  if (digits.length < 12 || digits.length > 19) return false;
+  if (!RegExp(r'^\d{12,19}$').hasMatch(digits) || digits.split('').toSet().length == 1) return false;
   var sum = 0;
   var double = false;
   for (var i = digits.length - 1; i >= 0; i--) {
