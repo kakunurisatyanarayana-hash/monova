@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_lock.dart';
+import '../../core/ambient.dart';
 import '../../core/biometric_lock.dart';
 import '../../core/local_erase.dart';
 import '../../core/theme.dart';
@@ -51,7 +52,11 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    // Android can return from Home before reaching hidden/paused. Lock as soon
+    // as the activity becomes inactive so a quick return cannot bypass the PIN.
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       _idle?.cancel();
       ref.read(appLockProvider.notifier).lockIfSet();
     } else if (state == AppLifecycleState.resumed) {
@@ -83,13 +88,28 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
           if (status == LockStatus.checking)
             Scaffold(
               backgroundColor: context.monova.base,
-              body: const Center(child: CircularProgressIndicator()),
+              body: const _LockBackground(
+                child: Center(child: CircularProgressIndicator()),
+              ),
             ),
           if (status == LockStatus.locked) const LockScreen(),
         ],
       ),
     );
   }
+}
+
+/// Draw the theme without exposing any of the protected route underneath it.
+class _LockBackground extends StatelessWidget {
+  const _LockBackground({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [AmbientBackground(colors: context.monova), child],
+  );
 }
 
 class LockScreen extends ConsumerStatefulWidget {
@@ -188,7 +208,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final failures = ref.watch(appLockProvider).failures;
     return Scaffold(
       backgroundColor: c.base,
-      body: SafeArea(
+      body: _LockBackground(child: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 380),
@@ -265,7 +285,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/app_lock.dart';
+import 'package:monova_app/core/ambient.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/lock/lock_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,6 +68,13 @@ void main() {
       }
 
       expectHidden();
+      final expectedColors = brightness == Brightness.dark
+          ? MonovaColors.dark
+          : MonovaColors.light;
+      expect(
+        tester.widget<AmbientBackground>(find.byType(AmbientBackground)).colors,
+        same(expectedColors),
+      );
       controller.show(LockStatus.locked);
       await tester.pump();
       await tester.pump();
@@ -78,6 +86,10 @@ void main() {
         ),
       );
       expect(lockScaffold.backgroundColor!.a, 1);
+      expect(
+        tester.widget<AmbientBackground>(find.byType(AmbientBackground)).colors,
+        same(expectedColors),
+      );
 
       controller.show(LockStatus.unlocked);
       await tester.pump();
@@ -90,7 +102,8 @@ void main() {
       await tester.pump();
       expect(focus.hasFocus, isTrue);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      // A quick Home/reopen can go inactive -> resumed without hidden/paused.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pump();
       await tester.pump();
       expectHidden();
@@ -105,6 +118,12 @@ void main() {
       await tester.pump();
       expect(tester.element(find.byType(ElevatedButton)), same(mountedButton));
       expect(privateText.hitTestable(), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expectHidden();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expectHidden();
       await tester.pumpWidget(const SizedBox.shrink());
       semantics.dispose();
     });
