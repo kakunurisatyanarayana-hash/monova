@@ -1,4 +1,3 @@
-import 'package:monova_app/core/input_rules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -63,8 +62,9 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(appLockProvider).status;
-    // The app stays built underneath the lock screen. Building it only after the PIN was accepted made the first
-    // frame blank while the whole app and its dashboard were built at once; now it is already ready when unlocked.
+    final blocked = status == LockStatus.checking || status == LockStatus.locked;
+    // Keep the router mounted so unlocking preserves the current page, but never
+    // paint or expose the protected page while checking the PIN or locked.
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _restartIdle(),
@@ -73,9 +73,18 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
       child: Stack(
         fit: StackFit.expand,
         children: [
-          widget.child,
+          Offstage(
+            offstage: blocked,
+            child: TickerMode(
+              enabled: !blocked,
+              child: ExcludeFocus(excluding: blocked, child: widget.child),
+            ),
+          ),
           if (status == LockStatus.checking)
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+            Scaffold(
+              backgroundColor: context.monova.base,
+              body: const Center(child: CircularProgressIndicator()),
+            ),
           if (status == LockStatus.locked) const LockScreen(),
         ],
       ),
@@ -178,6 +187,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final c = context.monova;
     final failures = ref.watch(appLockProvider).failures;
     return Scaffold(
+      backgroundColor: c.base,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
