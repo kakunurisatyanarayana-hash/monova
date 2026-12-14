@@ -356,6 +356,8 @@ class _ScanScreenState extends State<ScanScreen> {
     final info = classifyScan(raw);
     if (!mounted) return;
     await showModalBottomSheet<void>(
+      useRootNavigator: true,
+      useSafeArea: true,
       context: context,
       showDragHandle: true,
       builder: (ctx) {

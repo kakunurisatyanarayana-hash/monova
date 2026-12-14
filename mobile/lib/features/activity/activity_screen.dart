@@ -190,6 +190,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     for (final t in grouped[day]!)
                       ListTile(
                         onLongPress: () => showModalBottomSheet(
+                          useRootNavigator: true,
+                          useSafeArea: true,
                           context: context,
                           builder: (ctx) => SafeArea(
                             child: Wrap(children: [

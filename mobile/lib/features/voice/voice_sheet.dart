@@ -17,6 +17,7 @@ import '../../core/voice/voice_speak.dart';
 /// Nothing is saved until the user presses Confirm on the preview.
 Future<void> showVoiceSheet(BuildContext context, {VoiceInput? input}) {
   return showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

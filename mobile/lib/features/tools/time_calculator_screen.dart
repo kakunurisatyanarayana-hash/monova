@@ -362,6 +362,7 @@ class _NumberField extends StatelessWidget {
 Future<String?> showZonePicker(BuildContext context, String current) {
   final day = DateTime.now();
   return showModalBottomSheet<String>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

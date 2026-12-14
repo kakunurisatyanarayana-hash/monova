@@ -37,6 +37,7 @@ const _languageEnglishNames = {
 /// Every language the app can show, in one scrollable list. Picking one changes the whole app at once.
 Future<void> showLanguageSheet(BuildContext context) {
   return showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

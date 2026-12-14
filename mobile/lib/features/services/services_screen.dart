@@ -175,7 +175,7 @@ List<ServiceSection> get _sections => [
     subtitle: tr('ledger_svc_credit_sub'),
     [
       ServiceItem(
-        title: tr('ledger_svc_credit_book'),
+        title: tr('ux_people'),
         icon: Icons.menu_book_rounded,
         route: '/ledger',
       ),
@@ -194,13 +194,11 @@ List<ServiceSection> get _sections => [
         title: tr('ledger_svc_loans'),
         icon: Icons.directions_car_rounded,
         route: '/loans',
-        needsOnline: true,
       ),
       ServiceItem(
         title: tr('nav_credit_cards'),
         icon: Icons.credit_card_rounded,
         route: '/cards',
-        needsOnline: true,
       ),
     ],
   ),
@@ -222,7 +220,6 @@ List<ServiceSection> get _sections => [
         title: tr('nav_accounts'),
         icon: Icons.account_balance_wallet_rounded,
         route: '/accounts',
-        needsOnline: true,
       ),
       ServiceItem(
         title: tr('nav_insights'),
@@ -258,6 +255,20 @@ List<ServiceSection> get _sections => [
       ),
     ],
   ),
+  ServiceSection(tr('farm_title'), [
+    ServiceItem(
+      title: tr('farm_title'),
+      icon: Icons.agriculture_outlined,
+      route: '/farm',
+    ),
+  ]),
+  ServiceSection(tr('health_title'), [
+    ServiceItem(
+      title: tr('health_title'),
+      icon: Icons.favorite_outline,
+      route: '/tools/health',
+    ),
+  ]),
   ServiceSection(tr('ledger_svc_soon'), subtitle: tr('ledger_svc_soon_sub'), [
     ServiceItem(
       title: tr('ledger_svc_recharge'),
@@ -311,14 +322,25 @@ class _ServicesScreenState extends State<ServicesScreen> {
   /// The sections with only the tiles whose names match the search.
   List<ServiceSection> get _matching {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return _sections;
     return [
-      for (final s in _sections)
-        if (s.items.any((i) => i.title.toLowerCase().contains(q)))
-          ServiceSection(s.title, [
-            for (final i in s.items)
-              if (i.title.toLowerCase().contains(q)) i,
-          ], subtitle: s.subtitle),
+      for (final section in _sections)
+        if (section.items.any(
+          (i) =>
+              i.available(ApiConfig.offline) &&
+              (q.isEmpty ||
+                  '${i.title} ${section.title} ${section.subtitle ?? ''}'
+                      .toLowerCase()
+                      .contains(q)),
+        ))
+          ServiceSection(section.title, [
+            for (final item in section.items)
+              if (item.available(ApiConfig.offline) &&
+                  (q.isEmpty ||
+                      '${item.title} ${section.title} ${section.subtitle ?? ''}'
+                          .toLowerCase()
+                          .contains(q)))
+                item,
+          ], subtitle: section.subtitle),
     ];
   }
 
@@ -356,7 +378,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 const SizedBox(height: 8),
                 for (final item in [
                   (
-                    title: tr('ledger_svc_credit_book'),
+                    title: tr('ux_people'),
                     subtitle: tr('ledger_svc_credit_sub'),
                     icon: Icons.people_outline,
                     route: '/ledger',

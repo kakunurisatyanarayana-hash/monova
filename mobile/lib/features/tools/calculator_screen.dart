@@ -280,6 +280,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   void _showHistory() {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
+      useSafeArea: true,
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(

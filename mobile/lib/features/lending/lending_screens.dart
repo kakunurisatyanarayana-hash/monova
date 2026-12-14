@@ -486,6 +486,7 @@ class LoansScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 14),
                 child: MonovaCard(
                   onTap: () => showModalBottomSheet<void>(
+                    useRootNavigator: true,
                     context: context,
                     isScrollControlled: true,
                     useSafeArea: true,

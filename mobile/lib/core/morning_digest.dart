@@ -10,10 +10,15 @@ import 'panchang/daily.dart';
 import 'panchang/festivals/archive.dart';
 import 'panchang/festivals/traditions.dart';
 import 'profile_store.dart';
-import 'reminders.dart';
+import 'reminder_feed.dart';
 
 /// Where the day's tithi is worked out. Same place as the calendar.
-const _place = PanchangLocation(name: 'Hyderabad', latDeg: 17.385, lonDeg: 78.4867, utcOffset: Duration(hours: 5, minutes: 30));
+const _place = PanchangLocation(
+  name: 'Hyderabad',
+  latDeg: 17.385,
+  lonDeg: 78.4867,
+  utcOffset: Duration(hours: 5, minutes: 30),
+);
 
 /// Saved setting: whether the morning digest is shown. On when the setting has never been changed.
 const digestFlagKey = 'digest_on';
@@ -40,24 +45,41 @@ Future<void> refreshMorningDigest({DateTime? now}) async {
     }
   } else {
     final name = (await loadProfile())?.name.trim() ?? '';
-    final reminders = await ReminderStore.load();
+    final reminders = (await loadReminderFeed(now: today)).all;
     final birthdays = await loadBirthdays();
     final festivals = _FestivalsByDay();
     for (var d = 0; d < _digestDays; d++) {
       final day = DateTime(today.year, today.month, today.day + d);
-      final when = DateTime(day.year, day.month, day.day, digestHour, digestMinute);
-      final birthdayNames = [for (final b in birthdays) if (b.isOn(day)) b.name];
+      final when = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        digestHour,
+        digestMinute,
+      );
+      final birthdayNames = [
+        for (final b in birthdays)
+          if (b.isOn(day)) b.name,
+      ];
       final due = [
         for (final n in birthdayNames) trf('dg_birthday', {'name': n}),
         for (final r in reminders)
-          if (!r.done && _sameDay(r.dueAt, day)) r.title,
+          if (!r.done &&
+              r.dueAt.isBefore(DateTime(day.year, day.month, day.day + 1)))
+            r.title,
       ];
       final festival = await festivals.nameOn(day);
       final panchang = PanchangCalculator.forDate(day, _place);
-      final tithi = panchang == null ? null : tithiPeriodText(panchang.tithiAtSunrise.index);
+      final tithi = panchang == null
+          ? null
+          : tithiPeriodText(panchang.tithiAtSunrise.index);
       await scheduleDailyAlert(
         id: _digestIdBase + d,
-        title: digestTitle(name: name, festival: festival, birthday: birthdayNames.isEmpty ? null : birthdayNames.first),
+        title: digestTitle(
+          name: name,
+          festival: festival,
+          birthday: birthdayNames.isEmpty ? null : birthdayNames.first,
+        ),
         body: digestBody(due, tithi: tithi),
         when: when,
       );
@@ -70,7 +92,9 @@ Future<void> refreshMorningDigest({DateTime? now}) async {
 String digestTitle({required String name, String? festival, String? birthday}) {
   if (festival != null) return trf('dg_wish_festival', {'festival': festival});
   if (birthday != null) return trf('dg_wish_birthday', {'name': birthday});
-  return name.isEmpty ? tr('dg_greet_morning') : trf('dg_greet_named', {'name': name});
+  return name.isEmpty
+      ? tr('dg_greet_morning')
+      : trf('dg_greet_named', {'name': name});
 }
 
 /// The line under the heading: the day's tithi, then what is due that day (or a note that nothing is).
@@ -120,7 +144,8 @@ Future<void> refreshEveningLog({required DateTime today}) async {
   }
 }
 
-bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Looks up festivals day by day from the shipped archive for the year and month, and the fixed-date festivals.
 /// Each year file is read once per refresh.
@@ -129,15 +154,24 @@ class _FestivalsByDay {
   final _fixed = <int, List<TraditionalDay>>{};
 
   Future<String?> nameOn(DateTime day) async {
-    final fixed = _fixed.putIfAbsent(day.year, () => traditionalDaysInYear(day.year));
+    final fixed = _fixed.putIfAbsent(
+      day.year,
+      () => traditionalDaysInYear(day.year),
+    );
     for (final t in fixed) {
-      if (t.date.year == day.year && t.date.month == day.month && t.date.day == day.day) {
+      if (t.date.year == day.year &&
+          t.date.month == day.month &&
+          t.date.day == day.day) {
         return _localName('fest_name_${t.festival.id}', t.festival.name);
       }
     }
     final raw = await _yearFile(day.year);
     if (raw == null) return null;
-    final list = FestivalArchive.monthFromYear(raw, year: day.year, month: day.month);
+    final list = FestivalArchive.monthFromYear(
+      raw,
+      year: day.year,
+      month: day.month,
+    );
     if (list == null) return null;
     for (final o in list) {
       final c = o.civilDate;

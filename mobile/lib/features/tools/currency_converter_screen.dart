@@ -382,6 +382,7 @@ class _RateEdit {
 Future<String?> showCurrencyPicker(BuildContext context, String current, Map<String, double> rates) {
   final search = TextEditingController();
   return showModalBottomSheet<String>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

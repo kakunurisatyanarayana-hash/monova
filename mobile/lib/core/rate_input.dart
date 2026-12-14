@@ -23,6 +23,8 @@ class RateInput extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final current = double.tryParse(controller.text.trim()) ?? 0;
     final picked = await showModalBottomSheet<double>(
+      useRootNavigator: true,
+      useSafeArea: true,
       context: context,
       showDragHandle: true,
       builder: (_) => _RateWheel(unit: unit, initial: current),

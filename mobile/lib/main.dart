@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/auto_alerts.dart';
+import 'core/data_revision.dart';
 import 'core/automatic_backup.dart';
 import 'core/voice/assistant_engine.dart';
 import 'core/cloud.dart';
@@ -39,25 +40,50 @@ Future<void> main() async {
     unawaited(syncAutoAlerts());
   });
   // The public complaint form and status page read cloud state on their first frame, so they wait for it (4 seconds at most).
-  if (_isPublicPage()) await cloud.timeout(const Duration(seconds: 4), onTimeout: () {});
+  if (_isPublicPage())
+    await cloud.timeout(const Duration(seconds: 4), onTimeout: () {});
   // The morning digest: seven days of greetings, festivals and dues, refreshed each time the app opens.
   unawaited(refreshMorningDigest());
   unawaited(AutomaticBackup.start().catchError((_) {}));
   // The on-device voice assistant engine. Nothing is downloaded here; the model is installed from Settings.
   unawaited(initOnDeviceAssistant().catchError((_) {}));
-  WidgetsBinding.instance.addObserver(_SyncOnResume());
-  runApp(UncontrolledProviderScope(container: container, child: const MonovaApp()));
+  final observer = _SyncOnResume();
+  WidgetsBinding.instance.addObserver(observer);
+  dataRevision.addListener(observer.refreshAlerts);
+  runApp(
+    UncontrolledProviderScope(container: container, child: const MonovaApp()),
+  );
 }
 
 /// Syncs again whenever the app comes back to the foreground. AutoSync limits how often this really runs.
 class _SyncOnResume extends WidgetsBindingObserver {
+  Timer? _refresh;
+  bool _refreshing = false;
+  void refreshAlerts() {
+    _refresh?.cancel();
+    _refresh = Timer(const Duration(seconds: 1), () async {
+      if (_refreshing) {
+        refreshAlerts();
+        return;
+      }
+      _refreshing = true;
+      try {
+        await syncAutoAlerts();
+        await refreshMorningDigest();
+      } catch (_) {
+        /* Saving a record must not fail because an alert is unavailable. */
+      } finally {
+        _refreshing = false;
+      }
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       AutoSync.run();
       scheduleSync();
-      unawaited(syncAutoAlerts());
-      unawaited(refreshMorningDigest());
+      refreshAlerts();
       unawaited(AutomaticBackup.run().catchError((_) {}));
     }
   }

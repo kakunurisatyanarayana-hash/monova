@@ -137,6 +137,8 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
   Future<void> _changeTeam(LabourJob lj) async {
     final chosen = <String>{...lj.job.workerIds};
     final saved = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(

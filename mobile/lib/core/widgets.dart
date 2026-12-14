@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'api_client.dart';
 import 'theme.dart';
+import 'i18n.dart';
 
 /// A surface card with the MONOVA border and radius. Use for every grouped block so spacing stays consistent.
 class MonovaCard extends StatelessWidget {
@@ -98,7 +99,10 @@ class EqualTileGrid extends StatelessWidget {
                     if (i > 0) SizedBox(width: gap),
                     Expanded(
                       child: SizedBox(
-                        height: tileHeight,
+                        height:
+                            tileHeight *
+                            MediaQuery.textScalerOf(context).scale(14) /
+                            14,
                         child: i < end - start
                             ? children[start + i]
                             : const SizedBox.shrink(),
@@ -214,14 +218,12 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message = error is ApiException
-        ? error.toString()
-        : 'Something went wrong. Please try again.';
+    final message = tr('ux_load_help');
     return EmptyState(
       icon: Icons.cloud_off_rounded,
-      title: 'Could not load this',
+      title: tr('ux_load_failed'),
       message: message,
-      actionLabel: 'Try again',
+      actionLabel: tr('auto_retry'),
       onAction: onRetry,
     );
   }
@@ -282,6 +284,7 @@ class FormSheet extends StatelessWidget {
     }
     return showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
@@ -304,7 +307,10 @@ class FormSheet extends StatelessWidget {
         left: 16,
         right: 16,
         top: 12,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            20,
       ),
       child: Material(
         color: Colors.transparent,

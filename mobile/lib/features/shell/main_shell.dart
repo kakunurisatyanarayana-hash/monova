@@ -35,7 +35,7 @@ class MainShell extends ConsumerWidget {
   );
 
   // The third tab opens the market rates directly. All services stays reachable from Home and Money.
-  static const _tabs = ['/home', '/money', '/market', '/settings'];
+  static const _tabs = ['/home', '/money', '/reminders', '/settings'];
   static const _wideBreakpoint = 900.0;
   static const _sidebarWidth = 248.0;
 
@@ -43,8 +43,16 @@ class MainShell extends ConsumerWidget {
   static List<_SidebarSection> get _sidebarSections => <_SidebarSection>[
     _SidebarSection(tr('section_overview'), [
       _SidebarItem(tr('shell_dashboard'), Icons.home_rounded, '/home'),
-      _SidebarItem(tr('money_income_spending'), Icons.swap_vert_rounded, '/entries'),
-      _SidebarItem(tr('shell_history'), Icons.bar_chart_rounded, '/monthly-review'),
+      _SidebarItem(
+        tr('money_income_spending'),
+        Icons.swap_vert_rounded,
+        '/entries',
+      ),
+      _SidebarItem(
+        tr('shell_history'),
+        Icons.bar_chart_rounded,
+        '/monthly-review',
+      ),
       _SidebarItem(tr('shell_reports'), Icons.insights_rounded, '/report'),
       _SidebarItem(
         tr('shell_accounts_balances'),
@@ -53,7 +61,7 @@ class MainShell extends ConsumerWidget {
       ),
     ]),
     _SidebarSection(tr('shell_sec_people'), [
-      _SidebarItem(tr('nav_credit_book'), Icons.menu_book_rounded, '/ledger'),
+      _SidebarItem(tr('ux_people'), Icons.menu_book_rounded, '/ledger'),
       _SidebarItem(
         tr('shell_credit_manager'),
         Icons.account_balance_wallet_rounded,
@@ -62,6 +70,16 @@ class MainShell extends ConsumerWidget {
       _SidebarItem(tr('shell_split'), Icons.call_split_rounded, '/tools/split'),
     ]),
     _SidebarSection(tr('shell_sec_safe'), [
+      _SidebarItem(
+        tr('reminders_title'),
+        Icons.notifications_active_outlined,
+        '/reminders',
+      ),
+      _SidebarItem(
+        tr('nav_all_services'),
+        Icons.grid_view_rounded,
+        '/services',
+      ),
       _SidebarItem(tr('shell_vault'), Icons.lock_rounded, '/vault-hub'),
     ]),
   ];
@@ -103,7 +121,7 @@ class MainShell extends ConsumerWidget {
     final shortcuts = role.destinations;
     final tabs = shortcuts.isEmpty
         ? _tabs
-        : ['/home', shortcuts.first.$3, shortcuts.last.$3, '/settings'];
+        : ['/home', shortcuts.first.$3, '/reminders', '/settings'];
     final tab = tabs.indexWhere(location.startsWith);
     final wide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
 
@@ -202,16 +220,14 @@ class MainShell extends ConsumerWidget {
                   ),
                 ),
                 _NavItem(
-                  icon: shortcuts.isEmpty
-                      ? Icons.show_chart_rounded
-                      : shortcuts.last.$2,
-                  label: shortcuts.isEmpty ? tr('shell_rates') : shortcuts.last.$1,
+                  icon: Icons.notifications_active_outlined,
+                  label: tr('reminders_title'),
                   selected: index == 2,
                   onTap: () => context.go(tabs[2]),
                 ),
                 _NavItem(
-                  icon: Icons.person_rounded,
-                  label: tr('nav_profile'),
+                  icon: Icons.settings_outlined,
+                  label: tr('nav_settings'),
                   selected: index == 3,
                   onTap: () => context.go('/settings'),
                 ),
@@ -601,20 +617,6 @@ class _PhoneTopBar extends ConsumerWidget {
             const Spacer(),
             // Settings stays in the bottom bar, so the header keeps room for calendar and clock.
             IconButton(
-              tooltip: tr('shell_hindu_calendar'),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.calendar_month_rounded, size: 20),
-              onPressed: () => context.push('/tools/calendar'),
-            ),
-            IconButton(
-              tooltip: tr('shell_world_clocks'),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.schedule_rounded, size: 20),
-              onPressed: () => context.push('/tools/clocks'),
-            ),
-            IconButton(
               tooltip: tr('shell_speak_entry'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.mic_rounded),
@@ -623,7 +625,6 @@ class _PhoneTopBar extends ConsumerWidget {
             const SizedBox(width: 4),
             const LanguageMenuButton(compact: true),
             const SizedBox(width: 4),
-            const ThemeMenuButton(compact: true),
             const SizedBox(width: 6),
             InkWell(
               customBorder: const CircleBorder(),
@@ -644,12 +645,31 @@ class _PhoneTopBar extends ConsumerWidget {
               icon: const Icon(Icons.apps_rounded, size: 20),
               onSelected: (route) => context.push(route),
               itemBuilder: (_) => [
-                PopupMenuItem(value: '/ledger', child: Text(tr('nav_credit_book'))),
+                PopupMenuItem(
+                  value: '/services',
+                  child: Text(tr('nav_all_services')),
+                ),
+                PopupMenuItem(
+                  value: '/reminders',
+                  child: Text(tr('reminders_title')),
+                ),
+                PopupMenuItem(
+                  value: '/tools/calendar',
+                  child: Text(tr('shell_hindu_calendar')),
+                ),
+                PopupMenuItem(
+                  value: '/tools/clocks',
+                  child: Text(tr('shell_world_clocks')),
+                ),
+                PopupMenuItem(value: '/ledger', child: Text(tr('ux_people'))),
                 PopupMenuItem(
                   value: '/credit-manager',
                   child: Text(tr('shell_credit_manager')),
                 ),
-                PopupMenuItem(value: '/vault-hub', child: Text(tr('shell_vault'))),
+                PopupMenuItem(
+                  value: '/vault-hub',
+                  child: Text(tr('shell_vault')),
+                ),
               ],
             ),
           ],
@@ -695,16 +715,6 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           // Language and theme are one tap away on every page, like a web app's header controls.
-          IconButton(
-            tooltip: tr('shell_hindu_calendar'),
-            icon: const Icon(Icons.calendar_month_rounded, size: 20),
-            onPressed: () => context.push('/tools/calendar'),
-          ),
-          IconButton(
-            tooltip: tr('shell_world_clocks'),
-            icon: const Icon(Icons.schedule_rounded, size: 20),
-            onPressed: () => context.push('/tools/clocks'),
-          ),
           IconButton(
             tooltip: tr('shell_speak_entry'),
             icon: const Icon(Icons.mic_rounded),

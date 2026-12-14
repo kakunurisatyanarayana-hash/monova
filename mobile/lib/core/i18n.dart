@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'i18n_indic.dart';
+import 'i18n_usability.dart';
 import 'i18n_auth.dart';
 import 'i18n_calendar.dart';
 import 'i18n_festival_notes.dart';
@@ -140,6 +141,7 @@ String tr(String key) {
 const mainStrings = _strings;
 
 const screenTables = <Map<String, Map<AppLang, String>>>[
+  usabilityStrings,
   screenStrings,
   coreHomeStrings,
   ledgerStrings,

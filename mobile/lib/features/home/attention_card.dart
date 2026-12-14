@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/attention.dart';
-import '../../core/auto_alerts.dart';
 import '../../core/complaint_store.dart';
-import '../../core/entry_store.dart';
-import '../../core/rent_status.dart';
 import '../../core/i18n.dart';
 import '../../core/money_plans.dart';
 import '../../core/sip.dart';
 import '../../core/format.dart';
-import '../../core/notify.dart';
-import '../../core/reminders.dart';
+import '../../core/reminder_feed.dart';
 import '../../core/property_store.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -27,6 +23,7 @@ class AttentionCard extends StatefulWidget {
 class _AttentionCardState extends State<AttentionCard> {
   List<AttentionItem> _items = const [];
   bool _loaded = false;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -36,34 +33,29 @@ class _AttentionCardState extends State<AttentionCard> {
 
   Future<void> _load() async {
     try {
-      final purchases = await EntryStore.loadPurchases();
       final (book, _) = await PropertyStore.loadWithRetention(DateTime.now());
       final now = DateTime.now();
       await PlansStore.runRecurring(now);
-      final reminders = await ReminderStore.load();
-      // Keep phone alerts in step with the saved reminders and the rent and loan dates each time Home opens.
-      if (reminderAlertsSupported) {
-        for (final r in reminders) {
-          await scheduleReminderAlert(r);
-        }
-        await syncAutoAlerts(now: now);
-      }
+      final reminders = (await loadReminderFeed(now: now)).all;
       final complaints = await ComplaintStore.loadComplaints();
       final items = [
         ...complaintAttentionItems(complaints, book),
-        ...rentSummaryItems(book, now),
-        ...attentionItems(purchases: purchases, book: book, today: now),
+        ...attentionItems(purchases: const [], book: book, today: now),
         ...reminderAttentionItems(reminders, now),
-        ...sipAttention(await SipStore.load(), now),
       ];
       if (mounted)
         setState(() {
           _items = items;
           _loaded = true;
+          _failed = false;
         });
     } catch (_) {
       // A damaged record must not break the Home page; the card just shows nothing to do.
-      if (mounted) setState(() => _loaded = true);
+      if (mounted)
+        setState(() {
+          _loaded = true;
+          _failed = true;
+        });
     }
   }
 
@@ -71,6 +63,8 @@ class _AttentionCardState extends State<AttentionCard> {
   Widget build(BuildContext context) {
     final c = context.monova;
     if (!_loaded) return const SizedBox.shrink();
+    if (_failed)
+      return ErrorState(error: StateError('attention'), onRetry: _load);
     if (_items.isEmpty) {
       return MonovaCard(
         padding: const EdgeInsets.all(14),
@@ -165,7 +159,9 @@ List<AttentionItem> sipAttention(List<SipPlan> plans, DateTime now) {
           title: sipStateFor(p, now) == SipState.pending
               ? trf('home_sip_due_today', {'name': p.name})
               : trf('home_sip_unpaid', {'name': p.name}),
-          detail: trf('home_unpaid_tap', {'amount': money(pendingCents(p, now) / 100)}),
+          detail: trf('home_unpaid_tap', {
+            'amount': money(pendingCents(p, now) / 100),
+          }),
           route: '/sip',
           urgent: sipStateFor(p, now) == SipState.pending,
         ),

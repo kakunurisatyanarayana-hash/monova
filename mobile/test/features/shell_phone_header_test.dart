@@ -48,8 +48,10 @@ void main() {
       for (final e in errors) {
         debugPrint('SHELL ERROR:\n${e.toString()}');
       }
-      expect(find.byTooltip('Hindu calendar'), findsOneWidget);
-      expect(find.byTooltip('World clocks'), findsOneWidget);
+      await tester.tap(find.byTooltip('Quick links'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hindu calendar'), findsOneWidget);
+      expect(find.text('World clocks'), findsOneWidget);
       expect(errors, isEmpty);
     } finally {
       FlutterError.onError = previous;

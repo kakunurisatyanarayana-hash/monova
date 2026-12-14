@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/router.dart';
@@ -19,6 +20,11 @@ class MonovaApp extends ConsumerWidget {
       // A new key on a language change rebuilds the whole app, so every label switches at once.
       key: ValueKey(lang),
       title: 'MONOVA',
+      locale: localeFor(lang),
+      supportedLocales: [
+        for (final language in AppLang.values) localeFor(language),
+      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: MonovaTheme.build(Brightness.light),
       darkTheme: MonovaTheme.build(Brightness.dark),

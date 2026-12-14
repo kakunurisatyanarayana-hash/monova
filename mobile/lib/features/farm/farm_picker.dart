@@ -13,6 +13,8 @@ typedef SavedFarm = ({String customer, String field});
 /// Returns null when nothing is chosen.
 Future<SavedFarm?> showFarmPicker(BuildContext context) {
   return showModalBottomSheet<SavedFarm>(
+    useRootNavigator: true,
+    useSafeArea: true,
     context: context,
     isScrollControlled: true,
     builder: (_) => const _FarmPickerSheet(),

@@ -16,7 +16,6 @@ import '../../core/rate_input.dart';
 import '../../core/rate_units.dart';
 import '../../core/share_text.dart';
 import '../../core/ledger_activity.dart';
-import '../../core/ledger_activity.dart';
 import '../../core/rate_presets.dart';
 import 'ledger_extras.dart';
 import 'settle_preview.dart';
@@ -108,10 +107,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
               (_filter == null || accountStatusOn(a, today) == _filter),
         )
         .toList();
-    final totalOutstanding = _accounts.fold<int>(
-      0,
-      (sum, a) => sum + computeStatement(a, today).totalCents,
-    );
+    final receivable = _accounts
+        .where((a) => !a.iOwe)
+        .fold<int>(0, (sum, a) => sum + accountTotalCents(a, today));
+    final payable = _accounts
+        .where((a) => a.iOwe)
+        .fold<int>(0, (sum, a) => sum + accountTotalCents(a, today));
     // Split the total by status: what is pending, what is overdue, and how many people are settled.
     var pendingCents = 0;
     var overdueCents = 0;
@@ -129,20 +130,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ledger_led_title')),
+        title: Text(tr('ux_people')),
         actions: [
           IconButton(
             tooltip: tr('ledger_led_activity_log'),
             icon: const Icon(Icons.history_rounded),
             onPressed: () => context.push('/ledger-activity'),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              onPressed: _loaded && _loadError == null ? _newCustomer : null,
-              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-              label: Text(tr('ledger_led_add_person')),
-            ),
           ),
         ],
       ),
@@ -153,11 +146,24 @@ class _LedgerScreenState extends State<LedgerScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
-                MonovaHeroFigure(
-                  label: _accounts.any((a) => a.annualRatePercent > 0)
-                      ? tr('ledger_led_outstanding')
-                      : tr('simple_outstanding'),
-                  value: money(totalOutstanding / 100),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MonovaStatTile(
+                        label: tr('home_to_receive'),
+                        value: money(receivable / 100),
+                        color: c.income,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: MonovaStatTile(
+                        label: tr('home_to_pay'),
+                        value: money(payable / 100),
+                        color: c.expense,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -245,9 +251,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         MonovaRecordRow(
                           letter: a.name.isEmpty ? '?' : a.name[0],
                           title: a.name,
-                          subtitle: a.annualRatePercent > 0
-                              ? '${accountStatusLabel(accountStatusOn(a, today))} · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}'
-                              : accountStatusLabel(accountStatusOn(a, today)),
+                          subtitle:
+                              '${tr(a.iOwe ? 'ledger_led_supplier' : 'ledger_led_customer')} · ${accountStatusLabel(accountStatusOn(a, today))}' +
+                              (a.annualRatePercent > 0
+                                  ? ' · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}'
+                                  : ''),
                           amount: money(
                             computeStatement(a, today).totalCents / 100,
                           ),
@@ -432,6 +440,7 @@ class _AccountFormState extends State<_AccountForm> {
     text: plainRate(widget.initial?.annualRatePercent ?? 0),
   );
   late bool _useInterest = (widget.initial?.annualRatePercent ?? 0) > 0;
+  late bool _iOwe = widget.initial?.iOwe ?? false;
   RateUnit _unit = RateUnit.percentYear;
 
   /// The rate as a yearly percentage, whatever unit the person chose.
@@ -481,6 +490,7 @@ class _AccountFormState extends State<_AccountForm> {
               id: _id(),
               name: _name.text.trim(),
               phone: _phone.text.trim(),
+              iOwe: _iOwe,
               annualRatePercent: rate,
               compound: false,
               interestMethod: _method,
@@ -492,6 +502,7 @@ class _AccountFormState extends State<_AccountForm> {
           : initial.copyWith(
               name: _name.text.trim(),
               phone: _phone.text.trim(),
+              iOwe: _iOwe,
               annualRatePercent: rate,
               compound: false,
               interestMethod: _method,
@@ -507,6 +518,21 @@ class _AccountFormState extends State<_AccountForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: false, label: Text(tr('ledger_led_customer'))),
+            ButtonSegment(value: true, label: Text(tr('ledger_led_supplier'))),
+          ],
+          selected: {_iOwe},
+          onSelectionChanged:
+              widget.initial == null ||
+                  (widget.initial!.bills.isEmpty &&
+                      widget.initial!.payments.isEmpty)
+              ? (value) => setState(() => _iOwe = value.first)
+              : null,
+        ),
+        const SizedBox(height: 12),
+
         OutlinedButton.icon(
           onPressed: _pickContact,
           icon: const Icon(Icons.contacts_rounded, size: 18),
@@ -890,7 +916,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         ? wb.fold<int>(0, (x, b) => x + b.bill.finalCents)
         : atDates
         ? billsUpTo.fold<int>(0, (x, b) => x + b.finalCents)
-        : s.principalCents;
+        : s.totalBilledCents;
     final interestNow = whole
         ? wb.fold<int>(0, (x, b) => x + b.interestCents)
         : atDates
@@ -904,7 +930,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         ? paymentsUpTo.fold<int>(0, (x, p) => x + p.cents)
         : s.totalPaidCents;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 170),
       children: [
         MonovaCard(
           gradient: c.hero,
@@ -1005,31 +1031,37 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () => FormSheet.show<void>(
-            context,
-            title: tr('ledger_led_estimate_title'),
-            child: SettlementEstimateSheet(
-              account: account,
-              initialDate: _asOf,
+        ExpansionTile(
+          title: Text(tr('simple_more')),
+          tilePadding: EdgeInsets.zero,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => FormSheet.show<void>(
+                context,
+                title: tr('ledger_led_estimate_title'),
+                child: SettlementEstimateSheet(
+                  account: account,
+                  initialDate: _asOf,
+                ),
+              ),
+              icon: const Icon(Icons.calculate_rounded),
+              label: Text(tr('ledger_led_estimate_btn')),
             ),
-          ),
-          icon: const Icon(Icons.calculate_rounded),
-          label: Text(tr('ledger_led_estimate_btn')),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: () => _settleAll(account, onDate: DateTime.now()),
+              icon: const Icon(Icons.bolt_rounded),
+              label: Text(tr('ledger_led_settle_now')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _settleAll(account),
+              icon: const Icon(Icons.event_available_rounded),
+              label: Text(tr('ledger_led_settle_other')),
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          onPressed: () => _settleAll(account, onDate: DateTime.now()),
-          icon: const Icon(Icons.bolt_rounded),
-          label: Text(tr('ledger_led_settle_now')),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => _settleAll(account),
-          icon: const Icon(Icons.event_available_rounded),
-          label: Text(tr('ledger_led_settle_other')),
-        ),
-        const SizedBox(height: 16),
         if (atDates && account.bills.isNotEmpty) ...[
           Text(
             tr('ledger_led_bills'),
@@ -1682,6 +1714,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         if (dateOnly(b.date).isAfter(settleOn)) b,
     ];
     final choice = await showModalBottomSheet<String>(
+      useRootNavigator: true,
+      useSafeArea: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -1838,35 +1872,6 @@ class _PaymentFormState extends State<_PaymentForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.bills.isNotEmpty) ...[
-          DropdownButtonFormField<String>(
-            initialValue: _billId,
-            decoration: InputDecoration(labelText: tr('ledger_led_pay_which')),
-            items: [
-              DropdownMenuItem(
-                value: '',
-                child: Text(tr('ledger_led_oldest_default')),
-              ),
-              for (final b in widget.bills)
-                DropdownMenuItem(
-                  value: b.id,
-                  child: Text(
-                    '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (v) => setState(() => _billId = v ?? ''),
-          ),
-          const SizedBox(height: 12),
-        ],
-        DateSelector(
-          label: tr('ledger_led_date_paid'),
-          value: _date,
-          firstYear: 2000,
-          onChanged: (d) => setState(() => _date = d),
-        ),
-        const SizedBox(height: 12),
         TextField(
           textInputAction: TextInputAction.next,
           controller: _amount,
@@ -1877,11 +1882,48 @@ class _PaymentFormState extends State<_PaymentForm> {
             prefixText: '₹ ',
           ),
         ),
-        const SizedBox(height: 12),
-        TextField(
-          textInputAction: TextInputAction.next,
-          controller: _note,
-          decoration: InputDecoration(labelText: tr('ledger_led_how_paid')),
+
+        ExpansionTile(
+          title: Text(tr('simple_more')),
+          tilePadding: EdgeInsets.zero,
+          children: [
+            if (widget.bills.length > 1) ...[
+              DropdownButtonFormField<String>(
+                initialValue: _billId,
+                decoration: InputDecoration(
+                  labelText: tr('ledger_led_pay_which'),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text(tr('ledger_led_oldest_default')),
+                  ),
+                  for (final b in widget.bills)
+                    DropdownMenuItem(
+                      value: b.id,
+                      child: Text(
+                        '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _billId = v ?? ''),
+              ),
+              const SizedBox(height: 12),
+            ],
+            DateSelector(
+              label: tr('ledger_led_date_paid'),
+              value: _date,
+              firstYear: 2000,
+              onChanged: (d) => setState(() => _date = d),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              textInputAction: TextInputAction.next,
+              controller: _note,
+              decoration: InputDecoration(labelText: tr('ledger_led_how_paid')),
+            ),
+          ],
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),

@@ -32,7 +32,7 @@ Future<bool> requestReminderAlertPermission() async {
   return (await android?.requestNotificationsPermission()) ?? false;
 }
 
-int _notificationId(String reminderId) => reminderId.hashCode & 0x7fffffff;
+int _notificationId(String reminderId) => reminderNotificationId(reminderId);
 
 Future<void> cancelReminderAlert(Reminder r) => cancelReminderAlertById(r.id);
 
@@ -40,6 +40,10 @@ Future<void> cancelReminderAlert(Reminder r) => cancelReminderAlertById(r.id);
 Future<void> cancelReminderAlertById(String id) async {
   await initReminderAlerts();
   await _plugin.cancel(id: _notificationId(id));
+  // Clean up alerts scheduled by older builds while moving to stable IDs.
+  final legacyId = id.hashCode & 0x7fffffff;
+  if (legacyId != _notificationId(id)) await _plugin.cancel(id: legacyId);
+
 }
 
 /// Schedules the reminder for its due time. Safe to call again after any change: the old alert is replaced.

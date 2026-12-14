@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'reminder_feed.dart';
 import 'format.dart';
 import 'loans.dart';
 import 'local_store.dart';
@@ -30,7 +33,11 @@ DateTime _alertTime(DateTime due, DateTime now) {
 /// Every phone alert that should exist right now, built from saved rent and loan dates.
 /// Pure: it reads no storage and schedules nothing, so it can be tested directly.
 /// Rent that is already overdue gets no alert; the Home card keeps showing it.
-List<Reminder> autoAlertsFor(PropertyBook book, List<Loan> loans, DateTime now) {
+List<Reminder> autoAlertsFor(
+  PropertyBook book,
+  List<Loan> loans,
+  DateTime now,
+) {
   final alerts = <Reminder>[];
   for (final row in rentDueRows(book, now, windowDays: rentAlertWindowDays)) {
     if (row.kind == RentDueKind.overdue) continue;
@@ -60,20 +67,35 @@ Future<void> syncAutoAlerts({DateTime? now}) async {
   if (!reminderAlertsSupported) return;
   final t = now ?? DateTime.now();
   try {
-    await requestReminderAlertPermission();
-    final (book, _) = await PropertyStore.loadWithRetention(t);
-    final loans = await LoanStore.load();
-    final alerts = autoAlertsFor(book, loans, t);
+    final feed = await loadReminderFeed(now: t);
+    // Past dates stay visible in-app; do not repeatedly notify after each save.
+    final alerts = feed.all
+        .where((r) => !r.done && r.dueAt.isAfter(t))
+        .toList();
+    if (alerts.isNotEmpty) await requestReminderAlertPermission();
     for (final r in alerts) {
       await scheduleReminderAlert(r);
     }
+    // Also clear legacy generated reminders that were scheduled before the unified feed.
+    final wantedIds = {for (final r in alerts) r.id};
+    for (final old in await ReminderStore.load()) {
+      if (isRecordReminder(old) && !wantedIds.contains(old.id))
+        await cancelReminderAlert(old);
+    }
     final store = await LocalStore.open();
     final wanted = {for (final r in alerts) r.id};
-    final previous = [for (final m in store.readList(_scheduledAlertsKey)) m['id'] as String];
+    final previous = [
+      for (final m in store.readList(_scheduledAlertsKey)) m['id'] as String,
+    ];
     for (final id in previous) {
       if (!wanted.contains(id)) await cancelReminderAlertById(id);
     }
-    await store.writeList(_scheduledAlertsKey, [for (final id in wanted) {'id': id}]);
+    await store.writeText(
+      _scheduledAlertsKey,
+      jsonEncode([
+        for (final id in wanted) {'id': id},
+      ]),
+    );
   } catch (_) {
     // Alerts are a convenience. A damaged record or a plugin error must not break the app.
   }

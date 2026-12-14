@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/notify.dart';
 import '../../core/reminders.dart';
+import '../../core/reminder_feed.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../shared/date_inputs.dart';
@@ -28,10 +29,10 @@ String _linkLabel(String route) {
 }
 
 String _repeatLabel(String repeat) => switch (repeat) {
-      'monthly' => tr('rem_every_month'),
-      'yearly' => tr('rem_every_year'),
-      _ => tr('rem_once'),
-    };
+  'monthly' => tr('rem_every_month'),
+  'yearly' => tr('rem_every_year'),
+  _ => tr('rem_once'),
+};
 
 String _when(DateTime d) {
   final hh = d.hour.toString().padLeft(2, '0');
@@ -50,6 +51,8 @@ class RemindersScreen extends StatefulWidget {
 class _RemindersScreenState extends State<RemindersScreen> {
   List<Reminder> _all = const [];
   bool _loaded = false;
+  List<Reminder> _automatic = const [];
+  bool _failed = false;
 
   @override
   void initState() {
@@ -58,17 +61,33 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _load() async {
-    final list = await ReminderStore.load();
-    if (mounted) setState(() {
-      _all = list;
-      _loaded = true;
-    });
+    try {
+      final feed = await loadReminderFeed();
+      if (mounted)
+        setState(() {
+          _all = feed.personal;
+          _automatic = feed.automatic;
+          _loaded = true;
+          _failed = false;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _loaded = true;
+          _failed = true;
+        });
+    }
   }
 
   /// Saves the list and updates the phone alert for [changed].
-  Future<void> _store(List<Reminder> next, {Reminder? changed, bool removed = false}) async {
+  Future<void> _store(
+    List<Reminder> next, {
+    Reminder? changed,
+    bool removed = false,
+  }) async {
     setState(() => _all = next);
-    await ReminderStore.save(next);
+    final generated = (await ReminderStore.load()).where(isRecordReminder);
+    await ReminderStore.save([...generated, ...next]);
     if (changed != null && reminderAlertsSupported) {
       if (removed) {
         await cancelReminderAlert(changed);
@@ -79,41 +98,60 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _add() async {
-    final r = await FormSheet.show<Reminder>(context, title: tr('rem_new'), child: const _ReminderForm());
+    final r = await FormSheet.show<Reminder>(
+      context,
+      title: tr('rem_new'),
+      child: const _ReminderForm(),
+    );
     if (r == null) return;
     if (reminderAlertsSupported && _all.isEmpty) {
       final granted = await requestReminderAlertPermission();
       if (!granted && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tr('rem_notif_off')),
-        ));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(tr('rem_notif_off'))));
       }
     }
     await _store([..._all, r], changed: r);
   }
 
   Future<void> _edit(Reminder r) async {
-    final updated = await FormSheet.show<Reminder>(context, title: tr('rem_edit_title'), child: _ReminderForm(initial: r));
+    final updated = await FormSheet.show<Reminder>(
+      context,
+      title: tr('rem_edit_title'),
+      child: _ReminderForm(initial: r),
+    );
     if (updated == null) return;
-    await _store([for (final x in _all) x.id == r.id ? updated : x], changed: updated);
+    await _store([
+      for (final x in _all) x.id == r.id ? updated : x,
+    ], changed: updated);
   }
 
   Future<void> _markDone(Reminder r) async {
     if (r.repeats) {
       final next = r.advanced();
-      await _store([for (final x in _all) x.id == r.id ? next : x], changed: next);
+      await _store([
+        for (final x in _all) x.id == r.id ? next : x,
+      ], changed: next);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('rem_done_next', {'when': _when(next.dueAt)}))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(trf('rem_done_next', {'when': _when(next.dueAt)})),
+          ),
+        );
       }
     } else {
       final done = r.copyWith(done: true);
-      await _store([for (final x in _all) x.id == r.id ? done : x], changed: done);
+      await _store([
+        for (final x in _all) x.id == r.id ? done : x,
+      ], changed: done);
     }
   }
 
   Future<void> _undo(Reminder r) async {
     final open = r.copyWith(done: false);
-    await _store([for (final x in _all) x.id == r.id ? open : x], changed: open);
+    await _store([
+      for (final x in _all) x.id == r.id ? open : x,
+    ], changed: open);
   }
 
   Future<void> _delete(Reminder r) async {
@@ -123,9 +161,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
         title: Text(tr('rem_delete_q')),
         content: Text(trf('rem_delete_body', {'title': r.title})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('common_cancel')),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.monova.expense,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(tr('common_delete')),
           ),
@@ -133,24 +176,49 @@ class _RemindersScreenState extends State<RemindersScreen> {
       ),
     );
     if (ok != true) return;
-    await _store([for (final x in _all) if (x.id != r.id) x], changed: r, removed: true);
+    await _store(
+      [
+        for (final x in _all)
+          if (x.id != r.id) x,
+      ],
+      changed: r,
+      removed: true,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     final now = DateTime.now();
-    final open = [for (final r in _all) if (!r.done) r]..sort((a, b) => a.dueAt.compareTo(b.dueAt));
-    final due = [for (final r in open) if (r.isDueToday(now)) r];
-    final coming = [for (final r in open) if (!r.isDueToday(now)) r];
-    final done = [for (final r in _all) if (r.done) r]..sort((a, b) => b.dueAt.compareTo(a.dueAt));
+    final open = [
+      for (final r in _all)
+        if (!r.done) r,
+    ]..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    final due = [
+      for (final r in open)
+        if (r.isDueToday(now)) r,
+    ];
+    final coming = [
+      for (final r in open)
+        if (!r.isDueToday(now)) r,
+    ];
+    final done = [
+      for (final r in _all)
+        if (r.done) r,
+    ]..sort((a, b) => b.dueAt.compareTo(a.dueAt));
     return Scaffold(
       appBar: AppBar(title: Text(tr('reminders_title'))),
       floatingActionButton: _loaded
-          ? FloatingActionButton.extended(onPressed: _add, icon: Icon(Icons.add_alarm_rounded), label: Text(tr('add_reminder')))
+          ? FloatingActionButton.extended(
+              onPressed: _add,
+              icon: Icon(Icons.add_alarm_rounded),
+              label: Text(tr('ux_add_own')),
+            )
           : null,
       body: !_loaded
           ? const LoadingBox()
+          : _failed
+          ? ErrorState(error: StateError('reminders'), onRetry: _load)
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
@@ -159,33 +227,94 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     padding: const EdgeInsets.all(12),
                     child: Text(
                       tr('rem_web_note'),
-                      style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
+                      style: TextStyle(
+                        color: c.muted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
                     ),
                   ),
+                SectionTitle(tr('ux_from_records')),
+                const SizedBox(height: 8),
+                Text(
+                  tr('ux_auto_help'),
+                  style: TextStyle(color: c.muted, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                for (final r in _automatic)
+                  Card(
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.auto_awesome_outlined,
+                        color: c.accentStart,
+                      ),
+                      title: Text(r.title),
+                      subtitle: Text('${r.notes} · ${dayLabel(r.dueAt)}'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        await context.push(r.route);
+                        if (mounted) _load();
+                      },
+                    ),
+                  ),
+                if (_automatic.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Text(
+                      tr('ux_auto_empty'),
+                      style: TextStyle(color: c.muted),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                SectionTitle(tr('ux_your_reminders')),
                 if (_all.isEmpty)
-                  EmptyState(
-                    icon: Icons.notifications_none_rounded,
-                    title: tr('rem_none_title'),
-                    message: tr('rem_none_msg'),
-                    actionLabel: tr('rem_add_first'),
-                    onAction: _add,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      tr('ux_manual_help'),
+                      style: TextStyle(color: c.muted, height: 1.4),
+                    ),
                   ),
                 if (due.isNotEmpty) ...[
                   SectionTitle(tr('rem_sec_due')),
                   const SizedBox(height: 8),
-                  for (final r in due) _ReminderTile(r, now: now, onDone: () => _markDone(r), onEdit: () => _edit(r), onDelete: () => _delete(r), onUndo: null),
+                  for (final r in due)
+                    _ReminderTile(
+                      r,
+                      now: now,
+                      onDone: () => _markDone(r),
+                      onEdit: () => _edit(r),
+                      onDelete: () => _delete(r),
+                      onUndo: null,
+                    ),
                   const SizedBox(height: 16),
                 ],
                 if (coming.isNotEmpty) ...[
                   SectionTitle(tr('rem_sec_coming')),
                   const SizedBox(height: 8),
-                  for (final r in coming) _ReminderTile(r, now: now, onDone: () => _markDone(r), onEdit: () => _edit(r), onDelete: () => _delete(r), onUndo: null),
+                  for (final r in coming)
+                    _ReminderTile(
+                      r,
+                      now: now,
+                      onDone: () => _markDone(r),
+                      onEdit: () => _edit(r),
+                      onDelete: () => _delete(r),
+                      onUndo: null,
+                    ),
                   const SizedBox(height: 16),
                 ],
                 if (done.isNotEmpty) ...[
                   SectionTitle(tr('rem_sec_done')),
                   const SizedBox(height: 8),
-                  for (final r in done) _ReminderTile(r, now: now, onDone: null, onEdit: () => _edit(r), onDelete: () => _delete(r), onUndo: () => _undo(r)),
+                  for (final r in done)
+                    _ReminderTile(
+                      r,
+                      now: now,
+                      onDone: null,
+                      onEdit: () => _edit(r),
+                      onDelete: () => _delete(r),
+                      onUndo: () => _undo(r),
+                    ),
                 ],
               ],
             ),
@@ -194,7 +323,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
 }
 
 class _ReminderTile extends StatelessWidget {
-  const _ReminderTile(this.r, {required this.now, required this.onDone, required this.onEdit, required this.onDelete, required this.onUndo});
+  const _ReminderTile(
+    this.r, {
+    required this.now,
+    required this.onDone,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onUndo,
+  });
 
   final Reminder r;
   final DateTime now;
@@ -215,7 +351,12 @@ class _ReminderTile extends StatelessWidget {
         onTap: onEdit,
         child: Row(
           children: [
-            Icon(r.done ? Icons.check_circle_rounded : Icons.notifications_active_outlined, color: overdue ? c.expense : c.accentStart),
+            Icon(
+              r.done
+                  ? Icons.check_circle_rounded
+                  : Icons.notifications_active_outlined,
+              color: overdue ? c.expense : c.accentStart,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -223,25 +364,41 @@ class _ReminderTile extends StatelessWidget {
                 children: [
                   Text(
                     r.title,
-                    style: TextStyle(fontWeight: FontWeight.w700, decoration: r.done ? TextDecoration.lineThrough : null),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      decoration: r.done ? TextDecoration.lineThrough : null,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${overdue ? '${tr('home_overdue')} · ' : ''}${_when(r.dueAt)} · ${_repeatLabel(r.repeat)}${link.isEmpty ? '' : ' · $link'}',
-                    style: TextStyle(color: overdue ? c.expense : c.muted, fontSize: 12),
+                    style: TextStyle(
+                      color: overdue ? c.expense : c.muted,
+                      fontSize: 12,
+                    ),
                   ),
-                  if (r.notes.isNotEmpty) Text(r.notes, style: TextStyle(color: c.muted, fontSize: 12)),
+                  if (r.notes.isNotEmpty)
+                    Text(
+                      r.notes,
+                      style: TextStyle(color: c.muted, fontSize: 12),
+                    ),
                 ],
               ),
             ),
             if (onDone != null)
               IconButton(
-                tooltip: r.repeats ? tr('rem_tip_done_next') : tr('rem_mark_done'),
+                tooltip: r.repeats
+                    ? tr('rem_tip_done_next')
+                    : tr('rem_mark_done'),
                 icon: Icon(Icons.check_rounded, color: c.income),
                 onPressed: onDone,
               ),
             if (onUndo != null)
-              IconButton(tooltip: tr('rem_mark_undone'), icon: Icon(Icons.undo_rounded, color: c.muted), onPressed: onUndo),
+              IconButton(
+                tooltip: tr('rem_mark_undone'),
+                icon: Icon(Icons.undo_rounded, color: c.muted),
+                onPressed: onUndo,
+              ),
             PopupMenuButton<String>(
               tooltip: tr('rem_more'),
               onSelected: (v) {
@@ -250,9 +407,16 @@ class _ReminderTile extends StatelessWidget {
                 if (v == 'delete') onDelete();
               },
               itemBuilder: (_) => [
-                if (r.route.isNotEmpty) PopupMenuItem(value: 'open', child: Text(tr('rem_open_linked'))),
+                if (r.route.isNotEmpty)
+                  PopupMenuItem(
+                    value: 'open',
+                    child: Text(tr('rem_open_linked')),
+                  ),
                 PopupMenuItem(value: 'edit', child: Text(tr('home_edit'))),
-                PopupMenuItem(value: 'delete', child: Text(tr('common_delete'))),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(tr('common_delete')),
+                ),
               ],
             ),
           ],
@@ -275,8 +439,12 @@ class _ReminderForm extends StatefulWidget {
 class _ReminderFormState extends State<_ReminderForm> {
   late final _title = TextEditingController(text: widget.initial?.title ?? '');
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
-  late DateTime _date = _dayOf(widget.initial?.dueAt ?? DateTime.now().add(const Duration(days: 1)));
-  late TimeOfDay _time = TimeOfDay.fromDateTime(widget.initial?.dueAt ?? DateTime(2000, 1, 1, 9));
+  late DateTime _date = _dayOf(
+    widget.initial?.dueAt ?? DateTime.now().add(const Duration(days: 1)),
+  );
+  late TimeOfDay _time = TimeOfDay.fromDateTime(
+    widget.initial?.dueAt ?? DateTime(2000, 1, 1, 9),
+  );
   late String _repeat = widget.initial?.repeat ?? 'none';
   late String _route = widget.initial?.route ?? '';
   String? _error;
@@ -301,18 +469,26 @@ class _ReminderFormState extends State<_ReminderForm> {
       setState(() => _error = tr('rem_err_title'));
       return;
     }
-    final due = DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute);
+    final due = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _time.hour,
+      _time.minute,
+    );
     final base = widget.initial;
-    Navigator.of(context).pop(Reminder(
-      id: base?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      title: title,
-      notes: _notes.text.trim(),
-      dueAt: due,
-      repeat: _repeat,
-      route: _route,
-      done: false,
-      createdAt: base?.createdAt ?? DateTime.now(),
-    ));
+    Navigator.of(context).pop(
+      Reminder(
+        id: base?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        notes: _notes.text.trim(),
+        dueAt: due,
+        repeat: _repeat,
+        route: _route,
+        done: false,
+        createdAt: base?.createdAt ?? DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -321,9 +497,20 @@ class _ReminderFormState extends State<_ReminderForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('rem_what_for'))),
+        TextField(
+          controller: _title,
+          autofocus: widget.initial == null,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: tr('rem_what_for')),
+        ),
         const SizedBox(height: 12),
-        DateSelector(label: tr('home_date'), value: _date, firstYear: DateTime.now().year - 1, lastYear: DateTime.now().year + 10, onChanged: (d) => setState(() => _date = d)),
+        DateSelector(
+          label: tr('home_date'),
+          value: _date,
+          firstYear: DateTime.now().year - 1,
+          lastYear: DateTime.now().year + 10,
+          onChanged: (d) => setState(() => _date = d),
+        ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _pickTime,
@@ -331,31 +518,54 @@ class _ReminderFormState extends State<_ReminderForm> {
           label: Text(trf('rem_time', {'time': _time.format(context)})),
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _repeat,
-          decoration: InputDecoration(labelText: tr('rem_how_often')),
-          items: [
-            DropdownMenuItem(value: 'none', child: Text(tr('rem_once'))),
-            DropdownMenuItem(value: 'monthly', child: Text(tr('rem_every_month'))),
-            DropdownMenuItem(value: 'yearly', child: Text(tr('rem_every_year'))),
+        ExpansionTile(
+          title: Text(tr('safe_optional')),
+          tilePadding: EdgeInsets.zero,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _repeat,
+              decoration: InputDecoration(labelText: tr('rem_how_often')),
+              items: [
+                DropdownMenuItem(value: 'none', child: Text(tr('rem_once'))),
+                DropdownMenuItem(
+                  value: 'monthly',
+                  child: Text(tr('rem_every_month')),
+                ),
+                DropdownMenuItem(
+                  value: 'yearly',
+                  child: Text(tr('rem_every_year')),
+                ),
+              ],
+              onChanged: (v) => setState(() => _repeat = v ?? _repeat),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _route,
+              decoration: InputDecoration(labelText: tr('rem_open_record')),
+              items: [
+                for (final l in _links)
+                  DropdownMenuItem(value: l.$1, child: Text(l.$2)),
+              ],
+              onChanged: (v) => setState(() => _route = v ?? ''),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              decoration: InputDecoration(labelText: tr('home_note_optional')),
+            ),
           ],
-          onChanged: (v) => setState(() => _repeat = v ?? _repeat),
         ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _route,
-          decoration: InputDecoration(labelText: tr('rem_open_record')),
-          items: [for (final l in _links) DropdownMenuItem(value: l.$1, child: Text(l.$2))],
-          onChanged: (v) => setState(() => _route = v ?? ''),
-        ),
-        const SizedBox(height: 12),
-        TextField(controller: _notes, decoration: InputDecoration(labelText: tr('home_note_optional'))),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(_error!, style: TextStyle(color: c.expense)),
         ],
         const SizedBox(height: 14),
-        FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('rem_save') : tr('rem_save_changes'))),
+        FilledButton(
+          onPressed: _save,
+          child: Text(
+            widget.initial == null ? tr('rem_save') : tr('rem_save_changes'),
+          ),
+        ),
       ],
     );
   }
