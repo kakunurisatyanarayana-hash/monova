@@ -88,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           profile.loaded &&
           profile.profile == null &&
           loc != '/setup' &&
+          loc != '/backup' &&
           loc != '/')
         return '/setup';
       if (loc == '/auth' && session.isSignedIn) return '/home';

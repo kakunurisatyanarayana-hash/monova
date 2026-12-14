@@ -84,6 +84,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     }
   }
 
+  Future<void> _restoreExisting() async {
+    await context.push('/backup');
+    if (!mounted) return;
+    final restored = await loadProfile();
+    if (restored == null || !mounted) return;
+    await ref.read(profileProvider.notifier).set(restored);
+    if (mounted) context.go('/home');
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
@@ -105,6 +114,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             style: TextStyle(color: c.muted, height: 1.45),
           ),
           const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: _restoreExisting,
+            icon: const Icon(Icons.restore_rounded),
+            label: Text(tr('auto_reinstall')),
+          ),
+          const SizedBox(height: 16),
         ],
         if (widget.editing) ...[
           Center(child: ProfileAvatar(name: _name.text, photo: _photo, radius: 44)),
