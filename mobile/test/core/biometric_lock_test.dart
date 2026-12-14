@@ -3,6 +3,7 @@ import 'package:monova_app/core/biometric_lock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('face or fingerprint unlock is off until the person turns it on', () async {

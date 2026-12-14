@@ -21,6 +21,11 @@ Future<RecognizedPhoto> recognizePhoto({required bool camera}) async {
     );
   }
   if (file == null) throw const BillScanException('No photo was chosen.');
+  return recognizeImage(file);
+}
+
+/// Recognize an already selected image with the same pipeline as the picker.
+Future<RecognizedPhoto> recognizeImage(XFile file) async {
   final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
   try {
     final result = await recognizer.processImage(

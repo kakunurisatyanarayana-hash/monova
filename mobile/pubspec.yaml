@@ -78,6 +78,7 @@ dependencies:
   local_auth: ^3.0.3
 
 dev_dependencies:
+  local_auth_platform_interface: ^1.1.0
   shared_preferences_platform_interface: ^2.4.2
   flutter_test:
     sdk: flutter

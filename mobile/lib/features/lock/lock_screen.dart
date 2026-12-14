@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,7 +25,8 @@ class LockGate extends ConsumerStatefulWidget {
   ConsumerState<LockGate> createState() => _LockGateState();
 }
 
-class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver {
+class _LockGateState extends ConsumerState<LockGate>
+    with WidgetsBindingObserver {
   Timer? _idle;
 
   @override
@@ -66,7 +68,8 @@ class _LockGateState extends ConsumerState<LockGate> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(appLockProvider).status;
-    final blocked = status == LockStatus.checking || status == LockStatus.locked;
+    final blocked =
+        status == LockStatus.checking || status == LockStatus.locked;
     // Keep the router mounted so unlocking preserves the current page, but never
     // paint or expose the protected page while checking the PIN or locked.
     return Listener(
@@ -166,9 +169,20 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   Future<void> _useBiometric() async {
     if (_busy) return;
-    final ok = await BiometricLock.authenticate(reason: tr('bio_unlock_reason'));
-    if (!mounted || !ok) return;
-    ref.read(appLockProvider.notifier).unlockFromBiometric();
+    setState(() => _busy = true);
+    final ok = await BiometricLock.authenticate(
+      reason: tr('bio_unlock_reason'),
+    );
+    if (!mounted) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (ok && (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
+      ref.read(appLockProvider.notifier).unlockFromBiometric();
+    } else {
+      setState(() {
+        _busy = false;
+        _message = tr('bio_failed');
+      });
+    }
   }
 
   void _press(String digit) {
@@ -221,90 +235,142 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     final failures = ref.watch(appLockProvider).failures;
     return Scaffold(
       backgroundColor: c.base,
-      body: _LockBackground(child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(gradient: c.aurora, shape: BoxShape.circle),
-                    child: Icon(Icons.lock_rounded, color: c.onAccent, size: 30),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(tr('lock_enter_pin'), style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 6),
-                  Text(tr('lock_is_locked'), style: TextStyle(color: c.muted)),
-                  const SizedBox(height: 22),
-                  Row(
+      body: _LockBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // One dot per digit of the saved PIN (4, 5 or 6). Older PINs without a stored length show 6.
-                      for (var i = 0; i < (_expected ?? _maxLength); i++)
-                        Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i < _pin.length ? c.accentStart : Colors.transparent,
-                            border: Border.all(color: i < _pin.length ? c.accentStart : c.border, width: 1.5),
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          gradient: c.aurora,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.lock_rounded,
+                          color: c.onAccent,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        tr('lock_enter_pin'),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        tr('lock_is_locked'),
+                        style: TextStyle(color: c.muted),
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // One dot per digit of the saved PIN (4, 5 or 6). Older PINs without a stored length show 6.
+                          for (var i = 0; i < (_expected ?? _maxLength); i++)
+                            Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < _pin.length
+                                    ? c.accentStart
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: i < _pin.length
+                                      ? c.accentStart
+                                      : c.border,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 22,
+                        child: Text(
+                          _message ?? '',
+                          style: TextStyle(
+                            color: c.expense,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      _Keypad(
+                        onDigit: _press,
+                        onBackspace: _backspace,
+                        onSubmit: _submit,
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: (_busy || _pin.length < _minLength)
+                              ? null
+                              : _unlock,
+                          child: Text(
+                            _busy ? tr('lock_checking') : tr('lock_unlock'),
+                          ),
+                        ),
+                      ),
+                      if (_bioAvailable) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _busy ? null : _useBiometric,
+                            icon: const Icon(Icons.fingerprint_rounded),
+                            label: Text(tr('bio_unlock_button')),
+                          ),
+                        ),
+                      ],
+                      if (failures >= 3) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          tr('lock_forgot'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: c.muted,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                      TextButton(
+                        onPressed: _eraseEverything,
+                        child: Text(
+                          tr('lock_erase_remove'),
+                          style: TextStyle(color: c.expense),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 22,
-                    child: Text(_message ?? '', style: TextStyle(color: c.expense, fontWeight: FontWeight.w600)),
-                  ),
-                  const SizedBox(height: 8),
-                  _Keypad(onDigit: _press, onBackspace: _backspace, onSubmit: _submit),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: (_busy || _pin.length < _minLength) ? null : _unlock,
-                      child: Text(_busy ? tr('lock_checking') : tr('lock_unlock')),
-                    ),
-                  ),
-                  if (_bioAvailable) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _useBiometric,
-                        icon: const Icon(Icons.fingerprint_rounded),
-                        label: Text(tr('bio_unlock_button')),
-                      ),
-                    ),
-                  ],
-                  if (failures >= 3) ...[
-                    const SizedBox(height: 8),
-                    Text(tr('lock_forgot'),
-                        textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
-                  ],
-                  TextButton(
-                    onPressed: _eraseEverything,
-                    child: Text(tr('lock_erase_remove'), style: TextStyle(color: c.expense)),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      )),
+      ),
     );
   }
 }
 
 class _Keypad extends StatelessWidget {
-  const _Keypad({required this.onDigit, required this.onBackspace, required this.onSubmit});
+  const _Keypad({
+    required this.onDigit,
+    required this.onBackspace,
+    required this.onSubmit,
+  });
 
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
@@ -312,7 +378,20 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'ok', '0', 'back'];
+    final keys = [
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      'ok',
+      '0',
+      'back',
+    ];
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -325,17 +404,29 @@ class _Keypad extends StatelessWidget {
           if (k == 'ok')
             _KeyButton(
               onTap: onSubmit,
-              child: Icon(Icons.check_rounded, color: context.monova.accentStart),
+              child: Icon(
+                Icons.check_rounded,
+                color: context.monova.accentStart,
+              ),
             )
           else if (k == 'back')
             _KeyButton(
               onTap: onBackspace,
-              child: Icon(Icons.backspace_outlined, color: context.monova.muted),
+              child: Icon(
+                Icons.backspace_outlined,
+                color: context.monova.muted,
+              ),
             )
           else
             _KeyButton(
               onTap: () => onDigit(k),
-              child: Text(k, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              child: Text(
+                k,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
       ],
     );
@@ -353,7 +444,10 @@ class _KeyButton extends StatelessWidget {
     final c = context.monova;
     return Material(
       color: c.raised,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: c.border)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: c.border),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -397,9 +491,14 @@ class _EraseConfirmState extends State<_EraseConfirm> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('common_cancel'))),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(tr('common_cancel')),
+        ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
+          style: FilledButton.styleFrom(
+            backgroundColor: context.monova.expense,
+          ),
           onPressed: ready ? () => Navigator.pop(context, true) : null,
           child: Text(tr('lock_erase')),
         ),
@@ -459,13 +558,29 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('lock_pin_length'), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          tr('lock_pin_length'),
+          style: TextStyle(
+            color: c.muted,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
         SegmentedButton<int>(
           segments: [
-            ButtonSegment(value: 4, label: Text(trf('lock_n_digits', {'n': 4}))),
-            ButtonSegment(value: 5, label: Text(trf('lock_n_digits', {'n': 5}))),
-            ButtonSegment(value: 6, label: Text(trf('lock_n_digits', {'n': 6}))),
+            ButtonSegment(
+              value: 4,
+              label: Text(trf('lock_n_digits', {'n': 4})),
+            ),
+            ButtonSegment(
+              value: 5,
+              label: Text(trf('lock_n_digits', {'n': 5})),
+            ),
+            ButtonSegment(
+              value: 6,
+              label: Text(trf('lock_n_digits', {'n': 6})),
+            ),
           ],
           selected: {_length},
           showSelectedIcon: false,
@@ -477,8 +592,15 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
           obscureText: true,
           maxLength: _length,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_length)],
-          decoration: InputDecoration(labelText: trf('lock_new_pin', {'n': _length}), prefixIcon: const Icon(Icons.lock_outline_rounded), counterText: ''),
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(_length),
+          ],
+          decoration: InputDecoration(
+            labelText: trf('lock_new_pin', {'n': _length}),
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            counterText: '',
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -486,8 +608,15 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
           obscureText: true,
           maxLength: _length,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_length)],
-          decoration: InputDecoration(labelText: tr('lock_pin_again'), prefixIcon: const Icon(Icons.lock_outline_rounded), counterText: ''),
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(_length),
+          ],
+          decoration: InputDecoration(
+            labelText: tr('lock_pin_again'),
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            counterText: '',
+          ),
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -510,7 +639,11 @@ Future<void> togglePinFromSettings(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final state = ref.read(appLockProvider);
   if (state.status == LockStatus.disabled) {
-    final pin = await FormSheet.show<String>(context, title: tr('lock_set_title'), child: const PinSetupSheet());
+    final pin = await FormSheet.show<String>(
+      context,
+      title: tr('lock_set_title'),
+      child: const PinSetupSheet(),
+    );
     if (pin == null) return;
     await ref.read(appLockProvider.notifier).setPin(pin);
     messenger.showSnackBar(SnackBar(content: Text(tr('lock_pin_set_done'))));
@@ -531,57 +664,122 @@ Future<void> togglePinFromSettings(BuildContext context, WidgetRef ref) async {
   messenger.showSnackBar(SnackBar(content: Text(tr('lock_pin_off'))));
 }
 
-/// Settings switch for face or fingerprint unlock. Shown only when a PIN is set and the phone supports it.
-/// Turning it on asks the phone for a face or fingerprint first, so the setting is only saved once it works.
+/// Always visible: explains the PIN requirement and device enrollment status.
 class BiometricLockTile extends ConsumerStatefulWidget {
   const BiometricLockTile({super.key});
-
   @override
   ConsumerState<BiometricLockTile> createState() => _BiometricLockTileState();
 }
 
-class _BiometricLockTileState extends ConsumerState<BiometricLockTile> {
-  bool _loaded = false;
-  bool _available = false;
-  bool _on = false;
-
+class _BiometricLockTileState extends ConsumerState<BiometricLockTile>
+    with WidgetsBindingObserver {
+  BiometricAvailability? _availability;
+  bool _on = false, _busy = false;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_load());
+  }
+
   Future<void> _load() async {
-    final available = await BiometricLock.available();
+    final availability = await BiometricLock.availability();
     final on = await BiometricLock.isOn();
-    if (mounted) {
+    if (mounted)
       setState(() {
-        _available = available;
+        _availability = availability;
         _on = on;
-        _loaded = true;
       });
-    }
   }
 
   Future<void> _toggle(bool value) async {
-    if (value) {
-      final ok = await BiometricLock.authenticate(reason: tr('bio_unlock_reason'));
-      if (!ok) return;
+    if (_busy) return;
+    final wasUnlocked = ref.read(appLockProvider).status == LockStatus.unlocked;
+    setState(() => _busy = true);
+    try {
+      if (value &&
+          !await BiometricLock.authenticate(reason: tr('bio_unlock_reason'))) {
+        if (mounted)
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(tr('bio_failed'))));
+        return;
+      }
+      if (!mounted || ref.read(appLockProvider).status == LockStatus.disabled)
+        return;
+      if (value &&
+          WidgetsBinding.instance.lifecycleState != null &&
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+        return;
+      await BiometricLock.setOn(value);
+      if (mounted) {
+        setState(() => _on = value);
+        if (value &&
+            wasUnlocked &&
+            ref.read(appLockProvider).status == LockStatus.locked) {
+          ref.read(appLockProvider.notifier).unlockFromBiometric();
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    await BiometricLock.setOn(value);
-    if (mounted) setState(() => _on = value);
+  }
+
+  Future<void> _openSettings() async {
+    if (!await BiometricLock.openSettings() && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('bio_not_enrolled'))));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(appLockProvider).status;
-    if (!_loaded || !_available || status == LockStatus.disabled) return const SizedBox.shrink();
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(tr('bio_unlock_title')),
-      subtitle: Text(tr('bio_unlock_sub')),
-      value: _on,
-      onChanged: _toggle,
+    final pinOn = status == LockStatus.locked || status == LockStatus.unlocked;
+    final ready = _availability == BiometricAvailability.ready;
+    final message = _availability == BiometricAvailability.web
+        ? 'bio_web'
+        : !pinOn
+        ? 'bio_pin_first'
+        : switch (_availability) {
+            BiometricAvailability.ready => 'bio_unlock_sub',
+            BiometricAvailability.notEnrolled => 'bio_not_enrolled',
+            BiometricAvailability.unsupported => 'bio_unsupported',
+            _ => 'bio_unavailable',
+          };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          key: const ValueKey('biometric-unlock-setting'),
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.fingerprint_rounded),
+          title: Text(tr('bio_unlock_title')),
+          subtitle: Text(tr(message)),
+          value: pinOn && ready && _on,
+          onChanged: pinOn && ready && !_busy ? _toggle : null,
+        ),
+        if (!kIsWeb &&
+            defaultTargetPlatform == TargetPlatform.android &&
+            pinOn &&
+            _availability != null &&
+            !ready)
+          TextButton.icon(
+            onPressed: _busy ? null : _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+            label: Text(tr('bio_setup')),
+          ),
+      ],
     );
   }
 }
@@ -612,8 +810,14 @@ class _CurrentPinDialogState extends State<_CurrentPinDialog> {
         decoration: InputDecoration(labelText: tr('lock_current_pin')),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('common_cancel'))),
-        FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: Text(tr('lock_turn_off'))),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(tr('common_cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(tr('lock_turn_off')),
+        ),
       ],
     );
   }
