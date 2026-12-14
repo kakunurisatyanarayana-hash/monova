@@ -12,6 +12,7 @@ PACKAGE = 'com.monova.monova_app'
 VERSION_FLOOR = 100000
 # Public identity of the existing sideloaded release; reject accidental key replacement.
 RELEASE_SHA1 = '0bade3dc23bf0058ac8118dae4e88498d5371e75'
+RELEASE_SHA256 = '775b3ea016c1a59a594bf35e8a665b0564aba570207ff286c6d32da12bd68776'
 
 
 def release_version(run_number, attempt):
@@ -56,9 +57,12 @@ def verify_apk(path, abi, version, sha1, build_tools, run=run_command):
     if version <= VERSION_FLOOR:
         raise ValueError('Release code must exceed all historical per-ABI builds')
     signed = run([tool(build_tools, 'apksigner'), 'verify', '--verbose', '--print-certs', str(path)])
-    signer = re.search(r'Signer #1 certificate SHA-1 digest:\s*([0-9a-fA-F]+)', signed)
-    if not signer or signer[1].lower() != sha1:
-        raise ValueError('APK is not signed with the permanent release certificate')
+    # SDK versions differ in the signer prefix and whether SHA-1 is printed.
+    # Verify the strong public certificate digest without depending on that prefix.
+    signers = {value.replace(':', '').lower() for value in
+               re.findall(r'certificate SHA-256 digest:\s*([0-9a-fA-F:]+)', signed, re.I)}
+    if sha1 != RELEASE_SHA1 or signers != {RELEASE_SHA256}:
+        raise ValueError('APK is not signed with the permanent release certificate. apksigner output:\n' + signed)
     manifest = run([tool(build_tools, 'aapt'), 'dump', 'badging', str(path)])
     package = re.search(r"^package: name='([^']+)' versionCode='(\d+)'", manifest, re.M)
     native = re.search(r'^native-code:\s*(.*)$', manifest, re.M)

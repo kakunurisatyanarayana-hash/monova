@@ -20,7 +20,7 @@ class ReleaseChecks(unittest.TestCase):
             (self.root / (name + suffix)).touch()
         self.version = release.release_version(69, 1)
         self.manifest = "package: name='com.monova.monova_app' versionCode='%s' versionName='1.0.3'\nnative-code: 'arm64-v8a'\n" % self.version
-        self.signature = 'Signer #1 certificate SHA-1 digest: ' + self.sha1
+        self.signature = 'Signer #1 certificate SHA-256 digest: ' + release.RELEASE_SHA256
         self.commands = []
 
     def command(self, args):
@@ -51,7 +51,7 @@ class ReleaseChecks(unittest.TestCase):
         self.assertEqual(self.commands[-1][1:5], ['-c', '-P', '16', '4'])
 
     def test_changed_signer_is_rejected(self):
-        self.signature = 'Signer #1 certificate SHA-1 digest: ' + 'a' * 40
+        self.signature = 'Signer #1 certificate SHA-256 digest: ' + 'a' * 64
         with self.assertRaisesRegex(ValueError, 'permanent release'):
             self.verify()
 
@@ -93,6 +93,11 @@ class ReleaseChecks(unittest.TestCase):
             release.certificate_sha1('SHA1: 1234')
         with self.assertRaisesRegex(ValueError, 'signing key changed'):
             release.certificate_sha1('SHA1: ' + 'a' * 40)
+
+    def test_sdk_signer_prefix_variations_and_missing_sha1_are_supported(self):
+        for prefix in ['Signer #1', 'Signer #1 (minSdkVersion=24, maxSdkVersion=32)']:
+            self.signature = prefix + ' certificate SHA-256 digest: ' + release.RELEASE_SHA256
+            self.assertTrue(self.verify()['signatureVerified'])
 
 
 if __name__ == '__main__':
