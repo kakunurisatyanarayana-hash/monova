@@ -118,6 +118,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('rem_notif_off'))));
       }
+      // Exact alarms let the reminder fire on its time; without them Android may delay it.
+      if (!await canScheduleExactReminders()) await requestExactReminderPermission();
     }
     await _store([..._all, r], changed: r);
   }

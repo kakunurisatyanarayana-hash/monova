@@ -9,6 +9,11 @@ Future<bool> requestReminderAlertPermission() async => false;
 /// Whether this build can show phone notifications at all.
 bool get reminderAlertsSupported => false;
 
+/// Exact alarm permission. Nothing to grant in this build.
+Future<bool> canScheduleExactReminders() async => false;
+
+Future<bool> requestExactReminderPermission() async => false;
+
 /// Schedules the reminder. Nothing happens in this build.
 Future<void> scheduleReminderAlert(Reminder r) async {}
 

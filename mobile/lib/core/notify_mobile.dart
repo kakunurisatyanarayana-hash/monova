@@ -46,12 +46,28 @@ Future<void> cancelReminderAlertById(String id) async {
 
 }
 
+/// Whether Android allows exact alarms for this app (Android 12 and newer need the user to grant it).
+Future<bool> canScheduleExactReminders() async {
+  await initReminderAlerts();
+  final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  return (await android?.canScheduleExactNotifications()) ?? false;
+}
+
+/// Opens the system screen where the user can allow exact alarms for MONOVA. Returns whether it is allowed now.
+Future<bool> requestExactReminderPermission() async {
+  await initReminderAlerts();
+  final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  return (await android?.requestExactAlarmsPermission()) ?? false;
+}
+
 /// Schedules the reminder for its due time. Safe to call again after any change: the old alert is replaced.
-/// Alerts are inexact, so they need no special alarm permission and may arrive a few minutes late.
+/// Uses exact alarms when the user has allowed them, so the reminder fires on time even in battery-saving mode.
+/// Falls back to inexact alarms (may arrive late) when exact alarms are not allowed.
 Future<void> scheduleReminderAlert(Reminder r) async {
   await initReminderAlerts();
   await cancelReminderAlert(r);
   if (r.done || !r.dueAt.isAfter(DateTime.now())) return;
+  final exact = await canScheduleExactReminders();
   await _plugin.zonedSchedule(
     id: _notificationId(r.id),
     title: r.title,
@@ -66,7 +82,7 @@ Future<void> scheduleReminderAlert(Reminder r) async {
         priority: Priority.high,
       ),
     ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
   );
 }
 
