@@ -14,17 +14,36 @@ class LocalStore {
   static Future<LocalStore> open() async =>
       LocalStore(await SharedPreferences.getInstance());
 
+  /// Decoded lists by key, reused while the saved text is unchanged. The dashboard reads the same lists from
+  /// many cards at once; parsing each one only once per change keeps the first screen responsive.
+  /// The text is compared on every read, so a save from any path (including direct writes) is always seen.
+  static final Map<String, ({String raw, List<Map<String, dynamic>> items})> _decodedCache = {};
+
   List<Map<String, dynamic>> readList(String key, {bool strict = false}) {
     final raw = _prefs.getString(key);
     if (raw == null) return [];
+    final cached = _decodedCache[key];
+    if (cached != null && cached.raw == raw) return _copyList(cached.items);
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      final items = decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      _decodedCache[key] = (raw: raw, items: items);
+      return _copyList(items);
     } catch (_) {
       if (strict) rethrow;
       // A damaged entry is ignored rather than crashing the calculator.
       return [];
     }
+  }
+
+  /// A deep copy, so callers that change what they read cannot change the cached copy.
+  static List<Map<String, dynamic>> _copyList(List<Map<String, dynamic>> items) =>
+      [for (final m in items) _copyValue(m) as Map<String, dynamic>];
+
+  static Object? _copyValue(Object? v) {
+    if (v is Map) return {for (final e in v.entries) e.key as String: _copyValue(e.value)};
+    if (v is List) return [for (final e in v) _copyValue(e)];
+    return v;
   }
 
   Future<void> writeList(String key, List<Map<String, dynamic>> items) async {
