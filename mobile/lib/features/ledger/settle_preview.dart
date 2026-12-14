@@ -37,7 +37,7 @@ class SettlePreview extends StatelessWidget {
             Text(trf('ledger_settle_on', {'day': day}), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.ink)),
             const SizedBox(height: 6),
             Text(
-              trf('ledger_settle_rule', {'day': day, 'rate': rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2)}),
+              trf(rate > 0 ? 'ledger_settle_rule' : 'ledger_settle_rule_no_interest', {'day': day, 'rate': rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2)}),
               style: TextStyle(color: c.muted, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 14),
@@ -66,7 +66,7 @@ class SettlePreview extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              tr('ledger_settle_total_note'),
+              tr(rate > 0 ? 'ledger_settle_total_note' : 'ledger_settle_total_no_interest'),
               style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -112,8 +112,8 @@ class SettlePreview extends StatelessWidget {
           _row(tr('ledger_bill_amount'), money(b.bill.finalCents / 100), c),
           _row(tr('ledger_bill_paid'), money(b.paidCents / 100), c),
           _row(tr('ledger_bill_unpaid'), money(b.openCents / 100), c),
-          _row(tr('ledger_bill_open_for'), trf(b.daysOpen == 1 ? 'ledger_bill_days_one' : 'ledger_bill_days_many', {'days': b.daysOpen, 'rate': perYear}), c),
-          _row(tr('ledger_bill_interest'), money(b.interestCents / 100), c, strong: true),
+          if (rate > 0) _row(tr('ledger_bill_open_for'), trf(b.daysOpen == 1 ? 'ledger_bill_days_one' : 'ledger_bill_days_many', {'days': b.daysOpen, 'rate': perYear}), c),
+          if (rate > 0) _row(tr('ledger_bill_interest'), money(b.interestCents / 100), c, strong: true),
         ],
       ),
     );

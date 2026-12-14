@@ -245,8 +245,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         MonovaRecordRow(
                           letter: a.name.isEmpty ? '?' : a.name[0],
                           title: a.name,
-                          subtitle:
-                              '${accountStatusLabel(accountStatusOn(a, today))} · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}',
+                          subtitle: a.annualRatePercent > 0
+                              ? '${accountStatusLabel(accountStatusOn(a, today))} · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}'
+                              : accountStatusLabel(accountStatusOn(a, today)),
                           amount: money(
                             computeStatement(a, today).totalCents / 100,
                           ),
@@ -1201,14 +1202,15 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                     }),
                     style: TextStyle(color: c.muted, fontSize: 12),
                   ),
-                  Text(
-                    trf('ledger_led_days_line', {
-                      'days': b.daysOpen,
-                      'i': money(b.interestCents / 100),
-                      'rate': account.annualRatePercent,
-                    }),
-                    style: TextStyle(color: c.muted, fontSize: 12),
-                  ),
+                  if (account.annualRatePercent > 0)
+                    Text(
+                      trf('ledger_led_days_line', {
+                        'days': b.daysOpen,
+                        'i': money(b.interestCents / 100),
+                        'rate': account.annualRatePercent,
+                      }),
+                      style: TextStyle(color: c.muted, fontSize: 12),
+                    ),
                 ],
               ),
             ),
@@ -1299,11 +1301,13 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       ..writeln(trf('ledger_led_stmt_title', {'name': account.name}))
       ..writeln(trf('ledger_led_stmt_asof', {'d': _dateText(s.asOf)}))
       ..writeln(
-        trf('ledger_led_stmt_final', {
-          'total': money(accountTotalCents(account, _asOf) / 100),
-          'bills': money(s.principalCents / 100),
-          'interest': money(s.interestCents / 100),
-        }),
+        account.annualRatePercent > 0
+            ? trf('ledger_led_stmt_final', {
+                'total': money(accountTotalCents(account, _asOf) / 100),
+                'bills': money(s.principalCents / 100),
+                'interest': money(s.interestCents / 100),
+              })
+            : '${tr('ledger_led_still_owed')}: ${money(accountTotalCents(account, _asOf) / 100)}',
       )
       ..writeln();
     for (final d in s.days.where((d) => !d.date.isAfter(s.asOf))) {
@@ -1727,7 +1731,11 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final action = await FormSheet.show<String>(
       context,
       title: tr('ledger_led_bill_details'),
-      child: _BillDetail(bill: bill, info: info),
+      child: _BillDetail(
+        bill: bill,
+        info: info,
+        chargesInterest: account.annualRatePercent > 0,
+      ),
     );
     if (action == 'edit') {
       await _editBill(account, bill);
@@ -2315,10 +2323,15 @@ class _LedgerAccountScreenStateDelete {
 
 /// Read-only details of one bill, with its change history. Returns 'edit' or 'delete' when the owner picks an action.
 class _BillDetail extends StatelessWidget {
-  const _BillDetail({required this.bill, required this.info});
+  const _BillDetail({
+    required this.bill,
+    required this.info,
+    required this.chargesInterest,
+  });
 
   final CreditBill bill;
   final BillBreakdown? info;
+  final bool chargesInterest;
 
   @override
   Widget build(BuildContext context) {
@@ -2347,11 +2360,12 @@ class _BillDetail extends StatelessWidget {
               c,
             ),
             _line(tr('ledger_led_still_owed'), money(info!.openCents / 100), c),
-            _line(
-              tr('ledger_led_int_this_bill'),
-              money(info!.interestCents / 100),
-              c,
-            ),
+            if (chargesInterest)
+              _line(
+                tr('ledger_led_int_this_bill'),
+                money(info!.interestCents / 100),
+                c,
+              ),
             _line(tr('ledger_led_days_open'), '${info!.daysOpen}', c),
             _line(
               tr('ledger_led_status'),

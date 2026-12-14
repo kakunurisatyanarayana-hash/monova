@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Fonts tried, in order, for letters the main font does not have: Telugu, then Hindi (Devanagari).
-const indicFontFallback = <String>['NotoSansTelugu', 'NotoSansDevanagari'];
+/// Bundled script fonts keep every supported language readable offline.
+const indicFontFallback = <String>[
+  'NotoSansTelugu', 'NotoSansDevanagari', 'NotoSansBengali',
+  'NotoSansTamil', 'NotoSansKannada', 'NotoSansMalayalam',
+  'NotoSansGujarati', 'NotoSansGurmukhi', 'NotoSansOriya', 'NotoSansArabic',
+];
 
 /// MONOVA design tokens. "Aurora" accent on graphite (dark) and bone (light).
 /// Every colour used by a widget comes from here so both themes stay consistent.
@@ -105,6 +109,7 @@ class MonovaTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: indicFontFallback,
       brightness: brightness,
       colorScheme: scheme,
       // Transparent, so the ambient background behind the whole app shows through.
@@ -122,7 +127,7 @@ class MonovaTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
+        titleTextStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
       ),
       // Date and time pickers take the app's colours, so every calendar and clock looks the same.
       datePickerTheme: DatePickerThemeData(
@@ -169,9 +174,9 @@ class MonovaTheme {
         fillColor: c.base,
         isDense: false,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        labelStyle: TextStyle(color: c.muted, fontWeight: FontWeight.w500),
-        floatingLabelStyle: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700),
-        hintStyle: TextStyle(color: c.muted.withValues(alpha: 0.7)),
+        labelStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.muted, fontWeight: FontWeight.w500),
+        floatingLabelStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.accentStart, fontWeight: FontWeight.w700),
+        hintStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.muted.withValues(alpha: 0.7)),
         prefixIconColor: c.muted,
         suffixIconColor: c.muted,
         border: OutlineInputBorder(
@@ -203,7 +208,7 @@ class MonovaTheme {
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 22),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontFamilyFallback: indicFontFallback, fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -212,13 +217,13 @@ class MonovaTheme {
           side: BorderSide(color: c.border, width: 1.2),
           minimumSize: const Size(48, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontFamilyFallback: indicFontFallback, fontWeight: FontWeight.w600, fontSize: 15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: c.accentStart,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          textStyle: const TextStyle(fontFamilyFallback: indicFontFallback, fontWeight: FontWeight.w600, fontSize: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
@@ -229,7 +234,7 @@ class MonovaTheme {
           selectedForegroundColor: c.onAccent,
           selectedBackgroundColor: c.accentStart,
           side: BorderSide(color: c.border),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontFamilyFallback: indicFontFallback, fontWeight: FontWeight.w600),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -240,13 +245,13 @@ class MonovaTheme {
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(color: c.border),
         ),
-        titleTextStyle: TextStyle(color: c.ink, fontSize: 19, fontWeight: FontWeight.w800),
-        contentTextStyle: TextStyle(color: c.muted, fontSize: 14, height: 1.45),
+        titleTextStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 19, fontWeight: FontWeight.w800),
+        contentTextStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.muted, fontSize: 14, height: 1.45),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: c.ink,
-        contentTextStyle: TextStyle(color: c.base, fontWeight: FontWeight.w600),
+        contentTextStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.base, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -257,7 +262,7 @@ class MonovaTheme {
       chipTheme: ChipThemeData(
         backgroundColor: c.raised,
         side: BorderSide(color: c.border),
-        labelStyle: TextStyle(color: c.ink, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontWeight: FontWeight.w600),
         shape: const StadiumBorder(),
       ),
       switchTheme: SwitchThemeData(
@@ -266,14 +271,14 @@ class MonovaTheme {
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
-      // Hindi and Telugu text falls back to the Noto fonts bundled in assets/fonts, so those letters show instead of boxes.
+      // Keep custom text styles on the same bundled fallbacks as Material defaults.
       textTheme: TextTheme(
-        headlineMedium: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-        titleLarge: TextStyle(color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
-        titleMedium: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
-        bodyMedium: TextStyle(color: c.ink, fontSize: 14),
-        bodySmall: TextStyle(color: c.muted, fontSize: 12),
-        labelLarge: TextStyle(color: c.ink, fontSize: 14, fontWeight: FontWeight.w600),
+        headlineMedium: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+        titleLarge: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
+        titleMedium: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
+        bodyMedium: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 14),
+        bodySmall: TextStyle(fontFamilyFallback: indicFontFallback, color: c.muted, fontSize: 12),
+        labelLarge: TextStyle(fontFamilyFallback: indicFontFallback, color: c.ink, fontSize: 14, fontWeight: FontWeight.w600),
       ).apply(fontFamilyFallback: indicFontFallback),
       extensions: [MonovaThemeExtension(c)],
     );
