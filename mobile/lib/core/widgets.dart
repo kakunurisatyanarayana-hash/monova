@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
@@ -51,13 +49,11 @@ class MonovaCard extends StatelessWidget {
       ),
     );
     if (gradient != null) return card;
-    // Frosted glass: blur whatever is behind the card, so the ambient light softly shows through.
+    // The tinted surface keeps the theme visible without a separate GPU blur
+    // pass for every card in a scrolling list.
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: card,
-      ),
+      child: card,
     );
   }
 }
@@ -357,25 +353,32 @@ class FormSheet extends StatelessWidget {
   }
 }
 
-/// Runs an async action from a button, showing progress and surfacing the server's message on failure.
+final _actionsInFlight = Expando<bool>();
+
+/// Runs one save at a time for a form, and shows its result in the chosen language.
 Future<bool> runAction(
   BuildContext context,
   Future<void> Function() action, {
-  String success = 'Saved',
+  String? success,
 }) async {
+  if (_actionsInFlight[context] == true) return false;
+  _actionsInFlight[context] = true;
   final messenger = ScaffoldMessenger.of(context);
   try {
     await action();
-    messenger.showSnackBar(SnackBar(content: Text(success)));
+    if (messenger.mounted)
+      messenger.showSnackBar(SnackBar(content: Text(success ?? tr('ux_saved'))));
     return true;
   } on ApiException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    if (messenger.mounted)
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
     return false;
   } catch (_) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Something went wrong. Please try again.')),
-    );
+    if (messenger.mounted)
+      messenger.showSnackBar(SnackBar(content: Text(tr('auth_generic_error'))));
     return false;
+  } finally {
+    _actionsInFlight[context] = false;
   }
 }
 

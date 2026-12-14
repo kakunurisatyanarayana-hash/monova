@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/core/agri/agri_store.dart';
+import 'package:monova_app/features/entries/entries_screens.dart';
+import 'package:monova_app/features/entries/monthly_review_screen.dart';
+import 'package:monova_app/features/entries/purchases_screen.dart';
+import 'package:monova_app/features/ledger/ledger_screens.dart';
+import 'package:monova_app/features/ledger/ledger_activity_screen.dart';
+import 'package:monova_app/features/credit/personal_credit_screen.dart';
+import 'package:monova_app/features/money/money_accounts_screen.dart';
+import 'package:monova_app/features/money/money_hub.dart';
+import 'package:monova_app/features/loans/loans_screen.dart';
+import 'package:monova_app/features/groups_local/local_groups_screen.dart';
+import 'package:monova_app/features/property/property_screens.dart';
+import 'package:monova_app/features/property/rent_due_screen.dart';
+import 'package:monova_app/features/plans/plans_screen.dart';
+import 'package:monova_app/features/plans/sip_screen.dart';
+import 'package:monova_app/features/documents/documents_screen.dart';
+import 'package:monova_app/features/vault/vault_hub.dart';
+import 'package:monova_app/features/cards/saved_cards_screen.dart';
+import 'package:monova_app/features/birthdays/birthdays_screen.dart';
+import 'package:monova_app/features/reminders/reminders_screen.dart';
+import 'package:monova_app/features/notifications/notification_screen.dart';
+import 'package:monova_app/features/settings/settings_screen.dart';
+import 'package:monova_app/features/backup/backup_screen.dart';
+import 'package:monova_app/features/services/services_screen.dart';
+import 'package:monova_app/features/farm/farm_home.dart';
+import 'package:monova_app/features/health/health_screen.dart';
+import 'package:monova_app/features/tools/calculator_screen.dart';
+import 'package:monova_app/features/tools/unit_converter_screen.dart';
+import 'package:monova_app/features/tools/time_calculator_screen.dart';
+import 'package:monova_app/features/tools/age_calculator_screen.dart';
+import 'package:monova_app/features/tools/gst_calculator_screen.dart';
+import 'package:monova_app/features/tools/rent_calculator_screen.dart';
+import 'package:monova_app/features/tools/emi_interest_screens.dart';
+import 'package:monova_app/features/tools/loan_calculator_screen.dart';
+import 'package:monova_app/features/tools/income_tax_screen.dart';
+import 'package:monova_app/features/tools/world_clocks_screen.dart';
+import 'package:monova_app/features/tools/panchang_calendar_screen.dart';
+import 'package:monova_app/features/qr/qr_tools.dart';
+import 'package:monova_app/features/auth/auth_screen.dart';
+import 'package:monova_app/features/cloud/owner_account_screen.dart';
+import 'package:monova_app/features/report/report_screen.dart';
+
+// Layout smoke coverage for top-level local pages. Record-specific forms and
+// external account/device workflows have their own tests and native checks.
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AgriStore.testStorage = MemoryAgriStorage();
+  });
+  final pages = <String, Widget Function()>{
+    'EntriesScreen': () => const EntriesScreen(),
+    'MonthlyReviewScreen': () => const MonthlyReviewScreen(),
+    'PurchasesScreen': () => const PurchasesScreen(),
+    'LedgerScreen': () => const LedgerScreen(),
+    'LedgerActivityScreen': () => const LedgerActivityScreen(),
+    'PersonalCreditScreen': () => const PersonalCreditScreen(),
+    'MoneyAccountsScreen': () => const MoneyAccountsScreen(),
+    'MoneyHubScreen': () => const MoneyHubScreen(),
+    'LoanTrackerScreen': () => const LoanTrackerScreen(),
+    'LocalGroupsScreen': () => const LocalGroupsScreen(),
+    'PropertiesScreen': () => const PropertiesScreen(),
+    'RentDueScreen': () => const RentDueScreen(),
+    'PlansScreen': () => const PlansScreen(),
+    'SipScreen': () => const SipScreen(),
+    'DocumentsScreen': () => const DocumentsScreen(),
+    'VaultHubScreen': () => const VaultHubScreen(),
+    'SavedCardsScreen': () => const SavedCardsScreen(),
+    'BirthdaysScreen': () => const BirthdaysScreen(),
+    'RemindersScreen': () => const RemindersScreen(),
+    'NotificationCenterScreen': () => const NotificationCenterScreen(),
+    'SettingsScreen': () => const SettingsScreen(),
+    'BackupScreen': () => const BackupScreen(),
+    'ServicesScreen': () => const ServicesScreen(),
+    'FarmHomeScreen': () => const FarmHomeScreen(),
+    'HealthScreen': () => const HealthScreen(),
+    'CalculatorScreen': () => const CalculatorScreen(),
+    'UnitConverterScreen': () => const UnitConverterScreen(),
+    'TimeCalculatorScreen': () => const TimeCalculatorScreen(),
+    'AgeCalculatorScreen': () => const AgeCalculatorScreen(),
+    'GstCalculatorScreen': () => const GstCalculatorScreen(),
+    'RentCalculatorScreen': () => const RentCalculatorScreen(),
+    'EmiCalculatorScreen': () => const EmiCalculatorScreen(),
+    'InterestCalculatorScreen': () => const InterestCalculatorScreen(),
+    'LoanCalculatorScreen': () => const LoanCalculatorScreen(),
+    'IncomeTaxScreen': () => const IncomeTaxScreen(),
+    'WorldClocksScreen': () => const WorldClocksScreen(),
+    'PanchangCalendarScreen': () => const PanchangCalendarScreen(),
+    'QrHubScreen': () => const QrHubScreen(),
+    'AuthScreen': () => const AuthScreen(),
+    'OwnerAccountScreen': () => const OwnerAccountScreen(),
+    'ReportScreen': () => const ReportScreen(),
+  };
+  for (final entry in pages.entries) {
+    testWidgets('${entry.key} fits a compact phone', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: MonovaTheme.build(Brightness.light),
+            home: entry.value(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(tester.takeException(), isNull, reason: entry.key);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

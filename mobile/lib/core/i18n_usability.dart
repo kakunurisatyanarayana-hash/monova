@@ -1,6 +1,21 @@
 import 'i18n.dart';
 
 const usabilityStrings = <String, Map<AppLang, String>>{
+  'ux_saved': {
+    AppLang.en: 'Saved',
+    AppLang.hi: 'सहेजा गया',
+    AppLang.te: 'సేవ్ అయింది',
+    AppLang.bn: 'সংরক্ষিত হয়েছে',
+    AppLang.mr: 'जतन झाले',
+    AppLang.ta: 'சேமிக்கப்பட்டது',
+    AppLang.kn: 'ಉಳಿಸಲಾಗಿದೆ',
+    AppLang.ml: 'സേവ് ചെയ്തു',
+    AppLang.gu: 'સાચવ્યું',
+    AppLang.pa: 'ਸੰਭਾਲਿਆ ਗਿਆ',
+    AppLang.or: 'ସେଭ୍ ହେଲା',
+    AppLang.ur: 'محفوظ ہوگیا',
+    AppLang.as: 'সংৰক্ষণ কৰা হ’ল',
+  },
   'ux_account_created': {
     AppLang.en: 'MONOVA account created',
     AppLang.hi: 'MONOVA खाता बन गया',

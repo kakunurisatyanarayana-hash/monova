@@ -371,6 +371,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextField(
               controller: _search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => FocusScope.of(context).unfocus(),
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 labelText: tr('ledger_svc_search'),
@@ -394,7 +396,19 @@ class _ServicesScreenState extends State<ServicesScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final columns = constraints.maxWidth >= 700 ? 2 : 1;
+          if (columns == 1 && sections.isNotEmpty) {
+            return ListView.builder(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              itemCount: sections.length,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _ServiceSectionCard(section: sections[index]),
+              ),
+            );
+          }
           return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             child: Center(
               child: ConstrainedBox(
@@ -474,6 +488,14 @@ class _ServiceSectionCard extends StatelessWidget {
               ],
             ),
           ),
+          if (section.subtitle?.isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(
+                section.subtitle!,
+                style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
+              ),
+            ),
           for (var i = 0; i < section.items.length; i++) ...[
             if (i > 0)
               Divider(height: 1, indent: 62, endIndent: 16, color: c.border),

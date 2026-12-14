@@ -218,7 +218,7 @@ class _HealthScreenState extends State<HealthScreen> {
               ],
             ),
           ),
-          Text(tr('health_tap_slide'), textAlign: TextAlign.right, style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), height: 1.35)),
+          Flexible(child: Text(tr('health_tap_slide'), textAlign: TextAlign.right, style: TextStyle(color: c.onAccent.withValues(alpha: 0.9), height: 1.35))),
         ],
       ),
     );
@@ -280,17 +280,17 @@ class _HealthScreenState extends State<HealthScreen> {
       ]);
 
   Widget _activityCard(MonovaColors c) => _card(c, tr('health_how_active'), Icons.directions_walk_rounded, [
-        Wrap(
+        LayoutBuilder(builder: (context, constraints) => Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
             for (final a in ActivityLevel.values)
               SizedBox(
-                width: (MediaQuery.sizeOf(context).width - 32 - 32 - 10) / 2,
+                width: (constraints.maxWidth - 10) / 2,
                 child: _bigChoice(c, _activityShort(a), _activityIcon(a), _activity == a, () => setState(() => _activity = a)),
               ),
           ],
-        ),
+        )),
       ]);
 
   Widget _optionalMeasures(MonovaColors c) => _optional(
@@ -404,7 +404,7 @@ class _HealthScreenState extends State<HealthScreen> {
               children: [
                 Icon(icon, color: c.accentStart, size: 20),
                 const SizedBox(width: 8),
-                Text(title, style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w800)),
+                Expanded(child: Text(title, style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w800))),
               ],
             ),
             const SizedBox(height: 12),
@@ -468,7 +468,7 @@ class _HealthScreenState extends State<HealthScreen> {
             children: [
               Text(value, style: TextStyle(color: c.ink, fontSize: 26, fontWeight: FontWeight.w800)),
               const SizedBox(width: 6),
-              Text(unit, style: TextStyle(color: c.muted, fontSize: 14)),
+              Flexible(child: Text(unit, style: TextStyle(color: c.muted, fontSize: 14))),
             ],
           ),
           Slider(value: current.clamp(min, max).toDouble(), min: min, max: max, onChanged: onChanged),
