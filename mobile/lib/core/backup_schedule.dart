@@ -68,6 +68,28 @@ class BackupSchedule {
       localFolder.isNotEmpty && due(localAt, now, force: force);
   bool driveDue(DateTime now, {bool force = false}) =>
       drive && due(driveAt, now, force: force);
+
+  /// Android measures job delays with a monotonic clock. A small wall-clock
+  /// correction can wake the worker just before the selected backup time.
+  /// Wait for a nearby deadline instead of skipping the whole daily run.
+  Duration earlyWorkerDelay(DateTime now) {
+    if (!enabled) return Duration.zero;
+    final lastRuns = <DateTime?>[
+      if (localFolder.isNotEmpty) localAt,
+      if (drive) driveAt,
+    ];
+    if (lastRuns.isEmpty || lastRuns.any((last) => last == null))
+      return Duration.zero;
+    final waits = [
+      for (final last in lastRuns)
+        nextAfter(last!).toUtc().difference(now.toUtc()),
+    ]..sort();
+    final wait = waits.first;
+    return wait > Duration.zero && wait <= const Duration(minutes: 1)
+        ? wait
+        : Duration.zero;
+  }
+
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
     'days': days,

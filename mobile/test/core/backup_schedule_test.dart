@@ -2,6 +2,56 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/backup_schedule.dart';
 
 void main() {
+  test('early background worker waits for the daily wall-clock deadline', () {
+    final s = BackupSchedule(
+      enabled: true,
+      mode: 'daily',
+      atHour: 9,
+      atMinute: 30,
+      localFolder: 'shared-folder',
+      drive: true,
+      localAt: DateTime(2026, 12, 14, 9, 26),
+      driveAt: DateTime(2026, 12, 14, 9, 26),
+    );
+    expect(
+      s.earlyWorkerDelay(DateTime(2026, 12, 14, 9, 29, 59)),
+      const Duration(seconds: 1),
+    );
+    expect(s.localDue(DateTime(2026, 12, 14, 9, 29, 59)), isFalse);
+    expect(s.localDue(DateTime(2026, 12, 14, 9, 30)), isTrue);
+    expect(s.earlyWorkerDelay(DateTime(2026, 12, 14, 9, 30)), Duration.zero);
+    expect(s.earlyWorkerDelay(DateTime(2026, 12, 14, 9, 25)), Duration.zero);
+  });
+  test(
+    'early worker never delays an already-due destination or a first backup',
+    () {
+      final s = BackupSchedule(
+        enabled: true,
+        mode: 'daily',
+        atHour: 9,
+        atMinute: 30,
+        localFolder: 'shared-folder',
+        drive: true,
+        localAt: DateTime(2026, 12, 13, 9, 26),
+        driveAt: DateTime(2026, 12, 14, 9, 26),
+      );
+      expect(
+        s.earlyWorkerDelay(DateTime(2026, 12, 14, 9, 29, 59)),
+        Duration.zero,
+      );
+      expect(
+        const BackupSchedule(
+          enabled: true,
+          drive: true,
+        ).earlyWorkerDelay(DateTime.now()),
+        Duration.zero,
+      );
+      expect(
+        const BackupSchedule(drive: true).earlyWorkerDelay(DateTime.now()),
+        Duration.zero,
+      );
+    },
+  );
   final now = DateTime.utc(2026, 12, 10, 10);
   test('daily schedule follows the selected local time', () {
     const s = BackupSchedule(

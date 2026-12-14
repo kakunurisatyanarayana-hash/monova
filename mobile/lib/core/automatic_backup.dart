@@ -24,7 +24,7 @@ void backupWorker() {
   Workmanager().executeTask((task, input) async {
     if (task != _task) return true;
     try {
-      await AutomaticBackup.run();
+      await AutomaticBackup.run(waitForDue: true);
       final result = await AutomaticBackup.load();
       return !result.enabled ||
           (result.localError.isEmpty && result.driveError.isEmpty);
@@ -136,11 +136,18 @@ class AutomaticBackup {
     await run();
   }
 
-  static Future<void> run({bool force = false}) async {
+  static Future<void> run({bool force = false, bool waitForDue = false}) async {
     if (_running) return;
     _running = true;
     try {
-      await withBackupLock(() => _run(force: force));
+      await withBackupLock(() async {
+        if (waitForDue && !force) {
+          final delay = (await load()).earlyWorkerDelay(DateTime.now());
+          if (delay > Duration.zero) await Future<void>.delayed(delay);
+        }
+        // Reload settings after waiting so edits or pausing are still respected.
+        await _run(force: force);
+      });
     } finally {
       _running = false;
     }
