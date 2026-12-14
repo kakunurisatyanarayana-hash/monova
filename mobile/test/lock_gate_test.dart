@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/app_lock.dart';
-import 'package:monova_app/core/ambient.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/lock/lock_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,10 +70,20 @@ void main() {
       final expectedColors = brightness == Brightness.dark
           ? MonovaColors.dark
           : MonovaColors.light;
-      expect(
-        tester.widget<AmbientBackground>(find.byType(AmbientBackground)).colors,
-        same(expectedColors),
-      );
+      void expectThemeBackground() {
+        final background = tester.widget<DecoratedBox>(
+          find.byKey(const ValueKey('lock-theme-background')),
+        );
+        final gradient = (background.decoration as BoxDecoration).gradient!;
+        expect(gradient.colors, [
+          Color.alphaBlend(expectedColors.glowA, expectedColors.base),
+          expectedColors.base,
+          Color.alphaBlend(expectedColors.glowB, expectedColors.base),
+        ]);
+        expect(gradient.colors.every((color) => color.a == 1), isTrue);
+      }
+
+      expectThemeBackground();
       controller.show(LockStatus.locked);
       await tester.pump();
       await tester.pump();
@@ -86,10 +95,7 @@ void main() {
         ),
       );
       expect(lockScaffold.backgroundColor!.a, 1);
-      expect(
-        tester.widget<AmbientBackground>(find.byType(AmbientBackground)).colors,
-        same(expectedColors),
-      );
+      expectThemeBackground();
 
       controller.show(LockStatus.unlocked);
       await tester.pump();

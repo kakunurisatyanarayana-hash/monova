@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_lock.dart';
-import '../../core/ambient.dart';
 import '../../core/biometric_lock.dart';
 import '../../core/local_erase.dart';
 import '../../core/theme.dart';
@@ -106,10 +105,24 @@ class _LockBackground extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [AmbientBackground(colors: context.monova), child],
-  );
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return DecoratedBox(
+      key: const ValueKey('lock-theme-background'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(c.glowA, c.base),
+            c.base,
+            Color.alphaBlend(c.glowB, c.base),
+          ],
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 class LockScreen extends ConsumerStatefulWidget {
