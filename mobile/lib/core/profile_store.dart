@@ -59,6 +59,9 @@ class ProfileController extends Notifier<ProfileState> {
     state = ProfileState(loaded: true, profile: p);
   }
 
+  /// Refresh after a backup import without rewriting its saved profile records.
+  Future<void> reload() => _load();
+
   Future<void> set(LocalProfile profile) async {
     await saveProfile(profile);
     state = ProfileState(loaded: true, profile: profile);

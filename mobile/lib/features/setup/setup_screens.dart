@@ -87,10 +87,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   Future<void> _restoreExisting() async {
     await context.push('/backup');
     if (!mounted) return;
-    final restored = await loadProfile();
-    if (restored == null || !mounted) return;
-    await ref.read(profileProvider.notifier).set(restored);
-    if (mounted) context.go('/home');
+    await ref.read(profileProvider.notifier).reload();
+    if (mounted && ref.read(profileProvider).profile != null) context.go('/home');
   }
 
   @override
