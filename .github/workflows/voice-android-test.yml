@@ -1,0 +1,38 @@
+name: Android voice tests (test APK only)
+on:
+  workflow_dispatch:
+jobs:
+  voice_android_test_apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MONOVA_VOICE_TEST_APP: 'true'
+      MONOVA_ANDROID_ABI: x86_64
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Prepare isolated debug signing on the runner
+        run: |
+          echo "MONOVA_TEST_KEYSTORE=$RUNNER_TEMP/voice-debug.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$RUNNER_TEMP/android-voice-user" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/android-voice-user"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/voice-debug.keystore" -storepass android -keypass android -alias AndroidDebugKey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+      - run: flutter pub get
+      - name: Build isolated voice instrumentation app (no private AI key)
+        run: flutter build apk --debug --target=integration_test/voice_commands_test.dart --target-platform=android-x64 --dart-define=MONOVA_OFFLINE=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monova-voice-test-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
