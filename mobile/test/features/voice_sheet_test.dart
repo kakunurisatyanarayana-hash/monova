@@ -4,6 +4,7 @@ import 'package:monova_app/core/agri/agri_store.dart';
 import 'package:monova_app/core/agri/farm_hierarchy.dart';
 import 'package:monova_app/core/agri/farm_store_json.dart';
 import 'package:monova_app/core/voice/voice_input.dart';
+import 'package:monova_app/core/voice/voice_speak.dart';
 import 'package:monova_app/features/voice/voice_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,6 +35,13 @@ class FakeVoice implements VoiceInput {
   Future<List<String>> locales() async => const ['te-IN', 'hi-IN', 'en-IN'];
 }
 
+class _SilentSpeaker extends VoiceSpeaker {
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> speak(String text, {String langCode = 'en'}) async {}
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -59,6 +67,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: VoiceSheet(
+          speaker: _SilentSpeaker(),
           input: FakeVoice('Ravi ki today 50 bags paddy field Ravi lo add'),
           farm: store,
           today: DateTime(2026, 12, 1),
@@ -67,7 +76,7 @@ void main() {
     ));
 
     await tester.tap(find.byIcon(Icons.mic));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.textContaining('Ravi ki today 50 bags'), findsOneWidget);
 
     await tester.runAsync(() async {
@@ -89,6 +98,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: VoiceSheet(
+          speaker: _SilentSpeaker(),
           input: FakeVoice('Ravi ki today 50 bags field Ravi lo add'),
           farm: store,
           today: DateTime(2026, 12, 1),
@@ -96,7 +106,7 @@ void main() {
       ),
     ));
     await tester.tap(find.byIcon(Icons.mic));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text('Check'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -113,6 +123,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: VoiceSheet(
+          speaker: _SilentSpeaker(),
           input: FakeVoice('', isSupported: false),
           farm: store,
           today: DateTime(2026, 12, 1),
@@ -136,6 +147,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: VoiceSheet(
+          speaker: _SilentSpeaker(),
           input: FakeVoice('Ravi ki today 50 bags paddy field Ravi lo add'),
           farm: store,
           today: DateTime(2026, 12, 1),
@@ -143,7 +155,7 @@ void main() {
       ),
     ));
     await tester.tap(find.byIcon(Icons.mic));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text('Check'));
       await Future<void>.delayed(const Duration(milliseconds: 50));

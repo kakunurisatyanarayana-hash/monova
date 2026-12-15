@@ -8,7 +8,8 @@ export 'model_download.dart';
 
 /// On-device Gemma 3 1B (LiteRT .litertlm, about 0.6 GB). Runs with no internet and no server.
 /// Gemma is a gated model: the Hugging Face account must accept Google's licence, and the build must be given
-/// --dart-define=HUGGINGFACE_TOKEN=... The token is never written in the code.
+/// --dart-define=HUGGINGFACE_TOKEN=... for private development only. This embeds the token
+/// in the binary; release CI intentionally supplies none. Installed models still run offline.
 const assistantModelFile = 'Gemma3-1B-IT_multi-prefill-seq_q4_ekv4096.litertlm';
 const assistantModelUrl =
     'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/Gemma3-1B-IT_multi-prefill-seq_q4_ekv4096.litertlm';

@@ -26,6 +26,9 @@
 **/google-services.json
 **/local.properties
 **/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample
 
 # OS and editor files
 .DS_Store

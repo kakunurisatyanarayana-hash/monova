@@ -1,6 +1,7 @@
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../i18n.dart';
+import 'voice_diagnostics.dart';
 import '../local_store.dart';
 
 /// Saved on/off choice for reading answers aloud. Default on.
@@ -42,7 +43,8 @@ String ttsLocaleFor(AppLang lang) {
 }
 
 /// The locale to really use: [locale] when the device has a voice for it, otherwise en-IN.
-String ttsLanguageToUse(String locale, {required bool deviceHasVoice}) => deviceHasVoice ? locale : ttsFallbackLocale;
+String ttsLanguageToUse(String locale, {required bool deviceHasVoice}) =>
+    deviceHasVoice ? locale : ttsFallbackLocale;
 
 /// Reads answers aloud with the device's text-to-speech engine. Every call is guarded, so a missing
 /// engine (or a platform without one) never breaks the voice sheet.
@@ -52,6 +54,7 @@ class VoiceSpeaker {
   final FlutterTts? _injected;
   FlutterTts? _own;
   String? _setLocale;
+  int _generation = 0;
 
   /// The in-memory copy of the saved preference. The sheet reads this; [loadPreference] and [setEnabled] keep it in step.
   static bool enabled = true;
@@ -60,7 +63,8 @@ class VoiceSpeaker {
   static Future<void> loadPreference() async {
     try {
       enabled = (await LocalStore.open()).readFlag(voiceReadAloudKey) ?? true;
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('read speech preference', error);
       enabled = true;
     }
   }
@@ -70,7 +74,8 @@ class VoiceSpeaker {
     enabled = on;
     try {
       await (await LocalStore.open()).writeFlag(voiceReadAloudKey, on);
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('save speech preference', error);
       // The choice still applies for this session.
     }
   }
@@ -81,30 +86,40 @@ class VoiceSpeaker {
   Future<void> speak(String text, {String langCode = 'en'}) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
+    final generation = ++_generation;
     try {
       await _tts.stop();
-      await _useLocale(ttsLocaleFor(AppLang.fromCode(langCode)));
+      if (generation != _generation) return;
+      await _useLocale(ttsLocaleFor(AppLang.fromCode(langCode)), generation);
+      if (generation != _generation) return;
       await _tts.speak(clean);
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('text to speech', error);
       // No text-to-speech engine, or the engine refused the text. The answer is still on screen.
     }
   }
 
   Future<void> stop() async {
+    _generation++;
     try {
       await _tts.stop();
-    } catch (_) {}
+    } catch (error) {
+      voiceFailure('text to speech stop', error);
+    }
   }
 
-  Future<void> _useLocale(String locale) async {
+  Future<void> _useLocale(String locale, int generation) async {
     if (_setLocale == locale) return;
     try {
       final available = await _tts.isLanguageAvailable(locale);
-      final deviceHasVoice = available == true || available == 1 || available == '1';
+      if (generation != _generation) return;
+      final deviceHasVoice =
+          available == true || available == 1 || available == '1';
       final target = ttsLanguageToUse(locale, deviceHasVoice: deviceHasVoice);
       await _tts.setLanguage(target);
-      _setLocale = target;
-    } catch (_) {
+      if (generation == _generation) _setLocale = target;
+    } catch (error) {
+      voiceFailure('text to speech locale', error);
       // Some platforms (for example, web) do not report languages. Speak with the engine's default.
     }
   }

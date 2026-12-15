@@ -1,0 +1,101 @@
+[
+  {
+    "id": 1,
+    "command": "open customers",
+    "json": {
+      "action": "openScreen",
+      "route": "/ledger"
+    },
+    "missing": []
+  },
+  {
+    "id": 2,
+    "command": "సెట్టింగ్స్ తెరువు",
+    "json": {
+      "action": "openScreen",
+      "route": "/settings"
+    },
+    "missing": []
+  },
+  {
+    "id": 3,
+    "command": "बैकअप खोलो",
+    "json": {
+      "action": "openScreen",
+      "route": "/backup"
+    },
+    "missing": []
+  },
+  {
+    "id": 4,
+    "command": "spent 125.50 on food",
+    "json": {
+      "action": "addSpending",
+      "amount_paise": 12550,
+      "category": "Food",
+      "description": "Food"
+    },
+    "missing": []
+  },
+  {
+    "id": 5,
+    "command": "నిన్న తిండి ౫౦ ఖర్చు",
+    "json": {
+      "action": "addSpending",
+      "amount_paise": 5000,
+      "day": "2026-12-15",
+      "category": "Food",
+      "description": "తిండి"
+    },
+    "missing": []
+  },
+  {
+    "id": 6,
+    "command": "खर्च २५० दवाई",
+    "json": {
+      "action": "addSpending",
+      "amount_paise": 25000,
+      "category": "Healthcare",
+      "description": "दवाई"
+    },
+    "missing": []
+  },
+  {
+    "id": 7,
+    "command": "Ravi ki ninna 500 add cheyyi",
+    "json": {
+      "action": "addCustomerBill",
+      "customer": "Ravi",
+      "amount_paise": 50000,
+      "day": "2026-12-15"
+    },
+    "missing": []
+  },
+  {
+    "id": 8,
+    "command": "show harvest",
+    "json": {
+      "action": "harvestQuery"
+    },
+    "missing": [
+      "day"
+    ]
+  },
+  {
+    "id": 9,
+    "command": "spent -500 on food",
+    "json": {
+      "action": "unknown"
+    },
+    "missing": []
+  },
+  {
+    "id": 10,
+    "command": "open rooms",
+    "json": {
+      "action": "openScreen",
+      "route": "/property"
+    },
+    "missing": []
+  }
+]

@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import '../../core/voice/voice_diagnostics.dart';
+import '../../core/voice/voice_parser.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -55,7 +60,7 @@ class VoiceSheet extends StatefulWidget {
   State<VoiceSheet> createState() => _VoiceSheetState();
 }
 
-class _VoiceSheetState extends State<VoiceSheet> {
+class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
   final _text = TextEditingController();
   List<String> _languages = ['en-IN', 'hi-IN', 'te-IN'];
 
@@ -64,6 +69,8 @@ class _VoiceSheetState extends State<VoiceSheet> {
   bool _loadingLanguages = false;
   bool _listening = false;
   bool _busy = false;
+  bool _startingMic = false, _navigating = false;
+  int _capture = 0;
   String? _notice;
   String? _saved;
   VoicePlan? _plan;
@@ -73,7 +80,12 @@ class _VoiceSheetState extends State<VoiceSheet> {
 
   /// Speaks [text] when read-aloud is on. The answer and the confirmation use this.
   void _say(String text) {
-    if (_readAloud) _speaker.speak(text, langCode: currentLang.code);
+    if (_readAloud)
+      unawaited(
+        _speaker
+            .speak(text, langCode: currentLang.code)
+            .catchError((Object e) => voiceFailure('spoken reply', e)),
+      );
   }
 
   Future<void> _toggleReadAloud() async {
@@ -92,10 +104,9 @@ class _VoiceSheetState extends State<VoiceSheet> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (!widget.input.supported) {
-      _notice = kIsWeb
-          ? tr('voice_no_mic_web')
-          : tr('voice_no_speech');
+      _notice = kIsWeb ? tr('voice_no_mic_web') : tr('voice_no_speech');
     }
     VoiceSpeaker.loadPreference().then((_) {
       if (mounted) setState(() => _readAloud = VoiceSpeaker.enabled);
@@ -107,7 +118,8 @@ class _VoiceSheetState extends State<VoiceSheet> {
     List<String> locales;
     try {
       locales = await widget.input.locales();
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('speech languages',error);
       locales = [];
     }
     if (!mounted) return;
@@ -117,57 +129,119 @@ class _VoiceSheetState extends State<VoiceSheet> {
         _notice = tr('voice_no_languages');
         return;
       }
-      _languages = locales.toSet().toList()..sort((a, b) => _languageLabel(a).compareTo(_languageLabel(b)));
+      _languages = locales.toSet().toList()
+        ..sort((a, b) => _languageLabel(a).compareTo(_languageLabel(b)));
       // Keep the chosen language when the device has it; otherwise use the app language, then en-IN.
       _language = pickSpeechLocale(_languages, _language) ?? _language;
       _notice = null;
     });
   }
 
+  Future<void> _stopInput() async {
+    try {
+      await widget.input.stop();
+    } catch (error) {
+      voiceFailure('microphone stop', error);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _capture++;
+      setState(() {
+        _listening = false;
+        _startingMic = false;
+      });
+      unawaited(_stopInput());
+      unawaited(_speaker.stop());
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _capture++;
     _text.dispose();
-    widget.input.stop();
-    _speaker.stop();
+    unawaited(_stopInput());
+    // The navigation reply belongs to the destination, so closing the sheet
+    // must not immediately cancel it.
+    if (!_navigating) unawaited(_speaker.stop());
     super.dispose();
   }
 
+  void _edited() {
+    final stop = _listening || _startingMic;
+    _capture++;
+    setState(() {
+      _plan = null;
+      _saved = null;
+      _notice = null;
+      _listening = false;
+      _startingMic = false;
+    });
+    if (stop) unawaited(_stopInput());
+  }
+
   Future<void> _toggleMic() async {
+    if (_busy || _startingMic) return;
     if (_listening) {
-      await widget.input.stop();
-      if (!mounted) return;
+      _capture++;
       setState(() => _listening = false);
+      await _stopInput();
       return;
     }
-    // Clear the last sentence, answer and confirmation, so the new speech is not mixed with old text.
+    final capture = ++_capture;
     _text.clear();
     setState(() {
+      _startingMic = true;
       _listening = true;
       _notice = tr('voice_listening_hint');
       _plan = null;
       _saved = null;
     });
-    await widget.input.listen(
-      localeId: _language,
-      onText: (words, done) {
-        if (!mounted) return;
-        setState(() {
-          _text.text = words;
-          _text.selection = TextSelection.collapsed(offset: words.length);
-          if (done) _listening = false;
-        });
-      },
-      onError: (message) {
-        if (!mounted) return;
+    try {
+      await _speaker.stop();
+      if (!mounted || capture != _capture) return;
+      await widget.input.listen(
+        localeId: _language,
+        onText: (words, done) {
+          if (!mounted || capture != _capture) return;
+          setState(() {
+            _text.value = TextEditingValue(
+              text: words,
+              selection: TextSelection.collapsed(offset: words.length),
+            );
+            if (done) {
+              _listening = false;
+              _notice = null;
+            }
+          });
+        },
+        onError: (message) {
+          if (!mounted || capture != _capture) return;
+          _capture++;
+          setState(() {
+            _listening = false;
+            _notice = message;
+          });
+        },
+      );
+    } catch (error) {
+      voiceFailure('microphone start', error);
+      if (mounted && capture == _capture)
         setState(() {
           _listening = false;
-          _notice = message;
+          _notice = tr('voice_no_speech');
         });
-      },
-    );
+    } finally {
+      if (mounted) setState(() => _startingMic = false);
+    }
   }
 
   Future<void> _check() async {
+    if (_busy) return;
     final said = _text.text.trim();
     if (said.isEmpty) {
       setState(() => _notice = tr('voice_say_first'));
@@ -177,20 +251,56 @@ class _VoiceSheetState extends State<VoiceSheet> {
       _busy = true;
       _notice = null;
       _saved = null;
+      _plan = null;
+      _listening = false;
+      _capture++;
     });
     try {
+      await _stopInput();
+      if (!mounted) return;
       final router = GoRouter.maybeOf(context);
       final navigator = Navigator.of(context);
       final farm = widget.farm ?? FarmStore();
       final today = widget.today ?? DateTime.now();
-      final book = (await PropertyStore.loadWithRetention(today)).$1;
-      final command = await understandVoice(said, today: today, model: widget.model);
-      final plan = await planVoice(command, farm: farm, book: book, today: today);
+      final command = await understandVoice(
+        said,
+        today: today,
+        model: widget.model,
+      );
+      // Navigation and finance commands do not need property data. Planning is
+      // read-only: retention cleanup must not mutate records during a preview.
+      final needsProperty = {
+        VoiceAction.rentPayment,
+        VoiceAction.pendingQuery,
+        VoiceAction.vacancyQuery,
+      }.contains(command.action);
+      final book = needsProperty
+          ? await PropertyStore.load()
+          : const PropertyBook();
+      final plan = await planVoice(
+        command,
+        farm: farm,
+        book: book,
+        today: today,
+      );
       if (!mounted) return;
       if (plan.route != null) {
         // Opening a screen saves nothing: close the sheet and go there.
-        navigator.pop();
-        router?.push(plan.route!);
+        if (router == null) throw StateError('Voice navigation needs GoRouter');
+        final speaker = _speaker;
+        final readAloud = _readAloud;
+        final language = currentLang.code;
+        _navigating = ModalRoute.of(context) is PopupRoute;
+        if (_navigating) navigator.pop();
+        else setState(() => _busy=false);
+        unawaited(router.push(plan.route!));
+        if (readAloud && plan.answer != null) {
+          unawaited(
+            speaker
+                .speak(plan.answer!, langCode: language)
+                .catchError((Object e) => voiceFailure('navigation reply', e)),
+          );
+        }
         return;
       }
       setState(() {
@@ -198,7 +308,8 @@ class _VoiceSheetState extends State<VoiceSheet> {
         _plan = plan;
       });
       if (plan.answer != null) _say(plan.answer!);
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('command planning or navigation', error);
       // A failed read must not leave the sheet stuck on "busy" with no message.
       if (!mounted) return;
       setState(() {
@@ -216,7 +327,8 @@ class _VoiceSheetState extends State<VoiceSheet> {
     String? problem;
     try {
       problem = await commit();
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('confirmed save',error);
       problem = tr('voice_save_failed');
     }
     if (!mounted) return;
@@ -251,7 +363,12 @@ class _VoiceSheetState extends State<VoiceSheet> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(tr('voice_title'), style: Theme.of(context).textTheme.titleLarge)),
+                Expanded(
+                  child: Text(
+                    tr('voice_title'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
                 IconButton(
                   tooltip: tr('voice_read_aloud'),
                   isSelected: _readAloud,
@@ -266,13 +383,28 @@ class _VoiceSheetState extends State<VoiceSheet> {
                 key: ValueKey(_language),
                 initialValue: _language,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: tr('voice_speech_language')),
-                items: [for (final id in _languages) DropdownMenuItem(value: id, child: Text(_languageLabel(id)))],
-                onChanged: _listening || _loadingLanguages ? null : (id) {
-                  if (id != null) setState(() => _language = id);
-                },
+                decoration: InputDecoration(
+                  labelText: tr('voice_speech_language'),
+                ),
+                items: [
+                  for (final id in _languages)
+                    DropdownMenuItem(
+                      value: id,
+                      child: Text(_languageLabel(id)),
+                    ),
+                ],
+                onChanged: _busy || _listening || _loadingLanguages
+                    ? null
+                    : (id) {
+                        if (id != null) setState(() => _language = id);
+                      },
               ),
-              TextButton(onPressed: _listening || _loadingLanguages ? null : _loadLanguages, child: Text(tr('voice_load_languages'))),
+              TextButton(
+                onPressed: _busy || _listening || _loadingLanguages
+                    ? null
+                    : _loadLanguages,
+                child: Text(tr('voice_load_languages')),
+              ),
             ],
             if (widget.input.supported) ...[
               const SizedBox(height: 16),
@@ -281,15 +413,21 @@ class _VoiceSheetState extends State<VoiceSheet> {
                   children: [
                     IconButton.filled(
                       iconSize: 40,
-                      tooltip: _listening ? tr('voice_stop_listening') : tr('voice_speak'),
+                      tooltip: _listening
+                          ? tr('voice_stop_listening')
+                          : tr('voice_speak'),
                       style: IconButton.styleFrom(
-                        backgroundColor: _listening ? Theme.of(context).colorScheme.error : null,
+                        backgroundColor: _listening
+                            ? Theme.of(context).colorScheme.error
+                            : null,
                         minimumSize: const Size(72, 72),
                       ),
-                      onPressed: _toggleMic,
+                      onPressed: _busy || _startingMic ? null : _toggleMic,
                       icon: Icon(_listening ? Icons.stop : Icons.mic),
                     ),
-                    Text(_listening ? tr('voice_listening') : tr('voice_tap_mic')),
+                    Text(
+                      _listening ? tr('voice_listening') : tr('voice_tap_mic'),
+                    ),
                   ],
                 ),
               ),
@@ -297,6 +435,7 @@ class _VoiceSheetState extends State<VoiceSheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _text,
+              readOnly: _busy,
               minLines: 2,
               maxLines: 4,
               decoration: InputDecoration(
@@ -304,19 +443,32 @@ class _VoiceSheetState extends State<VoiceSheet> {
                 hintText: 'e.g. Ravi customer ki today 50 bags add cheyyi',
                 border: const OutlineInputBorder(),
               ),
-              onChanged: (_) => setState(() => _plan = null),
+              onChanged: (_) => _edited(),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _busy ? null : _check, child: Text(tr('voice_check'))),
+            FilledButton(
+              onPressed: _busy ? null : _check,
+              child: Text(tr(_busy ? 'lock_checking' : 'voice_check')),
+            ),
             if (_notice != null) ...[
               const SizedBox(height: 12),
-              Text(_notice!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                _notice!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
             if (_saved != null) ...[
               const SizedBox(height: 12),
-              Text(_saved!, key: const ValueKey('voice-saved'), style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                _saved!,
+                key: const ValueKey('voice-saved'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
-              OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('voice_done'))),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(tr('voice_done')),
+              ),
             ],
             if (plan != null) ...[
               const SizedBox(height: 16),
@@ -325,7 +477,10 @@ class _VoiceSheetState extends State<VoiceSheet> {
                 busy: _busy,
                 onConfirm: _confirm,
                 onEdit: () => setState(() => _plan = null),
-                onReadAgain: () => _speaker.speak(plan.answer ?? '', langCode: currentLang.code),
+                onReadAgain: () => _speaker.speak(
+                  plan.answer ?? '',
+                  langCode: currentLang.code,
+                ),
               ),
             ],
           ],
@@ -353,13 +508,19 @@ class _PlanView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (plan.problem != null) {
-      return Text(plan.problem!, style: TextStyle(color: Theme.of(context).colorScheme.error));
+      return Text(
+        plan.problem!,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      );
     }
     if (plan.followUps.isNotEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(tr('voice_need_more'), style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+            tr('voice_need_more'),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
           for (final q in plan.followUps) Text('• $q'),
           const SizedBox(height: 8),
           Text(tr('voice_add_answer')),
@@ -370,23 +531,37 @@ class _PlanView extends StatelessWidget {
       return Row(
         children: [
           Expanded(child: Text(plan.answer!)),
-          TextButton(onPressed: onReadAgain, child: Text(tr('voice_read_again'))),
+          TextButton(
+            onPressed: onReadAgain,
+            child: Text(tr('voice_read_again')),
+          ),
         ],
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('voice_check_before'), style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(
+          tr('voice_check_before'),
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 4),
         for (final line in plan.preview) Text(line),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: OutlinedButton(onPressed: busy ? null : onEdit, child: Text(tr('voice_edit')))),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: busy ? null : onEdit,
+                child: Text(tr('voice_edit')),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
-              child: FilledButton(onPressed: busy || !plan.canConfirm ? null : onConfirm, child: Text(tr('voice_confirm'))),
+              child: FilledButton(
+                onPressed: busy || !plan.canConfirm ? null : onConfirm,
+                child: Text(tr('voice_confirm')),
+              ),
             ),
           ],
         ),

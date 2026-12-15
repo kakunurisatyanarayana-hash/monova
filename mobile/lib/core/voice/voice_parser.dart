@@ -6,6 +6,7 @@
 library;
 
 import 'app_screens.dart';
+import '../ocr_text.dart';
 
 enum VoiceAction {
   addBags,
@@ -75,6 +76,25 @@ class VoiceCommand {
   /// Beds per room for a vacancy question, for example 3 for "3 sharing".
   final int? sharing;
 
+  /// Stable diagnostic/test payload. Currency uses integer paise; absent fields
+  /// are omitted. This is the local command format, not a cloud function call.
+  Map<String, Object> toJson() => {
+    'action': action.name,
+    if (route != null) 'route': route!,
+    if (customerText != null) 'customer': customerText!,
+    if (cropText != null) 'crop': cropText!,
+    if (fieldText != null) 'field': fieldText!,
+    if (bags != null) 'bags': bags!,
+    if (amountPaise != null) 'amount_paise': amountPaise!,
+    if (day != null)
+      'day':
+          '${day!.year}-${day!.month.toString().padLeft(2, '0')}-${day!.day.toString().padLeft(2, '0')}',
+    if (sharing != null) 'sharing': sharing!,
+    if (category != null) 'category': category!,
+    if (description != null) 'description': description!,
+    if (moneyQuestion != null) 'money_question': moneyQuestion!.name,
+  };
+
   /// Things still needed before this action can be previewed. Empty when ready.
   List<String> get missing {
     final out = <String>[];
@@ -101,6 +121,7 @@ class VoiceCommand {
       case VoiceAction.customerBalance:
         if (customerText == null) out.add('customer');
       case VoiceAction.harvestQuery:
+        if (day == null) out.add('day');
       case VoiceAction.vacancyQuery:
       case VoiceAction.openScreen:
       case VoiceAction.moneyQuery:
@@ -177,13 +198,22 @@ const _stopWords = {
 /// Splits text into lower-case words, keeping letters from any script.
 /// Digit groups such as "1,500" or "1,00,000" (Indian grouping) stay one number, and "₹500" is "500".
 List<String> voiceWords(String text) => [
-      for (final w in text
+  for (final w
+      in _normaliseVoiceNumbers(text)
           .toLowerCase()
           .replaceAll(RegExp(r"['’]s\b"), '')
-          .replaceAll(RegExp(r'(?<=\d),(?=\d{2,3}(?!\d))'), '')
-          .split(RegExp(r'[\s,.;:!?()\[\]"\-/₹]+')))
-        if (w.isNotEmpty) w,
-    ];
+          .replaceAll(RegExp(r'\.(?!\d)'), ' ')
+          .split(RegExp(r'[\s,;:!?()\[\]"\-/₹]+')))
+    if (w.isNotEmpty) w,
+];
+
+String _normaliseVoiceNumbers(String text) => normalizeOcrText(text)
+    .replaceAllMapped(
+      RegExp(
+        r'(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?![\d,])',
+      ),
+      (m) => m.group(0)!.replaceAll(',', ''),
+    );
 
 /// Reads a number from digits or spoken words. Handles "five thousand", "two hundred fifty" and "aidu vanda".
 /// Returns null when the words contain no number.
@@ -213,8 +243,17 @@ int? readNumber(List<String> words) {
   return seen ? total + current : null;
 }
 
+/// Invalid financial notation must not be reinterpreted by an optional model.
+bool hasInvalidVoiceNumbers(String text) => RegExp(
+  r'(?<!\d)-\s*\d|\d*\.\d{3,}|\d,\d|\b(?:minus|negative)\b|మైనస్|माइनस',
+  caseSensitive: false,
+).hasMatch(_normaliseVoiceNumbers(text));
+
 /// Parses one sentence into a command. Words are matched in all three languages.
 VoiceCommand parseVoice(String text, {DateTime? today}) {
+  text = _normaliseVoiceNumbers(text);
+  if (hasInvalidVoiceNumbers(text))
+    return const VoiceCommand(action: VoiceAction.unknown);
   final words = voiceWords(text);
   final now = today ?? DateTime.now();
   final todayDay = DateTime(now.year, now.month, now.day);
@@ -246,7 +285,8 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   var fieldSkipped = false;
   for (var i = 0; i < words.length; i++) {
     final w = words[i];
-    if (_isKeyword(w) || _numberWords.containsKey(w) || int.tryParse(w) != null) continue;
+    if (_isKeyword(w) || _numberWords.containsKey(w) || int.tryParse(w) != null)
+      continue;
     if (_stopWords.contains(w)) continue;
     // Skip the field's own word once, so a field named like the customer still leaves the customer's name.
     if (field != null && !fieldSkipped && w == field) {
@@ -259,18 +299,40 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
 
   // "Open rooms", "kholo rooms", or a bare screen name such as "rooms": go to that screen.
   final screen = findAppScreen(words);
-  final hasOtherAction = hasVacancy || hasBags || hasAdvance || hasRent || hasPending || hasHarvest;
+  final hasOtherAction =
+      hasVacancy ||
+      hasBags ||
+      hasAdvance ||
+      hasRent ||
+      hasPending ||
+      hasHarvest;
   // An "open" word names a screen even when the screen name holds a keyword ("open rent due"), unless it asks a vacancy or harvest question.
-  final openSaid = words.any(_openWords.contains) && !(hasVacancy || hasBags || hasAdvance || hasHarvest);
+  final openSaid =
+      words.any(_openWords.contains) &&
+      !(hasVacancy || hasBags || hasAdvance || hasHarvest);
   if (screen != null && (openSaid || (!hasOtherAction && words.length <= 2))) {
-    return VoiceCommand(action: VoiceAction.openScreen, route: screen.$2, screenLabel: screen.$1);
+    return VoiceCommand(
+      action: VoiceAction.openScreen,
+      route: screen.$2,
+      screenLabel: screen.$1,
+    );
   }
 
   if (hasVacancy) {
     int? beds;
     if (hasTriple) beds = 3;
-    if (beds == null && hasSharing) beds = readNumber(words.where((w) => int.tryParse(w) != null || _numberWords.containsKey(w)).toList());
-    return VoiceCommand(action: VoiceAction.vacancyQuery, sharing: beds ?? (hasTriple ? 3 : null));
+    if (beds == null && hasSharing)
+      beds = readNumber(
+        words
+            .where(
+              (w) => int.tryParse(w) != null || _numberWords.containsKey(w),
+            )
+            .toList(),
+      );
+    return VoiceCommand(
+      action: VoiceAction.vacancyQuery,
+      sharing: beds ?? (hasTriple ? 3 : null),
+    );
   }
 
   // Money in or out of the Finance entries. Checked before rent and advance, so "got 5000 from rent income" is income.
@@ -283,20 +345,35 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
     }
     if (moneyAmount == null) {
       final question = _moneyQuestion(moneyWords);
-      if (question != null) return VoiceCommand(action: VoiceAction.moneyQuery, moneyQuestion: question);
+      if (question != null)
+        return VoiceCommand(
+          action: VoiceAction.moneyQuery,
+          moneyQuestion: question,
+        );
     }
   }
 
   // "Kalpana total bill how much" / "కల్పన టోటల్ బిల్ ఎంతయింది": the customer's total owed. No amount is said.
-  if (moneyAmount == null && !hasBags && !hasPending && moneyWords.any(_balanceWords.contains)) {
+  if (moneyAmount == null &&
+      !hasBags &&
+      !hasPending &&
+      moneyWords.any(_balanceWords.contains)) {
     final customer = _customerName(moneyWords);
     if (customer != null) {
-      return VoiceCommand(action: VoiceAction.customerBalance, customerText: customer);
+      return VoiceCommand(
+        action: VoiceAction.customerBalance,
+        customerText: customer,
+      );
     }
   }
 
   if (hasRent) {
-    return VoiceCommand(action: VoiceAction.rentPayment, customerText: name, amountPaise: amount, day: day);
+    return VoiceCommand(
+      action: VoiceAction.rentPayment,
+      customerText: name,
+      amountPaise: amount,
+      day: day,
+    );
   }
   if (hasBags) {
     return VoiceCommand(
@@ -309,7 +386,12 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
     );
   }
   if (hasAdvance && amount != null) {
-    return VoiceCommand(action: VoiceAction.advance, customerText: name, amountPaise: amount, day: day);
+    return VoiceCommand(
+      action: VoiceAction.advance,
+      customerText: name,
+      amountPaise: amount,
+      day: day,
+    );
   }
   if (hasPending || (hasQuestion && name != null)) {
     return VoiceCommand(action: VoiceAction.pendingQuery, customerText: name);
@@ -322,13 +404,20 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   if (moneyAmount != null && moneyWords.any(_customerAddWords.contains)) {
     final customer = _customerName(moneyWords);
     if (customer != null) {
-      return VoiceCommand(action: VoiceAction.addCustomerBill, customerText: customer, amountPaise: moneyAmount);
+      return VoiceCommand(
+        action: VoiceAction.addCustomerBill,
+        customerText: customer,
+        amountPaise: moneyAmount,
+        day: day,
+      );
     }
   }
   // A bare amount with a category or a currency word ("food 500", "₹500 medicine") is spending.
   if (!hasBags && moneyAmount != null) {
-    final hasCurrency = text.contains('₹') || moneyWords.any(_currencyWords.contains);
-    if (hasCurrency || _categoryFor(moneyWords, _spendingCategoryWords) != null) {
+    final hasCurrency =
+        text.contains('₹') || moneyWords.any(_currencyWords.contains);
+    if (hasCurrency ||
+        _categoryFor(moneyWords, _spendingCategoryWords) != null) {
       return _moneyCommand(_Flow.spending, moneyWords, moneyAmount, day);
     }
   }
@@ -497,7 +586,8 @@ VoiceCommand _moneyCommand(_Flow flow, List<String> words, int paise, DateTime? 
   );
 }
 
-bool _isNumberWord(String w) => int.tryParse(w) != null || _numberWords.containsKey(w);
+bool _isNumberWord(String w) =>
+    (num.tryParse(w)?.isFinite ?? false) || _numberWords.containsKey(w);
 
 /// Words that ask to open something: English, Hindi and Telugu.
 const _openWords = {
@@ -582,10 +672,21 @@ int? _amountRupees(List<String> words) {
   var i = 0;
   while (i < words.length) {
     final w = words[i];
+    if (RegExp(r'^(?:\d+)?\.\d{1,2}$').hasMatch(w)) {
+      final value = double.tryParse(w);
+      if (value != null &&
+          value.isFinite &&
+          !(i + 1 < words.length && _bagWords.contains(words[i + 1])))
+        numbers.add((value * 100).round());
+      i++;
+      continue;
+    }
     if (int.tryParse(w) != null || _numberWords.containsKey(w)) {
       final run = <String>[];
       var j = i;
-      while (j < words.length && (int.tryParse(words[j]) != null || _numberWords.containsKey(words[j]))) {
+      while (j < words.length &&
+          (int.tryParse(words[j]) != null ||
+              _numberWords.containsKey(words[j]))) {
         run.add(words[j]);
         j++;
       }
@@ -593,7 +694,7 @@ int? _amountRupees(List<String> words) {
       final isBagCount = j < words.length && _bagWords.contains(words[j]);
       if (!isBagCount) {
         final value = readNumber(run);
-        if (value != null) numbers.add(value);
+        if (value != null) numbers.add(value * 100);
       }
       i = j;
     } else {
@@ -601,7 +702,7 @@ int? _amountRupees(List<String> words) {
     }
   }
   if (numbers.isEmpty) return null;
-  return numbers.last * 100;
+  return numbers.last;
 }
 
 String _titleCase(String w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1);

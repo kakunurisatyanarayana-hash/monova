@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'voice_session.dart';
+import 'voice_diagnostics.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -56,41 +61,55 @@ class DeviceVoiceInput implements VoiceInput {
 
   final SpeechToText _speech;
   bool _ready = false;
+  String? _initProblem;
 
   // Callbacks of the listen session in progress. The recogniser reports errors and the end of a session
   // through the callbacks given to initialize, so they are forwarded here.
-  void Function(String message)? _onError;
-  void Function()? _onSessionEnd;
-  String _lastWords = '';
+  VoiceTranscriptSession? _session;
+  Timer? _finishTimer;
 
   @override
   bool get supported {
     if (kIsWeb) return true;
-    return defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
   }
 
   @override
   Future<bool> init() async {
     if (!supported) return false;
     if (_ready) return true;
+    _initProblem = null;
     try {
       _ready = await _speech.initialize(
         onError: (error) {
-          _onError?.call(_describeError(error.errorMsg));
-          _onSessionEnd?.call();
+          _finishTimer?.cancel();
+          _initProblem = _describeError(error.errorMsg);
+          _session?.fail(_initProblem!);
         },
         onStatus: (status) {
-          if (status == 'notListening' || status == 'done') _onSessionEnd?.call();
+          if ((status == 'notListening' || status == 'done') &&
+              !_speech.isListening) {
+            // Native engines may send their final words after notListening.
+            final session = _session;
+            _finishTimer?.cancel();
+            if (session != null) {
+              _finishTimer = Timer(const Duration(seconds: 2), session.finish);
+            }
+          }
         },
       );
-    } catch (_) {
+    } catch (error) {
+      voiceFailure('speech initialization', error);
       _ready = false;
     }
     return _ready;
   }
 
   String _describeError(String code) {
-    if (code.contains('permission') || code.contains('not-allowed') || code.contains('not_allowed')) {
+    if (code.contains('permission') ||
+        code.contains('not-allowed') ||
+        code.contains('not_allowed')) {
       return kIsWeb
           ? 'The microphone is blocked for this site. Click the lock icon in the address bar, set Microphone to Allow, then reload the page. Or type the entry instead.'
           : 'Microphone permission was refused. Allow it in settings, or type the entry instead.';
@@ -111,32 +130,49 @@ class DeviceVoiceInput implements VoiceInput {
     required void Function(String message) onError,
   }) async {
     if (!await init()) {
-      onError(kIsWeb
-          ? 'Voice input needs Chrome or Edge on this page. Type your entry instead.'
-          : 'Speech is not available on this phone. You can type the entry instead.');
+      onError(
+        _initProblem ??
+            (kIsWeb
+                ? 'Voice input needs Chrome or Edge on this page. Type your entry instead.'
+                : 'Speech is not available on this phone. You can type the entry instead.'),
+      );
       return;
     }
-    _lastWords = '';
-    _onError = onError;
-    _onSessionEnd = () {
-      // The session ended without a final result (silence, or the browser stopped it): close it with the last words.
-      onText(_lastWords, true);
-    };
-    await _speech.listen(
-      listenOptions: SpeechListenOptions(
-        localeId: localeId,
-        partialResults: true,
-        listenMode: ListenMode.dictation,
-      ),
-      onResult: (r) {
-        _lastWords = r.recognizedWords;
-        onText(r.recognizedWords, r.finalResult);
-      },
-    );
+    await stop();
+    final session = VoiceTranscriptSession(onText: onText, onError: onError);
+    _session = session;
+    try {
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          localeId: localeId,
+          partialResults: true,
+          listenMode: ListenMode.dictation,
+        ),
+        onResult: (r) {
+          if (r.finalResult) _finishTimer?.cancel();
+          session.result(r.recognizedWords, r.finalResult);
+        },
+      );
+    } catch (error) {
+      voiceFailure('speech start', error);
+      session.fail(
+        'The microphone could not start. Try again, or type the entry.',
+      );
+    }
   }
 
   @override
-  Future<void> stop() => _speech.stop();
+  Future<void> stop() async {
+    _finishTimer?.cancel();
+    _session?.cancel();
+    _session = null;
+    if (!_ready) return;
+    try {
+      await _speech.stop();
+    } catch (error) {
+      voiceFailure('speech stop', error);
+    }
+  }
 
   @override
   Future<List<String>> locales() async {

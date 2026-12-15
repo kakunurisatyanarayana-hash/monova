@@ -8,6 +8,7 @@ import '../data_revision.dart';
 import '../property_store.dart';
 import '../rent_status.dart';
 import 'name_sound.dart';
+import 'app_screens.dart';
 import 'voice_parser.dart';
 
 /// What the assistant does with a command, before anything is saved.
@@ -70,17 +71,36 @@ Future<VoicePlan> planVoice(
   required FarmStore farm,
   required PropertyBook book,
   required DateTime today,
+
   /// The saved Finance entries. Null means read them from this phone.
   List<MoneyEntry>? entries,
+
   /// The saved credit accounts. Null means read them from this phone.
   List<CreditAccount>? credit,
+  Future<List<CreditAccount>> Function()? reloadCredit,
+  Future<void> Function(List<CreditAccount>)? persistCredit,
+  Future<PropertyBook> Function()? reloadProperty,
+  Future<void> Function(PropertyBook)? persistProperty,
 }) async {
+  if (c.bags != null && c.bags! > 10000)
+    return const VoicePlan(
+      problem:
+          'Please use at most 10,000 bags in one entry. Nothing was changed.',
+    );
+  if (c.amountPaise != null && c.amountPaise! > 100000000000)
+    return const VoicePlan(
+      problem: 'The amount is too large. Please check it before saving.',
+    );
   final missing = c.missing;
   if (c.action == VoiceAction.unknown) {
     return const VoicePlan(problem: unknownEntryHelp);
   }
   if (missing.isNotEmpty) {
-    return VoicePlan(followUps: [for (final m in missing) _followUpText[m] ?? 'Please add $m.']);
+    return VoicePlan(
+      followUps: [
+        for (final m in missing) _followUpText[m] ?? 'Please add $m.',
+      ],
+    );
   }
   switch (c.action) {
     case VoiceAction.addBags:
@@ -88,7 +108,7 @@ Future<VoicePlan> planVoice(
     case VoiceAction.advance:
       return _planAdvance(c, farm);
     case VoiceAction.rentPayment:
-      return _planRent(c, book, today);
+      return _planRent(c, book, today,reload:reloadProperty ?? PropertyStore.load,persist:persistProperty ?? PropertyStore.save);
     case VoiceAction.pendingQuery:
       return _planPending(c, farm, book, today);
     case VoiceAction.vacancyQuery:
@@ -96,17 +116,38 @@ Future<VoicePlan> planVoice(
     case VoiceAction.harvestQuery:
       return _planHarvest(c, farm, today);
     case VoiceAction.openScreen:
-      return VoicePlan(route: c.route, answer: 'Opening ${c.screenLabel}.');
+      final screen = appScreens.where((s) => s.$2 == c.route).firstOrNull;
+      if (screen == null)
+        return const VoicePlan(
+          problem: 'That screen is not available. Nothing was changed.',
+        );
+      return VoicePlan(route: screen.$2, answer: 'Opening ${screen.$1}.');
     case VoiceAction.addSpending:
     case VoiceAction.addIncome:
       return _planMoney(c, today);
     case VoiceAction.moneyQuery:
       final list = entries ?? await EntryStore.loadEntries();
-      return VoicePlan(answer: moneyAnswer(c.moneyQuestion ?? MoneyQuestion.spent, list, today));
+      return VoicePlan(
+        answer: moneyAnswer(
+          c.moneyQuestion ?? MoneyQuestion.spent,
+          list,
+          today,
+        ),
+      );
     case VoiceAction.addCustomerBill:
-      return _planCustomerBill(c, credit ?? await CreditLedgerStore.load(), today);
+      return _planCustomerBill(
+        c,
+        credit ?? await (reloadCredit ?? CreditLedgerStore.load)(),
+        today,
+        reload: reloadCredit ?? CreditLedgerStore.load,
+        persist: persistCredit ?? CreditLedgerStore.save,
+      );
     case VoiceAction.customerBalance:
-      return _planCustomerBalance(c, credit ?? await CreditLedgerStore.load(), today);
+      return _planCustomerBalance(
+        c,
+        credit ?? await CreditLedgerStore.load(),
+        today,
+      );
     case VoiceAction.unknown:
       return const VoicePlan(problem: unknownEntryHelp);
   }
@@ -203,6 +244,7 @@ VoicePlan _planMoney(VoiceCommand c, DateTime today) {
     commit: () async {
       try {
         final saved = await EntryStore.loadEntries();
+        if (saved.any((e) => e.id == entry.id)) return null;
         await EntryStore.saveEntries([...saved, entry]);
         markDataChanged();
         return null;
@@ -231,24 +273,44 @@ List<int> matchNameIndexes(List<String> names, String said) {
 
 /// Adds a bill of the spoken amount, dated today, to a customer's account. Only accounts where the customer owes the
 /// user (iOwe false) are candidates. Nothing is created, and nothing changes unless the user confirms.
-VoicePlan _planCustomerBill(VoiceCommand c, List<CreditAccount> accounts, DateTime today) {
+VoicePlan _planCustomerBill(
+  VoiceCommand c,
+  List<CreditAccount> accounts,
+  DateTime today, {
+  required Future<List<CreditAccount>> Function() reload,
+  required Future<void> Function(List<CreditAccount>) persist,
+}) {
   final said = c.customerText!;
-  final owed = [for (final a in accounts) if (!a.iOwe) a];
+  final owed = [
+    for (final a in accounts)
+      if (!a.iOwe) a,
+  ];
   final matches = matchNameIndexes([for (final a in owed) a.name], said);
   if (matches.isEmpty) {
-    final owedByMe = [for (final a in accounts) if (a.iOwe) a];
+    final owedByMe = [
+      for (final a in accounts)
+        if (a.iOwe) a,
+    ];
     final theirs = matchNameIndexes([for (final a in owedByMe) a.name], said);
     if (theirs.isNotEmpty) {
-      return VoicePlan(problem: '${owedByMe[theirs.first].name} is an account you owe, not a customer. Bills cannot be added to it by voice.');
+      return VoicePlan(
+        problem:
+            '${owedByMe[theirs.first].name} is an account you owe, not a customer. Bills cannot be added to it by voice.',
+      );
     }
-    return VoicePlan(problem: 'No customer called $said. Add the customer first in Customers.');
+    return VoicePlan(
+      problem: 'No customer called $said. Add the customer first in Customers.',
+    );
   }
   if (matches.length > 1) {
-    return VoicePlan(problem: 'More than one customer matches "$said": ${matches.map((i) => owed[i].name).join(', ')}. Say the full name.');
+    return VoicePlan(
+      problem:
+          'More than one customer matches "$said": ${matches.map((i) => owed[i].name).join(', ')}. Say the full name.',
+    );
   }
   final account = owed[matches.single];
   final paise = c.amountPaise!;
-  final date = dateOnly(today);
+  final date = dateOnly(c.day ?? today);
   final bill = CreditBill(
     id: _newId(),
     date: date,
@@ -258,19 +320,28 @@ VoicePlan _planCustomerBill(VoiceCommand c, List<CreditAccount> accounts, DateTi
     finalCents: paise,
     notes: 'Added by voice',
   );
-  final owesAfter = computeStatement(account.copyWith(bills: [...account.bills, bill]), date).totalCents;
+  final owesAfter = computeStatement(
+    account.copyWith(bills: [...account.bills, bill]),
+    dateOnly(today),
+  ).totalCents;
   return VoicePlan(
-    preview: ["Add ${_rupees(paise)} to ${account.name}'s account? (Confirm / Cancel)"],
-    savedText: 'Added ${_rupees(paise)} to ${account.name}. Now owes ${_rupees(owesAfter)}.',
+    preview: [
+      "Add ${_rupees(paise)} to ${account.name}'s account? (Confirm / Cancel)",
+    ],
+    savedText:
+        'Added ${_rupees(paise)} to ${account.name}. Now owes ${_rupees(owesAfter)}.',
     commit: () async {
       try {
         // Reload, so the bill is added to what is saved now rather than to the list read when the plan was made.
-        final fresh = await CreditLedgerStore.load();
+        final fresh = await reload();
         final i = fresh.indexWhere((a) => a.id == account.id);
-        if (i < 0) return '${account.name} is no longer saved. Nothing was changed.';
+        if (i < 0)
+          return '${account.name} is no longer saved. Nothing was changed.';
+        if (fresh[i].iOwe) return 'This account has changed. Check it before adding the bill.';
+        if (fresh[i].bills.any((b) => b.id == bill.id)) return null;
         final updated = [...fresh];
         updated[i] = fresh[i].copyWith(bills: [...fresh[i].bills, bill]);
-        await CreditLedgerStore.save(updated);
+        await persist(updated);
         markDataChanged();
         return null;
       } catch (_) {
@@ -401,7 +472,10 @@ Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
   );
 }
 
-Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today) async {
+Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today, {
+  required Future<PropertyBook> Function() reload,
+  required Future<void> Function(PropertyBook) persist,
+}) async {
   final said = c.customerText!.toLowerCase();
   final people = [for (final p in book.persons) if (p.name.toLowerCase().contains(said)) p];
   if (people.isEmpty) {
@@ -415,7 +489,9 @@ Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today) a
   if (stays.isEmpty) {
     return VoicePlan(problem: '${person.name} has no active stay with rent.');
   }
-  final stay = stays.first;
+  if (stays.length > 1) return VoicePlan(problem:'${person.name} has more than one active stay. Open Properties and select the room before recording rent.');
+  final stay = stays.single;
+  final paymentId = PropertyStore.newId();
   final room = book.roomById(stay.roomId);
   final status = rentStatusFor(book, stay, today);
   final paise = c.amountPaise!;
@@ -429,8 +505,13 @@ Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today) a
     savedText: 'Saved ${_rupees(paise)} rent from ${person.name}.',
     commit: () async {
       if (room == null) return 'The room for this stay was not found.';
+      final fresh = await reload();
+      final current = fresh.tenancies.where((t) => t.id == stay.id).firstOrNull;
+      if (current == null || current.personId != stay.personId || current.roomId != stay.roomId || !current.isActiveOn(today)) return 'The stay has changed. Check it before recording rent.';
+      if (fresh.roomById(room.id) == null) return 'The room is no longer available. Nothing was changed.';
+      if (fresh.payments.any((p) => p.id == paymentId)) return null;
       final payment = Payment(
-        id: PropertyStore.newId(),
+        id: paymentId,
         propertyId: room.propertyId,
         kind: 'rent',
         amountCents: paise,
@@ -440,13 +521,7 @@ Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today) a
         personId: person.id,
         note: 'Recorded by voice',
       );
-      await PropertyStore.save(PropertyBook(
-        properties: book.properties,
-        rooms: book.rooms,
-        tenancies: book.tenancies,
-        persons: book.persons,
-        payments: [...book.payments, payment],
-      ));
+      await persist(fresh.copyWith(payments:[...fresh.payments,payment]));
       return null;
     },
   );

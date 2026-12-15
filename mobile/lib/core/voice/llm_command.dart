@@ -16,8 +16,11 @@ abstract class LocalLlm {
 
 /// Instructions for the model: the only actions it may choose, and the exact JSON shape to answer with.
 String buildAssistantPrompt(String sentence, DateTime today) {
-  final screens = [for (final (label, route, _) in appScreens) '$route ($label)'].join(', ');
-  final todayText = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+  final screens = [
+    for (final (label, route, _) in appScreens) '$route ($label)',
+  ].join(', ');
+  final todayText =
+      '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
   return '''
 You control the MONOVA app. Read the user's sentence (English, Hindi, Telugu or mixed) and answer with ONE JSON object only, no other text.
 
@@ -29,10 +32,14 @@ Allowed "action" values:
 - "pendingQuery": ask how much a customer or tenant owes.
 - "vacancyQuery": ask which rooms have free beds. Set "sharing" to the beds per room if said (for example 3), else null.
 - "harvestQuery": ask for harvest lots of a day.
+- "addSpending" or "addIncome": preview a money entry. Needs amount_rupees; optional category, description, day.
+- "moneyQuery": answer a monthly money question. Set money_question to "spent", "income" or "left".
+- "addCustomerBill": preview a customer's credit bill. Needs customer and amount_rupees.
+- "customerBalance": answer what a saved customer owes. Needs customer.
 - "unknown": use when the sentence is not about the app. Never guess.
 
 JSON fields (use null when not said; never invent names, amounts or dates):
-{"action": "...", "route": null, "customer": null, "crop": null, "field": null, "bags": null, "amount_rupees": null, "day": null, "sharing": null}
+{"action": "...", "route": null, "customer": null, "crop": null, "field": null, "bags": null, "amount_rupees": null, "day": null, "sharing": null, "category": null, "description": null, "money_question": null}
 "day" is "today" or "yesterday" only. Today's date is $todayText.
 
 Sentence: $sentence
@@ -52,10 +59,13 @@ VoiceCommand? parseModelReply(String raw, {required DateTime today}) {
     return null;
   }
   if (decoded is! Map) return null;
+  if (decoded.keys.any((key) => key is! String)) return null;
   final fields = Map<String, dynamic>.from(decoded);
 
   final actionName = fields['action'];
-  final action = VoiceAction.values.where((a) => a.name == actionName).firstOrNull;
+  final action = VoiceAction.values
+      .where((a) => a.name == actionName)
+      .firstOrNull;
   if (action == null || action == VoiceAction.unknown) return null;
 
   String? text(String key) {
@@ -66,10 +76,12 @@ VoiceCommand? parseModelReply(String raw, {required DateTime today}) {
   int? whole(String key) {
     final v = fields[key];
     if (v is int) return v;
-    if (v is num && v == v.roundToDouble()) return v.toInt();
+    if (v is num && v.isFinite && v == v.roundToDouble()) return v.toInt();
     return null;
   }
 
+  final rawDay = fields['day'];
+  if (rawDay != null && rawDay != 'today' && rawDay != 'yesterday') return null;
   final day = switch (text('day')) {
     'today' => DateTime(today.year, today.month, today.day),
     'yesterday' => DateTime(today.year, today.month, today.day - 1),
@@ -80,11 +92,26 @@ VoiceCommand? parseModelReply(String raw, {required DateTime today}) {
     final route = text('route');
     final screen = appScreens.where((s) => s.$2 == route).firstOrNull;
     if (screen == null) return null;
-    return VoiceCommand(action: action, route: screen.$2, screenLabel: screen.$1);
+    return VoiceCommand(
+      action: action,
+      route: screen.$2,
+      screenLabel: screen.$1,
+    );
   }
 
   final rupees = fields['amount_rupees'];
-  final paise = rupees is num && rupees > 0 ? (rupees * 100).round() : null;
+  if (rupees != null &&
+      (rupees is! num ||
+          !rupees.isFinite ||
+          rupees <= 0 ||
+          rupees > 1000000000))
+    return null;
+  final paise = rupees is num ? (rupees * 100).round() : null;
+  if (rupees is num && ((rupees * 100) - paise!).abs() > 0.0001) return null;
+  final question = MoneyQuestion.values
+      .where((q) => q.name == text('money_question'))
+      .firstOrNull;
+  if (action == VoiceAction.moneyQuery && question == null) return null;
 
   return VoiceCommand(
     action: action,
@@ -95,6 +122,9 @@ VoiceCommand? parseModelReply(String raw, {required DateTime today}) {
     amountPaise: paise,
     day: day,
     sharing: whole('sharing'),
+    category: text('category'),
+    description: text('description'),
+    moneyQuestion: question,
   );
 }
 
