@@ -78,6 +78,7 @@ dependencies:
   monova_ui:
     path: packages/monova_ui
   local_auth: ^3.0.3
+  firebase_crashlytics: ^6.2.0
 
 dev_dependencies:
   local_auth_platform_interface: ^1.1.0

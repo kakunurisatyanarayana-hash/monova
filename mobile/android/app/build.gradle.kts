@@ -112,4 +112,6 @@ dependencies {
 // so builds without it (the offline app) still work. The file is not stored in the repository; see firebase/SETUP.md.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    // Crash reports go to the Firebase project above. Crash data contains no saved records.
+    apply(plugin = "com.google.firebase.crashlytics")
 }

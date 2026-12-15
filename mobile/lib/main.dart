@@ -13,6 +13,7 @@ import 'core/cloud_status.dart';
 import 'core/cloud_sync.dart';
 import 'core/public_complaints.dart';
 import 'core/morning_digest.dart';
+import 'core/crash_reports.dart';
 import 'core/sync/sync_config.dart';
 
 /// True for the public complaint form and status page, opened from a link (web hash routes such as /#/track?t=...).
@@ -32,6 +33,8 @@ Future<void> main() async {
   // If Firebase cannot start, the app runs offline as before.
   final cloud = startCloud().then((_) {
     container.read(cloudStatusProvider.notifier).markReady(cloudReady);
+    // Crash reports start only once Firebase is running, on phones and tablets.
+    if (cloudReady) startCrashReports();
     // Sync once at start, without waiting for a button press. It does nothing unless the owner is signed in.
     AutoSync.atStart();
     // Online builds: send the queue and pull the owner's records from the server once they are signed in.

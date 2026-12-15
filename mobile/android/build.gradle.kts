@@ -1,6 +1,7 @@
 // Google services plugin for Firebase. Declared here and applied only in the app module, when google-services.json exists.
 plugins {
     id("com.google.gms.google-services") version "4.6.0" apply false
+    id("com.google.firebase.crashlytics") version "3.0.8" apply false
 }
 
 allprojects {
