@@ -44,7 +44,15 @@ class MonovaHeroFigure extends StatelessWidget {
 
 /// A small figure in a row of three: a label and a number. Use under [MonovaHeroFigure].
 class MonovaStatTile extends StatelessWidget {
-  const MonovaStatTile({super.key, required this.label, required this.value, this.color, this.icon});
+  const MonovaStatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.color,
+    this.icon,
+    this.onTap,
+    this.wrapLabel = false,
+  });
 
   final String label;
   final String value;
@@ -53,18 +61,18 @@ class MonovaStatTile extends StatelessWidget {
   /// Optional small icon shown before the label, in the tile's colour.
   final IconData? icon;
 
+  /// When set, the tile opens this page and shows a chevron, so people can see it is tappable.
+  final VoidCallback? onTap;
+
+  /// Lets a long label wrap onto a second line instead of being cut off with dots.
+  final bool wrapLabel;
+
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     final tint = color ?? c.accentStart;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.raised,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
+    final r = BorderRadius.circular(14);
+    final body = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -81,8 +89,14 @@ class MonovaStatTile extends StatelessWidget {
                 const SizedBox(width: 8),
               ],
               Expanded(
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+                child: Text(
+                  label,
+                  maxLines: wrapLabel ? 2 : 1,
+                  overflow: wrapLabel ? TextOverflow.visible : TextOverflow.ellipsis,
+                  style: TextStyle(color: c.muted, fontSize: 12, height: 1.25),
+                ),
               ),
+              if (onTap != null) Icon(Icons.chevron_right_rounded, size: 16, color: c.muted),
             ],
           ),
           const SizedBox(height: 6),
@@ -93,6 +107,22 @@ class MonovaStatTile extends StatelessWidget {
             style: TextStyle(color: color ?? c.ink, fontSize: 15, fontWeight: FontWeight.w800),
           ),
         ],
+    );
+    final decoration = BoxDecoration(
+      color: c.raised,
+      borderRadius: r,
+      border: Border.all(color: c.border),
+    );
+    if (onTap == null) {
+      return Container(padding: const EdgeInsets.all(12), decoration: decoration, child: body);
+    }
+    return Material(
+      color: Colors.transparent,
+      borderRadius: r,
+      child: InkWell(
+        borderRadius: r,
+        onTap: onTap,
+        child: Ink(padding: const EdgeInsets.all(12), decoration: decoration, child: body),
       ),
     );
   }

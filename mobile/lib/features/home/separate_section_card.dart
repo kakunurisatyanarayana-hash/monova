@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/i18n.dart';
 
 import '../../core/card_store.dart';
@@ -52,11 +53,33 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: MonovaStatTile(label: tr('home_loans_to_repay'), value: money(w.loanOutstandingCents / 100), color: c.expense)),
+            Expanded(
+              child: MonovaStatTile(
+                label: tr('home_loans_to_repay'),
+                value: money(w.loanOutstandingCents / 100),
+                color: c.expense,
+                wrapLabel: true,
+                onTap: () => context.push('/loans'),
+              ),
+            ),
             const SizedBox(width: 8),
-            Expanded(child: MonovaStatTile(label: tr('home_loans_open'), value: '${w.loanCount}')),
+            Expanded(
+              child: MonovaStatTile(
+                label: tr('home_loans_open'),
+                value: '${w.loanCount}',
+                wrapLabel: true,
+                onTap: () => context.push('/loans'),
+              ),
+            ),
             const SizedBox(width: 8),
-            Expanded(child: MonovaStatTile(label: tr('home_cards_saved'), value: '${w.cardCount}')),
+            Expanded(
+              child: MonovaStatTile(
+                label: tr('home_cards_saved'),
+                value: '${w.cardCount}',
+                wrapLabel: true,
+                onTap: () => context.push('/cards'),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 6),
