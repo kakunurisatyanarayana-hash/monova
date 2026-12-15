@@ -36,16 +36,24 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
   }
 
   Future<void> _load() async {
-    final loans = await LoanStore.load();
-    final cards = await CardStore.load();
-    if (mounted) setState(() => _wealth = buildSeparateWealth(loans: loans, cards: cards));
+    try {
+      final loans = await LoanStore.load();
+      final cards = await CardStore.load();
+      if (mounted) setState(() => _wealth = buildSeparateWealth(loans: loans, cards: cards));
+    } catch (_) {
+      // A damaged saved record must not make the whole section disappear; its tiles show dashes instead.
+      if (mounted) setState(() => _wealth = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     final w = _wealth;
-    if (w == null) return const SizedBox(height: 60);
+    // The title and tiles always show. Before the data loads, or if it cannot be read, the values are dashes.
+    final loanValue = w == null ? '—' : money(w.loanOutstandingCents / 100);
+    final loanCount = w == null ? '—' : '${w.loanCount}';
+    final cardCount = w == null ? '—' : '${w.cardCount}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -56,7 +64,7 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
             Expanded(
               child: MonovaStatTile(
                 label: tr('home_loans_to_repay'),
-                value: money(w.loanOutstandingCents / 100),
+                value: loanValue,
                 color: c.expense,
                 wrapLabel: true,
                 onTap: () => context.push('/loans'),
@@ -66,7 +74,7 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
             Expanded(
               child: MonovaStatTile(
                 label: tr('home_loans_open'),
-                value: '${w.loanCount}',
+                value: loanCount,
                 wrapLabel: true,
                 onTap: () => context.push('/loans'),
               ),
@@ -75,7 +83,7 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
             Expanded(
               child: MonovaStatTile(
                 label: tr('home_cards_saved'),
-                value: '${w.cardCount}',
+                value: cardCount,
                 wrapLabel: true,
                 onTap: () => context.push('/cards'),
               ),
