@@ -75,6 +75,8 @@ dependencies:
   workmanager: ^0.10.10
   monova_backup_folder:
     path: packages/monova_backup_folder
+  monova_ui:
+    path: packages/monova_ui
   local_auth: ^3.0.3
 
 dev_dependencies:

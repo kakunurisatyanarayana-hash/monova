@@ -1180,6 +1180,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  monova_ui:
+    dependency: "direct main"
+    description:
+      path: "packages/monova_ui"
+      relative: true
+    source: path
+    version: "1.0.0"
   mutex:
     dependency: transitive
     description:

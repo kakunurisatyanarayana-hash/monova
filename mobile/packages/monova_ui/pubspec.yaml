@@ -1,0 +1,9 @@
+name: monova_ui
+description: Shared MONOVA design tokens, theme and common UI for all MONOVA apps.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
