@@ -1,9 +1,10 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
-const allowedTools = new Set(['navigate_to_screen', 'go_back', 'search_app', 'calculate_emi',
-  'calculate_interest', 'calculate_gst', 'calculate_expression', 'split_bill',
-  'calculate_age', 'calculate_rent', 'open_vault']);
+import { readFileSync } from 'node:fs';
+
+const tools = JSON.parse(readFileSync(new URL('./tools.json', import.meta.url), 'utf8'));
+const allowedTools = new Set(tools.map(tool => tool.name));
 
 /** The API key remains on this server. Firebase ID tokens identify callers. */
 export function createGateway({ apiKey, verifyToken, fetchImpl = fetch, now = Date.now,
@@ -57,11 +58,11 @@ export function createGateway({ apiKey, verifyToken, fetchImpl = fetch, now = Da
       let input;
       try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
       catch { reply(400, 'INVALID_JSON'); return; }
-      const transcript = input.contents?.[0]?.parts?.[0]?.text;
-      const declarations = input.tools?.[0]?.functionDeclarations;
+      const transcript = input?.contents?.[0]?.parts?.[0]?.text;
+      const declarations = input?.tools?.[0]?.functionDeclarations;
       if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 500 ||
           !Array.isArray(declarations) || declarations.length > 16 ||
-          !declarations.length || declarations.some(tool => !allowedTools.has(tool.name))) {
+          !declarations.length || declarations.some(tool => !allowedTools.has(tool?.name))) {
         reply(400, 'INVALID_COMMAND'); return;
       }
       const response = await fetchImpl(
@@ -69,9 +70,9 @@ export function createGateway({ apiKey, verifyToken, fetchImpl = fetch, now = Da
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           signal: AbortSignal.timeout(15000),
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: 'Route one MONOVA app command to one declared function. Understand English, Telugu, Hindi and mixed speech. Never invent missing amounts, rates, durations, dates or people. Ask for clarification when required. Never claim data was saved. Today in India is ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(time)) + '.' }] },
+            systemInstruction: { parts: [{ text: 'Route one MONOVA app command to one declared function. Understand English, Telugu, Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia, Urdu, Assamese and mixed or transliterated speech. Convert lakh, crore and local numerals correctly. Never invent missing amounts, rates, durations, dates or people. Ask for clarification when required. Never claim data was saved. Today in India is ' + new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(time)) + '.' }] },
             contents: [{ role: 'user', parts: [{ text: transcript }] }],
-            tools: [{ functionDeclarations: declarations }],
+            tools: [{ functionDeclarations: tools.filter(tool => declarations.some(d => d.name === tool.name)) }],
             toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
             generationConfig: { temperature: 0, maxOutputTokens: 1024 },
           }),
@@ -79,8 +80,8 @@ export function createGateway({ apiKey, verifyToken, fetchImpl = fetch, now = Da
       if (!response.ok) { reply(502, 'VOICE_UNAVAILABLE'); return; }
       const data = await response.json();
       const parts = data.candidates?.[0]?.content?.parts || [];
-      const calls = parts.filter(part => part.functionCall && allowedTools.has(part.functionCall.name));
-      reply(200, 'OK', { candidates: [{ content: { parts: calls.length === 1 ? calls : [] } }] });
+      const calls = parts.filter(part => part.functionCall && declarations.some(tool => tool.name === part.functionCall.name));
+      reply(200, 'OK', { candidates: [{ content: { parts: calls.length === 1 ? [{ functionCall: calls[0].functionCall }] : [] } }] });
     } catch {
       // Never log the transcript, key, authorization header or upstream body.
       reply(502, 'VOICE_UNAVAILABLE');

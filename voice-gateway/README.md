@@ -22,3 +22,9 @@ Keep local files and CLI configuration on D:. Set `CLOUDSDK_CONFIG=D:\MONOVA\Clo
 The Android integration test uses a **separate debug application ID** when `MONOVA_VOICE_TEST_APP=true`; the installed MONOVA app and its records remain intact. `mobile/integration_test/voice_commands_test.dart` exercises English, Hindi and Telugu recognized transcripts through Gemini response fixtures, preview, Confirm and the current GST screen. All four device checks passed on the test emulator, including actual Android speech-engine initialization with microphone permission granted.
 
 A direct host-side check against the working Gemini credential returned HTTP 200 and a navigation function. A proposed local network relay for live emulator calls was blocked by automatic approval review. No relay was started. Live Gemini network calls from the emulator remain pending deployment of the authenticated HTTPS service. These device fixtures verify app behavior; they do not certify microphone transcription accuracy or a live cloud round trip.
+
+## Voice coverage and server tools
+
+The phone resolves customer and supplier drafts, reminder titles and birthday names before any cloud request. For example, "add Satya customer" opens an editable customer form. Save is still required. "Add reminder pay rent" fills the title. Pick the date and time in the form. The language picker starts with the 13 MONOVA languages. Device recognition and installed voices vary. Navigation by registered English title and translated menu labels does not imply that every screen action can be performed by speech.
+
+The gateway uses its own tools.json. Client declarations select a subset by name only. To regenerate after editing the app registry, run the gateway_contract_test.dart Flutter test from mobile with MONOVA_EXPORT_TOOLS=1. Rerun it without the variable to verify consistency. Redeploy the server after changes to the tool definitions.

@@ -53,3 +53,18 @@ test('upstream errors never leak request details', async t => {
   assert.equal(response.status, 502);
   assert(!(await response.text()).includes('private-secret'));
 });
+
+test('client cannot replace the server tool schema or request undeclared actions', async t => {
+  let forwarded;
+  const send = await start(t, { fetchImpl: async (_, options) => {
+    forwarded = JSON.parse(options.body).tools[0].functionDeclarations;
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [
+      { functionCall: { name: 'go_back', args: {} } },
+    ] } }] }) };
+  } });
+  const response = await send();
+  assert.equal(forwarded.length, 1);
+  assert(forwarded[0].parameters.properties.route.enum.includes('/ledger'));
+  assert.deepEqual((await response.json()).candidates[0].content.parts, []);
+  assert.equal((await send(null)).status, 400);
+});

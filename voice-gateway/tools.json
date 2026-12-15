@@ -1,0 +1,350 @@
+[
+  {
+    "name": "navigate_to_screen",
+    "description": "Open an available screen. Optional detail ID only for ledger, groups or accounts.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "route": {
+          "type": "STRING",
+          "enum": [
+            "/voice-search",
+            "/home",
+            "/money",
+            "/entries",
+            "/ledger",
+            "/ledger-activity",
+            "/credit-manager",
+            "/insights",
+            "/accounts",
+            "/cards",
+            "/saved-cards",
+            "/lending",
+            "/planning",
+            "/recurring",
+            "/sip",
+            "/purchases",
+            "/reminders",
+            "/birthdays",
+            "/notifications",
+            "/report",
+            "/monthly-review",
+            "/documents",
+            "/qr",
+            "/qr/make",
+            "/qr/scan",
+            "/qr/invites",
+            "/qr/location",
+            "/loans",
+            "/property",
+            "/rent-due",
+            "/owner-account",
+            "/backup",
+            "/vault",
+            "/vault-hub",
+            "/services",
+            "/tools",
+            "/tools/emi",
+            "/tools/interest",
+            "/tools/gst",
+            "/tools/tax",
+            "/tools/calculator",
+            "/tools/split",
+            "/tools/health",
+            "/tools/age",
+            "/tools/time",
+            "/tools/currency",
+            "/tools/units",
+            "/tools/clocks",
+            "/tools/calendar",
+            "/tools/rent",
+            "/market",
+            "/farm",
+            "/farm/manage",
+            "/farm/labour",
+            "/settings",
+            "/profile",
+            "/activity",
+            "/groups",
+            "/plans"
+          ]
+        },
+        "id": {
+          "type": "STRING"
+        }
+      },
+      "required": [
+        "route"
+      ]
+    }
+  },
+  {
+    "name": "go_back",
+    "description": "Go back one screen.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "search_app",
+    "description": "Search saved record titles on this device or find a service. No saved records are sent to AI.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "query": {
+          "type": "STRING"
+        },
+        "scope": {
+          "type": "STRING",
+          "enum": [
+            "all",
+            "ledger",
+            "entries",
+            "vault",
+            "tools"
+          ]
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "name": "calculate_emi",
+    "description": "Open loan calculator with exact spoken values. principal in INR, rate annual percent, processingFee PERCENT. Never invent an amount, rate, tenure or termUnit.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "principal": {
+          "type": "NUMBER"
+        },
+        "rate": {
+          "type": "NUMBER"
+        },
+        "tenure": {
+          "type": "INTEGER"
+        },
+        "termUnit": {
+          "type": "STRING",
+          "enum": [
+            "months",
+            "years"
+          ]
+        },
+        "product": {
+          "type": "STRING"
+        },
+        "processingFee": {
+          "type": "NUMBER",
+          "description": "Processing fee percent, not INR"
+        },
+        "serviceFees": {
+          "type": "NUMBER"
+        },
+        "otherCharges": {
+          "type": "NUMBER"
+        },
+        "gstOnFees": {
+          "type": "BOOLEAN"
+        }
+      },
+      "required": [
+        "principal",
+        "rate",
+        "tenure",
+        "termUnit"
+      ]
+    }
+  },
+  {
+    "name": "calculate_interest",
+    "description": "Calculate interest. Default to simple unless compound is requested, and preserve the requested compounding frequency.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "principal": {
+          "type": "NUMBER"
+        },
+        "rate": {
+          "type": "NUMBER"
+        },
+        "tenure": {
+          "type": "NUMBER"
+        },
+        "termUnit": {
+          "type": "STRING",
+          "enum": [
+            "months",
+            "years"
+          ]
+        },
+        "compounding": {
+          "type": "STRING",
+          "enum": [
+            "simple",
+            "monthly",
+            "quarterly",
+            "yearly"
+          ]
+        }
+      },
+      "required": [
+        "principal",
+        "rate",
+        "tenure",
+        "termUnit",
+        "compounding"
+      ]
+    }
+  },
+  {
+    "name": "calculate_gst",
+    "description": "Calculate GST, preserving whether tax is added or removed.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "amount": {
+          "type": "NUMBER"
+        },
+        "gstRate": {
+          "type": "NUMBER"
+        },
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "exclusive",
+            "inclusive"
+          ]
+        }
+      },
+      "required": [
+        "amount",
+        "gstRate",
+        "mode"
+      ]
+    }
+  },
+  {
+    "name": "calculate_expression",
+    "description": "Evaluate an arithmetic/scientific expression.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "expression": {
+          "type": "STRING"
+        },
+        "scientific": {
+          "type": "BOOLEAN"
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    }
+  },
+  {
+    "name": "split_bill",
+    "description": "Prepare a split bill for review, without saving.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "amount": {
+          "type": "NUMBER"
+        },
+        "people": {
+          "type": "INTEGER"
+        },
+        "tipPercent": {
+          "type": "NUMBER"
+        },
+        "title": {
+          "type": "STRING"
+        }
+      },
+      "required": [
+        "amount",
+        "people"
+      ]
+    }
+  },
+  {
+    "name": "calculate_age",
+    "description": "Calculate age from a strict YYYY-MM-DD birthDate, optional targetDate and HH:mm birthTime.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "birthDate": {
+          "type": "STRING"
+        },
+        "targetDate": {
+          "type": "STRING"
+        },
+        "birthTime": {
+          "type": "STRING"
+        }
+      },
+      "required": [
+        "birthDate"
+      ]
+    }
+  },
+  {
+    "name": "calculate_rent",
+    "description": "Calculate rent over a duration; increase and deposit default to zero if not stated.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "monthlyRent": {
+          "type": "NUMBER"
+        },
+        "annualIncreasePercent": {
+          "type": "NUMBER"
+        },
+        "tenure": {
+          "type": "INTEGER"
+        },
+        "termUnit": {
+          "type": "STRING",
+          "enum": [
+            "months",
+            "years"
+          ]
+        },
+        "deposit": {
+          "type": "NUMBER"
+        },
+        "startDate": {
+          "type": "STRING"
+        }
+      },
+      "required": [
+        "monthlyRent",
+        "tenure",
+        "termUnit"
+      ]
+    }
+  },
+  {
+    "name": "open_vault",
+    "description": "Open passwords and notes, optionally search by TITLE. Never extract or accept passwords.",
+    "parameters": {
+      "type": "OBJECT",
+      "properties": {
+        "query": {
+          "type": "STRING"
+        },
+        "filter": {
+          "type": "STRING",
+          "enum": [
+            "password",
+            "note"
+          ]
+        }
+      },
+      "required": []
+    }
+  }
+]
