@@ -230,4 +230,20 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     },
   );
+  testWidgets('a successful system prompt waits for the activity to resume', (
+    tester,
+  ) async {
+    auth.pending = Completer<bool>();
+    final result = BiometricLock.authenticate(reason: 'test');
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    auth.pending!.complete(true);
+    var finished = false;
+    result.then((_) => finished = true);
+    await tester.pump();
+    expect(finished, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(await result, isTrue);
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -59,7 +61,7 @@ class BiometricLock {
         localizedReason: reason,
         biometricOnly: true,
       );
-      return verified && !session.leftApp;
+      return verified && await session.waitForResume();
     } catch (_) {
       return false;
     } finally {
@@ -70,11 +72,33 @@ class BiometricLock {
 
 class _BiometricSession extends WidgetsBindingObserver {
   bool leftApp = false;
+  Completer<bool>? _resumed;
+
+  Future<bool> waitForResume() async {
+    if (leftApp) return false;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) return true;
+    if (state != AppLifecycleState.inactive) return false;
+    // Android can finish its biometric Future just before dismissing the system
+    // prompt and resuming this activity. Keep the protected page hidden meanwhile.
+    _resumed = Completer<bool>();
+    return _resumed!.future.timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => false,
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.detached)
+        state == AppLifecycleState.detached) {
       leftApp = true;
+      if (_resumed != null && !_resumed!.isCompleted) _resumed!.complete(false);
+    } else if (state == AppLifecycleState.resumed &&
+        _resumed != null &&
+        !_resumed!.isCompleted) {
+      _resumed!.complete(!leftApp);
+    }
   }
 }
