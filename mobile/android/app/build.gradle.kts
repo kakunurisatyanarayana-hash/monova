@@ -8,6 +8,7 @@ plugins {
 val monovaAbis = providers.environmentVariable("MONOVA_ANDROID_ABI").orElse("arm64-v8a,armeabi-v7a").get()
     .split(",").map { it.trim() }
 require(monovaAbis.isNotEmpty() && monovaAbis.all { it in setOf("arm64-v8a", "armeabi-v7a", "x86_64") }) { "Unsupported MONOVA Android ABI" }
+val monovaVoiceTestApp = System.getenv("MONOVA_VOICE_TEST_APP") == "true"
 val monovaSplitPerAbi = project.findProperty("split-per-abi")?.toString()?.toBoolean() ?: false
 
 android {
@@ -49,6 +50,11 @@ android {
     // The release key is read from environment variables, which the GitHub workflow sets from its secrets.
     // Release tasks refuse to run without the permanent key unless explicitly building a local test APK.
     signingConfigs {
+        if (monovaVoiceTestApp) {
+            getByName("debug") {
+                storeFile = file(System.getenv("MONOVA_TEST_KEYSTORE") ?: "${System.getenv("ANDROID_USER_HOME")}/debug.keystore")
+            }
+        }
         create("release") {
             val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
             if (keystorePath != null) {
@@ -69,6 +75,7 @@ android {
     }
 
     buildTypes {
+        debug { if (monovaVoiceTestApp) applicationIdSuffix = ".voicetest" }
         release {
             signingConfig = if (System.getenv("ANDROID_KEYSTORE_PATH") != null) {
                 signingConfigs.getByName("release")
@@ -110,7 +117,7 @@ dependencies {
 
 // Firebase: the Google services plugin reads google-services.json. It is applied only when that file is present,
 // so builds without it (the offline app) still work. The file is not stored in the repository; see firebase/SETUP.md.
-if (file("google-services.json").exists()) {
+if (file("google-services.json").exists() && !monovaVoiceTestApp) {
     apply(plugin = "com.google.gms.google-services")
     // Crash reports go to the Firebase project above. Crash data contains no saved records.
     apply(plugin = "com.google.firebase.crashlytics")

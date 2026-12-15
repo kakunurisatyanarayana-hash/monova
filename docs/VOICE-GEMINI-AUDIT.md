@@ -1,0 +1,48 @@
+# Integrated Gemini voice actions
+
+The reviewed Gemini resolver is now integrated into the latest voice sheet. No files from the older security module are included. The existing microphone, local financial parser, preview/Confirm flow, language selector and TTS remain the entry point. There is no second mic overlay.
+
+## Behavior
+
+- Local financial entries continue through their existing reviewed planner. Gemini resolves complex calculator requests and unrecognized utility commands only after the user enables online help.
+- Tool output is validated against the current route catalogue, required fields, numeric bounds, dates and supported enums. A Gemini reply never navigates, saves data or speaks by itself.
+- The voice sheet previews extracted values. Confirm closes the modal and dispatches once using the captured GoRouter, forwarding every parameter to the current calculator screens. Errors never claim a save succeeded.
+- EMI, interest, GST, arithmetic, splitting, age and rent receive their spoken parameters. Zero interest is retained. Interest supports months/years and monthly/quarterly/yearly compounding. Unspoken loan fees and rent increases default to zero.
+- Search reads saved customer/supplier names, entry titles, vault titles and service labels on the device. Stored records and passwords are not sent to Gemini. Private credential commands are directed to the local editor.
+- Cancellation/disposal blocks late results. TTS failures do not block actions. Native speech input uses the latest existing voice session safeguards.
+
+## Cloud security and setup
+
+`String.fromEnvironment('GEMINI_API_KEY')` remains supported for private debug development. It is disabled for release builds. Neither APK nor web release CI receives a private Gemini key.
+
+Release builds read the public `VOICE_ACTION_ENDPOINT`, supplied through repository variable `MONOVA_VOICE_API_URL`. It must be HTTPS and requires the signed-in user's Firebase ID token. Online help is off by default. Until a server is deployed/configured, local voice remains available and complex calculator requests explain that online help is unavailable instead of opening default values.
+
+The authenticated gateway, Dockerfile, dependency lock and deployment instructions are prepared in [voice-gateway](../voice-gateway/README.md). The owner confirmed there is no endpoint yet and requested server preparation. No public server was deployed. The key remains outside release artifacts.
+
+## Validation
+
+- 183 voice regression tests passed, including three English/Hindi/Telugu transcript → Gemini fixture → preview → Confirm → actual GST UI cases.
+- Five gateway tests passed: Firebase identity checks, function output, unsupported input, limits and sanitized errors.
+- A direct live Gemini credential check returned HTTP 200 and the expected navigation tool for synthetic input.
+- Local Android build encountered a missing NDK 28.2.13676358 on D:. Android APK builds use the existing GitHub runner toolchain.
+- Android instrumentation uses a separate `.voicetest` debug application ID, preserving the installed app and records. Emulator result will be recorded after downloading the CI-built test APK.
+- Automatic approval review blocked starting a local relay, returning only “blocked by policy.” No relay was started. A live cloud round trip from the emulator remains unverified until the authenticated HTTPS endpoint is deployed. Device fixtures and native recognition initialization are reported separately.
+
+## Device command matrix
+
+JSON below is the resolver's action contract. Cloud rows are fixture expectations; live model output must still pass validation and user confirmation.
+
+| Command | Expected JSON | Behavior |
+|---|---|---|
+| open backup | `{"name":"navigate_to_screen","args":{"route":"/backup"}}` | Open Backup locally. |
+| సెట్టింగ్స్ తెరువు | `{"name":"navigate_to_screen","args":{"route":"/settings"}}` | Open Settings locally. |
+| बैकअप खोलो | `{"name":"navigate_to_screen","args":{"route":"/backup"}}` | Open Backup locally. |
+| dinner 1200 ni 4 people ki split cheyyi | `{"name":"split_bill","args":{"amount":1200,"people":4}}` | Review; Confirm opens split form. Nothing saved. |
+| EMI 500000 at 10 for 24 months | `{"name":"calculate_emi","args":{"principal":500000,"rate":10,"tenure":24,"termUnit":"months"}}` | Review exact values; Confirm opens EMI, with unspoken fees zero. |
+| 5000 మీద 0 సాధారణ వడ్డీ 2 సంవత్సరాలు | `{"name":"calculate_interest","args":{"principal":5000,"rate":0,"tenure":2,"termUnit":"years","compounding":"simple"}}` | Review; interest remains zero. |
+| 1000 पर 18 प्रतिशत जीएसटी जोड़ो | `{"name":"calculate_gst","args":{"amount":1000,"gstRate":18,"mode":"exclusive"}}` | Review; Confirm shows total ₹1,180. |
+| search invoice 123 | `{"name":"search_app","args":{"query":"invoice 123","scope":"all"}}` | Review; Confirm opens local search results. |
+| cashback, cloud disabled | `{"type":"unknown"}` | Stay on screen; never trigger Back. |
+| EMI with parameters, offline/unconfigured | `{"type":"unknown"}` | Explain online help is unavailable; no default calculator navigation/save. |
+
+Offline intent parsing is independent of offline speech recognition. The latter depends on Android's installed speech service and language packs. The emulator tests inject recognized transcripts and initialize the native engine; they do not certify acoustic transcription accuracy.

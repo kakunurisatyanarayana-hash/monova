@@ -11,7 +11,8 @@ const calcHistoryKey = 'monova.calcHistory';
 
 /// Full calculator: basic and scientific keypads, memory, history, degree/radian modes.
 class CalculatorScreen extends StatefulWidget {
-  const CalculatorScreen({super.key});
+  const CalculatorScreen({super.key, this.initialParams});
+  final Map<String, dynamic>? initialParams;
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -29,20 +30,46 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   final List<({String expr, String result})> _history = [];
 
   @override
+  void didUpdateWidget(covariant CalculatorScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialParams != oldWidget.initialParams &&
+        widget.initialParams != null) {
+      _applyInitialParams(widget.initialParams);
+    }
+  }
+
+  void _applyInitialParams(Map<String, dynamic>? p) {
+    if (p == null) return;
+    if (p['scientific'] is bool) _scientific = p['scientific'] as bool;
+    if (p['expression'] is String) {
+      _expression = p['expression'];
+      _error = false;
+      _evaluate();
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
+    _applyInitialParams(widget.initialParams);
     LocalStore.open().then((store) {
       if (!mounted) return;
       _store = store;
       final saved = store.readList(calcHistoryKey);
       setState(() {
-        _history.addAll(saved.map((e) => (expr: '${e['expr']}', result: '${e['result']}')));
+        for (final e in saved) {
+          final item = (expr: '${e['expr']}', result: '${e['result']}');
+          if (!_history.contains(item)) _history.add(item);
+        }
       });
+      if (widget.initialParams?['expression'] != null) _saveHistory();
     });
   }
 
   Future<void> _saveHistory() async {
-    await _store?.writeList(calcHistoryKey, [for (final h in _history) {'expr': h.expr, 'result': h.result}]);
+    await _store?.writeList(calcHistoryKey, [
+      for (final h in _history) {'expr': h.expr, 'result': h.result},
+    ]);
   }
 
   void _press(String key) {
@@ -72,7 +99,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _engine.degrees = key == 'DEG';
         return;
       }
-      if (_justEvaluated && RegExp(r'^[0-9.(πe]|sin|cos|tan|log|ln|√|cbrt|asin|acos|atan|abs|exp$').hasMatch(key)) {
+      if (_justEvaluated &&
+          RegExp(
+            r'^[0-9.(πe]|sin|cos|tan|log|ln|√|cbrt|asin|acos|atan|abs|exp$',
+          ).hasMatch(key)) {
         _expression = '';
       }
       _justEvaluated = false;
@@ -82,17 +112,27 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   String _insertText(String key) => switch (key) {
-        '×' => '*',
-        '÷' => '/',
-        '−' => '-',
-        'π' => 'pi',
-        '√' => 'sqrt(',
-        'sin' || 'cos' || 'tan' || 'asin' || 'acos' || 'atan' || 'log' || 'ln' || 'cbrt' || 'abs' || 'exp' => '$key(',
-        'x²' => '^2',
-        'xʸ' => '^',
-        'x!' => '!',
-        _ => key,
-      };
+    '×' => '*',
+    '÷' => '/',
+    '−' => '-',
+    'π' => 'pi',
+    '√' => 'sqrt(',
+    'sin' ||
+    'cos' ||
+    'tan' ||
+    'asin' ||
+    'acos' ||
+    'atan' ||
+    'log' ||
+    'ln' ||
+    'cbrt' ||
+    'abs' ||
+    'exp' => '$key(',
+    'x²' => '^2',
+    'xʸ' => '^',
+    'x!' => '!',
+    _ => key,
+  };
 
   void _livePreview() {
     try {
@@ -157,92 +197,159 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       appBar: AppBar(
         title: Text(tr('fin_calc_title')),
         actions: [
-          IconButton(tooltip: tr('fin_calc_history'), icon: const Icon(Icons.history_rounded), onPressed: _showHistory),
+          IconButton(
+            tooltip: tr('fin_calc_history'),
+            icon: const Icon(Icons.history_rounded),
+            onPressed: _showHistory,
+          ),
         ],
       ),
       body: Stack(
         children: [
           Positioned.fill(child: AmbientBackground(colors: c)),
           SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Row(children: [
-                        if (_memory != 0) Text('M', style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w800)),
-                        const SizedBox(width: 8),
-                        Text(_scientific ? (_engine.degrees ? 'DEG' : 'RAD') : '', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
-                      ]),
-                      Text(_scientific ? tr('fin_calc_scientific') : tr('fin_calc_basic'), style: TextStyle(color: c.muted)),
-                    ]),
-                    const Spacer(),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(_expression.isEmpty ? ' ' : _expression, style: TextStyle(color: c.muted, fontSize: 20)),
-                    ),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        _result,
-                        style: TextStyle(color: _error ? c.expense : c.ink, fontSize: _error ? 20 : 48, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(children: [
-                for (final m in ['MC', 'MR', 'M+', 'M-'])
-                  Expanded(child: TextButton(onPressed: () => _memoryOp(m), child: Text(m, style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700)))),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-              child: SegmentedButton<bool>(
-                segments: [ButtonSegment(value: false, label: Text(tr('fin_calc_basic'))), ButtonSegment(value: true, label: Text(tr('fin_calc_scientific')))],
-                selected: {_scientific},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => setState(() => _scientific = s.first),
-              ),
-            ),
-            if (_scientific)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                child: Row(children: [
-                  Expanded(
-                    child: SegmentedButton<String>(
-                      segments: const [ButtonSegment(value: 'DEG', label: Text('DEG')), ButtonSegment(value: 'RAD', label: Text('RAD'))],
-                      selected: {_engine.degrees ? 'DEG' : 'RAD'},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (s) => setState(() => _engine.degrees = s.first == 'DEG'),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                if (_memory != 0)
+                                  Text(
+                                    'M',
+                                    style: TextStyle(
+                                      color: c.accentStart,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _scientific
+                                      ? (_engine.degrees ? 'DEG' : 'RAD')
+                                      : '',
+                                  style: TextStyle(
+                                    color: c.muted,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              _scientific
+                                  ? tr('fin_calc_scientific')
+                                  : tr('fin_calc_basic'),
+                              style: TextStyle(color: c.muted),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            _expression.isEmpty ? ' ' : _expression,
+                            style: TextStyle(color: c.muted, fontSize: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            _result,
+                            style: TextStyle(
+                              color: _error ? c.expense : c.ink,
+                              fontSize: _error ? 20 : 48,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ]),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                children: [
-                  if (_scientific)
-                    for (final row in scientific) _keyRow(row, c, science: true),
-                  for (final row in basic) _keyRow(row, c),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      for (final m in ['MC', 'MR', 'M+', 'M-'])
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => _memoryOp(m),
+                            child: Text(
+                              m,
+                              style: TextStyle(
+                                color: c.accentStart,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                  child: SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(tr('fin_calc_basic')),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(tr('fin_calc_scientific')),
+                      ),
+                    ],
+                    selected: {_scientific},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) =>
+                        setState(() => _scientific = s.first),
+                  ),
+                ),
+                if (_scientific)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment(value: 'DEG', label: Text('DEG')),
+                              ButtonSegment(value: 'RAD', label: Text('RAD')),
+                            ],
+                            selected: {_engine.degrees ? 'DEG' : 'RAD'},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (s) => setState(
+                              () => _engine.degrees = s.first == 'DEG',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    children: [
+                      if (_scientific)
+                        for (final row in scientific)
+                          _keyRow(row, c, science: true),
+                      for (final row in basic) _keyRow(row, c),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
         ],
       ),
     );
@@ -286,14 +393,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: _history.isEmpty
-            ? Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr('fin_calc_none'))))
+            ? Padding(
+                padding: const EdgeInsets.all(32),
+                child: Center(child: Text(tr('fin_calc_none'))),
+              )
             : ListView(
                 shrinkWrap: true,
                 children: [
                   for (final h in _history)
                     ListTile(
                       title: Text(h.expr),
-                      trailing: Text('= ${h.result}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      trailing: Text(
+                        '= ${h.result}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
                       onTap: () {
                         setState(() {
                           _expression = h.result;
@@ -313,7 +426,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 enum _KeyKind { number, operator, function, primary, danger }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.colors, required this.kind, required this.onTap});
+  const _Key({
+    required this.label,
+    required this.colors,
+    required this.kind,
+    required this.onTap,
+  });
 
   final String label;
   final MonovaColors colors;
@@ -343,7 +461,11 @@ class _Key extends StatelessWidget {
           gradient: kind == _KeyKind.primary ? colors.hero : null,
           color: bg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: kind == _KeyKind.primary ? Colors.transparent : colors.border),
+          border: Border.all(
+            color: kind == _KeyKind.primary
+                ? Colors.transparent
+                : colors.border,
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -351,7 +473,14 @@ class _Key extends StatelessWidget {
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label, style: TextStyle(color: fg, fontSize: kind == _KeyKind.function ? 15 : 20, fontWeight: FontWeight.w700)),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: kind == _KeyKind.function ? 15 : 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
@@ -359,4 +488,3 @@ class _Key extends StatelessWidget {
     );
   }
 }
-

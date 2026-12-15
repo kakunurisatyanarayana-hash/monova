@@ -17,6 +17,9 @@ import '../../core/voice/llm_command.dart';
 import '../../core/voice/voice_actions.dart';
 import '../../core/voice/voice_input.dart';
 import '../../core/voice/voice_speak.dart';
+import '../../core/local_store.dart';
+import '../../services/voice_action_service.dart' as gemini;
+import '../../services/app_action_registry.dart';
 
 /// Opens the assistant from any screen. One microphone button, a text box as the fallback, then a preview.
 /// Nothing is saved until the user presses Confirm on the preview.
@@ -42,9 +45,11 @@ class VoiceSheet extends StatefulWidget {
     this.today,
     this.model = const NoAssistantModel(),
     this.speaker,
+    this.geminiService,
   });
 
   final VoiceInput input;
+  final gemini.VoiceActionService? geminiService;
 
   /// The language model that reads sentences, when one is attached. The rules are used otherwise.
   final AssistantModel model;
@@ -74,6 +79,9 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
   String? _notice;
   String? _saved;
   VoicePlan? _plan;
+  late final _gemini = widget.geminiService ?? gemini.VoiceActionService();
+  gemini.VoiceAction? _toolAction;
+  bool _onlineHelp = false;
 
   late final VoiceSpeaker _speaker = widget.speaker ?? VoiceSpeaker();
   bool _readAloud = VoiceSpeaker.enabled;
@@ -108,6 +116,17 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     if (!widget.input.supported) {
       _notice = kIsWeb ? tr('voice_no_mic_web') : tr('voice_no_speech');
     }
+    LocalStore.open()
+        .then((store) {
+          if (mounted)
+            setState(
+              () => _onlineHelp =
+                  store.readFlag('monova.voice.cloudConsent') ?? false,
+            );
+        })
+        .catchError(
+          (Object error) => voiceFailure('online voice preference', error),
+        );
     VoiceSpeaker.loadPreference().then((_) {
       if (mounted) setState(() => _readAloud = VoiceSpeaker.enabled);
     });
@@ -119,7 +138,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     try {
       locales = await widget.input.locales();
     } catch (error) {
-      voiceFailure('speech languages',error);
+      voiceFailure('speech languages', error);
       locales = [];
     }
     if (!mounted) return;
@@ -163,6 +182,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _capture++;
+    unawaited(_gemini.dispose());
     _text.dispose();
     unawaited(_stopInput());
     // The navigation reply belongs to the destination, so closing the sheet
@@ -176,6 +196,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     _capture++;
     setState(() {
       _plan = null;
+      _toolAction = null;
       _saved = null;
       _notice = null;
       _listening = false;
@@ -199,6 +220,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       _listening = true;
       _notice = tr('voice_listening_hint');
       _plan = null;
+      _toolAction = null;
       _saved = null;
     });
     try {
@@ -252,6 +274,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       _notice = null;
       _saved = null;
       _plan = null;
+      _toolAction = null;
       _listening = false;
       _capture++;
     });
@@ -262,6 +285,80 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final navigator = Navigator.of(context);
       final farm = widget.farm ?? FarmStore();
       final today = widget.today ?? DateTime.now();
+      final capture = _capture;
+      final local = parseVoice(said, today: today);
+      final wantsCalculator =
+          RegExp(
+            r'emi|gst|split|calculate|calculator|వడ్డీ|జీఎస్టీ|లెక్క|ब्याज|गणना|जीएसटी',
+            caseSensitive: false,
+          ).hasMatch(said) &&
+          RegExp(r'[0-9\u0966-\u096f\u0c66-\u0c6f]').hasMatch(said);
+      final utility = _gemini.parseIntent(said, localeId: _language);
+      final special =
+          utility.type == gemini.VoiceActionType.search ||
+          utility.type == gemini.VoiceActionType.back;
+      if (!hasInvalidVoiceNumbers(said) &&
+          (wantsCalculator || special || local.action == VoiceAction.unknown)) {
+        gemini.VoiceAction action;
+        if (special) {
+          action = utility;
+        } else if (_onlineHelp && _gemini.cloudConfigured) {
+          action = await _gemini.processTranscript(said, localeId: _language);
+        } else if (!wantsCalculator &&
+            utility.type != gemini.VoiceActionType.unknown) {
+          action = utility;
+        } else {
+          action = gemini.VoiceAction(
+            type: gemini.VoiceActionType.unknown,
+            rawText: said,
+            confirmationMessage: wantsCalculator
+                ? (_gemini.cloudConfigured
+                      ? 'Enable online help below to understand calculator details. You can still enter them manually.'
+                      : 'Online help is unavailable in this build. Please enter calculator details manually.')
+                : null,
+          );
+        }
+        if (!mounted || capture != _capture) {
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
+        if (action.type != gemini.VoiceActionType.unknown) {
+          final json = action.toJson();
+          final name = json['name'] as String;
+          final args = Map<String, dynamic>.from(json['args'] as Map);
+          final error = AppActionRegistry.validateAction(name, args);
+          if (error != null) {
+            setState(() {
+              _busy = false;
+              _plan = VoicePlan(problem: error);
+            });
+            return;
+          }
+          setState(() {
+            _busy = false;
+            _toolAction = action;
+            _plan = VoicePlan(
+              preview: [
+                action.confirmationMessage ?? 'Review this command',
+                ...args.entries.map((entry) => '${entry.key}: ${entry.value}'),
+              ],
+              commit: () async => null,
+            );
+          });
+          return;
+        }
+        if (wantsCalculator ||
+            (_onlineHelp && action.confirmationMessage != null)) {
+          setState(() {
+            _busy = false;
+            _plan = VoicePlan(
+              problem:
+                  action.confirmationMessage ?? 'Please try another command.',
+            );
+          });
+          return;
+        }
+      }
       final command = await understandVoice(
         said,
         today: today,
@@ -291,8 +388,10 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         final readAloud = _readAloud;
         final language = currentLang.code;
         _navigating = ModalRoute.of(context) is PopupRoute;
-        if (_navigating) navigator.pop();
-        else setState(() => _busy=false);
+        if (_navigating)
+          navigator.pop();
+        else
+          setState(() => _busy = false);
         unawaited(router.push(plan.route!));
         if (readAloud && plan.answer != null) {
           unawaited(
@@ -320,6 +419,48 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
   }
 
   Future<void> _confirm() async {
+    final tool = _toolAction;
+    if (tool != null && !_busy) {
+      setState(() => _busy = true);
+      try {
+        final json = tool.toJson();
+        final router = GoRouter.of(context);
+        final name = json['name'] as String;
+        final args = Map<String, dynamic>.from(json['args'] as Map);
+        // Validate before dismissing the preview. Capture the router, never use a disposed modal context.
+        AppActionRegistry.destination(name, args);
+        final speaker = _speaker, readAloud = _readAloud;
+        final lang = currentLang.code;
+        _toolAction = null;
+        _navigating = ModalRoute.of(context) is PopupRoute;
+        if (_navigating) Navigator.of(context).pop();
+        final result = AppActionRegistry.executeRouter(router, name, args);
+        if (!_navigating && mounted)
+          setState(() {
+            _busy = false;
+            _plan = null;
+            _saved = result.message;
+          });
+        if (result.success && readAloud) {
+          unawaited(
+            speaker
+                .speak(
+                  tool.confirmationMessage ?? result.message,
+                  langCode: lang,
+                )
+                .catchError((Object e) => voiceFailure('tool reply', e)),
+          );
+        }
+      } catch (error) {
+        voiceFailure('voice tool execution', error);
+        if (mounted)
+          setState(() {
+            _busy = false;
+            _notice = tr('voice_check_failed');
+          });
+      }
+      return;
+    }
     final plan = _plan;
     final commit = plan?.commit;
     if (commit == null || _busy) return;
@@ -328,7 +469,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     try {
       problem = await commit();
     } catch (error) {
-      voiceFailure('confirmed save',error);
+      voiceFailure('confirmed save', error);
       problem = tr('voice_save_failed');
     }
     if (!mounted) return;
@@ -344,6 +485,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     setState(() {
       _busy = false;
       _plan = null;
+      _toolAction = null;
       _text.clear();
       _saved = confirmation;
     });
@@ -450,6 +592,43 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               onPressed: _busy ? null : _check,
               child: Text(tr(_busy ? 'lock_checking' : 'voice_check')),
             ),
+            if (_gemini.cloudConfigured)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  currentLang.code == 'te'
+                      ? 'ఆన్‌లైన్ వాయిస్ సహాయం'
+                      : currentLang.code == 'hi'
+                      ? 'ऑनलाइन वॉइस सहायता'
+                      : 'Online voice help',
+                ),
+                subtitle: Text(
+                  currentLang.code == 'te'
+                      ? 'క్లిష్టమైన ఆదేశాన్ని అర్థం చేసుకోవడానికి Google కు పంపుతుంది.'
+                      : currentLang.code == 'hi'
+                      ? 'जटिल आदेश समझने के लिए Google को भेजें।'
+                      : 'Send complex commands to Google to understand them.',
+                ),
+                value: _onlineHelp,
+                onChanged: _busy
+                    ? null
+                    : (value) async {
+                        setState(() => _onlineHelp = value);
+                        try {
+                          await (await LocalStore.open()).writeFlag(
+                            'monova.voice.cloudConsent',
+                            value,
+                          );
+                        } catch (error) {
+                          voiceFailure('online voice preference save', error);
+                          if (mounted)
+                            setState(() {
+                              _onlineHelp = !value;
+                              _notice = tr('voice_save_failed');
+                            });
+                        }
+                      },
+              ),
             if (_notice != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -476,7 +655,10 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                 plan: plan,
                 busy: _busy,
                 onConfirm: _confirm,
-                onEdit: () => setState(() => _plan = null),
+                onEdit: () => setState(() {
+                  _plan = null;
+                  _toolAction = null;
+                }),
                 onReadAgain: () => _speaker.speak(
                   plan.answer ?? '',
                   langCode: currentLang.code,

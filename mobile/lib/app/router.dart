@@ -1,3 +1,5 @@
+import '../features/voice/voice_search_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +72,9 @@ import '../state/providers.dart';
 /// Pages that are forms or calculators read best at a fixed width, centred, on wide screens.
 Widget _form(Widget child) => PageWidth(maxWidth: 760, child: child);
 
+Map<String, dynamic>? _voiceParams(GoRouterState state) =>
+    state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : null;
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Read, not watch: watching would rebuild the whole router on every session change and send people back to the start.
   return GoRouter(
@@ -132,6 +137,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),
         routes: [
+          GoRoute(
+            path: '/voice-search',
+            builder: (_, s) => VoiceSearchScreen(
+              query: s.uri.queryParameters['q'] ?? '',
+              scope: s.uri.queryParameters['scope'] ?? 'all',
+              filter: s.uri.queryParameters['filter'],
+            ),
+          ),
           GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           GoRoute(
             path: '/activity',
@@ -214,7 +227,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => LedgerAccountScreen(id: s.pathParameters['id']!),
           ),
           GoRoute(path: '/entries', builder: (_, __) => const EntriesScreen()),
-          GoRoute(path: '/quick-add', builder: (_, __) => const QuickAddScreen()),
+          GoRoute(
+            path: '/quick-add',
+            builder: (_, __) => const QuickAddScreen(),
+          ),
           GoRoute(
             path: '/monthly-review',
             builder: (_, __) => const MonthlyReviewScreen(),
@@ -228,7 +244,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/reminders',
             builder: (_, __) => const RemindersScreen(),
           ),
-          GoRoute(path: '/birthdays', builder: (_, __) => const BirthdaysScreen()),
+          GoRoute(
+            path: '/birthdays',
+            builder: (_, __) => const BirthdaysScreen(),
+          ),
           GoRoute(path: '/plans', builder: (_, __) => const PlansScreen()),
           GoRoute(path: '/report', builder: (_, __) => const ReportScreen()),
           GoRoute(
@@ -323,15 +342,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/tools', builder: (_, __) => const ToolsScreen()),
           GoRoute(
             path: '/tools/emi',
-            builder: (_, __) => _form(const LoanCalculatorScreen()),
+            builder: (_, s) =>
+                _form(LoanCalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/tools/interest',
-            builder: (_, __) => _form(const InterestCalculatorScreen()),
+            builder: (_, s) =>
+                _form(InterestCalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/tools/gst',
-            builder: (_, __) => _form(const GstCalculatorScreen()),
+            builder: (_, s) =>
+                _form(GstCalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/tools/tax',
@@ -343,11 +365,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/tools/calculator',
-            builder: (_, __) => _form(const CalculatorScreen()),
+            builder: (_, s) =>
+                _form(CalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/tools/split',
-            builder: (_, __) => _form(const SplitCalculatorScreen()),
+            builder: (_, s) =>
+                _form(SplitCalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/farm',
@@ -367,7 +391,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/tools/age',
-            builder: (_, __) => _form(const AgeCalculatorScreen()),
+            builder: (_, s) =>
+                _form(AgeCalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/tools/time',
@@ -391,7 +416,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/tools/rent',
-            builder: (_, __) => _form(const RentCalculatorScreen()),
+            builder: (_, s) =>
+                _form(RentCalculatorScreen(initialParams: _voiceParams(s))),
           ),
           GoRoute(
             path: '/settings',

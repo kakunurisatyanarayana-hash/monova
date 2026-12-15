@@ -16,6 +16,9 @@ on:
         type: boolean
         default: false
 
+env:
+  MONOVA_VOICE_API_URL: ${{ vars.MONOVA_VOICE_API_URL }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -37,6 +40,10 @@ jobs:
 
       - name: Fetch packages
         run: flutter pub get
+
+      - name: Test authenticated Gemini gateway
+        working-directory: voice-gateway
+        run: node --test server.test.js
 
       - name: Run unit tests
         run: flutter test
@@ -73,7 +80,7 @@ jobs:
           FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
           FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
           FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
-        run: flutter build web --release --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_WEB_CLIENT_ID=$MONOVA_GOOGLE_WEB_CLIENT_ID --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
+        run: flutter build web --release --dart-define=MONOVA_OFFLINE=true --dart-define=VOICE_ACTION_ENDPOINT="$MONOVA_VOICE_API_URL" --dart-define=MONOVA_GOOGLE_WEB_CLIENT_ID=$MONOVA_GOOGLE_WEB_CLIENT_ID --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID
 
       - name: Upload web app
         uses: actions/upload-artifact@v4
@@ -203,7 +210,7 @@ jobs:
             split_args=(--split-per-abi)
           fi
           for attempt in 1 2 3; do
-            flutter build apk --release --build-number="$MONOVA_VERSION_CODE" --target-platform "$target_platform" "${split_args[@]}" --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID && exit 0
+            flutter build apk --release --build-number="$MONOVA_VERSION_CODE" --target-platform "$target_platform" "${split_args[@]}" --dart-define=MONOVA_OFFLINE=true --dart-define=VOICE_ACTION_ENDPOINT="$MONOVA_VOICE_API_URL" --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID && exit 0
             echo "Attempt $attempt failed. Waiting before trying again."
             sleep $((attempt * 60))
           done
@@ -256,7 +263,7 @@ jobs:
             export MONOVA_GOOGLE_SERVER_CLIENT_ID="$GOOGLE_CONFIG_WEB_CLIENT_ID"
           fi
           for attempt in 1 2 3; do
-            flutter build appbundle --release --build-number="$MONOVA_VERSION_CODE" --target-platform android-arm,android-arm64 --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID && exit 0
+            flutter build appbundle --release --build-number="$MONOVA_VERSION_CODE" --target-platform android-arm,android-arm64 --dart-define=MONOVA_OFFLINE=true --dart-define=VOICE_ACTION_ENDPOINT="$MONOVA_VOICE_API_URL" --dart-define=MONOVA_GOOGLE_SERVER_CLIENT_ID=$MONOVA_GOOGLE_SERVER_CLIENT_ID --dart-define=BUILD_REF=${{ github.ref_name }} --dart-define=BUILD_COMMIT=${{ github.sha }} --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID --dart-define=FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN --dart-define=FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID --dart-define=FIREBASE_WEB_APP_ID=$FIREBASE_WEB_APP_ID && exit 0
             echo "Attempt $attempt failed. Waiting before trying again."
             sleep $((attempt * 60))
           done
@@ -270,3 +277,39 @@ jobs:
           path: mobile/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
+
+  voice_android_test_apk:
+    if: ${{ inputs.emulator_apk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MONOVA_VOICE_TEST_APP: 'true'
+      MONOVA_ANDROID_ABI: x86_64
+      MONOVA_TEST_KEYSTORE: ${{ runner.temp }}/voice-debug.keystore
+      ANDROID_USER_HOME: ${{ runner.temp }}/android-voice-user
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Prepare isolated debug signing on the runner
+        run: |
+          mkdir -p "$ANDROID_USER_HOME"
+          keytool -genkeypair -keystore "$MONOVA_TEST_KEYSTORE" -storepass android -keypass android -alias AndroidDebugKey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+      - run: flutter pub get
+      - name: Build isolated voice instrumentation app (no private AI key)
+        run: flutter build apk --debug --target=integration_test/voice_commands_test.dart --target-platform=android-x64 --dart-define=MONOVA_OFFLINE=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monova-voice-test-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14

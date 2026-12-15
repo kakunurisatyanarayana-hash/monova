@@ -1,0 +1,162 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/core/voice/voice_input.dart';
+import 'package:monova_app/core/voice/voice_speak.dart';
+import 'package:monova_app/features/tools/gst_calculator_screen.dart';
+import 'package:monova_app/features/voice/voice_sheet.dart';
+import 'package:monova_app/services/voice_action_service.dart';
+
+class TestVoiceInput implements VoiceInput {
+  void Function(String, bool)? emit;
+  @override
+  bool get supported => true;
+  @override
+  Future<bool> init() async => true;
+  @override
+  Future<List<String>> locales() async => ['en-IN', 'hi-IN', 'te-IN'];
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> listen({
+    required String localeId,
+    required void Function(String, bool) onText,
+    required void Function(String) onError,
+  }) async {
+    emit = onText;
+  }
+}
+
+class TestVoiceSpeaker extends VoiceSpeaker {
+  final replies = <String>[];
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> speak(String text, {String langCode = 'en'}) async {
+    replies.add(text);
+  }
+}
+
+/// Reused by the Android instrumentation test. Real speech input is checked separately.
+void geminiVoiceIntegrationTests() {
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'monova.voice.cloudConsent': true,
+    }),
+  );
+  for (final phrase in [
+    '1000 at 18 percent GST exclusive',
+    '1000 पर 18 प्रतिशत जीएसटी जोड़ो',
+    '1000 మీద 18 జీఎస్టీ లెక్కించు',
+  ]) {
+    testWidgets('speech → Gemini → review → Confirm → GST: $phrase', (
+      tester,
+    ) async {
+      final input = TestVoiceInput();
+      final speaker = TestVoiceSpeaker();
+      var requests = 0;
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (request, handler) {
+              requests++;
+              handler.resolve(
+                Response(
+                  requestOptions: request,
+                  data: {
+                    'candidates': [
+                      {
+                        'content': {
+                          'parts': [
+                            {
+                              'functionCall': {
+                                'name': 'calculate_gst',
+                                'args': {
+                                  'amount': 1000,
+                                  'gstRate': 18,
+                                  'mode': 'exclusive',
+                                },
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      final service = VoiceActionService(
+        dio: dio,
+        apiKey: 'test-not-a-real-key',
+      );
+      var navigations = 0;
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => VoiceSheet(
+                      input: input,
+                      speaker: speaker,
+                      geminiService: service,
+                    ),
+                  ),
+                  child: const Text('Open assistant'),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/tools/gst',
+            builder: (context, state) {
+              navigations++;
+              return GstCalculatorScreen(
+                initialParams: Map<String, dynamic>.from(state.extra as Map),
+              );
+            },
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: MonovaTheme.build(Brightness.light),
+          routerConfig: router,
+        ),
+      );
+      await tester.tap(find.text('Open assistant'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.mic));
+      await tester.pumpAndSettle();
+      input.emit!(phrase, true);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Check'));
+      await tester.tap(find.text('Check'));
+      await tester.pumpAndSettle();
+      expect(requests, 1);
+      expect(navigations, 0, reason: 'No action before review confirmation');
+      expect(find.text('amount: 1000'), findsOneWidget);
+      await tester.ensureVisible(find.text('Confirm'));
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(navigations, 1);
+      expect(find.byType(GstCalculatorScreen), findsOneWidget);
+      expect(find.textContaining('1,180'), findsWidgets);
+      expect(speaker.replies.length, lessThanOrEqualTo(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+    });
+  }
+}
+
+void main() => geminiVoiceIntegrationTests();
