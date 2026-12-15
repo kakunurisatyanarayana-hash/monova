@@ -19,6 +19,6 @@ Keep local files and CLI configuration on D:. Set `CLOUDSDK_CONFIG=D:\MONOVA\Clo
 
 ## Emulator verification
 
-The Android integration test uses a **separate debug application ID** when `MONOVA_VOICE_TEST_APP=true`; the installed MONOVA app and its records remain intact. `mobile/integration_test/voice_commands_test.dart` exercises English, Hindi and Telugu recognized transcripts through Gemini response fixtures, preview, Confirm and the current GST screen. A separate test initializes the actual Android speech engine with microphone permission granted.
+The Android integration test uses a **separate debug application ID** when `MONOVA_VOICE_TEST_APP=true`; the installed MONOVA app and its records remain intact. `mobile/integration_test/voice_commands_test.dart` exercises English, Hindi and Telugu recognized transcripts through Gemini response fixtures, preview, Confirm and the current GST screen. All four device checks passed on the test emulator, including actual Android speech-engine initialization with microphone permission granted.
 
 A direct host-side check against the working Gemini credential returned HTTP 200 and a navigation function. A proposed local network relay for live emulator calls was blocked by automatic approval review. No relay was started. Live Gemini network calls from the emulator remain pending deployment of the authenticated HTTPS service. These device fixtures verify app behavior; they do not certify microphone transcription accuracy or a live cloud round trip.

@@ -21,11 +21,14 @@ The authenticated gateway, Dockerfile, dependency lock and deployment instructio
 
 ## Validation
 
-- 183 voice regression tests passed, including three English/Hindi/Telugu transcript → Gemini fixture → preview → Confirm → actual GST UI cases.
+- 184 targeted voice checks passed (183 regressions plus the new Android service-visibility guard), including three English/Hindi/Telugu transcript → Gemini fixture → preview → Confirm → actual GST UI cases.
 - Five gateway tests passed: Firebase identity checks, function output, unsupported input, limits and sanitized errors.
 - A direct live Gemini credential check returned HTTP 200 and the expected navigation tool for synthetic input.
 - Local Android build encountered a missing NDK 28.2.13676358 on D:. Android APK builds use the existing GitHub runner toolchain.
-- Android instrumentation uses a separate `.voicetest` debug application ID, preserving the installed app and records. Emulator result will be recorded after downloading the CI-built test APK.
+- Android instrumentation passed on `emulator-5554`: English, Hindi and Telugu transcript/Gemini-fixture/preview/Confirm/GST flows, plus actual Android speech-engine initialization (`nativeSpeechAvailable: true`). Four functional checks passed. The temporary `.voicetest` app preserved the installed app and records.
+- The signed release APK updated the existing emulator installation successfully. Saved profile/balances remained unchanged. The actual release UI opened Backup through the voice text fallback and returned local customer/vendor/entry/service search matches after Confirm.
+- ARM64 and 32-bit phone APKs were built successfully in run `49641666617` (app source `16de359`). The emulator release was built from `77a4ed6`; instrumentation used `b682e5d`. App sources (`mobile/lib`, `mobile/android`, pubspec/lock) are identical across those commits; later changes only corrected CI configuration. Both phone APKs use version code 110401 and the existing permanent signing certificate.
+- ZIP/signature/16 KB alignment checks passed. Binary scans found neither the private Gemini key nor Hugging Face token literals. Local output: `D:\MONOVA\Releases\2026-12-16-voice`.
 - Automatic approval review blocked starting a local relay, returning only “blocked by policy.” No relay was started. A live cloud round trip from the emulator remains unverified until the authenticated HTTPS endpoint is deployed. Device fixtures and native recognition initialization are reported separately.
 
 ## Device command matrix
