@@ -1,6 +1,8 @@
 # MONOVA voice-to-action audit
 
-The audited checkout implements **local rules plus optional on-device Gemma**, not Gemini Function Calling. There is no `lib/services/voice_action_service.dart` or Gemini SDK/client in this checkout. The original branch base was `eee00d7`; latest changes were pulled before editing.
+This report covers the **published release checkout**, which implements local rules plus optional on-device Gemma. Its branch base was `eee00d7`; latest changes were pulled before editing.
+
+A separate, older original checkout at `D:\GITSource\Monova\monova` contains uncommitted Gemini services, a floating mic widget, and route prefill work. Those files were subsequently reviewed and corrected locally, with 20 targeted tests passing. They are not part of the release commit described below. Their audit and 10-command Gemini test matrix are in that checkout at `mobile/docs/VOICE-GEMINI-AUDIT.md`. The local checkout also contains excluded unfinished security-module work and must not be published wholesale.
 
 ## Actual implementation
 
@@ -20,7 +22,7 @@ The audited checkout implements **local rules plus optional on-device Gemma**, n
 
 ## API key and environment findings
 
-- `GEMINI_API_KEY` is not read anywhere in the app. Passing it to `flutter run` does not enable a Gemini integration.
+- In this published release checkout, `GEMINI_API_KEY` is not read. The separate local Gemini service does read it with `String.fromEnvironment`; its audit describes the debug-only key handling and production proxy requirement.
 - The installed Flutter tool supports dotenv and JSON inputs to `--dart-define-from-file`. A real compiler test using a temporary `.env` and `const String.fromEnvironment('GEMINI_API_KEY')` passed with a dummy value. The temporary test and `.env` were removed. No real API request or key was used.
 - Current tracked text files contained no Google API-key literals or Hugging Face token literals in the scan. No `.env` files were tracked, and the checked `.env` history paths had no commits. This is not a forensic scan of every historical binary.
 - `.env`, `.env.local`, `.env.production` and other `.env.*` variants are now ignored. Safe `.env.example` / `.env.sample` templates remain addable.
