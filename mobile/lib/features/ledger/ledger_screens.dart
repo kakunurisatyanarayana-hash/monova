@@ -40,7 +40,10 @@ String _monthLabel(String key) {
 
 /// Credit book for shops: customers, the bills given on credit, payments, and interest calculated day by day.
 class LedgerScreen extends StatefulWidget {
-  const LedgerScreen({super.key});
+  const LedgerScreen({super.key, this.draftName, this.supplier = false, this.loadAccounts = CreditLedgerStore.load});
+  final Future<List<CreditAccount>> Function() loadAccounts;
+  final String? draftName;
+  final bool supplier;
 
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -59,7 +62,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    _reload().then((_) {
+      if (!mounted || _loadError != null || widget.draftName == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          _newCustomer(name: widget.draftName!, supplier: widget.supplier);
+        }
+      });
+    });
   }
 
   Future<void> _reload() async {
@@ -69,7 +79,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         _loaded = false;
       });
     try {
-      final accounts = await CreditLedgerStore.load();
+      final accounts = await widget.loadAccounts();
       if (mounted) {
         setState(() {
           _accounts = accounts;
@@ -86,14 +96,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
   }
 
-  Future<void> _newCustomer() async {
+  Future<void> _newCustomer({String name = '', bool supplier = false}) async {
     if (_addingPerson) return;
     _addingPerson = true;
     try {
       final account = await FormSheet.show<CreditAccount>(
         context,
         title: tr('ledger_led_add_title'),
-        child: const _AccountForm(),
+        child: _AccountForm(name: name, supplier: supplier),
       );
       if (account == null) return;
       final updated = [...await CreditLedgerStore.load(), account];
@@ -408,7 +418,9 @@ class _CustomerTile extends StatelessWidget {
 }
 
 class _AccountForm extends StatefulWidget {
-  const _AccountForm({this.initial});
+  const _AccountForm({this.initial, this.name = '', this.supplier = false});
+  final String name;
+  final bool supplier;
 
   final CreditAccount? initial;
 
@@ -417,7 +429,7 @@ class _AccountForm extends StatefulWidget {
 }
 
 class _AccountFormState extends State<_AccountForm> {
-  late final _name = TextEditingController(text: widget.initial?.name ?? '');
+  late final _name = TextEditingController(text: widget.initial?.name ?? widget.name);
   late final _phone = TextEditingController(text: widget.initial?.phone ?? '');
 
   /// Fills the name and phone from one of the phone's contacts.
@@ -453,7 +465,7 @@ class _AccountFormState extends State<_AccountForm> {
     text: plainRate(widget.initial?.annualRatePercent ?? 0),
   );
   late bool _useInterest = (widget.initial?.annualRatePercent ?? 0) > 0;
-  late bool _iOwe = widget.initial?.iOwe ?? false;
+  late bool _iOwe = widget.initial?.iOwe ?? widget.supplier;
   RateUnit _unit = RateUnit.percentYear;
 
   /// The rate as a yearly percentage, whatever unit the person chose.

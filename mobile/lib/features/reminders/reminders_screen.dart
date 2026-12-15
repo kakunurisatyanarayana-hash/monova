@@ -43,7 +43,8 @@ String _when(DateTime d) {
 
 /// Every reminder: what is due first, then what is coming, then what is done.
 class RemindersScreen extends StatefulWidget {
-  const RemindersScreen({super.key});
+  const RemindersScreen({super.key, this.draftName});
+  final String? draftName;
 
   @override
   State<RemindersScreen> createState() => _RemindersScreenState();
@@ -58,7 +59,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) {
+      if (!mounted || !_loaded || _failed || widget.draftName == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          _add(draft: widget.draftName!);
+        }
+      });
+    });
     dataRevision.addListener(_load);
   }
 
@@ -105,11 +113,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
     }
   }
 
-  Future<void> _add() async {
+  Future<void> _add({String draft = ''}) async {
     final r = await FormSheet.show<Reminder>(
       context,
       title: tr('rem_new'),
-      child: const _ReminderForm(),
+      child: _ReminderForm(draft: draft),
     );
     if (r == null) return;
     if (reminderAlertsSupported && _all.isEmpty) {
@@ -438,7 +446,8 @@ class _ReminderTile extends StatelessWidget {
 
 /// Adds or edits a reminder: what, when, how often, and the record it is about.
 class _ReminderForm extends StatefulWidget {
-  const _ReminderForm({this.initial});
+  const _ReminderForm({this.initial, this.draft = ''});
+  final String draft;
 
   final Reminder? initial;
 
@@ -447,7 +456,7 @@ class _ReminderForm extends StatefulWidget {
 }
 
 class _ReminderFormState extends State<_ReminderForm> {
-  late final _title = TextEditingController(text: widget.initial?.title ?? '');
+  late final _title = TextEditingController(text: widget.initial?.title ?? widget.draft);
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
   late DateTime _date = _dayOf(
     widget.initial?.dueAt ?? DateTime.now().add(const Duration(days: 1)),

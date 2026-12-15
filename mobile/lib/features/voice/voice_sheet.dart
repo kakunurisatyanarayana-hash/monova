@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../core/voice/voice_diagnostics.dart';
 import '../../core/voice/voice_parser.dart';
+import '../../core/voice/local_commands.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -67,9 +68,11 @@ class VoiceSheet extends StatefulWidget {
 
 class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
   final _text = TextEditingController();
-  List<String> _languages = ['en-IN', 'hi-IN', 'te-IN'];
+  List<String> _languages = [
+    for (final lang in AppLang.values) speechLocaleFor(lang.code),
+  ];
 
-  /// The recognition language follows the app language (English, Hindi or Telugu), and the user can change it.
+  /// The recognition language follows the app language, and the user can change it.
   String _language = speechLocaleFor(currentLang.code);
   bool _loadingLanguages = false;
   bool _listening = false;
@@ -283,6 +286,33 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       if (!mounted) return;
       final router = GoRouter.maybeOf(context);
       final navigator = Navigator.of(context);
+      final draft = partyDraft(said);
+      final personal = draft == null ? personalDraft(said) : null;
+      final route = draft != null
+          ? '/ledger'
+          : personal?.route ?? spokenScreen(said);
+      if (route != null && router != null) {
+        _navigating = ModalRoute.of(context) is PopupRoute;
+        if (_navigating) {
+          navigator.pop();
+        } else {
+          setState(() => _busy = false);
+        }
+        final extra = draft != null
+            ? {'draftName': draft.name, 'supplier': draft.supplier}
+            : personal == null
+            ? null
+            : {'draftName': personal.value};
+        unawaited(router.push(route, extra: extra));
+        _say(
+          draft != null
+              ? tr('ledger_led_add_title')
+              : personal != null
+              ? tr(route == '/reminders' ? 'rem_new' : 'bd_add')
+              : said,
+        );
+        return;
+      }
       final farm = widget.farm ?? FarmStore();
       final today = widget.today ?? DateTime.now();
       final capture = _capture;

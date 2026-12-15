@@ -8,7 +8,8 @@ import '../../core/widgets.dart';
 
 /// Saved birthdays. Each one repeats every year and shows in the morning digest.
 class BirthdaysScreen extends StatefulWidget {
-  const BirthdaysScreen({super.key});
+  const BirthdaysScreen({super.key, this.draftName});
+  final String? draftName;
 
   @override
   State<BirthdaysScreen> createState() => _BirthdaysScreenState();
@@ -21,7 +22,14 @@ class _BirthdaysScreenState extends State<BirthdaysScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load().then((_) {
+      if (!mounted || !_loaded || widget.draftName == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          _add(draft: widget.draftName!);
+        }
+      });
+    });
   }
 
   Future<void> _load() async {
@@ -40,8 +48,8 @@ class _BirthdaysScreenState extends State<BirthdaysScreen> {
     await refreshMorningDigest();
   }
 
-  Future<void> _add() async {
-    final result = await showDialog<Birthday>(context: context, builder: (_) => const _BirthdayDialog());
+  Future<void> _add({String draft = ''}) async {
+    final result = await showDialog<Birthday>(context: context, builder: (_) => _BirthdayDialog(draft: draft));
     if (result == null) return;
     await _store([..._all, result]);
   }
@@ -117,14 +125,15 @@ class _BirthdaysScreenState extends State<BirthdaysScreen> {
 
 /// Name and day-month. The year is picked only to get the calendar; it is not stored.
 class _BirthdayDialog extends StatefulWidget {
-  const _BirthdayDialog();
+  const _BirthdayDialog({required this.draft});
+  final String draft;
 
   @override
   State<_BirthdayDialog> createState() => _BirthdayDialogState();
 }
 
 class _BirthdayDialogState extends State<_BirthdayDialog> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.draft);
   DateTime? _date;
   String? _error;
 

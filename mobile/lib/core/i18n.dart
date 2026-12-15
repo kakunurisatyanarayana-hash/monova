@@ -121,14 +121,16 @@ const _strings = <String, Map<AppLang, String>>{
 
 /// Looks up a label in the current language: main strings, then the extra Indian languages,
 /// then English, then the key itself.
-String tr(String key) {
+String tr(String key) => translatedLabel(key, currentLang);
+
+String translatedLabel(String key, AppLang language) {
   final row = _strings[key];
-  final inRow = row?[currentLang];
+  final inRow = row?[language];
   if (inRow != null) return inRow;
-  final extra = indicStrings[key]?[currentLang];
+  final extra = indicStrings[key]?[language];
   if (extra != null) return extra;
   for (final table in screenTables) {
-    final inTable = table[key]?[currentLang];
+    final inTable = table[key]?[language];
     if (inTable != null) return inTable;
   }
   for (final table in screenTables) {

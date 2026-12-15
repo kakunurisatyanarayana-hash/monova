@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'dart:async';
 
 import 'voice_session.dart';
@@ -29,16 +30,10 @@ abstract class VoiceInput {
 }
 
 /// The recognition locale for an app language code (see AppLang in i18n.dart). Indian English is the fallback.
-String speechLocaleFor(String appLangCode) {
-  switch (appLangCode) {
-    case 'hi':
-      return 'hi-IN';
-    case 'te':
-      return 'te-IN';
-    default:
-      return 'en-IN';
-  }
-}
+String speechLocaleFor(String appLangCode) =>
+    AppLang.values.any((lang) => lang.code == appLangCode)
+        ? '$appLangCode-IN'
+        : 'en-IN';
 
 /// Picks the locale to use from the device's list: [preferred] when the device has it, otherwise en-IN,
 /// otherwise the first locale. Returns null when the list is empty.

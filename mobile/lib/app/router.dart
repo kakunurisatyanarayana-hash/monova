@@ -212,7 +212,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: RecurringScreen(),
             ),
           ),
-          GoRoute(path: '/ledger', builder: (_, __) => const LedgerScreen()),
+          GoRoute(
+            path: '/ledger',
+            builder: (_, state) {
+              final params = _voiceParams(state);
+              return LedgerScreen(
+                draftName: params?['draftName'] as String?,
+                supplier: params?['supplier'] == true,
+              );
+            },
+          ),
           GoRoute(
             path: '/ledger-activity',
             builder: (_, __) => const LedgerActivityScreen(),
@@ -242,11 +251,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/money', builder: (_, __) => const MoneyHubScreen()),
           GoRoute(
             path: '/reminders',
-            builder: (_, __) => const RemindersScreen(),
+            builder: (_, state) => RemindersScreen(draftName: _voiceParams(state)?['draftName'] as String?),
           ),
           GoRoute(
             path: '/birthdays',
-            builder: (_, __) => const BirthdaysScreen(),
+            builder: (_, state) => BirthdaysScreen(draftName: _voiceParams(state)?['draftName'] as String?),
           ),
           GoRoute(path: '/plans', builder: (_, __) => const PlansScreen()),
           GoRoute(path: '/report', builder: (_, __) => const ReportScreen()),
