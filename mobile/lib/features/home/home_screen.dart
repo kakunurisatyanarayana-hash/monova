@@ -836,6 +836,8 @@ class _GuestHome extends StatelessWidget {
           const _HomeHero(),
           const SizedBox(height: 16),
           const DashboardView(),
+          const SizedBox(height: 16),
+          const SeparateSectionCard(),
           const SizedBox(height: 20),
           const AttentionCard(),
           const SizedBox(height: 14),

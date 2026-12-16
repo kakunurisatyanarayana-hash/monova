@@ -7,18 +7,16 @@ import 'package:go_router/go_router.dart';
 
 import '../entries/entries_screens.dart';
 import '../../core/bill_store.dart';
-import '../../core/card_store.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/data_revision.dart';
 import '../../core/entry_store.dart';
 import '../../core/format.dart';
-import '../../core/loans.dart';
 import '../../core/position.dart';
 import '../../core/theme.dart';
 import '../../core/ui/monova_components.dart';
 
-/// The dashboard: quick actions, net position, money position, spending trend, liabilities and cards, split balances.
-/// Every figure is worked out from the saved entries, credit, loans, cards and split bills. Lays out in two columns when wide.
+/// The dashboard: quick actions, net position, money position, spending trend and split balances.
+/// Every figure is worked out from the saved entries, credit and split bills. Lays out in two columns when wide.
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
 
@@ -29,9 +27,6 @@ class DashboardView extends StatefulWidget {
 class _DashboardViewState extends State<DashboardView> {
   PositionSummary? _position;
   List<int> _dailySpend = const [];
-  int _loansOutstanding = 0;
-  int _loansOpen = 0;
-  int _cards = 0;
   int _splitBills = 0;
 
   @override
@@ -52,8 +47,6 @@ class _DashboardViewState extends State<DashboardView> {
     final today = DateTime(now.year, now.month, now.day);
     final entries = await EntryStore.loadEntries();
     final accounts = await CreditLedgerStore.load();
-    final loans = await LoanStore.load();
-    final cards = await CardStore.load();
     final bills = await BillStore.load();
 
     // Spending for each day of this month, for the trend line.
@@ -65,16 +58,6 @@ class _DashboardViewState extends State<DashboardView> {
       daily[e.date.day - 1] += e.cents;
     }
 
-    var outstanding = 0;
-    var open = 0;
-    for (final loan in loans) {
-      final owed = loan.outstandingCents();
-      if (owed > 0) {
-        open++;
-        outstanding += owed;
-      }
-    }
-
     if (mounted) {
       setState(() {
         _position = buildPosition(
@@ -83,9 +66,6 @@ class _DashboardViewState extends State<DashboardView> {
           today: today,
         );
         _dailySpend = daily;
-        _loansOutstanding = outstanding;
-        _loansOpen = open;
-        _cards = cards.length;
         _splitBills = bills.length;
       });
     }
@@ -173,39 +153,6 @@ class _DashboardViewState extends State<DashboardView> {
             )
           : SizedBox(height: 150, child: _trendChart(c)),
     );
-    final liabilities = _card(
-      c,
-      title: tr('home_liabilities'),
-      subtitle: tr('home_liabilities_sub'),
-      child: Row(
-        children: [
-          Expanded(
-            child: MonovaStatTile(
-              label: tr('home_loans_to_repay'),
-              icon: Icons.account_balance_outlined,
-              value: money(_loansOutstanding / 100),
-              color: c.expense,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: MonovaStatTile(
-              label: tr('home_loans_open'),
-              icon: Icons.receipt_long_outlined,
-              value: '$_loansOpen',
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: MonovaStatTile(
-              label: tr('home_cards_saved'),
-              icon: Icons.credit_card_outlined,
-              value: '$_cards',
-            ),
-          ),
-        ],
-      ),
-    );
     final splits = _card(
       c,
       title: tr('home_split_balances'),
@@ -218,38 +165,25 @@ class _DashboardViewState extends State<DashboardView> {
       ),
     );
 
-    final pairs = wide
-        ? [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: money2),
-                const SizedBox(width: 12),
-                if (_dailySpend.any((v) => v > 0)) Expanded(child: trend),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_loansOpen > 0 || _cards > 0) Expanded(child: liabilities),
-                const SizedBox(width: 12),
-                if (_splitBills > 0) Expanded(child: splits),
-              ],
-            ),
-          ]
-        : [
-            money2,
-            if (_dailySpend.any((v) => v > 0)) ...[
-              const SizedBox(height: 12),
-              trend,
-            ],
-            if (_loansOpen > 0 || _cards > 0) ...[
-              const SizedBox(height: 12),
-              liabilities,
-            ],
-            if (_splitBills > 0) ...[const SizedBox(height: 12), splits],
-          ];
+    final pairs = <Widget>[
+      if (wide && _dailySpend.any((v) => v > 0))
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: money2),
+            const SizedBox(width: 12),
+            Expanded(child: trend),
+          ],
+        )
+      else ...[
+        money2,
+        if (_dailySpend.any((v) => v > 0)) ...[
+          const SizedBox(height: 12),
+          trend,
+        ],
+      ],
+      if (_splitBills > 0) ...[const SizedBox(height: 12), splits],
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,8 +199,6 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
-  /// Quick actions in a fixed two-column grid. Every button has the same height and width, so the rows line up
-  /// and nothing wraps to a different size on a phone.
   Widget _quickStrip(MonovaColors c) {
     Widget action(
       IconData icon,
@@ -281,12 +213,12 @@ class _DashboardViewState extends State<DashboardView> {
           Icon(icon, size: 18),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(label, textAlign: TextAlign.center),
           ),
         ],
       );
-      return SizedBox(
-        height: 48,
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: primary
             ? FilledButton(
                 onPressed: onPressed ?? () => context.push(route),

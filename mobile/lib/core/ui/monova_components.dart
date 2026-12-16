@@ -51,7 +51,6 @@ class MonovaStatTile extends StatelessWidget {
     this.color,
     this.icon,
     this.onTap,
-    this.wrapLabel = false,
   });
 
   final String label;
@@ -64,65 +63,60 @@ class MonovaStatTile extends StatelessWidget {
   /// When set, the tile opens this page and shows a chevron, so people can see it is tappable.
   final VoidCallback? onTap;
 
-  /// Lets a long label wrap onto a second line instead of being cut off with dots.
-  final bool wrapLabel;
-
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     final tint = color ?? c.accentStart;
     final r = BorderRadius.circular(14);
-    final body = Column(
+    final body = LayoutBuilder(builder: (context, bounds) {
+      final wide = bounds.maxWidth >= MediaQuery.textScalerOf(context).scale(110);
+      return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              if (icon != null) ...[
-                Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: tint.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-                  child: Icon(icon, size: 15, color: tint),
-                ),
-                const SizedBox(width: 8),
+              if (wide && icon != null) ...[
+                Icon(icon, size: 16, color: tint),
+                const SizedBox(width: 6),
               ],
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: wrapLabel ? 2 : 1,
-                  overflow: wrapLabel ? TextOverflow.visible : TextOverflow.ellipsis,
-                  style: TextStyle(color: c.muted, fontSize: 12, height: 1.25),
-                ),
+                child: Text(label, style: TextStyle(color: c.muted, fontSize: 12, height: 1.25)),
               ),
               if (onTap != null) Icon(Icons.chevron_right_rounded, size: 16, color: c.muted),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: color ?? c.ink, fontSize: 15, fontWeight: FontWeight.w800),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(color: color ?? c.ink, fontSize: 15, fontWeight: FontWeight.w800),
+            ),
           ),
         ],
-    );
+      );
+    });
     final decoration = BoxDecoration(
       color: c.raised,
       borderRadius: r,
       border: Border.all(color: c.border),
     );
-    if (onTap == null) {
-      return Container(padding: const EdgeInsets.all(12), decoration: decoration, child: body);
-    }
-    return Material(
-      color: Colors.transparent,
-      borderRadius: r,
-      child: InkWell(
+    return Tooltip(
+      message: '$label\n$value',
+      excludeFromSemantics: true,
+      triggerMode: onTap == null ? TooltipTriggerMode.tap : TooltipTriggerMode.longPress,
+      showDuration: const Duration(seconds: 4),
+      child: Material(
+        color: Colors.transparent,
         borderRadius: r,
-        onTap: onTap,
-        child: Ink(padding: const EdgeInsets.all(12), decoration: decoration, child: body),
+        child: InkWell(
+          borderRadius: r,
+          onTap: onTap,
+          child: Ink(padding: const EdgeInsets.all(12), decoration: decoration, child: body),
+        ),
       ),
     );
   }

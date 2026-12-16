@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/i18n.dart';
 
 import '../../core/card_store.dart';
@@ -21,6 +22,8 @@ class SeparateSectionCard extends StatefulWidget {
 
 class _SeparateSectionCardState extends State<SeparateSectionCard> {
   SeparateWealth? _wealth;
+  int? _cards;
+  int _revision = 0;
 
   @override
   void initState() {
@@ -36,14 +39,31 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
   }
 
   Future<void> _load() async {
+    final revision = ++_revision;
+    await Future.wait([_loadLoans(revision), _loadCards(revision)]);
+  }
+
+  Future<void> _loadLoans(int revision) async {
+    SeparateWealth? result;
     try {
-      final loans = await LoanStore.load();
-      final cards = await CardStore.load();
-      if (mounted) setState(() => _wealth = buildSeparateWealth(loans: loans, cards: cards));
-    } catch (_) {
-      // A damaged saved record must not make the whole section disappear; its tiles show dashes instead.
-      if (mounted) setState(() => _wealth = null);
+      result = buildSeparateWealth(
+        loans: await LoanStore.load(),
+        cards: const [],
+      );
+    } catch (error) {
+      debugPrint('Loan totals unavailable (${error.runtimeType})');
     }
+    if (mounted && revision == _revision) setState(() => _wealth = result);
+  }
+
+  Future<void> _loadCards(int revision) async {
+    int? count;
+    try {
+      count = (await CardStore.load()).length;
+    } catch (error) {
+      debugPrint('Card count unavailable (${error.runtimeType})');
+    }
+    if (mounted && revision == _revision) setState(() => _cards = count);
   }
 
   @override
@@ -53,42 +73,61 @@ class _SeparateSectionCardState extends State<SeparateSectionCard> {
     // The title and tiles always show. Before the data loads, or if it cannot be read, the values are dashes.
     final loanValue = w == null ? '—' : money(w.loanOutstandingCents / 100);
     final loanCount = w == null ? '—' : '${w.loanCount}';
-    final cardCount = w == null ? '—' : '${w.cardCount}';
+    final cardCount = _cards?.toString() ?? '—';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('home_shown_sep'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(
+          tr('home_liabilities'),
+          style: TextStyle(
+            color: c.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+          ),
+        ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: MonovaStatTile(
-                label: tr('home_loans_to_repay'),
-                value: loanValue,
-                color: c.expense,
-                wrapLabel: true,
-                onTap: () => context.push('/loans'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: MonovaStatTile(
-                label: tr('home_loans_open'),
-                value: loanCount,
-                wrapLabel: true,
-                onTap: () => context.push('/loans'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: MonovaStatTile(
-                label: tr('home_cards_saved'),
-                value: cardCount,
-                wrapLabel: true,
-                onTap: () => context.push('/cards'),
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final width = bounds.maxWidth;
+            final minimum = MediaQuery.textScalerOf(context).scale(124);
+            final columns = width >= 3 * minimum + 16
+                ? 3
+                : width >= 2 * minimum + 8
+                ? 2
+                : 1;
+            final tileWidth = (width - 8 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                SizedBox(
+                  width: columns == 2 ? width : tileWidth,
+                  child: MonovaStatTile(
+                    label: tr('home_loans_to_repay'),
+                    value: loanValue,
+                    color: c.expense,
+                    onTap: () => context.push('/loans'),
+                  ),
+                ),
+                SizedBox(
+                  width: tileWidth,
+                  child: MonovaStatTile(
+                    label: tr('home_loans_open'),
+                    value: loanCount,
+                    onTap: () => context.push('/loans'),
+                  ),
+                ),
+                SizedBox(
+                  width: tileWidth,
+                  child: MonovaStatTile(
+                    label: tr('home_cards_saved'),
+                    value: cardCount,
+                    onTap: () => context.push('/saved-cards'),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 6),
         Text(
