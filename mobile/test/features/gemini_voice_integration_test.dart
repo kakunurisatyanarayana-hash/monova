@@ -144,9 +144,11 @@ void geminiVoiceIntegrationTests() {
       expect(find.text('Check'), findsNothing);
       expect(requests, phrase.contains(' oni ') ? 0 : 1);
       expect(navigations, 0, reason: 'No action before review confirmation');
-      expect(find.text('amount: 1000'), findsOneWidget);
-      await tester.ensureVisible(find.text('Confirm'));
-      await tester.tap(find.text('Confirm'));
+      final telugu = phrase.contains('జీఎస్టీ');
+      expect(find.text(telugu ? 'మొత్తం: 1000' : 'amount: 1000'), findsOneWidget);
+      final confirm = find.text(telugu ? 'నిర్ధారించు' : 'Confirm');
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
       await tester.pumpAndSettle();
       expect(navigations, 1);
       expect(find.byType(GstCalculatorScreen), findsOneWidget);

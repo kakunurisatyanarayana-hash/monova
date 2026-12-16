@@ -97,15 +97,28 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
 
   late final VoiceSpeaker _speaker = widget.speaker ?? VoiceSpeaker();
   bool _readAloud = VoiceSpeaker.enabled;
+  AppLang _reply = currentLang;
+  bool get _telugu => _reply == AppLang.te;
+  String _label(String key) => translatedLabel(key, _reply);
+  String? _voiceHint;
+
+  Future<void> _read(String text) async {
+    final language = _reply;
+    try {
+      await _speaker.speak(text, langCode: language.code);
+      if (mounted && language == _reply && language == AppLang.te) {
+        setState(
+          () => _voiceHint = _speaker.unavailableLocale == null ? null : 'తెలుగు వాయిస్ అందుబాటులో లేదు. పరికరంలో తెలుగు వాయిస్‌ను ఇన్‌స్టాల్ చేయండి.',
+        );
+      }
+    } catch (e) {
+      voiceFailure('spoken reply', e);
+    }
+  }
 
   /// Speaks [text] when read-aloud is on. The answer and the confirmation use this.
   void _say(String text) {
-    if (_readAloud)
-      unawaited(
-        _speaker
-            .speak(text, langCode: currentLang.code)
-            .catchError((Object e) => voiceFailure('spoken reply', e)),
-      );
+    if (_readAloud) unawaited(_read(text));
   }
 
   Future<void> _toggleReadAloud() async {
@@ -128,26 +141,53 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     if (!widget.input.supported) {
       _notice = kIsWeb ? tr('voice_no_mic_web') : tr('voice_no_speech');
     }
-    if (widget.autoStart && widget.input.supported) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _capture == 0 && _text.text.isEmpty)
-          unawaited(_toggleMic());
+    unawaited(_prepareVoice());
+  }
+
+  static const _speechKey = 'monova.voice.speechLocale';
+  Future<void> _prepareVoice() async {
+    try {
+      final store = await LocalStore.open();
+      await VoiceSpeaker.loadPreference();
+      if (!mounted) return;
+      final saved = store.readText(_speechKey);
+      setState(() {
+        if (_capture == 0 && saved != null && _languages.contains(saved)) {
+          _language = saved;
+        }
+        _onlineHelp = store.readFlag('monova.voice.cloudConsent') ?? false;
+        _readAloud = VoiceSpeaker.enabled;
       });
+    } catch (error) {
+      voiceFailure('voice preferences', error);
     }
-    LocalStore.open()
-        .then((store) {
-          if (mounted)
-            setState(
-              () => _onlineHelp =
-                  store.readFlag('monova.voice.cloudConsent') ?? false,
-            );
-        })
-        .catchError(
-          (Object error) => voiceFailure('online voice preference', error),
-        );
-    VoiceSpeaker.loadPreference().then((_) {
-      if (mounted) setState(() => _readAloud = VoiceSpeaker.enabled);
+    if (mounted &&
+        widget.autoStart &&
+        widget.input.supported &&
+        _capture == 0 &&
+        _text.text.isEmpty) {
+      await _toggleMic();
+    }
+  }
+
+  Future<void> _selectLanguage(String? id) async {
+    if (id == null || id == _language) return;
+    final restart = _listening;
+    final turn = ++_capture;
+    setState(() {
+      _listening = false;
+      _language = id;
+      _voiceHint = null;
     });
+    if (restart) await _stopInput();
+    try {
+      await (await LocalStore.open()).writeText(_speechKey, id);
+    } catch (error) {
+      voiceFailure('saving speech preference', error);
+    }
+    if (mounted && restart && turn == _capture && _text.text.isEmpty) {
+      await _toggleMic();
+    }
   }
 
   Future<void> _loadLanguages() async {
@@ -259,7 +299,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               _notice = words.trim().isEmpty ? tr('voice_no_speech') : null;
             }
           });
-          if (done && words.trim().isNotEmpty && widget.autoStart) unawaited(_check());
+          if (done && words.trim().isNotEmpty && widget.autoStart)
+            unawaited(_check());
         },
         onError: (message) {
           if (!mounted || capture != _capture) return;
@@ -298,6 +339,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       _listening = false;
       _capture++;
     });
+    _reply = voiceReplyLanguage(said, _language);
+    _voiceHint = null;
     final request = _capture;
     try {
       await _stopInput();
@@ -310,7 +353,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final today = widget.today ?? DateTime.now();
       final local = parseVoice(said, today: today);
       if (local.needsLedgerClarification) {
-        final question = tr('voice_ledger_clarify');
+        final question = _label('voice_ledger_clarify');
         setState(() {
           _busy = false;
           _plan = VoicePlan(followUps: [question]);
@@ -341,9 +384,11 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         unawaited(router.push(route, extra: extra));
         _say(
           draft != null
-              ? tr('ledger_led_add_title')
+              ? _label('ledger_led_add_title')
               : personal != null
-              ? tr(route == '/reminders' ? 'rem_new' : 'bd_add')
+              ? _label(route == '/reminders' ? 'rem_new' : 'bd_add')
+              : _telugu
+              ? voiceDestination(route, _reply)
               : said,
         );
         return;
@@ -366,11 +411,16 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
           ).hasMatch(said)) {
         setState(() {
           _busy = false;
-          _notice = 'Include the GST rate and price. Try “GST 18% on 1000”.';
+          _notice = _telugu
+              ? 'ధర, జీఎస్‌టీ శాతం రెండూ చెప్పండి.'
+              : 'Include the GST rate and price. Try “GST 18% on 1000”.';
         });
         return;
       }
-      final utility = _gemini.parseIntent(said, localeId: _language);
+      final utility = _gemini.parseIntent(
+        said,
+        localeId: speechLocaleFor(_reply.code),
+      );
       final special =
           utility.type == gemini.VoiceActionType.search ||
           utility.type == gemini.VoiceActionType.back;
@@ -390,7 +440,10 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         } else if (special) {
           action = utility;
         } else if (_onlineHelp && _gemini.cloudConfigured) {
-          action = await _gemini.processTranscript(said, localeId: _language);
+          action = await _gemini.processTranscript(
+            said,
+            localeId: speechLocaleFor(_reply.code),
+          );
         } else if (!wantsCalculator &&
             utility.type != gemini.VoiceActionType.unknown) {
           action = utility;
@@ -426,8 +479,34 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             _toolAction = action;
             _plan = VoicePlan(
               preview: [
-                action.confirmationMessage ?? 'Review this command',
-                ...args.entries.map((entry) => '${entry.key}: ${entry.value}'),
+                if (_telugu)
+                  name == 'calculate_gst'
+                      ? 'జీఎస్‌టీ లెక్కించాలా?'
+                      : _label('voice_check_before')
+                else
+                  action.confirmationMessage ?? 'Review this command',
+                ...args.entries.map((entry) {
+                  if (!_telugu) return '${entry.key}: ${entry.value}';
+                  final field =
+                      const {
+                        'amount': 'మొత్తం',
+                        'gstRate': 'జీఎస్‌టీ శాతం',
+                        'mode': 'విధానం',
+                        'principal': 'అసలు',
+                        'rate': 'వడ్డీ శాతం',
+                        'months': 'నెలలు',
+                        'years': 'సంవత్సరాలు',
+                        'expression': 'లెక్క',
+                        'route': 'పేజీ',
+                      }[entry.key] ??
+                      entry.key;
+                  final value = switch (entry.value) {
+                    'exclusive' => 'పన్ను అదనంగా',
+                    'inclusive' => 'పన్నుతో కలిపి',
+                    _ => entry.value,
+                  };
+                  return '$field: $value';
+                }),
               ],
               commit: () async => null,
             );
@@ -464,6 +543,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final plan = await planVoice(
         command,
         farm: farm,
+        replyLanguage: _reply,
         reloadCredit: widget.reloadCredit,
         persistCredit: widget.persistCredit,
         book: book,
@@ -478,7 +558,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         if (router == null) throw StateError('Voice navigation needs GoRouter');
         final speaker = _speaker;
         final readAloud = _readAloud;
-        final language = currentLang.code;
+        final language = _reply.code;
         _navigating = ModalRoute.of(context) is PopupRoute;
         if (_navigating)
           navigator.pop();
@@ -500,7 +580,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       });
       if (plan.answer != null) {
         _say(plan.answer!);
-      } else if (command.action == VoiceAction.addCustomerBill) {
+      } else if (command.action == VoiceAction.addCustomerBill ||
+          (_telugu && command.action == VoiceAction.customerBalance)) {
         _say(plan.problem ?? [...plan.preview, ...plan.followUps].join(' '));
       }
     } catch (error) {
@@ -509,7 +590,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _notice = tr('voice_check_failed');
+        _notice = _label('voice_check_failed');
       });
     }
   }
@@ -524,9 +605,9 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         final name = json['name'] as String;
         final args = Map<String, dynamic>.from(json['args'] as Map);
         // Validate before dismissing the preview. Capture the router, never use a disposed modal context.
-        AppActionRegistry.destination(name, args);
+        final destination = AppActionRegistry.destination(name, args);
         final speaker = _speaker, readAloud = _readAloud;
-        final lang = currentLang.code;
+        final lang = _reply.code;
         _toolAction = null;
         _navigating = ModalRoute.of(context) is PopupRoute;
         if (_navigating) Navigator.of(context).pop();
@@ -541,7 +622,11 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
           unawaited(
             speaker
                 .speak(
-                  tool.confirmationMessage ?? result.message,
+                  _telugu
+                      ? (destination == null
+                            ? 'పూర్తయింది.'
+                            : voiceDestination(destination.route, _reply))
+                      : tool.confirmationMessage ?? result.message,
                   langCode: lang,
                 )
                 .catchError((Object e) => voiceFailure('tool reply', e)),
@@ -552,7 +637,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         if (mounted)
           setState(() {
             _busy = false;
-            _notice = tr('voice_check_failed');
+            _notice = _label('voice_check_failed');
           });
       }
       return;
@@ -566,7 +651,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       problem = await commit();
     } catch (error) {
       voiceFailure('confirmed save', error);
-      problem = tr('voice_save_failed');
+      problem = _label('voice_save_failed');
     }
     if (!mounted) return;
     if (problem != null) {
@@ -577,7 +662,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       return;
     }
     // Stay on the sheet and confirm what was saved, so the user sees it did save.
-    final confirmation = plan?.savedText ?? tr('voice_saved');
+    final confirmation = plan?.savedText ?? _label('voice_saved');
     setState(() {
       _busy = false;
       _plan = null;
@@ -631,11 +716,9 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                       child: Text(_languageLabel(id)),
                     ),
                 ],
-                onChanged: _busy || _listening || _loadingLanguages
+                onChanged: _busy || _startingMic || _loadingLanguages
                     ? null
-                    : (id) {
-                        if (id != null) setState(() => _language = id);
-                      },
+                    : _selectLanguage,
               ),
               TextButton(
                 onPressed: _busy || _listening || _loadingLanguages
@@ -731,6 +814,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                         }
                       },
               ),
+            if (_voiceHint != null) Text(_voiceHint!),
             if (_notice != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -754,6 +838,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             if (plan != null) ...[
               const SizedBox(height: 16),
               _PlanView(
+                language: _reply,
                 plan: plan,
                 busy: _busy,
                 onConfirm: _confirm,
@@ -761,10 +846,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                   _plan = null;
                   _toolAction = null;
                 }),
-                onReadAgain: () => _speaker.speak(
-                  plan.answer ?? '',
-                  langCode: currentLang.code,
-                ),
+                onReadAgain: () => _read(plan.answer ?? ''),
               ),
             ],
           ],
@@ -775,7 +857,10 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
 }
 
 class _PlanView extends StatelessWidget {
+  final AppLang language;
+  String _label(String key) => translatedLabel(key, language);
   const _PlanView({
+    required this.language,
     required this.plan,
     required this.busy,
     required this.onConfirm,
@@ -802,12 +887,12 @@ class _PlanView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            tr('voice_need_more'),
+            _label('voice_need_more'),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           for (final q in plan.followUps) Text('• $q'),
           const SizedBox(height: 8),
-          Text(tr('voice_add_answer')),
+          Text(_label('voice_add_answer')),
         ],
       );
     }
@@ -817,7 +902,7 @@ class _PlanView extends StatelessWidget {
           Expanded(child: Text(plan.answer!)),
           TextButton(
             onPressed: onReadAgain,
-            child: Text(tr('voice_read_again')),
+            child: Text(_label('voice_read_again')),
           ),
         ],
       );
@@ -826,7 +911,7 @@ class _PlanView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          tr('voice_check_before'),
+          _label('voice_check_before'),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 4),
@@ -837,14 +922,14 @@ class _PlanView extends StatelessWidget {
             Expanded(
               child: OutlinedButton(
                 onPressed: busy ? null : onEdit,
-                child: Text(tr('voice_edit')),
+                child: Text(_label('voice_edit')),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: FilledButton(
                 onPressed: busy || !plan.canConfirm ? null : onConfirm,
-                child: Text(tr('voice_confirm')),
+                child: Text(_label('voice_confirm')),
               ),
             ),
           ],

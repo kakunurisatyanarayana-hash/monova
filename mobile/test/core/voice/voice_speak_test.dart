@@ -26,15 +26,12 @@ void main() {
     }
   });
 
-  test('a locale the device has is used as it is', () {
-    expect(ttsLanguageToUse('te-IN', deviceHasVoice: true), 'te-IN');
-    expect(ttsLanguageToUse('as-IN', deviceHasVoice: true), 'as-IN');
-  });
-
-  test('a locale the device has no voice for falls back to en-IN', () {
-    expect(ttsLanguageToUse('or-IN', deviceHasVoice: false), 'en-IN');
-    expect(ttsLanguageToUse('ur-IN', deviceHasVoice: false), ttsFallbackLocale);
-    expect(ttsFallbackLocale, 'en-IN');
+  test('reply language follows speech without changing menu preferences', () {
+    expect(voiceReplyLanguage('రవి బాకీ ఎంత', 'en-IN'), AppLang.te);
+    expect(voiceReplyLanguage('Ravi ki 500 add cheyyi', 'en-IN'), AppLang.te);
+    expect(voiceReplyLanguage('Ravi total bill', 'te_IN'), AppLang.te);
+    expect(voiceReplyLanguage('Ravi total bill', 'en-IN'), AppLang.en);
+    expect(voiceReplyLanguage('open customers', 'hi-IN'), AppLang.hi);
   });
 
   test('the read-aloud preference key is stable', () {

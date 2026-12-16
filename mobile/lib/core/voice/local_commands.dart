@@ -213,6 +213,13 @@ String _key(String title) => title
     .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true), ' ')
     .trim();
 
+String voiceDestination(String route, AppLang language) {
+  final key = _titles.entries.where((e) => e.value == route).firstOrNull?.key;
+  final title = key == null ? '' : translatedLabel(key, language);
+  if (language != AppLang.te) return title;
+  return title.isEmpty ? 'పేజీ తెరుస్తున్నాను.' : '$title తెరుస్తున్నాను.';
+}
+
 final _labels = _buildLabels();
 Map<String, String> _buildLabels() {
   final result = <String, String>{};

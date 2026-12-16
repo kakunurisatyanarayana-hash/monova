@@ -9,6 +9,7 @@ import '../data_revision.dart';
 import '../property_store.dart';
 import '../rent_status.dart';
 import 'name_sound.dart';
+import 'local_commands.dart' show voiceDestination;
 import 'app_screens.dart';
 import 'voice_parser.dart';
 
@@ -73,6 +74,8 @@ Future<VoicePlan> planVoice(
   required PropertyBook book,
   required DateTime today,
 
+  AppLang? replyLanguage,
+
   /// The saved Finance entries. Null means read them from this phone.
   List<MoneyEntry>? entries,
 
@@ -83,56 +86,60 @@ Future<VoicePlan> planVoice(
   Future<PropertyBook> Function()? reloadProperty,
   Future<void> Function(PropertyBook)? persistProperty,
 }) async {
+  final language = replyLanguage ?? currentLang;
+  final te = language == AppLang.te;
   if (c.bags != null && c.bags! > 10000)
-    return const VoicePlan(
-      problem:
+    return VoicePlan(
+      problem: te ? 'ఒకేసారి గరిష్ఠంగా 10,000 బస్తాలు నమోదు చేయవచ్చు.' :
           'Please use at most 10,000 bags in one entry. Nothing was changed.',
     );
   if (c.amountPaise != null && c.amountPaise! > 100000000000)
-    return const VoicePlan(
-      problem: 'The amount is too large. Please check it before saving.',
+    return VoicePlan(
+      problem: te ? 'మొత్తం చాలా ఎక్కువగా ఉంది. సరిచూసి మళ్లీ చెప్పండి.' : 'The amount is too large. Please check it before saving.',
     );
   final missing = c.missing;
   if (c.action == VoiceAction.unknown) {
-    return const VoicePlan(problem: unknownEntryHelp);
+    return VoicePlan(problem: te ? 'అర్థం కాలేదు. దయచేసి మరోసారి చెప్పండి.' : unknownEntryHelp);
   }
   if (missing.isNotEmpty) {
     return VoicePlan(
       followUps: [
-        for (final m in missing) _followUpText[m] ?? 'Please add $m.',
+        for (final m in missing)
+          if (te) const {'customer':'ఏ కస్టమర్?', 'field':'ఏ పొలం?', 'crop':'ఏ పంట?', 'bags':'ఎన్ని బస్తాలు?', 'day':'ఈరోజా లేక నిన్నా?', 'amount':'ఎంత మొత్తం?'}[m] ?? 'మరిన్ని వివరాలు చెప్పండి.'
+          else _followUpText[m] ?? 'Please add $m.',
       ],
     );
   }
   switch (c.action) {
     case VoiceAction.addBags:
-      return _planBags(c, farm);
+      return _planBags(c, farm, te);
     case VoiceAction.advance:
-      return _planAdvance(c, farm);
+      return _planAdvance(c, farm, te);
     case VoiceAction.rentPayment:
-      return _planRent(c, book, today,reload:reloadProperty ?? PropertyStore.load,persist:persistProperty ?? PropertyStore.save);
+      return _planRent(c, book, today,te: te,reload:reloadProperty ?? PropertyStore.load,persist:persistProperty ?? PropertyStore.save);
     case VoiceAction.pendingQuery:
-      return _planPending(c, farm, book, today);
+      return _planPending(c, farm, book, today, te);
     case VoiceAction.vacancyQuery:
-      return _planVacancy(c, book, today);
+      return _planVacancy(c, book, today, te);
     case VoiceAction.harvestQuery:
-      return _planHarvest(c, farm, today);
+      return _planHarvest(c, farm, today, te);
     case VoiceAction.openScreen:
       final screen = appScreens.where((s) => s.$2 == c.route).firstOrNull;
       if (screen == null)
         return const VoicePlan(
           problem: 'That screen is not available. Nothing was changed.',
         );
-      return VoicePlan(route: screen.$2, answer: 'Opening ${screen.$1}.');
+      return VoicePlan(route: screen.$2, answer: te ? voiceDestination(screen.$2, language) : 'Opening ${screen.$1}.');
     case VoiceAction.addSpending:
     case VoiceAction.addIncome:
-      return _planMoney(c, today);
+      return _planMoney(c, today, te);
     case VoiceAction.moneyQuery:
       final list = entries ?? await EntryStore.loadEntries();
       return VoicePlan(
         answer: moneyAnswer(
           c.moneyQuestion ?? MoneyQuestion.spent,
           list,
-          today,
+          today, telugu: te,
         ),
       );
     case VoiceAction.addCustomerBill:
@@ -140,17 +147,18 @@ Future<VoicePlan> planVoice(
         c,
         credit ?? await (reloadCredit ?? CreditLedgerStore.load)(),
         today,
+        language: language,
         reload: reloadCredit ?? CreditLedgerStore.load,
         persist: persistCredit ?? CreditLedgerStore.save,
       );
     case VoiceAction.customerBalance:
       return _planCustomerBalance(
         c,
-        credit ?? await CreditLedgerStore.load(),
-        today,
+        credit ?? await (reloadCredit ?? CreditLedgerStore.load)(),
+        today, te,
       );
     case VoiceAction.unknown:
-      return const VoicePlan(problem: unknownEntryHelp);
+      return VoicePlan(problem: te ? 'అర్థం కాలేదు. దయచేసి మరోసారి చెప్పండి.' : unknownEntryHelp);
   }
 }
 
@@ -172,22 +180,24 @@ const unknownEntryHelp = 'I did not catch an entry I can use. Try: "Ravi 500 add
     '"how much spent this month", "Ravi total bill how much", or "open customers".';
 
 /// What a customer owes in total today, with interest. Answers only. Nothing is saved.
-VoicePlan _planCustomerBalance(VoiceCommand c, List<CreditAccount> accounts, DateTime today) {
+VoicePlan _planCustomerBalance(VoiceCommand c, List<CreditAccount> accounts, DateTime today, bool te) {
   final said = c.customerText!;
   final owed = [for (final a in accounts) if (!a.iOwe) a];
   final matches = matchNameIndexes([for (final a in owed) a.name], said);
   if (matches.isEmpty) {
+    if (te) return VoicePlan(problem: '$said పేరుతో కస్టమర్ కనిపించలేదు. పేరు సరిచూసి మళ్లీ చెప్పండి.');
     final names = [for (final a in owed) a.name];
     final saved = names.isEmpty ? 'No customer has a credit account yet.' : 'Saved customers: ${names.join(', ')}.';
     return VoicePlan(problem: 'No customer called $said. $saved Say the name as it is saved.');
   }
   if (matches.length > 1) {
+    if (te) return const VoicePlan(problem: 'ఈ పేరుతో ఒకరి కంటే ఎక్కువ మంది ఉన్నారు. పూర్తి పేరు చెప్పండి.');
     return VoicePlan(problem: 'More than one customer matches "$said": ${matches.map((i) => owed[i].name).join(', ')}. Say the full name.');
   }
   final account = owed[matches.single];
   final owes = computeStatement(account, today).totalCents;
   return VoicePlan(
-    answer: owes <= 0 ? '${account.name} owes nothing now.' : '${account.name} owes ${_rupees(owes)} in total.',
+    answer: te ? (owes <= 0 ? '${account.name} బాకీ ఏమీ లేదు.' : '${account.name} మొత్తం బాకీ ${_rupees(owes)}.') : owes <= 0 ? '${account.name} owes nothing now.' : '${account.name} owes ${_rupees(owes)} in total.',
   );
 }
 
@@ -196,8 +206,15 @@ const _monthNames = [
 ];
 
 /// The answer to a money question about the month of [today], from [entries]. Pure: reads nothing from storage.
-String moneyAnswer(MoneyQuestion q, List<MoneyEntry> entries, DateTime today) {
+String moneyAnswer(MoneyQuestion q, List<MoneyEntry> entries, DateTime today, {bool telugu = false}) {
   final s = monthSummary(entries, today.year, today.month);
+  if (telugu) {
+    return switch (q) {
+      MoneyQuestion.spent => 'ఈ నెల ఖర్చు ${_rupees(s.spent)}.',
+      MoneyQuestion.income => 'ఈ నెల ఆదాయం ${_rupees(s.income)}.',
+      MoneyQuestion.left => s.savings < 0 ? 'ఈ నెల ఆదాయం కంటే ఖర్చు ${_rupees(-s.savings)} ఎక్కువ.' : 'ఈ నెల మిగిలిన మొత్తం ${_rupees(s.savings)}.',
+    };
+  }
   final when = '${_monthNames[today.month - 1]} ${today.year}';
   final detail = 'income ${_rupees(s.income)}, spent ${_rupees(s.spent)}';
   switch (q) {
@@ -218,14 +235,14 @@ String moneyAnswer(MoneyQuestion q, List<MoneyEntry> entries, DateTime today) {
 }
 
 /// A money entry in or out: saved to Finance entries only when the user confirms.
-VoicePlan _planMoney(VoiceCommand c, DateTime today) {
+VoicePlan _planMoney(VoiceCommand c, DateTime today, bool te) {
   final income = c.action == VoiceAction.addIncome;
   final paise = c.amountPaise!;
   final day = c.day ?? today;
   final date = DateTime(day.year, day.month, day.day);
   final category = c.category ?? (income ? 'Other income' : 'Other');
   final title = (c.description == null || c.description!.isEmpty) ? category : c.description!;
-  final kind = income ? 'Income' : 'Spending';
+  final kind = te ? (income ? 'ఆదాయం' : 'ఖర్చు') : (income ? 'Income' : 'Spending');
   final entry = MoneyEntry(
     id: _newId(),
     income: income,
@@ -237,11 +254,11 @@ VoicePlan _planMoney(VoiceCommand c, DateTime today) {
   return VoicePlan(
     preview: [
       '$kind: ${_rupees(paise)}',
-      'Category: $category',
-      'Description: $title',
-      'Date: ${dayShort(date)}',
+      '${te ? "వర్గం" : "Category"}: $category',
+      '${te ? "వివరణ" : "Description"}: $title',
+      '${te ? "తేదీ" : "Date"}: ${dayShort(date)}',
     ],
-    savedText: 'Saved ${_rupees(paise)} ${income ? 'income' : 'spending'} in $category.',
+    savedText: te ? '${income ? "ఆదాయం" : "ఖర్చు"} ${_rupees(paise)} నమోదు చేశాను.' : 'Saved ${_rupees(paise)} ${income ? 'income' : 'spending'} in $category.',
     commit: () async {
       try {
         final saved = await EntryStore.loadEntries();
@@ -278,6 +295,7 @@ VoicePlan _planCustomerBill(
   VoiceCommand c,
   List<CreditAccount> accounts,
   DateTime today, {
+  required AppLang language,
   required Future<List<CreditAccount>> Function() reload,
   required Future<void> Function(List<CreditAccount>) persist,
 }) {
@@ -294,13 +312,14 @@ VoicePlan _planCustomerBill(
     ];
     final theirs = matchNameIndexes([for (final a in owedByMe) a.name], said);
     if (theirs.isNotEmpty) {
+      if (language == AppLang.te) return const VoicePlan(problem: 'ఇది మీరు చెల్లించాల్సిన ఖాతా. కస్టమర్ పేరు సరిచూడండి.');
       return VoicePlan(
         problem:
             '${owedByMe[theirs.first].name} is an account you owe, not a customer. Bills cannot be added to it by voice.',
       );
     }
     if (said.length > 80 || !RegExp(r"^\p{L}[\p{L}\p{M} .'’\-]*$", unicode: true).hasMatch(said)) {
-      return const VoicePlan(problem: 'Please say the customer name and one amount.');
+      return VoicePlan(problem: language == AppLang.te ? 'కస్టమర్ పేరు, ఒక మొత్తం చెప్పండి.' : 'Please say the customer name and one amount.');
     }
     final amount = c.amountPaise!;
     final id = _newId();
@@ -313,10 +332,10 @@ VoicePlan _planCustomerBill(
       id: id, name: said, phone: '', annualRatePercent: 0, compound: false,
       bills: [bill], payments: const [],
     );
-    final args = {'name': said, 'amount': _rupees(amount)};
+
     return VoicePlan(
-      preview: [trf('voice_new_credit', args)],
-      savedText: '${tr('voice_saved')} · $said · ${_rupees(amount)}',
+      preview: [translatedLabel('voice_new_credit', language).replaceAll('{name}', said).replaceAll('{amount}', _rupees(amount))],
+      savedText: '${translatedLabel('voice_saved', language)} · $said · ${_rupees(amount)}',
       commit: () async {
         final fresh = await reload();
         if (fresh.any((a) => a.id == id && a.bills.any((b) => b.id == bill.id))) return null;
@@ -330,6 +349,7 @@ VoicePlan _planCustomerBill(
     );
   }
   if (matches.length > 1) {
+    if (language == AppLang.te) return const VoicePlan(problem: 'ఈ పేరుతో ఒకరి కంటే ఎక్కువ మంది ఉన్నారు. పూర్తి పేరు చెప్పండి.');
     return VoicePlan(
       problem:
           'More than one customer matches "$said": ${matches.map((i) => owed[i].name).join(', ')}. Say the full name.',
@@ -353,9 +373,9 @@ VoicePlan _planCustomerBill(
   ).totalCents;
   return VoicePlan(
     preview: [
-      "Add ${_rupees(paise)} to ${account.name}'s account? (Confirm / Cancel)",
+      if (language == AppLang.te) '${account.name} ఖాతాలో ${_rupees(paise)} బిల్లు జోడించాలా?' else "Add ${_rupees(paise)} to ${account.name}'s account? (Confirm / Cancel)",
     ],
-    savedText:
+    savedText: language == AppLang.te ? '${account.name} ఖాతాలో ${_rupees(paise)} జోడించాను. మొత్తం బాకీ ${_rupees(owesAfter)}.' :
         'Added ${_rupees(paise)} to ${account.name}. Now owes ${_rupees(owesAfter)}.',
     commit: () async {
       try {
@@ -378,7 +398,7 @@ VoicePlan _planCustomerBill(
   );
 }
 
-Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm) async {
+Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm, bool te) async {
   final problems = <String>[];
   final customer = await _oneCustomer(farm, c.customerText!, problems);
   if (customer == null) return VoicePlan(problem: problems.join(' '));
@@ -414,13 +434,13 @@ Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm) async {
   );
   return VoicePlan(
     preview: [
-      'Customer: ${customer.name}',
-      'Field: ${c.fieldText}${field == null ? ' (new field)' : ''}',
-      'Crop: $crop${period == null ? ' (new crop period)' : ''}',
-      'Lot: $lotNumber, dated ${dayShort(day)}',
-      'Bags: $bags (weights can be added later)',
+      '${te ? "కస్టమర్" : "Customer"}: ${customer.name}',
+      '${te ? "పొలం" : "Field"}: ${c.fieldText}${field == null ? (te ? ' (కొత్త పొలం)' : ' (new field)') : ''}',
+      '${te ? "పంట" : "Crop"}: $crop${period == null ? (te ? ' (కొత్త పంట కాలం)' : ' (new crop period)') : ''}',
+      '${te ? "లాట్" : "Lot"}: $lotNumber, ${te ? "తేదీ" : "dated"} ${dayShort(day)}',
+      '${te ? "బస్తాలు" : "Bags"}: $bags (${te ? "బరువులు తర్వాత జోడించవచ్చు" : "weights can be added later"})',
     ],
-    savedText: 'Saved $bags ${bags == 1 ? 'bag' : 'bags'} for ${customer.name}, $crop, lot $lotNumber.',
+    savedText: te ? '${customer.name} కోసం $bags బస్తాలు నమోదు చేశాను.' : 'Saved $bags ${bags == 1 ? 'bag' : 'bags'} for ${customer.name}, $crop, lot $lotNumber.',
     commit: () async {
       final problem = await saveQuickEntry(farm, entry, newId: _newId);
       if (problem == null) markDataChanged();
@@ -429,7 +449,7 @@ Future<VoicePlan> _planBags(VoiceCommand c, FarmStore farm) async {
   );
 }
 
-Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
+Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm, bool te) async {
   final problems = <String>[];
   final customer = await _oneCustomer(farm, c.customerText!, problems);
   if (customer == null) return VoicePlan(problem: problems.join(' '));
@@ -456,13 +476,13 @@ Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
   final day = c.day!;
   return VoicePlan(
     preview: [
-      'Customer: ${customer.name}',
-      'Payment: ${_rupees(paise)} advance, dated ${dayShort(day)}',
-      'Goes to: lot $lotNo of ${latestPeriod.crop}',
-      'Due before: ${_rupees(before)}',
-      'Due after: ${_rupees(after < 0 ? 0 : after)}${after < 0 ? ' (more than is due: will be refused)' : ''}',
+      '${te ? "కస్టమర్" : "Customer"}: ${customer.name}',
+      '${te ? "చెల్లింపు" : "Payment"}: ${_rupees(paise)} ${te ? "అడ్వాన్స్" : "advance"}, ${te ? "తేదీ" : "dated"} ${dayShort(day)}',
+      if (te) 'లాట్ $lotNo · ${latestPeriod.crop}' else 'Goes to: lot $lotNo of ${latestPeriod.crop}',
+      '${te ? "ముందు బాకీ" : "Due before"}: ${_rupees(before)}',
+      '${te ? "తర్వాత బాకీ" : "Due after"}: ${_rupees(after < 0 ? 0 : after)}${after < 0 ? (te ? ' (బాకీ కంటే ఎక్కువ, నమోదు చేయలేరు)' : ' (more than is due: will be refused)') : ''}',
     ],
-    savedText: 'Saved ${_rupees(paise)} advance for ${customer.name}.',
+    savedText: te ? '${customer.name} అడ్వాన్స్ ${_rupees(paise)} నమోదు చేశాను.' : 'Saved ${_rupees(paise)} advance for ${customer.name}.',
     commit: () async {
       try {
         final updated = [
@@ -499,7 +519,7 @@ Future<VoicePlan> _planAdvance(VoiceCommand c, FarmStore farm) async {
   );
 }
 
-Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today, {
+Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today, {required bool te,
   required Future<PropertyBook> Function() reload,
   required Future<void> Function(PropertyBook) persist,
 }) async {
@@ -525,11 +545,11 @@ Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today, {
   final day = c.day!;
   return VoicePlan(
     preview: [
-      'Tenant: ${person.name}${room == null ? '' : ', room ${room.number}'}',
-      'Rent payment: ${_rupees(paise)}, dated ${dayShort(day)}',
-      if (status != null) 'Rent still due before this payment: ${_rupees(status.owedCents)}',
+      '${te ? "అద్దెదారు" : "Tenant"}: ${person.name}${room == null ? '' : ', ${te ? "గది" : "room"} ${room.number}'}',
+      '${te ? "అద్దె చెల్లింపు" : "Rent payment"}: ${_rupees(paise)}, ${te ? "తేదీ" : "dated"} ${dayShort(day)}',
+      if (status != null) '${te ? "చెల్లింపుకు ముందు అద్దె బాకీ" : "Rent still due before this payment"}: ${_rupees(status.owedCents)}',
     ],
-    savedText: 'Saved ${_rupees(paise)} rent from ${person.name}.',
+    savedText: te ? '${person.name} నుంచి ${_rupees(paise)} అద్దె నమోదు చేశాను.' : 'Saved ${_rupees(paise)} rent from ${person.name}.',
     commit: () async {
       if (room == null) return 'The room for this stay was not found.';
       final fresh = await reload();
@@ -554,16 +574,17 @@ Future<VoicePlan> _planRent(VoiceCommand c, PropertyBook book, DateTime today, {
   );
 }
 
-Future<VoicePlan> _planPending(VoiceCommand c, FarmStore farm, PropertyBook book, DateTime today) async {
+Future<VoicePlan> _planPending(VoiceCommand c, FarmStore farm, PropertyBook book, DateTime today, bool te) async {
   final problems = <String>[];
   final customers = matchCustomers(await farm.customers(), c.customerText!);
   if (customers.length == 1) {
     final periods = [...await farm.periods()];
     final mine = periods.where((p) => p.customerId == customers.single.id).toList();
     final due = customerTotals(mine).duePaise;
-    return VoicePlan(answer: '${customers.single.name} has ${_rupees(due)} pending.');
+    return VoicePlan(answer: te ? '${customers.single.name} బాకీ ${_rupees(due)}.' : '${customers.single.name} has ${_rupees(due)} pending.');
   }
   if (customers.length > 1) {
+    if (te) return const VoicePlan(problem: 'ఒకరి కంటే ఎక్కువ మంది ఉన్నారు. పూర్తి పేరు చెప్పండి.');
     return VoicePlan(problem: 'More than one customer matches "${c.customerText}": ${customers.map((m) => m.name).join(', ')}.');
   }
   final tenants = [for (final p in book.persons) if (p.name.toLowerCase().contains(c.customerText!.toLowerCase())) p];
@@ -573,13 +594,14 @@ Future<VoicePlan> _planPending(VoiceCommand c, FarmStore farm, PropertyBook book
       final s = rentStatusFor(book, t, today);
       if (s != null) owed += s.owedCents;
     }
-    return VoicePlan(answer: '${tenants.single.name} has ${_rupees(owed)} rent due.');
+    return VoicePlan(answer: te ? '${tenants.single.name} అద్దె బాకీ ${_rupees(owed)}.' : '${tenants.single.name} has ${_rupees(owed)} rent due.');
   }
+  if (te) return const VoicePlan(problem: 'ఈ పేరుతో కస్టమర్ లేదా అద్దెదారు కనిపించలేదు.');
   problems.add('No customer or tenant called "${c.customerText}" is saved.');
   return VoicePlan(problem: problems.join(' '));
 }
 
-VoicePlan _planVacancy(VoiceCommand c, PropertyBook book, DateTime today) {
+VoicePlan _planVacancy(VoiceCommand c, PropertyBook book, DateTime today, bool te) {
   final lines = <String>[];
   final want = c.sharing;
   for (final room in book.rooms) {
@@ -588,8 +610,10 @@ VoicePlan _planVacancy(VoiceCommand c, PropertyBook book, DateTime today) {
     final free = snapshotRoom(room, book.tenancies, today).availableBeds;
     if (free <= 0) continue;
     final property = book.properties.where((p) => p.id == room.propertyId).firstOrNull;
+    if (te) { lines.add('${property?.name ?? ""} గది ${room.number}లో $free పడకలు ఖాళీగా ఉన్నాయి.'); continue; }
     lines.add('${property?.name ?? 'Property'}, room ${room.number}: $free ${free == 1 ? 'bed' : 'beds'} free');
   }
+  if (te) return VoicePlan(answer: lines.isEmpty ? 'ప్రస్తుతం పడకలు ఖాళీగా లేవు.' : lines.join('\n'));
   final label = want == null ? 'Rooms with vacancy' : 'Vacancy in $want-sharing rooms';
   if (lines.isEmpty) {
     return VoicePlan(answer: want == null ? 'No rooms have a free bed right now.' : 'No $want-sharing room has a free bed right now.');
@@ -597,17 +621,18 @@ VoicePlan _planVacancy(VoiceCommand c, PropertyBook book, DateTime today) {
   return VoicePlan(answer: '$label:\n${lines.join('\n')}');
 }
 
-Future<VoicePlan> _planHarvest(VoiceCommand c, FarmStore farm, DateTime today) async {
+Future<VoicePlan> _planHarvest(VoiceCommand c, FarmStore farm, DateTime today, bool te) async {
   final day = c.day!;
   final customers = {for (final cu in await farm.customers()) cu.id: cu.name};
   final lines = <String>[];
   for (final p in await farm.periods()) {
     for (final l in p.lots) {
       if (l.lotDate.year == day.year && l.lotDate.month == day.month && l.lotDate.day == day.day) {
+        if (te) { lines.add('${customers[p.customerId] ?? ""}, ${p.crop}, లాట్ ${l.lotNumber}, ${l.bagCount} బస్తాలు'); continue; }
         lines.add('${customers[p.customerId] ?? 'Customer'}, ${p.crop}, lot ${l.lotNumber}, ${l.bagCount} bags');
       }
     }
   }
-  if (lines.isEmpty) return VoicePlan(answer: 'No harvest lots dated ${dayShort(day)}.');
-  return VoicePlan(answer: 'Lots dated ${dayShort(day)}:\n${lines.join('\n')}');
+  if (lines.isEmpty) return VoicePlan(answer: te ? '${dayShort(day)} నాడు పంట నమోదు కాలేదు.' : 'No harvest lots dated ${dayShort(day)}.');
+  return VoicePlan(answer: te ? '${dayShort(day)} పంట వివరాలు\n${lines.join("\n")}' : 'Lots dated ${dayShort(day)}:\n${lines.join('\n')}');
 }

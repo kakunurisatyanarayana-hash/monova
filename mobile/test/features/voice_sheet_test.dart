@@ -1,3 +1,5 @@
+import 'package:monova_app/core/credit_ledger.dart';
+import 'package:monova_app/core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/agri/agri_store.dart';
@@ -36,10 +38,11 @@ class FakeVoice implements VoiceInput {
 }
 
 class _SilentSpeaker extends VoiceSpeaker {
+  final replies = <(String, String)>[];
   @override
   Future<void> stop() async {}
   @override
-  Future<void> speak(String text, {String langCode = 'en'}) async {}
+  Future<void> speak(String text, {String langCode = 'en'}) async { replies.add((text,langCode)); }
 }
 
 void main() {
@@ -55,6 +58,49 @@ void main() {
     expect(find.textContaining('Create this customer'), findsOneWidget);
     expect(find.text('Confirm'), findsOneWidget);
     expect(find.text('Check'), findsNothing);
+  });
+
+  testWidgets('Telugu speech with English menus gives a spoken Telugu review', (tester) async {
+    final speaker = _SilentSpeaker();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VoiceSheet(
+      reloadCredit: () async => [], persistCredit: (_) async => fail('unexpected save'),
+      autoStart: true, input: FakeVoice('కస్టమర్ Sita కి Rs.75 add చేయండి'),
+      speaker: speaker, farm: FarmStore(MemoryAgriStorage()),
+    ))));
+    await tester.pumpAndSettle();
+    expect(speaker.replies.single.$2, 'te');
+    expect(speaker.replies.single.$1, contains('వడ్డీ లేకుండా'));
+    expect(find.textContaining('వడ్డీ లేకుండా'), findsOneWidget);
+    expect(find.text('Speak or type'), findsWidgets);
+  });
+
+  testWidgets('saved speech locale drives the next session, even for Latin input', (tester) async {
+    SharedPreferences.setMockInitialValues({'monova.voice.speechLocale':'te-IN'});
+    final speaker = _SilentSpeaker();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VoiceSheet(
+      reloadCredit: () async => [], persistCredit: (_) async => fail('unexpected save'),
+      autoStart: true, input: FakeVoice('add 100rs to Lingaiah customer'),
+      speaker: speaker, farm: FarmStore(MemoryAgriStorage()),
+    ))));
+    await tester.pumpAndSettle();
+    expect(speaker.replies.single.$2, 'te');
+    expect(speaker.replies.single.$1, contains('వడ్డీ లేకుండా'));
+    expect(find.text('నిర్ధారించు'), findsOneWidget);
+  });
+
+  testWidgets('Telugu balance and read again use the same locale', (tester) async {
+    final speaker = _SilentSpeaker();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VoiceSheet(
+      reloadCredit: () async => [const CreditAccount(id: 'one', name:'రవి', phone:'', annualRatePercent:0, compound:false, bills:[], payments:[])],
+      autoStart: true, input: FakeVoice('రవి టోటల్ బిల్ ఎంత'), speaker: speaker,
+      farm: FarmStore(MemoryAgriStorage()),
+    ))));
+    await tester.pumpAndSettle();
+    expect(speaker.replies.single, ('రవి బాకీ ఏమీ లేదు.', 'te'));
+    await tester.ensureVisible(find.text(translatedLabel('voice_read_again', AppLang.te)));
+    await tester.tap(find.text(translatedLabel('voice_read_again', AppLang.te)));
+    await tester.pumpAndSettle();
+    expect(speaker.replies, [('రవి బాకీ ఏమీ లేదు.', 'te'),('రవి బాకీ ఏమీ లేదు.', 'te')]);
   });
 
   Future<FarmStore> farmWithRavi() async {

@@ -7,8 +7,21 @@ import '../local_store.dart';
 /// Saved on/off choice for reading answers aloud. Default on.
 const voiceReadAloudKey = 'monova.voice_read_aloud';
 
-/// Used when the device has no voice for the app language.
-const ttsFallbackLocale = 'en-IN';
+/// Resolve each turn independently. Never change the user's menu language.
+AppLang voiceReplyLanguage(String words, String speechLocale) {
+  final selected = AppLang.fromCode(
+    speechLocale.toLowerCase().split(RegExp('[-_]')).first,
+  );
+  if (RegExp(r'[\u0C05-\u0C39\u0C58-\u0C61]').hasMatch(words))
+    return AppLang.te;
+  if (selected == AppLang.en &&
+      RegExp(
+        r'\b(cheyyi|cheyi|cheyandi|cheyyandi|cheppu|cheppandi|pettandi|pettu|entha|entayindi|enthaindi|rupayalu|khatalo|kharchu|jodinchu)\b',
+        caseSensitive: false,
+      ).hasMatch(words))
+    return AppLang.te;
+  return selected;
+}
 
 /// The text-to-speech locale for an app language. Every Indian language the app shows has its own -IN locale.
 String ttsLocaleFor(AppLang lang) {
@@ -42,10 +55,6 @@ String ttsLocaleFor(AppLang lang) {
   }
 }
 
-/// The locale to really use: [locale] when the device has a voice for it, otherwise en-IN.
-String ttsLanguageToUse(String locale, {required bool deviceHasVoice}) =>
-    deviceHasVoice ? locale : ttsFallbackLocale;
-
 /// Reads answers aloud with the device's text-to-speech engine. Every call is guarded, so a missing
 /// engine (or a platform without one) never breaks the voice sheet.
 class VoiceSpeaker {
@@ -53,7 +62,7 @@ class VoiceSpeaker {
 
   final FlutterTts? _injected;
   FlutterTts? _own;
-  String? _setLocale;
+  String? unavailableLocale;
   int _generation = 0;
 
   /// The in-memory copy of the saved preference. The sheet reads this; [loadPreference] and [setEnabled] keep it in step.
@@ -90,10 +99,27 @@ class VoiceSpeaker {
     try {
       await _tts.stop();
       if (generation != _generation) return;
-      await _useLocale(ttsLocaleFor(AppLang.fromCode(langCode)), generation);
+      final locale = ttsLocaleFor(AppLang.fromCode(langCode));
+      unavailableLocale = null;
+      final available = await _tts.isLanguageAvailable(locale);
+      if (generation != _generation) return;
+      if (available == false || available == 0 || available == '0') {
+        unavailableLocale = locale;
+        return;
+      }
+      // FlutterTts shares an engine across sheets. Select the requested voice
+      // for each turn instead of relying on a previous sheet's locale.
+      final result = await _tts.setLanguage(locale);
+      if (generation != _generation) return;
+      if (result == false || result == 0 || result == '0') {
+        unavailableLocale = locale;
+        return;
+      }
       if (generation != _generation) return;
       await _tts.speak(clean);
     } catch (error) {
+      if (generation == _generation)
+        unavailableLocale = ttsLocaleFor(AppLang.fromCode(langCode));
       voiceFailure('text to speech', error);
       // No text-to-speech engine, or the engine refused the text. The answer is still on screen.
     }
@@ -105,22 +131,6 @@ class VoiceSpeaker {
       await _tts.stop();
     } catch (error) {
       voiceFailure('text to speech stop', error);
-    }
-  }
-
-  Future<void> _useLocale(String locale, int generation) async {
-    if (_setLocale == locale) return;
-    try {
-      final available = await _tts.isLanguageAvailable(locale);
-      if (generation != _generation) return;
-      final deviceHasVoice =
-          available == true || available == 1 || available == '1';
-      final target = ttsLanguageToUse(locale, deviceHasVoice: deviceHasVoice);
-      await _tts.setLanguage(target);
-      if (generation == _generation) _setLocale = target;
-    } catch (error) {
-      voiceFailure('text to speech locale', error);
-      // Some platforms (for example, web) do not report languages. Speak with the engine's default.
     }
   }
 }

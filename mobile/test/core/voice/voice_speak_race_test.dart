@@ -55,13 +55,18 @@ void main() {
     expect(tts.spoken, ['new answer']);
   });
   test(
-    'missing language uses English and an engine failure stays nonfatal',
+    'missing language keeps the answer on screen and an engine failure stays nonfatal',
     () async {
       final tts = _Tts()..hasVoice = false;
       final speaker = VoiceSpeaker(tts: tts);
       await speaker.speak('visible answer', langCode: 'te');
-      expect(tts.languages, ['en-IN']);
-      expect(tts.spoken, ['visible answer']);
+      expect(tts.languages, isEmpty);
+      expect(tts.spoken, isEmpty);
+      expect(speaker.unavailableLocale, 'te-IN');
+      tts.hasVoice = true;
+      await speaker.speak('మొత్తం బాకీ', langCode: 'te');
+      expect(tts.languages, ['te-IN']);
+      expect(tts.spoken, ['మొత్తం బాకీ']);
       tts.fail = true;
       await expectLater(speaker.speak('next answer'), completes);
     },
