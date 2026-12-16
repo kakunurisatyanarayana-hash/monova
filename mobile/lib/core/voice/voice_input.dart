@@ -147,7 +147,15 @@ class DeviceVoiceInput implements VoiceInput {
           listenFor: const Duration(seconds: 30),
         ),
         onResult: (r) {
-          if (r.finalResult) _finishTimer?.cancel();
+          if (!identical(session, _session)) return;
+          if (r.finalResult) {
+            _finishTimer?.cancel();
+          } else if (kIsWeb && r.recognizedWords.trim().isNotEmpty) {
+            // Chrome streams partial transcripts in continuous mode. Count
+            // silence only after words arrive, never during mic startup.
+            _finishTimer?.cancel();
+            _finishTimer = Timer(const Duration(milliseconds: 1800), session.finish);
+          }
           session.result(r.recognizedWords, r.finalResult);
         },
       );
