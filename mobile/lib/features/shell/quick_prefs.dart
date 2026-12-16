@@ -74,7 +74,7 @@ Future<void> showLanguageSheet(BuildContext context) {
   );
 }
 
-/// Theme picker: device setting, light or dark.
+/// Theme picker shared by both headers.
 class ThemeMenuButton extends ConsumerWidget {
   const ThemeMenuButton({super.key, this.compact = false});
 
@@ -86,21 +86,22 @@ class ThemeMenuButton extends ConsumerWidget {
     final c = context.monova;
     final mode = ref.watch(themeModeProvider);
     final icon = switch (mode) {
-      ThemeMode.light => Icons.light_mode_rounded,
-      ThemeMode.dark => Icons.dark_mode_rounded,
-      ThemeMode.system => Icons.brightness_auto_rounded,
+      AppThemeMode.grey => Icons.contrast_rounded,
+      AppThemeMode.light => Icons.light_mode_rounded,
+      AppThemeMode.dark => Icons.dark_mode_rounded,
+      AppThemeMode.system => Icons.brightness_auto_rounded,
     };
-    return PopupMenuButton<ThemeMode>(
+    return PopupMenuButton<AppThemeMode>(
       tooltip: tr('home_theme'),
       onSelected: (m) => ref.read(themeModeProvider.notifier).set(m),
       itemBuilder: (_) => [
-        for (final m in ThemeMode.values)
-          PopupMenuItem<ThemeMode>(
+        for (final m in AppThemeMode.values)
+          PopupMenuItem<AppThemeMode>(
             value: m,
             child: Row(
               children: [
                 SizedBox(width: 22, child: m == mode ? Icon(Icons.check_rounded, size: 18, color: c.accentStart) : null),
-                Text(themeLabel(m)),
+                Flexible(child: Text(themeLabel(m))),
               ],
             ),
           ),

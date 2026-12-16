@@ -63,6 +63,23 @@ class MonovaColors {
     glowB: Color(0x598B7CF6),
   );
 
+  static const grey = MonovaColors(
+    base: Color(0xFFD5D9DE),
+    raised: Color(0xFFF8F9FB),
+    border: Color(0xFF9EA9B6),
+    ink: Color(0xFF151C24),
+    muted: Color(0xFF455464),
+    accentStart: Color(0xFF36526A),
+    accentEnd: Color(0xFF495B74),
+    income: Color(0xFF116537),
+    expense: Color(0xFFAD173D),
+    warning: Color(0xFF964409),
+    onAccent: Color(0xFFFFFFFF),
+    glassFill: Color(0xFFE7EBF0),
+    glowA: Color(0x0026303B),
+    glowB: Color(0x0026303B),
+  );
+
   static const light = MonovaColors(
     base: Color(0xFFF6F4EF),
     raised: Color(0xFFFFFFFF),
@@ -97,8 +114,8 @@ class MonovaColors {
 }
 
 class MonovaTheme {
-  static ThemeData build(Brightness brightness) {
-    final c = brightness == Brightness.dark ? MonovaColors.dark : MonovaColors.light;
+  static ThemeData build(Brightness brightness, {bool grey = false}) {
+    final c = brightness == Brightness.dark ? MonovaColors.dark : grey ? MonovaColors.grey : MonovaColors.light;
     final scheme = ColorScheme(
       brightness: brightness,
       primary: c.accentStart,
@@ -301,7 +318,7 @@ class MonovaThemeExtension extends ThemeExtension<MonovaThemeExtension> {
   MonovaThemeExtension copyWith({MonovaColors? colors}) => MonovaThemeExtension(colors ?? this.colors);
 
   @override
-  MonovaThemeExtension lerp(ThemeExtension<MonovaThemeExtension>? other, double t) => this;
+  MonovaThemeExtension lerp(ThemeExtension<MonovaThemeExtension>? other, double t) => t < 0.5 || other is! MonovaThemeExtension ? this : other;
 }
 
 extension MonovaContext on BuildContext {

@@ -11,6 +11,7 @@ class AmbientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (colors == MonovaColors.grey) return ColoredBox(color: colors.base);
     return Stack(
       fit: StackFit.expand,
       children: [

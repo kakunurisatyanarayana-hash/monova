@@ -279,7 +279,7 @@ class _LanguageCard extends ConsumerWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final m in ThemeMode.values)
+              for (final m in AppThemeMode.values)
                 ChoiceChip(
                   label: Text(themeLabel(m)),
                   selected: m == mode,

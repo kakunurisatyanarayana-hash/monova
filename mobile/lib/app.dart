@@ -16,6 +16,7 @@ class MonovaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(languageProvider);
+    final mode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       // A new key on a language change rebuilds the whole app, so every label switches at once.
       key: ValueKey(lang),
@@ -26,9 +27,9 @@ class MonovaApp extends ConsumerWidget {
       ],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      theme: MonovaTheme.build(Brightness.light),
+      theme: MonovaTheme.build(Brightness.light, grey: mode == AppThemeMode.grey),
       darkTheme: MonovaTheme.build(Brightness.dark),
-      themeMode: ref.watch(themeModeProvider),
+      themeMode: mode.materialMode,
       routerConfig: ref.watch(routerProvider),
       scrollBehavior: const MonovaScrollBehavior(),
       // Full width on every device, like a web application: the side menu and top bar frame the page.

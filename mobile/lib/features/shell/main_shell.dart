@@ -607,16 +607,22 @@ class _PhoneTopBar extends ConsumerWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                'MONOVA',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: c.ink,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                ),
-              ),
+              child: LayoutBuilder(builder: (context, bounds) {
+                if (bounds.maxWidth < 58) {
+                  return const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Icon(Icons.account_balance_wallet_outlined, semanticLabel: 'MONOVA'),
+                  );
+                }
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    'MONOVA',
+                    style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+                  ),
+                );
+              }),
             ),
             // Settings stays in the bottom bar, so the header keeps room for calendar and clock.
             IconButton(
@@ -640,6 +646,8 @@ class _PhoneTopBar extends ConsumerWidget {
             const SizedBox(width: 4),
             const LanguageMenuButton(compact: true),
             const SizedBox(width: 4),
+            const ThemeMenuButton(compact: true),
+            const SizedBox(width: 4),
             InkWell(
               customBorder: const CircleBorder(),
               onTap: () => context.push('/profile'),
@@ -656,7 +664,7 @@ class _PhoneTopBar extends ConsumerWidget {
             PopupMenuButton<String>(
               tooltip: tr('shell_quick_links'),
               padding: EdgeInsets.zero,
-              icon: const Icon(Icons.apps_rounded, size: 20),
+              child: const SizedBox.square(dimension: 40, child: Icon(Icons.apps_rounded, size: 20)),
               onSelected: (route) => context.push(route),
               itemBuilder: (_) => [
                 PopupMenuItem(

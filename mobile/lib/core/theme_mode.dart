@@ -6,26 +6,43 @@ import 'local_store.dart';
 
 const themeKey = 'monova.theme';
 
-/// Saved theme choice: follow the device, or always light, or always dark.
-class ThemeController extends Notifier<ThemeMode> {
+enum AppThemeMode {
+  system,
+  light,
+  dark,
+  grey;
+
+  ThemeMode get materialMode => switch (this) {
+    AppThemeMode.system => ThemeMode.system,
+    AppThemeMode.dark => ThemeMode.dark,
+    AppThemeMode.light || AppThemeMode.grey => ThemeMode.light,
+  };
+}
+
+class ThemeController extends Notifier<AppThemeMode> {
   @override
-  ThemeMode build() {
+  AppThemeMode build() {
     _load();
-    return ThemeMode.system;
+    return AppThemeMode.system;
   }
 
   Future<void> _load() async {
     final store = await LocalStore.open();
     final raw = store.readList(themeKey);
     final name = raw.isEmpty ? null : '${raw.first['mode']}';
+    if (!ref.mounted || _changed) return;
     state = switch (name) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      'grey' => AppThemeMode.grey,
+      'light' => AppThemeMode.light,
+      'dark' => AppThemeMode.dark,
+      _ => AppThemeMode.system,
     };
   }
 
-  Future<void> set(ThemeMode mode) async {
+  bool _changed = false;
+
+  Future<void> set(AppThemeMode mode) async {
+    _changed = true;
     state = mode;
     final store = await LocalStore.open();
     await store.writeList(themeKey, [
@@ -34,11 +51,14 @@ class ThemeController extends Notifier<ThemeMode> {
   }
 }
 
-final themeModeProvider = NotifierProvider<ThemeController, ThemeMode>(ThemeController.new);
+final themeModeProvider = NotifierProvider<ThemeController, AppThemeMode>(
+  ThemeController.new,
+);
 
 /// Short label for each theme choice, shown in menus.
-String themeLabel(ThemeMode mode) => switch (mode) {
-      ThemeMode.light => tr('theme_light'),
-      ThemeMode.dark => tr('theme_dark'),
-      ThemeMode.system => tr('theme_device'),
-    };
+String themeLabel(AppThemeMode mode) => switch (mode) {
+  AppThemeMode.grey => tr('theme_grey'),
+  AppThemeMode.light => tr('theme_light'),
+  AppThemeMode.dark => tr('theme_dark'),
+  AppThemeMode.system => tr('theme_device'),
+};

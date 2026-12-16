@@ -10,9 +10,13 @@ import 'package:monova_app/features/home/separate_section_card.dart';
 
 void main() {
   test(
-    'card and tile fills are distinct and labels readable in both themes',
+    'card and tile fills are distinct and labels readable in all themes',
     () {
-      for (final c in [MonovaColors.light, MonovaColors.dark]) {
+      for (final c in [
+        MonovaColors.light,
+        MonovaColors.dark,
+        MonovaColors.grey,
+      ]) {
         expect(c.cardFill, isNot(c.base));
         for (final tint in [c.accentStart, c.income, c.expense, c.ink]) {
           final fill = c.tileFill(tint);

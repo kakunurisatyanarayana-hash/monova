@@ -86,6 +86,13 @@ const workspaceStrings = <String, Map<AppLang, String>>{
     AppLang.pa: 'ਡਾਰਕ', AppLang.or: 'ଡାର୍କ', AppLang.ur: 'گہرا',
     AppLang.as: 'ডাৰ্ক',
   },
+  'theme_grey': {
+    AppLang.en: 'Grey', AppLang.hi: 'स्लेटी', AppLang.te: 'బూడిద రంగు',
+    AppLang.bn: 'ধূসর', AppLang.mr: 'राखाडी', AppLang.ta: 'சாம்பல்',
+    AppLang.kn: 'ಬೂದು', AppLang.ml: 'ചാരനിറം', AppLang.gu: 'રાખોડી',
+    AppLang.pa: 'ਸਲੇਟੀ', AppLang.or: 'ଧୂସର', AppLang.ur: 'سرمئی',
+    AppLang.as: 'ধূসৰ',
+  },
   'theme_device': {
     AppLang.en: 'Device', AppLang.hi: 'डिवाइस', AppLang.te: 'పరికరం',
     AppLang.bn: 'ডিভাইস', AppLang.mr: 'डिव्हाइस', AppLang.ta: 'சாதனம்',
