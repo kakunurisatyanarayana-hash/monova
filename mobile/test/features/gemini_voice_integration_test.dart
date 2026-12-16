@@ -107,6 +107,7 @@ void geminiVoiceIntegrationTests() {
                     isScrollControlled: true,
                     builder: (_) => VoiceSheet(
                       input: input,
+                      autoStart: true,
                       speaker: speaker,
                       geminiService: service,
                     ),
@@ -134,14 +135,13 @@ void geminiVoiceIntegrationTests() {
         ),
       );
       await tester.tap(find.text('Open assistant'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.mic));
-      await tester.pumpAndSettle();
+      // The listening indicator animates continuously until the final transcript.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
       input.emit!(phrase, true);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Check'));
-      await tester.tap(find.text('Check'));
-      await tester.pumpAndSettle();
+      expect(find.text('Check'), findsNothing);
       expect(requests, phrase.contains(' oni ') ? 0 : 1);
       expect(navigations, 0, reason: 'No action before review confirmation');
       expect(find.text('amount: 1000'), findsOneWidget);

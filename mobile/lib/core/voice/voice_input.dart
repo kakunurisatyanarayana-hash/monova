@@ -89,7 +89,7 @@ class DeviceVoiceInput implements VoiceInput {
             final session = _session;
             _finishTimer?.cancel();
             if (session != null) {
-              _finishTimer = Timer(const Duration(milliseconds: 800), session.finish);
+              _finishTimer = Timer(const Duration(seconds: 2), session.finish);
             }
           }
         },
@@ -141,8 +141,9 @@ class DeviceVoiceInput implements VoiceInput {
         listenOptions: SpeechListenOptions(
           localeId: localeId,
           partialResults: true,
-          listenMode: ListenMode.confirmation,
-          pauseFor: const Duration(milliseconds: 1600),
+          // A pauseFor timeout also runs before the first transcript. Slow
+          // recognizers can still be decoding a sentence at that point.
+          listenMode: ListenMode.dictation,
           listenFor: const Duration(seconds: 30),
         ),
         onResult: (r) {

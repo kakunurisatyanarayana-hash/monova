@@ -256,10 +256,10 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             );
             if (done) {
               _listening = false;
-              _notice = null;
+              _notice = words.trim().isEmpty ? tr('voice_no_speech') : null;
             }
           });
-          if (done && widget.autoStart) unawaited(_check());
+          if (done && words.trim().isNotEmpty && widget.autoStart) unawaited(_check());
         },
         onError: (message) {
           if (!mounted || capture != _capture) return;
