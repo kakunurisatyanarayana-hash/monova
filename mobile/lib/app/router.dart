@@ -1,4 +1,5 @@
 import '../features/voice/voice_search_screen.dart';
+import '../features/voice/voice_widget_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -239,6 +240,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/quick-add',
             builder: (_, __) => const QuickAddScreen(),
+          ),
+          GoRoute(
+            path: '/voice',
+            builder: (_, __) => const VoiceWidgetScreen(),
           ),
           GoRoute(
             path: '/monthly-review',
