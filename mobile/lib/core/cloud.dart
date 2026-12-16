@@ -6,6 +6,11 @@ import 'package:flutter/foundation.dart';
 ///   --dart-define=FIREBASE_API_KEY=...     --dart-define=FIREBASE_WEB_APP_ID=...  (web)
 ///   --dart-define=FIREBASE_ANDROID_APP_ID=... (Android)
 /// Without them the app stays fully offline and shows that cloud sync is not set up.
+/// Online voice help (the cloud model that understands harder sentences). Off until the voice gateway is deployed
+/// and MONOVA_VOICE_API_URL is set for the build. Set to true in code to show the switch and use it.
+/// A plain variable only so the online-help tests can switch it on; the app never changes it.
+bool kOnlineVoiceEnabled = false;
+
 class CloudConfig {
   CloudConfig._();
 

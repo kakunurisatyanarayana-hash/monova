@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:monova_app/core/cloud.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/core/voice/voice_input.dart';
 import 'package:monova_app/core/voice/voice_speak.dart';
@@ -42,11 +43,13 @@ class TestVoiceSpeaker extends VoiceSpeaker {
 
 /// Reused by the Android instrumentation test. Real speech input is checked separately.
 void geminiVoiceIntegrationTests() {
-  setUp(
-    () => SharedPreferences.setMockInitialValues({
+  setUp(() {
+    kOnlineVoiceEnabled = true;
+    SharedPreferences.setMockInitialValues({
       'monova.voice.cloudConsent': true,
-    }),
-  );
+    });
+  });
+  tearDown(() => kOnlineVoiceEnabled = false);
   for (final phrase in [
     'what is 1000 at 18 percent GST exclusive',
     'calculate GST 18% oni 1000 exclusive',

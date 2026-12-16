@@ -23,6 +23,7 @@ import '../../core/voice/voice_speak.dart';
 import '../../core/voice/voice_confirmation.dart';
 import '../../core/voice/voice_script.dart';
 import '../../core/local_store.dart';
+import '../../core/cloud.dart';
 import '../../services/voice_action_service.dart' as gemini;
 import '../../services/app_action_registry.dart';
 
@@ -118,6 +119,18 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     }
   }
 
+  /// What the sheet is doing right now, so the user always knows whether it is waiting, starting, or listening.
+  String _statusText() {
+    if (_busy) {
+      return _onlineHelp && _gemini.cloudConfigured
+          ? _label('voice_status_online')
+          : _label('voice_status_checking');
+    }
+    if (_startingMic) return _label('voice_status_starting');
+    if (_listening) return _label('voice_listening');
+    return _label('voice_tap_mic');
+  }
+
   /// Speaks [text] when read-aloud is on. The answer and the confirmation use this.
   void _say(String text) {
     if (_readAloud) unawaited(_read(text));
@@ -157,7 +170,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         if (_capture == 0 && saved != null && _languages.contains(saved)) {
           _language = saved;
         }
-        _onlineHelp = store.readFlag('monova.voice.cloudConsent') ?? false;
+        _onlineHelp = kOnlineVoiceEnabled && (store.readFlag('monova.voice.cloudConsent') ?? false);
         _readAloud = VoiceSpeaker.enabled;
       });
     } catch (error) {
@@ -465,10 +478,17 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         } else if (special) {
           action = utility;
         } else if (_onlineHelp && _gemini.cloudConfigured) {
-          action = await _gemini.processTranscript(
-            said,
-            localeId: speechLocaleFor(_reply.code),
-          );
+          // Online help can take a while; past this limit the sheet says so instead of waiting silently.
+          action = await _gemini
+              .processTranscript(said, localeId: speechLocaleFor(_reply.code))
+              .timeout(
+                const Duration(seconds: 30),
+                onTimeout: () => gemini.VoiceAction(
+                  type: gemini.VoiceActionType.unknown,
+                  rawText: said,
+                  confirmationMessage: _label('voice_online_timeout'),
+                ),
+              );
         } else if (!wantsCalculator &&
             utility.type != gemini.VoiceActionType.unknown) {
           action = utility;
@@ -592,7 +612,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final book = needsProperty
           ? await PropertyStore.load()
           : const PropertyBook();
-      final plan = await planVoice(
+      final localPlan = await planVoice(
         command,
         farm: farm,
         replyLanguage: _reply,
@@ -601,6 +621,10 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         book: book,
         today: today,
       );
+      // Online help is switched on but this build cannot reach it: say so, instead of a plain "did not catch".
+      final plan = command.action == VoiceAction.unknown && _onlineHelp && !_gemini.cloudConfigured && localPlan.problem != null
+          ? VoicePlan(problem: '${_label('voice_online_not_set_up')} ${localPlan.problem}')
+          : localPlan;
       if (!mounted || request != _capture) {
         if (mounted) setState(() => _busy = false);
         return;
@@ -894,7 +918,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _listening ? tr('voice_listening') : tr('voice_tap_mic'),
+                      _statusText(),
                     ),
                   ],
                 ),
@@ -922,7 +946,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                 onPressed: _busy ? null : _check,
                 child: Text(tr(_busy ? 'lock_checking' : 'voice_check')),
               ),
-            if (_gemini.cloudConfigured)
+            if (kOnlineVoiceEnabled && _gemini.cloudConfigured)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(onlineVoiceLabels[currentLang]!.$1),
