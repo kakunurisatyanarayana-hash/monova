@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart';
+import 'package:monova_app/features/home/dashboard_view.dart';
 import 'package:monova_app/core/ui/monova_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,35 @@ import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/home/separate_section_card.dart';
 
 void main() {
+  testWidgets('quick actions keep words intact on a 320-wide phone', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(width: 288, child: DashboardQuickActions()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    for (final label in ['Customers & suppliers', 'Reminders']) {
+      final text = find.text(label);
+      expect(text, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: text, matching: find.byType(RichText)),
+      );
+      final first = label.split(' ').first;
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: first.length),
+      );
+      expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'card and tile fills are distinct and labels readable in all themes',
     () {

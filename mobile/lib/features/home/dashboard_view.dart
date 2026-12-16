@@ -188,113 +188,13 @@ class _DashboardViewState extends State<DashboardView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _quickStrip(c),
+        const DashboardQuickActions(),
         const SizedBox(height: 14),
         net,
         const SizedBox(height: 10),
         flow,
         const SizedBox(height: 12),
         ...pairs,
-      ],
-    );
-  }
-
-  Widget _quickStrip(MonovaColors c) {
-    Widget action(
-      IconData icon,
-      String label,
-      String route, {
-      bool primary = false,
-      VoidCallback? onPressed,
-    }) {
-      final content = Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(label, textAlign: TextAlign.center),
-          ),
-        ],
-      );
-      return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: primary
-            ? FilledButton(
-                onPressed: onPressed ?? () => context.push(route),
-                child: content,
-              )
-            : OutlinedButton(
-                onPressed: onPressed ?? () => context.push(route),
-                child: content,
-              ),
-      );
-    }
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: action(
-                Icons.north_east_rounded,
-                tr('shell_record_spending'),
-                '/entries',
-                primary: true,
-                onPressed: () => showLocalMoneyEntry(context, income: false),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: action(
-                Icons.south_west_rounded,
-                tr('shell_record_income'),
-                '/entries',
-                onPressed: () => showLocalMoneyEntry(context, income: true),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: action(
-                Icons.people_outline_rounded,
-                tr('ux_people'),
-                '/ledger',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: action(
-                Icons.notifications_active_outlined,
-                tr('reminders_title'),
-                '/reminders',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: action(
-                Icons.grid_view_rounded,
-                tr('nav_all_services'),
-                '/services',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: action(
-                Icons.bar_chart_rounded,
-                tr('shell_history'),
-                '/monthly-review',
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -366,6 +266,124 @@ class _DashboardViewState extends State<DashboardView> {
           child,
         ],
       ),
+    );
+  }
+}
+
+class DashboardQuickActions extends StatelessWidget {
+  const DashboardQuickActions({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget action(
+      IconData icon,
+      String label,
+      String route, {
+      bool primary = false,
+      VoidCallback? onPressed,
+    }) {
+      final content = LayoutBuilder(builder: (context, bounds) {
+        final text = Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: bounds.maxWidth < 136 ? 13 : 14),
+        );
+        if (bounds.maxWidth < MediaQuery.textScalerOf(context).scale(136)) {
+          return text;
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18),
+            const SizedBox(width: 8),
+            Flexible(child: text),
+          ],
+        );
+      });
+      const style = ButtonStyle(
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 5, vertical: 8)),
+      );
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: primary
+            ? FilledButton(
+                style: style,
+                onPressed: onPressed ?? () => context.push(route),
+                child: content,
+              )
+            : OutlinedButton(
+                style: style,
+                onPressed: onPressed ?? () => context.push(route),
+                child: content,
+              ),
+      );
+    }
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: action(
+                Icons.north_east_rounded,
+                tr('shell_record_spending'),
+                '/entries',
+                primary: true,
+                onPressed: () => showLocalMoneyEntry(context, income: false),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: action(
+                Icons.south_west_rounded,
+                tr('shell_record_income'),
+                '/entries',
+                onPressed: () => showLocalMoneyEntry(context, income: true),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: action(
+                Icons.people_outline_rounded,
+                tr('ux_people'),
+                '/ledger',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: action(
+                Icons.notifications_active_outlined,
+                tr('reminders_title'),
+                '/reminders',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: action(
+                Icons.grid_view_rounded,
+                tr('nav_all_services'),
+                '/services',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: action(
+                Icons.bar_chart_rounded,
+                tr('shell_history'),
+                '/monthly-review',
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
