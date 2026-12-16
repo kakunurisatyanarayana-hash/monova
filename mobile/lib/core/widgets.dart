@@ -24,14 +24,12 @@ class MonovaCard extends StatelessWidget {
     final c = context.monova;
     final content = Padding(padding: padding, child: child);
     final card = Material(
-      color: gradient == null ? c.glassFill : Colors.transparent,
+      color: gradient == null ? c.cardFill : Colors.transparent,
       borderRadius: BorderRadius.circular(20),
       child: Ink(
         decoration: BoxDecoration(
           gradient: gradient,
-          color: gradient == null ? c.glassFill : null,
           borderRadius: BorderRadius.circular(20),
-          // A thin light edge makes the glass read as a surface, the way frosted cards do.
           border: Border.all(
             color: gradient == null ? c.border : Colors.transparent,
           ),

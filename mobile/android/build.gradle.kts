@@ -7,7 +7,11 @@ plugins {
 allprojects {
     repositories {
         google()
-        mavenCentral()
+        // Flutter engine artifacts come from the Flutter plugin repository.
+        // A Maven Central rate limit must not block ABI-specific releases.
+        mavenCentral {
+            content { excludeGroup("io.flutter") }
+        }
     }
 }
 

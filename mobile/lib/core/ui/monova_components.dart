@@ -23,7 +23,7 @@ class MonovaHeroFigure extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
-        color: c.raised,
+        color: c.cardFill,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.border),
       ),
@@ -100,9 +100,9 @@ class MonovaStatTile extends StatelessWidget {
       );
     });
     final decoration = BoxDecoration(
-      color: c.raised,
+      color: c.tileFill(tint),
       borderRadius: r,
-      border: Border.all(color: c.border),
+      border: Border.all(color: c.tileEdge(tint)),
     );
     return Tooltip(
       message: '$label\n$value',

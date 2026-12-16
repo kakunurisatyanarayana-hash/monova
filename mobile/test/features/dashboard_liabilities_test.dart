@@ -9,6 +9,26 @@ import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/home/separate_section_card.dart';
 
 void main() {
+  test(
+    'card and tile fills are distinct and labels readable in both themes',
+    () {
+      for (final c in [MonovaColors.light, MonovaColors.dark]) {
+        expect(c.cardFill, isNot(c.base));
+        for (final tint in [c.accentStart, c.income, c.expense, c.ink]) {
+          final fill = c.tileFill(tint);
+          expect(fill, isNot(c.cardFill));
+          expect(fill, isNot(c.tileEdge(tint)));
+          for (final ink in [tint, c.muted]) {
+            final ratio =
+                (fill.computeLuminance() + 0.05) /
+                (ink.computeLuminance() + 0.05);
+            expect(ratio > 1 ? ratio : 1 / ratio, greaterThanOrEqualTo(4.5));
+          }
+        }
+      }
+    },
+  );
+
   testWidgets(
     'empty loans remain visible and refresh independently of card storage',
     (tester) async {

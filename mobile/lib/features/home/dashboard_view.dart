@@ -339,7 +339,7 @@ class _DashboardViewState extends State<DashboardView> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: c.raised,
+        color: c.cardFill,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border),
       ),

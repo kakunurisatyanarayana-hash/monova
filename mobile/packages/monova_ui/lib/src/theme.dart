@@ -49,9 +49,9 @@ class MonovaColors {
   static const dark = MonovaColors(
     base: Color(0xFF070910),
     raised: Color(0xFF14171F),
-    border: Color(0x33A5B4FC),
+    border: Color(0xFF42566B),
     ink: Color(0xFFF2F3F7),
-    muted: Color(0xFF9AA1B5),
+    muted: Color(0xFFB2BDD0),
     accentStart: Color(0xFF5EEAD4),
     accentEnd: Color(0xFF8B7CF6),
     income: Color(0xFF4ADE80),
@@ -66,12 +66,12 @@ class MonovaColors {
   static const light = MonovaColors(
     base: Color(0xFFF6F4EF),
     raised: Color(0xFFFFFFFF),
-    border: Color(0xFFE2DED4),
+    border: Color(0xFFB5C9C6),
     ink: Color(0xFF12141A),
-    muted: Color(0xFF5F6575),
-    accentStart: Color(0xFF00756B),
+    muted: Color(0xFF505C69),
+    accentStart: Color(0xFF006C63),
     accentEnd: Color(0xFF6D5BE0),
-    income: Color(0xFF15803D),
+    income: Color(0xFF116B38),
     expense: Color(0xFFBE123C),
     warning: Color(0xFFB45309),
     onAccent: Color(0xFFFFFFFF),
@@ -79,6 +79,11 @@ class MonovaColors {
     glowA: Color(0x5200A394),
     glowB: Color(0x4A6D5BE0),
   );
+
+  // Opaque fills keep the background glow from washing out card boundaries.
+  Color get cardFill => Color.alphaBlend(accentStart.withValues(alpha: 0.04), raised);
+  Color tileFill(Color tint) => Color.alphaBlend(tint.withValues(alpha: 0.10), raised);
+  Color tileEdge(Color tint) => Color.alphaBlend(tint.withValues(alpha: 0.22), border);
 
   /// The accent as a flat colour. Used for icon badges, buttons and small marks, so the app keeps one calm accent.
   LinearGradient get aurora => LinearGradient(colors: [accentStart, accentStart]);
@@ -161,7 +166,8 @@ class MonovaTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       cardTheme: CardThemeData(
-        color: c.raised,
+        color: c.cardFill,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
