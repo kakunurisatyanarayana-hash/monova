@@ -194,8 +194,7 @@ const _stopWords = {
   'cheyyandi', 'చేయి', 'కి', 'కు', 'ని', 'లో', 'లు', 'को', 'का', 'की', 'के', 'में', 'से', 'ने',
   'me', 'se', 'please', 'show', 'tell', 'is', 'how', 'much', 'many', 'sharing', 'share', 'mundu', 'paina',
   // Currency words: they say how much, they are not a name ("500 rupees Ravi advance" must not name "Rupees").
-  'rupees', 'rupee', 'rs', 'rupaye', 'rupaya', 'rupayalu', 'rupaiyan', 'inr', 'ru',
-  'రూపాయలు', 'రూపాయి', 'రూ', 'रुपये', 'रुपए', 'रुपया', 'रु', 'रू',
+  ..._currencyWords, 'rupaiyan',
 };
 
 /// Splits text into lower-case words, keeping letters from any script.
@@ -478,7 +477,7 @@ enum _Flow { income, spending }
 final _customerAddWords = {
   ...voiceAddTerms.where((verb) => verb != 'new' && verb != 'create'),
   'చేయండి', 'करो', 'ऐड', 'जोडो', 'more', 'owes', 'cheyandi', 'cheyu', 'cheyali', 'cheyyandi', 'likho', 'pettu',
-  'pettandi', 'ichhi', 'యాడ్', 'చేయి', 'ఇచ్చి', 'పెట్టు', 'పెట్టండి', 'लिखो',
+  'pettandi', 'ichhi', 'యాడ్', 'చెయ్', 'చేయ్', 'చెయ్యి', 'చేయి', 'ఇచ్చి', 'పెట్టు', 'పెట్టండి', 'लिखो',
 };
 
 /// Words around a customer's name in an add-to-account sentence. They are never part of the name.
@@ -529,6 +528,7 @@ const _incomeWords = {
 };
 const _leftWords = {'left', 'remaining', 'savings', 'saved', 'bachat', 'మిగిలింది', 'बचत', 'बचा'};
 const _currencyWords = {
+  'రుపీస్', 'రూపీస్', 'రూపిస్', 'రుపిస్', 'రుపాయలు',
   'rupees', 'rupee', 'rs', 'rupaye', 'rupaya', 'rupayalu', 'inr', 'ru', 'రూపాయలు', 'రూపాయి', 'రూ',
   'रुपये', 'रुपए', 'रुपया', 'रु', 'रू',
 };

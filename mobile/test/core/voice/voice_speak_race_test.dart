@@ -34,6 +34,13 @@ class _Tts extends FlutterTts {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('Telugu reads romanized names without changing English replies', () async {
+    final tts = _Tts();
+    final speaker = VoiceSpeaker(tts: tts);
+    await speaker.speak('Lingaiah, Mallayya, లింగయ్య', langCode: 'te');
+    await speaker.speak('Lingaiah');
+    expect(tts.spoken, ['లింగయ్య, మల్లయ్య, లింగయ్య', 'Lingaiah']);
+  });
   test('stop prevents a pending speech request from speaking later', () async {
     final tts = _Tts()..firstLanguage = Completer<dynamic>();
     final speaker = VoiceSpeaker(tts: tts);

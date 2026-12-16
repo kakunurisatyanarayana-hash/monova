@@ -2,6 +2,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import '../i18n.dart';
 import 'voice_diagnostics.dart';
+import 'name_sound.dart';
 import '../local_store.dart';
 
 /// Saved on/off choice for reading answers aloud. Default on.
@@ -116,7 +117,7 @@ class VoiceSpeaker {
         return;
       }
       if (generation != _generation) return;
-      await _tts.speak(clean);
+      await _tts.speak(locale == 'te-IN' ? teluguSpeechText(clean) : clean);
     } catch (error) {
       if (generation == _generation)
         unavailableLocale = ttsLocaleFor(AppLang.fromCode(langCode));

@@ -18,6 +18,10 @@ CreditAccount account(String id, String name, {bool iOwe = false}) => CreditAcco
 );
 
 void main() {
+  test('Telugu mic matches Latin names and preserves ambiguity', () {
+    expect(matchNameIndexes(['Lingaiah'], 'లింగయ్య'), [0]);
+    expect(matchNameIndexes(['Lingaiah', 'Lingayya'], 'లింగయ్య'), [0, 1]);
+  });
   final today = DateTime(2026, 12, 1);
   VoiceCommand parse(String text) => parseVoice(text, today: today);
 
@@ -45,6 +49,8 @@ void main() {
       'at 100 rupees to Ravi customer': ('Ravi', 10000),
       '₹350 to Asha customer': ('Asha', 35000),
       'add 100rs to lingaiah customer': ('Lingaiah', 10000),
+      'లింగయ్య కి 100 రుపీస్ యాడ్ చెయ్': ('లింగయ్య', 10000),
+      'లింగయ్య కు వంద రూపాయలు జోడించు': ('లింగయ్య', 10000),
       'Lingaiah ki 100rs add cheyyi': ('Lingaiah', 10000),
       'Ravi ko ₹100 जोड़ो': ('Ravi', 10000),
       'కస్టమర్ Sita కి Rs.75 add చేయండి': ('Sita', 7500),

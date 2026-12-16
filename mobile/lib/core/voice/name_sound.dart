@@ -22,6 +22,48 @@ const _teluguVowelSigns = {
 
 const _teluguMarks = {'ం': 'm', 'ః': 'h'};
 
+/// Render romanized -aiah/-ayya endings for Telugu speech only.
+/// Leave unknown spellings to the engine and never rewrite account data.
+String teluguSpeechText(String text) {
+  // Prefer the first spelling for shared sounds such as ల and ళ.
+  final letters = <String, String>{};
+  for (final e in _teluguConsonants.entries) {
+    letters.putIfAbsent(e.value, () => e.key);
+  }
+  final vowels = {for (final e in _teluguVowelSigns.entries) e.value: e.key};
+  return text.replaceAllMapped(
+    RegExp(r'\b([a-z]{2,})(?:aiah|ayya)\b', caseSensitive: false),
+    (match) {
+      final stem = match[1]!.toLowerCase();
+      final result = StringBuffer();
+      var consonant = false;
+      for (var i = 0; i < stem.length; i++) {
+        final pair = i + 1 < stem.length ? stem.substring(i, i + 2) : '';
+        if (pair == 'ng' && i > 0) {
+          result.write('ం');
+          consonant = false;
+          continue;
+        }
+        final token = letters.containsKey(pair) || vowels.containsKey(pair)
+            ? pair
+            : stem[i];
+        if (token.length == 2) i++;
+        if (letters.containsKey(token)) {
+          if (consonant) result.write('్');
+          result.write(letters[token]);
+          consonant = true;
+        } else if (consonant && (token == 'a' || vowels.containsKey(token))) {
+          if (token != 'a') result.write(vowels[token]);
+          consonant = false;
+        } else {
+          return match[0]!;
+        }
+      }
+      return consonant ? '${result}య్య' : match[0]!;
+    },
+  );
+}
+
 /// Telugu script written in Latin letters, roughly. Other text is returned unchanged.
 String romanizeTelugu(String text) {
   final out = StringBuffer();
@@ -55,7 +97,10 @@ bool hasTelugu(String text) => RegExp(r'[ఀ-౿]').hasMatch(text);
 /// The consonant sounds of a name, in Latin letters. Spelling variants (ph/f, c/k, w/v, sh/s, ch/s) and vowels are
 /// ignored. Empty when the name has no letters.
 String nameSoundKey(String name) {
-  var s = hasTelugu(name) ? romanizeTelugu(name) : name;
+  // Before a velar consonant, anusvara sounds like the n in "sing".
+  var s = hasTelugu(name)
+      ? romanizeTelugu(name.replaceAll(RegExp('ం(?=[కఖగఘ])'), 'న్'))
+      : name;
   s = s.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
   s = s
       .replaceAll('ch', 's')
