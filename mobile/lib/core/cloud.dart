@@ -31,17 +31,26 @@ bool cloudReady = false;
 Future<void> startCloud() async {
   if (!CloudConfig.isSet) return;
   try {
-    await Firebase.initializeApp(
-      options: FirebaseOptions(
-        apiKey: CloudConfig.apiKey,
-        appId: CloudConfig.appId,
-        messagingSenderId: CloudConfig.senderId,
-        projectId: CloudConfig.projectId,
-        authDomain: CloudConfig.authDomain.isEmpty ? null : CloudConfig.authDomain,
-      ),
-    );
+    // Android already has a default app from google-services.json. The web
+    // API key is different even when both apps belong to the same project.
+    final nativeAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final app = nativeAndroid
+        ? await Firebase.initializeApp()
+        : await Firebase.initializeApp(
+            options: FirebaseOptions(
+              apiKey: CloudConfig.apiKey,
+              appId: CloudConfig.appId,
+              messagingSenderId: CloudConfig.senderId,
+              projectId: CloudConfig.projectId,
+              authDomain: CloudConfig.authDomain.isEmpty ? null : CloudConfig.authDomain,
+            ),
+          );
+    if (app.options.projectId != CloudConfig.projectId ||
+        app.options.appId != CloudConfig.appId) {
+      throw StateError('Firebase app does not match this build');
+    }
     cloudReady = true;
   } catch (e) {
-    debugPrint('Cloud sync did not start, staying offline: $e');
+    debugPrint('Cloud startup failed (${e.runtimeType}).');
   }
 }
