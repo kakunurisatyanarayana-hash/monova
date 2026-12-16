@@ -6,6 +6,7 @@
 library;
 
 import 'app_screens.dart';
+import 'party_terms.dart';
 import '../ocr_text.dart';
 
 enum VoiceAction {
@@ -207,7 +208,13 @@ List<String> voiceWords(String text) => [
     if (w.isNotEmpty) w,
 ];
 
+final _currencyPattern = _currencyWords.map(RegExp.escape).join('|');
+final _currencyAfter = RegExp(r'(\d)(' + _currencyPattern + r')(?![\p{L}\p{M}])',caseSensitive:false,unicode:true);
+final _currencyBefore = RegExp(r'(?<![\p{L}\p{M}])(' + _currencyPattern + r')\.?\s*(?=\d)',caseSensitive:false,unicode:true);
+
 String _normaliseVoiceNumbers(String text) => normalizeOcrText(text)
+    .replaceAllMapped(_currencyAfter, (m) => m[1]! + ' ' + m[2]!)
+    .replaceAllMapped(_currencyBefore, (m) => m[1]! + ' ')
     .replaceAllMapped(
       RegExp(
         r'(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?![\d,])',
@@ -337,6 +344,18 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
 
   // Money in or out of the Finance entries. Checked before rent and advance, so "got 5000 from rent income" is income.
   final moneyWords = voiceWords(_expandThousands(text));
+  // Keep compound verbs together across script boundaries.
+  if (moneyWords.any(voiceCustomerTerms.contains)) {
+    for (final phrase in voiceAddTerms.where((term) => term.contains(' '))) {
+      final parts = phrase.split(' ');
+      for (var i = 0; i + parts.length <= moneyWords.length; i++) {
+        if (moneyWords.sublist(i, i + parts.length).join(' ') == phrase) {
+          moneyWords.replaceRange(i, i + parts.length, [phrase]);
+          break;
+        }
+      }
+    }
+  }
   final moneyAmount = _amountRupees(moneyWords);
   if (!hasBags) {
     final flow = _moneyFlow(moneyWords);
@@ -402,8 +421,12 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   // "Satyanarayana ki 500 add": a bill added to a customer's credit account. Checked before the bare-amount spending rule,
   // so a currency word ("Satyanarayana 500 rupees add") still adds to the customer and does not become spending.
   if (moneyAmount != null && moneyWords.any(_customerAddWords.contains)) {
+    if (moneyWords.any(voiceSupplierTerms.contains) ||
+        moneyWords.where((word) => num.tryParse(word) != null).length > 1) {
+      return const VoiceCommand(action: VoiceAction.unknown);
+    }
     final customer = _customerName(moneyWords);
-    if (customer != null) {
+    if (customer != null || moneyWords.any(voiceCustomerTerms.contains)) {
       return VoiceCommand(
         action: VoiceAction.addCustomerBill,
         customerText: customer,
@@ -427,13 +450,15 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
 enum _Flow { income, spending }
 
 /// Words that ask to add to a customer's credit bill: English, Hindi and Telugu (romanised and script).
-const _customerAddWords = {
-  'add', 'more', 'owes', 'cheyyi', 'cheyandi', 'cheyu', 'cheyali', 'cheyyandi', 'karo', 'likho', 'jodo', 'pettu',
-  'pettandi', 'ichhi', 'యాడ్', 'చేయి', 'ఇచ్చి', 'పెట్టు', 'పెట్టండి', 'जोड़ो', 'लिखो',
+final _customerAddWords = {
+  ...voiceAddTerms.where((verb) => verb != 'new' && verb != 'create'),
+  'చేయండి', 'करो', 'ऐड', 'जोडो', 'more', 'owes', 'cheyandi', 'cheyu', 'cheyali', 'cheyyandi', 'likho', 'pettu',
+  'pettandi', 'ichhi', 'యాడ్', 'చేయి', 'ఇచ్చి', 'పెట్టు', 'పెట్టండి', 'लिखो',
 };
 
 /// Words around a customer's name in an add-to-account sentence. They are never part of the name.
 const _customerNoiseWords = {
+  ...voiceCustomerTerms, 'కస్టమర్‌కి', 'కస్టమర్కి', 'customerku', 'customerko',
   'khate', 'khaate', 'khata', 'mein', 'account', 'khatalo', 'ఖాతా', 'ఖాతాలో', 'खाते', 'खाता', 'में', 'ke', 'ki',
 };
 

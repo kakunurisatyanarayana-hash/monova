@@ -2,6 +2,21 @@ import 'i18n.dart';
 
 /// Labels for one group of screens (see the group's keys prefix). Every key lists all 13 languages.
 const miscStrings = <String, Map<AppLang, String>>{
+  'voice_new_credit': {
+    AppLang.en: 'I couldn’t find {name}. Create this customer and add a bill for {amount} without interest?',
+    AppLang.hi: '{name} नहीं मिले। क्या नया ग्राहक बनाकर बिना ब्याज के {amount} का बिल जोड़ूँ?',
+    AppLang.te: '{name} కనిపించలేదు. కొత్త కస్టమర్‌గా చేర్చి వడ్డీ లేకుండా {amount} బిల్లు జోడించాలా?',
+    AppLang.bn: '{name} নেই। নতুন গ্রাহক তৈরি করে বিনা সুদে {amount} বিল যোগ করব?',
+    AppLang.mr: '{name} सापडले नाहीत. नवीन ग्राहक नोंदवून बिनव्याजी {amount} चे बिल जोडू का?',
+    AppLang.ta: '{name} இல்லை. புதிய வாடிக்கையாளரைச் சேர்த்து வட்டி இல்லாமல் {amount} பில் சேர்க்கவா?',
+    AppLang.kn: '{name} ಸಿಗಲಿಲ್ಲ. ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ ಬಡ್ಡಿ ಇಲ್ಲದೆ {amount} ಬಿಲ್ ಸೇರಿಸಲೇ?',
+    AppLang.ml: '{name} ഇല്ല. പുതിയ ഉപഭോക്താവിനെ ചേർത്ത് പലിശയില്ലാതെ {amount} ബിൽ ചേർക്കട്ടെ?',
+    AppLang.gu: '{name} મળ્યા નથી. નવા ગ્રાહક બનાવી વ્યાજ વિના {amount} નું બિલ ઉમેરું?',
+    AppLang.pa: '{name} ਨਹੀਂ ਮਿਲਿਆ। ਨਵਾਂ ਗਾਹਕ ਬਣਾ ਕੇ ਬਿਨਾਂ ਵਿਆਜ {amount} ਦਾ ਬਿੱਲ ਜੋੜਾਂ?',
+    AppLang.or: '{name} ମିଳିଲେ ନାହିଁ। ନୂଆ ଗ୍ରାହକ ଯୋଡ଼ି ବିନା ସୁଧରେ {amount} ବିଲ୍ ଯୋଡ଼ିବି କି?',
+    AppLang.ur: '{name} نہیں ملا۔ نیا گاہک بنا کر بغیر سود کے {amount} کا بل شامل کروں؟',
+    AppLang.as: '{name} পোৱা নগ’ল। নতুন গ্ৰাহক যোগ কৰি বিনা সুতত {amount} বিল যোগ কৰোঁনে?',
+  },
   'backup_copied': {AppLang.en: 'Backup copied. Paste it somewhere safe.', AppLang.hi: 'क्लिपबोर्ड पर कॉपी हो गया', AppLang.te: 'క్లిప్‌బోర్డ్‌కు కాపీ అయింది', AppLang.bn: 'ক্লিপবোর্ডে কপি হয়েছে', AppLang.mr: 'क्लिपबोर्डवर कॉपी झाले', AppLang.ta: 'கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது', AppLang.kn: 'ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ನಕಲಿಸಲಾಗಿದೆ', AppLang.ml: 'ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി', AppLang.gu: 'ક્લિપબોર્ડ પર કૉપી થયું', AppLang.pa: 'ਕਲਿੱਪਬੋਰਡ ਤੇ ਕਾਪੀ ਹੋ ਗਿਆ', AppLang.or: 'କ୍ଲିପବୋର୍ଡକୁ କପି ହେଲା', AppLang.ur: 'کلپ بورڈ پر کاپی ہو گیا', AppLang.as: 'ক্লিপবৰ্ডত কপি কৰা হৈছে'},
   'backup_copy_btn': {AppLang.en: 'Copy backup text', AppLang.hi: 'कॉपी करें', AppLang.te: 'కాపీ చేయండి', AppLang.bn: 'কপি করুন', AppLang.mr: 'कॉपी करा', AppLang.ta: 'நகலெடு', AppLang.kn: 'ನಕಲಿಸಿ', AppLang.ml: 'പകർത്തുക', AppLang.gu: 'કૉપી કરો', AppLang.pa: 'ਕਾਪੀ ਕਰੋ', AppLang.or: 'କପି କରନ୍ତୁ', AppLang.ur: 'کاپی کریں', AppLang.as: 'কপি কৰক'},
   'backup_create_btn': {AppLang.en: 'Create encrypted backup', AppLang.hi: 'बैकअप बनाएँ', AppLang.te: 'బ్యాకప్ సృష్టించండి', AppLang.bn: 'ব্যাকআপ তৈরি করুন', AppLang.mr: 'बॅकअप तयार करा', AppLang.ta: 'காப்புப் பிரதி உருவாக்கு', AppLang.kn: 'ಬ್ಯಾಕಪ್ ರಚಿಸಿ', AppLang.ml: 'ബാക്കപ്പ് ഉണ്ടാക്കുക', AppLang.gu: 'બેકઅપ બનાવો', AppLang.pa: 'ਬੈਕਅੱਪ ਬਣਾਓ', AppLang.or: 'ବ୍ୟାକଅପ୍ ତିଆରି କରନ୍ତୁ', AppLang.ur: 'بیک اپ بنائیں', AppLang.as: 'বেকআপ সৃষ্টি কৰক'},

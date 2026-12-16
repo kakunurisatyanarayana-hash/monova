@@ -45,6 +45,18 @@ class _SilentSpeaker extends VoiceSpeaker {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('one mic tap checks mixed speech and prompts before creating', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VoiceSheet(
+      reloadCredit: () async => [], persistCredit: (_) async => fail('No save without confirmation'),
+      autoStart: true, input: FakeVoice('add 100rs to Lingaiah customer'), speaker: _SilentSpeaker(),
+      farm: FarmStore(MemoryAgriStorage()),
+    ))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Create this customer'), findsOneWidget);
+    expect(find.text('Confirm'), findsOneWidget);
+    expect(find.text('Check'), findsNothing);
+  });
+
   Future<FarmStore> farmWithRavi() async {
     final store = FarmStore(MemoryAgriStorage());
     await store.saveCustomers(const [Customer(id: 'c1', name: 'Ravi')]);

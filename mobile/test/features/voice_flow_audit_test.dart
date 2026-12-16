@@ -76,7 +76,8 @@ void main() {
         ),
       );
       await tester.tap(find.byIcon(Icons.mic));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
       mic.emit!('open rooms', false);
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'open settings');
@@ -158,7 +159,8 @@ void main() {
         ),
       );
       await tester.tap(find.byIcon(Icons.mic));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

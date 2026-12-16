@@ -36,6 +36,21 @@ void main() {
       'Satyanarayana 500 rupees add': ('Satyanarayana', 50000),
       'add 1,500 to Satyanarayana': ('Satyanarayana', 150000),
     };
+    cases.addAll({
+      'add 100rs to lingaiah customer': ('Lingaiah', 10000),
+      'Lingaiah ki 100rs add cheyyi': ('Lingaiah', 10000),
+      'Ravi ko ₹100 जोड़ो': ('Ravi', 10000),
+      'కస్టమర్ Sita కి Rs.75 add చేయండి': ('Sita', 7500),
+      'add INR250 to ग्राहक Asha': ('Asha', 25000),
+    });
+    for (final entry in {
+      'வாடிக்கையாளர்': 'சேர்', 'ಗ್ರಾಹಕ': 'ಸೇರಿಸಿ', 'ഉപഭോക്താവ്': 'ചേർക്കുക',
+      'গ্রাহক': 'যোগ করুন', 'ગ્રાહક': 'ઉમેરો', 'ਗਾਹਕ': 'ਜੋੜੋ',
+      'ଗ୍ରାହକ': 'ଯୋଡନ୍ତୁ', 'گاہک': 'شامل کریں','গ্ৰাহক': 'যোগ কৰক',
+      'ग्राहक': 'जोडा',
+    }.entries) {
+      cases[entry.key + ' Ravi 250rs ' + entry.value] = ('Ravi',25000);
+    }
     cases.forEach((sentence, expected) {
       test('"$sentence"', () {
         final c = parse(sentence);
@@ -119,11 +134,27 @@ void main() {
       expect(plan.canConfirm, isFalse);
     });
 
-    test('no match: says to add the customer first, and changes nothing', () async {
-      final plan = await planFor('Satyanarayana ki 500 add', [account('a2', 'Ravi')]);
-      expect(plan.problem, 'No customer called Satyanarayana. Add the customer first in Customers.');
-      expect(plan.commit, isNull);
-      expect(plan.canConfirm, isFalse);
+    test('new account and bill are one explicit, repeat-safe confirmation', () async {
+      var saved = [account('a2','Ravi')];
+      final plan = await planVoice(parse('add 100rs to lingaiah customer'),
+        farm: FarmStore(MemoryAgriStorage()), book: const PropertyBook(), today: today,
+        reloadCredit: () async => saved, persistCredit: (v) async {saved = v;});
+      expect(plan.preview.single, contains('Lingaiah'));
+      expect(plan.preview.single, contains('100'));
+      expect(saved, hasLength(1));
+      expect(await plan.commit!(), isNull);
+      expect(await plan.commit!(), isNull);
+      expect(saved, hasLength(2));
+      expect(saved.last.annualRatePercent, 0);
+      expect(saved.last.bills.single.finalCents, 10000);
+    });
+    test('a new match between preview and save blocks a duplicate', () async {
+      var saved = <CreditAccount>[];
+      final plan = await planVoice(parse('Ravi 500 add'),
+        farm: FarmStore(MemoryAgriStorage()), book: const PropertyBook(), today: today,
+        reloadCredit: () async => saved, persistCredit: (_) async => fail('unexpected write'));
+      saved = [account('a1','Ravi')];
+      expect(await plan.commit!(),isNotNull);
     });
 
     test('an account the user owes is not a customer for this command', () async {

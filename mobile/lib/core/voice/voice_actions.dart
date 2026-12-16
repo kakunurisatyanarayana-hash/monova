@@ -4,6 +4,7 @@ import '../agri/quick_entry.dart';
 import '../credit_ledger.dart';
 import '../entry_store.dart';
 import '../format.dart';
+import '../i18n.dart';
 import '../data_revision.dart';
 import '../property_store.dart';
 import '../rent_status.dart';
@@ -298,8 +299,34 @@ VoicePlan _planCustomerBill(
             '${owedByMe[theirs.first].name} is an account you owe, not a customer. Bills cannot be added to it by voice.',
       );
     }
+    if (said.length > 80 || !RegExp(r"^\p{L}[\p{L}\p{M} .'’\-]*$", unicode: true).hasMatch(said)) {
+      return const VoicePlan(problem: 'Please say the customer name and one amount.');
+    }
+    final amount = c.amountPaise!;
+    final id = _newId();
+    final bill = CreditBill(
+      id: _newId(), date: dateOnly(c.day ?? today), billerName: said,
+      description: 'Added by voice', amountCents: amount, finalCents: amount,
+      notes: 'Added by voice',
+    );
+    final customer = CreditAccount(
+      id: id, name: said, phone: '', annualRatePercent: 0, compound: false,
+      bills: [bill], payments: const [],
+    );
+    final args = {'name': said, 'amount': _rupees(amount)};
     return VoicePlan(
-      problem: 'No customer called $said. Add the customer first in Customers.',
+      preview: [trf('voice_new_credit', args)],
+      savedText: '${tr('voice_saved')} · $said · ${_rupees(amount)}',
+      commit: () async {
+        final fresh = await reload();
+        if (fresh.any((a) => a.id == id && a.bills.any((b) => b.id == bill.id))) return null;
+        if (matchNameIndexes([for (final a in fresh) a.name], said).isNotEmpty) {
+          return 'An account now matches $said. Please check the command again.';
+        }
+        await persist([...fresh, customer]);
+        markDataChanged();
+        return null;
+      },
     );
   }
   if (matches.length > 1) {
@@ -337,7 +364,7 @@ VoicePlan _planCustomerBill(
         final i = fresh.indexWhere((a) => a.id == account.id);
         if (i < 0)
           return '${account.name} is no longer saved. Nothing was changed.';
-        if (fresh[i].iOwe) return 'This account has changed. Check it before adding the bill.';
+        if (fresh[i].iOwe || fresh[i].name != account.name) return 'This account has changed. Check it before adding the bill.';
         if (fresh[i].bills.any((b) => b.id == bill.id)) return null;
         final updated = [...fresh];
         updated[i] = fresh[i].copyWith(bills: [...fresh[i].bills, bill]);

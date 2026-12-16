@@ -13,6 +13,7 @@ import '../../core/agri/farm_store_json.dart';
 import '../../core/i18n.dart';
 import '../../core/i18n_voice.dart';
 import '../../core/property_store.dart';
+import '../../core/credit_ledger.dart';
 import '../../core/voice/assistant_engine.dart';
 import '../../core/voice/assistant_model.dart';
 import '../../core/voice/llm_command.dart';
@@ -34,6 +35,7 @@ Future<void> showVoiceSheet(BuildContext context, {VoiceInput? input}) {
     // The on-device model reads the sentence when it is installed. Otherwise the rules are used.
     builder: (_) => VoiceSheet(
       input: input ?? DeviceVoiceInput(),
+      autoStart: true,
       model: LocalLlmAssistant(const EdgeGemmaLlm()),
     ),
   );
@@ -43,7 +45,10 @@ class VoiceSheet extends StatefulWidget {
   const VoiceSheet({
     super.key,
     required this.input,
+    this.autoStart = false,
     this.farm,
+    this.reloadCredit,
+    this.persistCredit,
     this.today,
     this.model = const NoAssistantModel(),
     this.speaker,
@@ -51,6 +56,7 @@ class VoiceSheet extends StatefulWidget {
   });
 
   final VoiceInput input;
+  final bool autoStart;
   final gemini.VoiceActionService? geminiService;
 
   /// The language model that reads sentences, when one is attached. The rules are used otherwise.
@@ -61,6 +67,8 @@ class VoiceSheet extends StatefulWidget {
 
   /// Injected in tests. Null means the saved data on this phone.
   final FarmStore? farm;
+  final Future<List<CreditAccount>> Function()? reloadCredit;
+  final Future<void> Function(List<CreditAccount>)? persistCredit;
   final DateTime? today;
 
   @override
@@ -119,6 +127,12 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     if (!widget.input.supported) {
       _notice = kIsWeb ? tr('voice_no_mic_web') : tr('voice_no_speech');
+    }
+    if (widget.autoStart && widget.input.supported) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _capture == 0 && _text.text.isEmpty)
+          unawaited(_toggleMic());
+      });
     }
     LocalStore.open()
         .then((store) {
@@ -212,6 +226,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
   Future<void> _toggleMic() async {
     if (_busy || _startingMic) return;
     if (_listening) {
+      if (widget.autoStart && _text.text.trim().isNotEmpty) return _check();
       _capture++;
       setState(() => _listening = false);
       await _stopInput();
@@ -222,7 +237,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     setState(() {
       _startingMic = true;
       _listening = true;
-      _notice = tr('voice_listening_hint');
+      _notice = null;
       _plan = null;
       _toolAction = null;
       _saved = null;
@@ -244,6 +259,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               _notice = null;
             }
           });
+          if (done && widget.autoStart) unawaited(_check());
         },
         onError: (message) {
           if (!mounted || capture != _capture) return;
@@ -282,12 +298,21 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       _listening = false;
       _capture++;
     });
+    final request = _capture;
     try {
       await _stopInput();
-      if (!mounted) return;
+      if (!mounted || request != _capture) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
       final router = GoRouter.maybeOf(context);
       final navigator = Navigator.of(context);
-      final draft = partyDraft(said);
+      final today = widget.today ?? DateTime.now();
+      final local = parseVoice(said, today: today);
+      // Spoken numbers (e.g. “one hundred”) must not become part of a name.
+      final draft = local.action == VoiceAction.addCustomerBill
+          ? null
+          : partyDraft(said);
       final personal = draft == null ? personalDraft(said) : null;
       final route = draft != null
           ? '/ledger'
@@ -315,9 +340,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         return;
       }
       final farm = widget.farm ?? FarmStore();
-      final today = widget.today ?? DateTime.now();
       final capture = _capture;
-      final local = parseVoice(said, today: today);
       final wantsCalculator = isVoiceCalculation(said);
       final gst = localGst(said);
       if (gst == null &&
@@ -432,10 +455,15 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final plan = await planVoice(
         command,
         farm: farm,
+        reloadCredit: widget.reloadCredit,
+        persistCredit: widget.persistCredit,
         book: book,
         today: today,
       );
-      if (!mounted) return;
+      if (!mounted || request != _capture) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
       if (plan.route != null) {
         // Opening a screen saves nothing: close the sheet and go there.
         if (router == null) throw StateError('Voice navigation needs GoRouter');
@@ -461,7 +489,11 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         _busy = false;
         _plan = plan;
       });
-      if (plan.answer != null) _say(plan.answer!);
+      if (plan.answer != null) {
+        _say(plan.answer!);
+      } else if (command.action == VoiceAction.addCustomerBill) {
+        _say(plan.problem ?? [...plan.preview, ...plan.followUps].join(' '));
+      }
     } catch (error) {
       voiceFailure('command planning or navigation', error);
       // A failed read must not leave the sheet stuck on "busy" with no message.
@@ -608,20 +640,34 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               Center(
                 child: Column(
                   children: [
-                    IconButton.filled(
-                      iconSize: 40,
-                      tooltip: _listening
-                          ? tr('voice_stop_listening')
-                          : tr('voice_speak'),
-                      style: IconButton.styleFrom(
-                        backgroundColor: _listening
-                            ? Theme.of(context).colorScheme.error
-                            : null,
-                        minimumSize: const Size(72, 72),
-                      ),
-                      onPressed: _busy || _startingMic ? null : _toggleMic,
-                      icon: Icon(_listening ? Icons.stop : Icons.mic),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (_listening)
+                          SizedBox.square(
+                            dimension: 86,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        IconButton.filled(
+                          iconSize: 40,
+                          tooltip: _listening
+                              ? tr('voice_stop_listening')
+                              : tr('voice_speak'),
+                          style: IconButton.styleFrom(
+                            backgroundColor: _listening
+                                ? Theme.of(context).colorScheme.error
+                                : null,
+                            minimumSize: const Size(72, 72),
+                          ),
+                          onPressed: _busy || _startingMic ? null : _toggleMic,
+                          icon: Icon(_listening ? Icons.graphic_eq : Icons.mic),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 8),
                     Text(
                       _listening ? tr('voice_listening') : tr('voice_tap_mic'),
                     ),
@@ -637,16 +683,20 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               maxLines: 4,
               decoration: InputDecoration(
                 labelText: tr('voice_said_label'),
-                hintText: 'Add Satya customer',
+                hintText: tr('voice_title'),
                 border: const OutlineInputBorder(),
               ),
+              onTap: () {
+                if (_listening || _startingMic) _edited();
+              },
               onChanged: (_) => _edited(),
             ),
             const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _busy ? null : _check,
-              child: Text(tr(_busy ? 'lock_checking' : 'voice_check')),
-            ),
+            if (plan == null && !_listening && _saved == null)
+              FilledButton(
+                onPressed: _busy ? null : _check,
+                child: Text(tr(_busy ? 'lock_checking' : 'voice_check')),
+              ),
             if (_gemini.cloudConfigured)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

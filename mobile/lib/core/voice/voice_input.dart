@@ -89,7 +89,7 @@ class DeviceVoiceInput implements VoiceInput {
             final session = _session;
             _finishTimer?.cancel();
             if (session != null) {
-              _finishTimer = Timer(const Duration(seconds: 2), session.finish);
+              _finishTimer = Timer(const Duration(milliseconds: 800), session.finish);
             }
           }
         },
@@ -141,7 +141,9 @@ class DeviceVoiceInput implements VoiceInput {
         listenOptions: SpeechListenOptions(
           localeId: localeId,
           partialResults: true,
-          listenMode: ListenMode.dictation,
+          listenMode: ListenMode.confirmation,
+          pauseFor: const Duration(milliseconds: 1600),
+          listenFor: const Duration(seconds: 30),
         ),
         onResult: (r) {
           if (r.finalResult) _finishTimer?.cancel();
