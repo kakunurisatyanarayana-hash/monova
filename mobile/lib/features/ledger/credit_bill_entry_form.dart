@@ -125,6 +125,7 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
         amountCents: gross == null ? cents : (gross * 100).round(),
         finalCents: cents,
         notes: _notes.text.trim(),
+        enteredAt: DateTime.now(),
       ),
     );
   }

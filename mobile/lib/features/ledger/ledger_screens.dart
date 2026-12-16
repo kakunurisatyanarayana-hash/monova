@@ -1,6 +1,8 @@
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/data_revision.dart';
+
 import '../../shared/calendar_nav.dart';
 
 import 'package:flutter/services.dart';
@@ -28,6 +30,13 @@ import '../../core/activity_alerts.dart';
 import '../../shared/date_inputs.dart';
 
 String _id() => DateTime.now().microsecondsSinceEpoch.toString();
+
+/// The bill's day, followed by the time it was entered when that is known (for example "12 Dec 2026 15:04").
+String _billWhen(CreditBill b) {
+  final t = b.enteredAt;
+  if (t == null) return dayLabel(b.date);
+  return '${dayLabel(b.date)} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+}
 
 String _dateText(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
@@ -62,6 +71,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   @override
   void initState() {
     super.initState();
+    dataRevision.addListener(_refreshQuietly);
     _reload().then((_) {
       if (!mounted || _loadError != null || widget.draftName == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -70,6 +80,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
         }
       });
     });
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_refreshQuietly);
+    super.dispose();
+  }
+
+  /// Reloads when data is saved anywhere (for example by voice), without the loading spinner.
+  Future<void> _refreshQuietly() async {
+    try {
+      final accounts = await widget.loadAccounts();
+      if (mounted) setState(() => _accounts = accounts);
+    } catch (_) {
+      // The list keeps what it showed; a failed background refresh must not hide it.
+    }
   }
 
   Future<void> _reload() async {
@@ -751,7 +777,14 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   @override
   void initState() {
     super.initState();
+    dataRevision.addListener(_reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_reload);
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -1114,7 +1147,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName}',
+                      '${_billWhen(b)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -1236,7 +1269,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${dayLabel(b.bill.date)} · ${b.bill.billerName.isEmpty ? creditDescriptionText(b.bill.description) : b.bill.billerName}',
+                          '${_billWhen(b.bill)} · ${b.bill.billerName.isEmpty ? creditDescriptionText(b.bill.description) : b.bill.billerName}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -1938,7 +1971,7 @@ class _PaymentFormState extends State<_PaymentForm> {
                     DropdownMenuItem(
                       value: b.id,
                       child: Text(
-                        '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
+                        '${_billWhen(b)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -2334,7 +2367,7 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
                   DropdownMenuItem(
                     value: b.id,
                     child: Text(
-                      '${dayLabel(b.date)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
+                      '${_billWhen(b)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -2421,7 +2454,7 @@ class _BillDetail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _line(tr('ledger_ent_date'), dayLabel(bill.date), c),
+          _line(tr('ledger_ent_date'), _billWhen(bill), c),
           _line(tr('ledger_led_cust_or_sup'), name, c),
           _line(
             tr('ledger_led_what_bought'),

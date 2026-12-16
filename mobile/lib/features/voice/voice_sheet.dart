@@ -20,6 +20,7 @@ import '../../core/voice/llm_command.dart';
 import '../../core/voice/voice_actions.dart';
 import '../../core/voice/voice_input.dart';
 import '../../core/voice/voice_speak.dart';
+import '../../core/voice/voice_confirmation.dart';
 import '../../core/local_store.dart';
 import '../../services/voice_action_service.dart' as gemini;
 import '../../services/app_action_registry.dart';
@@ -580,6 +581,9 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       });
       if (plan.answer != null) {
         _say(plan.answer!);
+      } else if (plan.canConfirm) {
+        // Saving needs a yes or no: ask by voice, so the user does not have to press a button.
+        unawaited(_askToConfirm(plan));
       } else if (command.action == VoiceAction.addCustomerBill ||
           (_telugu && command.action == VoiceAction.customerBalance)) {
         _say(plan.problem ?? [...plan.preview, ...plan.followUps].join(' '));
@@ -592,6 +596,68 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         _busy = false;
         _notice = _label('voice_check_failed');
       });
+    }
+  }
+
+  /// Speaks the save question, then listens once for "yes" or "no". Confirm and Cancel buttons still work.
+  Future<void> _askToConfirm(VoicePlan plan) async {
+    final capture = ++_capture;
+    final language = _reply;
+    final question = '${plan.preview.join(' ')} ${voiceYesNoPrompt(language)}';
+    setState(() => _listening = false);
+    await _read(question);
+    if (!mounted || capture != _capture || !identical(_plan, plan)) return;
+    setState(() {
+      _startingMic = true;
+      _listening = true;
+      _notice = null;
+    });
+    try {
+      await widget.input.listen(
+        localeId: _language,
+        onText: (words, done) {
+          if (!mounted || capture != _capture) return;
+          if (!done) {
+            setState(() {
+              _text.value = TextEditingValue(
+                text: words,
+                selection: TextSelection.collapsed(offset: words.length),
+              );
+            });
+            return;
+          }
+          setState(() => _listening = false);
+          if (!identical(_plan, plan)) return;
+          switch (parseVoiceAnswer(words)) {
+            case VoiceAnswer.yes:
+              unawaited(_confirm());
+            case VoiceAnswer.no:
+              setState(() {
+                _plan = null;
+                _notice = voiceCancelled(language);
+              });
+            case VoiceAnswer.unclear:
+              setState(() => _notice = voiceUnclearAnswer(language));
+          }
+        },
+        onError: (message) {
+          if (!mounted || capture != _capture) return;
+          _capture++;
+          setState(() {
+            _listening = false;
+            _notice = message;
+          });
+        },
+      );
+    } catch (error) {
+      voiceFailure('yes or no listening', error);
+      if (mounted && capture == _capture)
+        setState(() {
+          _listening = false;
+          _notice = tr('voice_no_speech');
+        });
+    } finally {
+      if (mounted) setState(() => _startingMic = false);
     }
   }
 

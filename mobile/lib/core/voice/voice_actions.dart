@@ -326,7 +326,7 @@ VoicePlan _planCustomerBill(
     final bill = CreditBill(
       id: _newId(), date: dateOnly(c.day ?? today), billerName: said,
       description: 'Added by voice', amountCents: amount, finalCents: amount,
-      notes: 'Added by voice',
+      notes: 'Added by voice', enteredAt: DateTime.now(),
     );
     final customer = CreditAccount(
       id: id, name: said, phone: '', annualRatePercent: 0, compound: false,
@@ -366,6 +366,7 @@ VoicePlan _planCustomerBill(
     amountCents: paise,
     finalCents: paise,
     notes: 'Added by voice',
+    enteredAt: DateTime.now(),
   );
   final owesAfter = computeStatement(
     account.copyWith(bills: [...account.bills, bill]),

@@ -52,6 +52,7 @@ class CreditBill {
     required this.finalCents,
     this.notes = '',
     this.edits = const [],
+    this.enteredAt,
   });
 
   final String id;
@@ -65,6 +66,10 @@ class CreditBill {
   /// Every change made after the bill was first entered, oldest first.
   final List<BillEdit> edits;
 
+  /// The exact time the bill was entered. [date] is the day it belongs to; this is when it was typed or spoken.
+  /// Null for bills saved before times were recorded.
+  final DateTime? enteredAt;
+
   CreditBill copyWith({String? notes}) => CreditBill(
     id: id,
     date: date,
@@ -74,6 +79,7 @@ class CreditBill {
     finalCents: finalCents,
     notes: notes ?? this.notes,
     edits: edits,
+    enteredAt: enteredAt,
   );
 
   Map<String, dynamic> toJson() => {
@@ -85,6 +91,7 @@ class CreditBill {
     'finalCents': finalCents,
     'notes': notes,
     'edits': [for (final e in edits) e.toJson()],
+    if (enteredAt != null) 'enteredAt': enteredAt!.toIso8601String(),
   };
 
   factory CreditBill.fromJson(Map<String, dynamic> j) => CreditBill(
@@ -95,6 +102,7 @@ class CreditBill {
     amountCents: (j['amountCents'] as num).toInt(),
     finalCents: (j['finalCents'] as num).toInt(),
     notes: '${j['notes'] ?? ''}',
+    enteredAt: j['enteredAt'] == null ? null : DateTime.tryParse('${j['enteredAt']}'),
     edits: [
       for (final e in (j['edits'] as List<dynamic>? ?? const []))
         BillEdit.fromJson(Map<String, dynamic>.from(e as Map)),
