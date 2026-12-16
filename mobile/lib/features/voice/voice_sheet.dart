@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/voice/voice_diagnostics.dart';
 import '../../core/voice/voice_parser.dart';
 import '../../core/voice/local_commands.dart';
+import '../../core/voice/online_voice_labels.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -317,12 +318,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final today = widget.today ?? DateTime.now();
       final capture = _capture;
       final local = parseVoice(said, today: today);
-      final wantsCalculator =
-          RegExp(
-            r'emi|gst|split|calculate|calculator|వడ్డీ|జీఎస్టీ|లెక్క|ब्याज|गणना|जीएसटी',
-            caseSensitive: false,
-          ).hasMatch(said) &&
-          RegExp(r'[0-9\u0966-\u096f\u0c66-\u0c6f]').hasMatch(said);
+      final wantsCalculator = isVoiceCalculation(said);
       final utility = _gemini.parseIntent(said, localeId: _language);
       final special =
           utility.type == gemini.VoiceActionType.search ||
@@ -625,20 +621,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             if (_gemini.cloudConfigured)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(
-                  currentLang.code == 'te'
-                      ? 'ఆన్‌లైన్ వాయిస్ సహాయం'
-                      : currentLang.code == 'hi'
-                      ? 'ऑनलाइन वॉइस सहायता'
-                      : 'Online voice help',
-                ),
-                subtitle: Text(
-                  currentLang.code == 'te'
-                      ? 'క్లిష్టమైన ఆదేశాన్ని అర్థం చేసుకోవడానికి Google కు పంపుతుంది.'
-                      : currentLang.code == 'hi'
-                      ? 'जटिल आदेश समझने के लिए Google को भेजें।'
-                      : 'Send complex commands to Google to understand them.',
-                ),
+                title: Text(onlineVoiceLabels[currentLang]!.$1),
+                subtitle: Text(onlineVoiceLabels[currentLang]!.$2),
                 value: _onlineHelp,
                 onChanged: _busy
                     ? null

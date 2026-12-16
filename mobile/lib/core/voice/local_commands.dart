@@ -295,3 +295,48 @@ String? spokenScreen(String text) {
   final route = _labels[_key(title)];
   return route == '' ? null : route;
 }
+
+/// Only public menu vocabulary and generic math questions may leave the device.
+/// Unknown words (including names) fail closed. Never send a saved record.
+final _publicWords = {
+  for (final label in _labels.keys) ...label.split(' '),
+  for (final entry in appScreens) ...entry.$3,
+  for (final verb in _open) ...verb.split(' '),
+  ...'please take me to the show where can i find how much is what would be on of for my at to a an calculate compute percent percentage tax with without plus minus from per annual annually monthly year years month months simple compound principal rate term duration exclusive inclusive amount rupees lakh lakhs crore thousand by among people into equally total add remove divide convert जीएसटी गणना प्रतिशत पर जोड़ो ब्याज निकालो साल महीने జీఎస్టీ లెక్కించు వడ్డీ మీద శాతం నెలలు లెక్క జిఎస్టి கணக்கிடு சதவீதம் கணக்கிடுங்கள் ஜிஎஸ்டி ગણો ટકા ગણતરી ગણો হিসাব করুন শতাংশ গণনা কৰক এ গুন গণনা করুন करा टक्के मोजा काढा ಲೆಕ್ಕಿಸಿ ಶೇಕಡಾ ಜಿಎಸ್ಟಿ കണക്കാക്കുക ശതമാനം ശതമാനത്തിൽ ગણતરી કરો ਪ੍ਰਤੀਸ਼ਤ ਗਣਨਾ ਕਰੋ ଗଣନା କର ପ୍ରତିଶତ فیصد حساب کریں'
+      .split(' '),
+};
+bool safeVoicePrompt(String text) {
+  if (text.isEmpty ||
+      text.length > 250 ||
+      RegExp(
+        r'[^\p{L}\p{M}\p{Nd}\s%₹.,?!+*/()-]',
+        unicode: true,
+      ).hasMatch(text))
+    return false;
+  final clean = _key(text);
+  if (RegExp(
+    r'\b(pin|password|otp|cvv|passphrase|account|card|phone|vault|customer|vendor|supplier)\b',
+    caseSensitive: false,
+  ).hasMatch(clean))
+    return false;
+  if (RegExp(r'\p{Nd}', unicode: true).hasMatch(text)) {
+    if (!isVoiceCalculation(text) ||
+        text.replaceAll(RegExp(r'[^\p{Nd}]', unicode: true), '').length > 14 ||
+        RegExp(r'\p{Nd}{9}', unicode: true).hasMatch(text))
+      return false;
+  }
+  return clean
+      .split(' ')
+      .every(
+        (w) =>
+            _publicWords.contains(w) ||
+            RegExp(r'^\p{Nd}+$', unicode: true).hasMatch(w),
+      );
+}
+
+bool isVoiceCalculation(String text) =>
+    RegExp(r'\p{Nd}', unicode: true).hasMatch(text) &&
+    RegExp(
+      r'emi|gst|split|calculate|calculator|interest|వడ్డీ|జీఎస్టీ|జిఎస్టి|లెక్క|ब्याज|गणना|जीएसटी|கணக்கிடு|ஜிஎஸ்டி|ಲೆಕ್ಕಿಸಿ|ಜಿಎಸ್ಟಿ|കണക്കാക്കുക|હિસાબ|ગણો|ગણતરી|হিসাব|গণনা|मोजा|ਗਣਨਾ|ଗଣନା|حساب',
+      caseSensitive: false,
+    ).hasMatch(text);

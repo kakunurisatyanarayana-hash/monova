@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 env:
+  MONOVA_RECAPTCHA_SITE_KEY: ${{ vars.MONOVA_RECAPTCHA_SITE_KEY }}
   MONOVA_VOICE_API_URL: ${{ vars.MONOVA_VOICE_API_URL }}
 
 jobs:
@@ -39,7 +40,7 @@ jobs:
           MONOVA_GOOGLE_WEB_CLIENT_ID: ${{ vars.MONOVA_GOOGLE_WEB_CLIENT_ID }}
         run: |
           flutter build web --release --pwa-strategy=none \
-            --dart-define=MONOVA_OFFLINE=true --dart-define=VOICE_ACTION_ENDPOINT="$MONOVA_VOICE_API_URL" \
+            --dart-define=MONOVA_OFFLINE=true --dart-define=MONOVA_RECAPTCHA_SITE_KEY="$MONOVA_RECAPTCHA_SITE_KEY" --dart-define=VOICE_ACTION_ENDPOINT="$MONOVA_VOICE_API_URL" \
             --dart-define=MONOVA_GOOGLE_WEB_CLIENT_ID=$MONOVA_GOOGLE_WEB_CLIENT_ID \
             --dart-define=PUBLIC_BASE_URL=https://monova-7516a.web.app \
             --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID \

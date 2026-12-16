@@ -9,6 +9,9 @@ import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'app_action_registry.dart';
+import '../core/cloud.dart';
+import '../core/voice/local_commands.dart';
+import 'firebase_voice.dart';
 
 /// Supported voice locales for speech recognition and TTS.
 abstract class VoiceLocales {
@@ -17,7 +20,21 @@ abstract class VoiceLocales {
   static const String tamil = 'ta_IN';
   static const String englishIndia = 'en_IN';
 
-  static const List<String> supported = [telugu, hindi, tamil, englishIndia];
+  static const List<String> supported = [
+    telugu,
+    hindi,
+    tamil,
+    englishIndia,
+    'bn_IN',
+    'mr_IN',
+    'kn_IN',
+    'ml_IN',
+    'gu_IN',
+    'pa_IN',
+    'or_IN',
+    'ur_IN',
+    'as_IN',
+  ];
 }
 
 enum VoiceActionType { navigate, search, back, unknown }
@@ -122,7 +139,8 @@ class VoiceActionService {
         (uri.scheme == 'https' || _localTestRelay);
   }
 
-  bool get cloudConfigured => _validProxy || _apiKey.isNotEmpty;
+  bool get _firebase => !_validProxy && _apiKey.isEmpty && CloudConfig.isSet;
+  bool get cloudConfigured => _validProxy || _apiKey.isNotEmpty || _firebase;
   bool _disposed = false;
   int _session = 0;
   int _speechReply = 0;
@@ -401,8 +419,7 @@ class VoiceActionService {
   /// should be resolved by Gemini Function Calling rather than simple keyword
   /// navigation.
   bool _isComplexRequest(String raw) {
-    final hasDigits = RegExp(r'[0-9\u0966-\u096f\u0c66-\u0c6f\u0be6-\u0bef]')
-        .hasMatch(raw);
+    final hasDigits = RegExp(r'\p{Nd}', unicode: true).hasMatch(raw);
     if (hasDigits) return true;
     final wordCount = raw
         .split(RegExp(r'\s+'))
@@ -425,6 +442,36 @@ class VoiceActionService {
     }
 
     try {
+      if (_firebase) {
+        if (!safeVoicePrompt(transcript))
+          return const VoiceAction(
+            type: VoiceActionType.unknown,
+            rawText: '',
+            confirmationMessage: 'For privacy, use a screen name or a simple calculation. Enter personal details in the app.',
+          );
+        if (!cloudReady)
+          return const VoiceAction(
+            type: VoiceActionType.unknown,
+            rawText: '',
+            confirmationMessage: 'Firebase is starting. Try again in a moment.',
+          );
+        _request?.cancel('New voice command');
+        final request = CancelToken();
+        _request = request;
+        final call = await firebaseCommand(
+          transcript,
+          _geminiModel,
+        ).timeout(const Duration(seconds: 25));
+        if (request.isCancelled || _disposed) return null;
+        if (call == null)
+          return const VoiceAction(
+            type: VoiceActionType.unknown,
+            rawText: '',
+            confirmationMessage:
+                'Please include the screen name or all calculation details.',
+          );
+        return _validatedCall(call, transcript, localeId);
+      }
       String? idToken;
       if (_validProxy && !_localTestRelay) {
         idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
@@ -520,51 +567,65 @@ class VoiceActionService {
 
       if (functionCall == null || _disposed) return null;
 
-      final toolName = '${functionCall['name'] ?? ''}'.trim();
-      if (toolName.isEmpty) return null;
-
-      final rawArgs = functionCall['args'];
-      if (rawArgs != null && rawArgs is! Map) return null;
-      final toolArgs = rawArgs is Map
-          ? Map<String, dynamic>.from(rawArgs)
-          : <String, dynamic>{};
-
-      final validation = AppActionRegistry.validateAction(toolName, toolArgs);
-      if (validation != null) {
-        return VoiceAction(
-          type: VoiceActionType.unknown,
-          rawText: transcript,
-          confirmationMessage: validation,
-        );
-      }
-      // Resolution is side-effect free. The widget dispatches exactly once.
-      // No BuildContext is retained across this network request.
-      final confirmation = _localizedToolConfirmation(
-        localeId,
-        toolName: toolName,
-        args: toolArgs,
-      );
-
-      final actionType = switch (toolName) {
-        'go_back' => VoiceActionType.back,
-        'search_app' => VoiceActionType.search,
-        _ => VoiceActionType.navigate,
-      };
-
-      return VoiceAction(
-        type: actionType,
-        rawText: transcript,
-        route: toolArgs['route'] as String?,
-        query: toolArgs['query'] as String?,
-        confirmationMessage: confirmation,
-        toolName: toolName,
-        toolArgs: toolArgs,
-        executed: false,
-      );
+      return _validatedCall(functionCall, transcript, localeId);
     } catch (e) {
       debugPrint('Voice resolution failed (${e.runtimeType}).');
+      if (_firebase)
+        return const VoiceAction(
+          type: VoiceActionType.unknown,
+          rawText: '',
+          confirmationMessage: 'Online help couldn’t connect. Try again later or use a local command.',
+        );
       return null;
     }
+  }
+
+  VoiceAction? _validatedCall(
+    Map<String, dynamic> functionCall,
+    String transcript,
+    String? localeId,
+  ) {
+    final toolName = '${functionCall['name'] ?? ''}'.trim();
+    if (toolName.isEmpty) return null;
+
+    final rawArgs = functionCall['args'];
+    if (rawArgs != null && rawArgs is! Map) return null;
+    final toolArgs = rawArgs is Map
+        ? Map<String, dynamic>.from(rawArgs)
+        : <String, dynamic>{};
+
+    final validation = AppActionRegistry.validateAction(toolName, toolArgs);
+    if (validation != null) {
+      return VoiceAction(
+        type: VoiceActionType.unknown,
+        rawText: transcript,
+        confirmationMessage: validation,
+      );
+    }
+    // Resolution is side-effect free. The widget dispatches exactly once.
+    // No BuildContext is retained across this network request.
+    final confirmation = _localizedToolConfirmation(
+      localeId,
+      toolName: toolName,
+      args: toolArgs,
+    );
+
+    final actionType = switch (toolName) {
+      'go_back' => VoiceActionType.back,
+      'search_app' => VoiceActionType.search,
+      _ => VoiceActionType.navigate,
+    };
+
+    return VoiceAction(
+      type: actionType,
+      rawText: transcript,
+      route: toolArgs['route'] as String?,
+      query: toolArgs['query'] as String?,
+      confirmationMessage: confirmation,
+      toolName: toolName,
+      toolArgs: toolArgs,
+      executed: false,
+    );
   }
 
   String _localizedToolConfirmation(
