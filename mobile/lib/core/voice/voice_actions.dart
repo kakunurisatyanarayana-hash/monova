@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute;
 import '../agri/farm_hierarchy.dart';
 import '../agri/farm_store_json.dart';
 import '../agri/quick_entry.dart';
@@ -12,6 +13,7 @@ import 'name_sound.dart';
 import 'local_commands.dart' show voiceDestination;
 import 'app_screens.dart';
 import 'voice_parser.dart';
+import 'voice_world.dart';
 
 /// What the assistant does with a command, before anything is saved.
 /// Either it asks something ([followUps]), refuses ([problem]), answers a question ([answer]),
@@ -121,6 +123,19 @@ Future<VoicePlan> planVoice(
       return _planPending(c, farm, book, today, te);
     case VoiceAction.vacancyQuery:
       return _planVacancy(c, book, today, te);
+    case VoiceAction.roomOccupants:
+      return _planRoomOccupants(c, book, today, te);
+    case VoiceAction.festivalQuery:
+      // The festival calculation takes a while, so it runs off the UI thread.
+      return VoicePlan(answer: await compute(_festivalTextFor, [today, c.monthOnly, te]));
+    case VoiceAction.worldTimeQuery:
+      final city = cityZoneFor(c.cityText ?? '');
+      if (city == null) {
+        return VoicePlan(problem: te ? 'ఆ ప్రాంతం కనిపించలేదు.' : 'I could not find that city or country.');
+      }
+      return VoicePlan(
+        answer: worldTimeAnswer(zone: city.zone, label: city.label, nowUtc: DateTime.now().toUtc(), telugu: te),
+      );
     case VoiceAction.harvestQuery:
       return _planHarvest(c, farm, today, te);
     case VoiceAction.openScreen:
@@ -602,6 +617,33 @@ Future<VoicePlan> _planPending(VoiceCommand c, FarmStore farm, PropertyBook book
   return VoicePlan(problem: problems.join(' '));
 }
 
+/// Who is in the room with the number said, in every property that has one. Answers only; nothing is saved.
+VoicePlan _planRoomOccupants(VoiceCommand c, PropertyBook book, DateTime today, bool te) {
+  final number = c.roomNumber!;
+  final lines = <String>[];
+  for (final room in book.rooms) {
+    if (room.archived || room.number.trim().toLowerCase() != number.toLowerCase()) continue;
+    final snap = snapshotRoom(room, book.tenancies, today);
+    final property = book.properties.where((p) => p.id == room.propertyId).firstOrNull;
+    final place = property?.name ?? (te ? 'ఆస్తి' : 'Property');
+    if (snap.occupants.isEmpty) {
+      final free = snap.availableBeds;
+      lines.add(te
+          ? '$place, గది ${room.number}: ఖాళీ, $free పడకలు'
+          : '$place, room ${room.number}: empty, $free ${free == 1 ? 'bed' : 'beds'} free');
+      continue;
+    }
+    final people = [
+      for (final t in snap.occupants) t.wholeRoom ? '${t.name} (whole room)' : '${t.name} (bed ${t.bed})',
+    ];
+    lines.add('$place, ${te ? 'గది' : 'room'} ${room.number}: ${people.join(', ')}');
+  }
+  if (lines.isEmpty) {
+    return VoicePlan(problem: te ? 'గది $number నమోదు కాలేదు.' : 'No room $number is saved.');
+  }
+  return VoicePlan(answer: lines.join('\n'));
+}
+
 VoicePlan _planVacancy(VoiceCommand c, PropertyBook book, DateTime today, bool te) {
   final lines = <String>[];
   final want = c.sharing;
@@ -637,3 +679,10 @@ Future<VoicePlan> _planHarvest(VoiceCommand c, FarmStore farm, DateTime today, b
   if (lines.isEmpty) return VoicePlan(answer: te ? '${dayShort(day)} నాడు పంట నమోదు కాలేదు.' : 'No harvest lots dated ${dayShort(day)}.');
   return VoicePlan(answer: te ? '${dayShort(day)} పంట వివరాలు\n${lines.join("\n")}' : 'Lots dated ${dayShort(day)}:\n${lines.join('\n')}');
 }
+
+/// Festival text for [compute]: arguments are today (DateTime), monthOnly (bool) and telugu (bool).
+String _festivalTextFor(List<Object> args) => festivalAnswer(
+  today: args[0] as DateTime,
+  monthOnly: args[1] as bool,
+  telugu: args[2] as bool,
+);

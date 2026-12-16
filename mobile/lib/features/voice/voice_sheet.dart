@@ -21,6 +21,7 @@ import '../../core/voice/voice_actions.dart';
 import '../../core/voice/voice_input.dart';
 import '../../core/voice/voice_speak.dart';
 import '../../core/voice/voice_confirmation.dart';
+import '../../core/voice/voice_script.dart';
 import '../../core/local_store.dart';
 import '../../services/voice_action_service.dart' as gemini;
 import '../../services/app_action_registry.dart';
@@ -191,6 +192,20 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     }
   }
 
+  /// Speaks [notice] (when read-aloud is on), switches the microphone to [id] and listens again.
+  /// The notice stays on screen while listening.
+  Future<void> _switchAndListen(String id, String notice) async {
+    if (_busy || _startingMic) return;
+    if (_readAloud) await _read(notice);
+    if (!mounted) return;
+    await _selectLanguage(id);
+    if (!mounted) return;
+    await _toggleMic();
+    if (mounted) setState(() => _notice = notice);
+  }
+
+  static const _quickLanguageIds = ['en-IN', 'hi-IN', 'te-IN'];
+
   Future<void> _loadLanguages() async {
     setState(() => _loadingLanguages = true);
     List<String> locales;
@@ -324,6 +339,14 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     }
   }
 
+  /// The app language the spoken words are in when it differs from the microphone's writing system; otherwise null.
+  /// Romanized Telugu or Hindi (Latin letters) is caught by its marker words when the script check finds nothing.
+  String? _heardOtherLanguage(String said) {
+    final heardCode = scriptLanguageCode(said) ?? romanizedLanguageHint(said);
+    if (heardCode == null) return null;
+    return sameWriting(heardCode, _language.split('-').first) ? null : heardCode;
+  }
+
   Future<void> _check() async {
     if (_busy) return;
     final said = _text.text.trim();
@@ -331,6 +354,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       setState(() => _notice = tr('voice_say_first'));
       return;
     }
+    // The speech is clearly in another script than the microphone's language: switch and listen again.
     setState(() {
       _busy = true;
       _notice = null;
@@ -531,12 +555,39 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         today: today,
         model: widget.model,
       );
+      // Nothing understood the words (local rules and the optional model): if the speech is in another language,
+      // say so, switch the microphone to that language and listen again.
+      if (command.action == VoiceAction.unknown) {
+        final heardCode = _heardOtherLanguage(said);
+        if (heardCode != null) {
+          final micCode = _language.split('-').first;
+          final notice = wrongLanguageNotice(
+            heardLabel: voiceLanguageName(heardCode) ?? heardCode,
+            micLabel: voiceLanguageName(micCode) ?? micCode,
+            lang: _reply,
+          );
+          setState(() {
+            _busy = false;
+            _plan = null;
+            _saved = null;
+            _notice = notice;
+          });
+          final heardId = speechLocaleFor(heardCode);
+          if (_languages.contains(heardId)) {
+            unawaited(_switchAndListen(heardId, notice));
+          } else if (_readAloud) {
+            unawaited(_read(notice));
+          }
+          return;
+        }
+      }
       // Navigation and finance commands do not need property data. Planning is
       // read-only: retention cleanup must not mutate records during a preview.
       final needsProperty = {
         VoiceAction.rentPayment,
         VoiceAction.pendingQuery,
         VoiceAction.vacancyQuery,
+        VoiceAction.roomOccupants,
       }.contains(command.action);
       final book = needsProperty
           ? await PropertyStore.load()
@@ -768,6 +819,22 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 8),
             if (widget.input.supported) ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final id in _quickLanguageIds)
+                    if (_languages.contains(id))
+                      ChoiceChip(
+                        label: Text(voiceLanguageName(id.split('-').first) ?? id),
+                        selected: _language == id,
+                        onSelected: _busy || _startingMic || _loadingLanguages
+                            ? null
+                            : (_) => _selectLanguage(id),
+                      ),
+                ],
+              ),
+              const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 key: ValueKey(_language),
                 initialValue: _language,

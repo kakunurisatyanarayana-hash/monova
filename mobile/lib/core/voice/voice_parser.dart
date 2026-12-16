@@ -6,6 +6,7 @@
 library;
 
 import 'app_screens.dart';
+import 'voice_world.dart';
 import 'party_terms.dart';
 import '../ocr_text.dart';
 
@@ -24,6 +25,12 @@ enum VoiceAction {
   addCustomerBill,
   /// Asks what a customer owes in total ("Ravi total bill how much"). Answers only; nothing is saved.
   customerBalance,
+  /// Asks who is in a room ("who is in room 3"). Answers only; nothing is saved.
+  roomOccupants,
+  /// Asks for the festivals of this month, or the next 60 days. Answers only.
+  festivalQuery,
+  /// Asks the current time in a city or country ("time in New York"). Answers only.
+  worldTimeQuery,
   unknown,
 }
 
@@ -40,6 +47,9 @@ class VoiceCommand {
     this.amountPaise,
     this.day,
     this.sharing,
+    this.roomNumber,
+    this.cityText,
+    this.monthOnly = false,
     this.route,
     this.screenLabel,
     this.category,
@@ -78,6 +88,15 @@ class VoiceCommand {
 
   /// Beds per room for a vacancy question, for example 3 for "3 sharing".
   final int? sharing;
+
+  /// For [VoiceAction.roomOccupants]: the room number as said, for example "3" or "G2".
+  final String? roomNumber;
+
+  /// For [VoiceAction.worldTimeQuery]: the city or country as the answer names it, for example "New York".
+  final String? cityText;
+
+  /// For [VoiceAction.festivalQuery]: true for "this month", false for the next 60 days.
+  final bool monthOnly;
 
   /// Stable diagnostic/test payload. Currency uses integer paise; absent fields
   /// are omitted. This is the local command format, not a cloud function call.
@@ -125,6 +144,11 @@ class VoiceCommand {
         if (customerText == null) out.add('customer');
       case VoiceAction.harvestQuery:
         if (day == null) out.add('day');
+      case VoiceAction.roomOccupants:
+        if (roomNumber == null) out.add('room');
+      case VoiceAction.festivalQuery:
+      case VoiceAction.worldTimeQuery:
+        break;
       case VoiceAction.vacancyQuery:
       case VoiceAction.openScreen:
       case VoiceAction.moneyQuery:
@@ -172,6 +196,11 @@ const _pendingWords = {
   'बकाया', 'बाकी', 'udhaar', 'udhar',
 };
 const _questionWords = {'entha', 'enta', 'ఎంత', 'kitna', 'kitne', 'कितना', 'कितने', 'total'};
+const _roomWords = {'room', 'rooms', 'గది', 'గదులు', 'कमरा', 'कमरे', 'कमरों'};
+const _occupantWords = {'who', 'lives', 'living', 'live', 'stays', 'staying', 'occupant', 'occupants', 'occupied', 'ఎవరు', 'ఎవరున్నారు', 'ఉన్నారు', 'कौन', 'रहता', 'रहते', 'रहती', 'रहत'};
+const _festivalWords = {'festival', 'festivals', 'festivel', 'festivels', 'పండుగ', 'పండుగలు', 'పండగ', 'పండుగలేంటి', 'त्योहार', 'त्यौहार', 'त्योहारों', 'त्यौहारों', 'पर्व', 'उत्सव'};
+const _monthWords = {'month', 'nela', 'నెల', 'mahine', 'mahina', 'महीने', 'महीना', 'माह'};
+const _timeWords = {'time', 'clock', 'samayam', 'సమయం', 'समय', 'టైమ్', 'टाइम', 'बजे'};
 const _vacancyWords = {'vacancy', 'vacancies', 'vacant', 'vacan', 'khali', 'ఖాళీ', 'खाली', 'available'};
 const _tripleWords = {'triple', 'త్రిబుల్', 'ట్రిపుల్'};
 const _sharingWords = {'sharing', 'share', 'షేరింగ్', 'शेयरिंग'};
@@ -305,6 +334,21 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   }
   final name = leftover.isEmpty ? null : _titleCase(leftover.first);
 
+  // Festivals and the time in a city answer by themselves, unless the user says "open".
+  final askedOpen = words.any(_openWords.contains);
+  if (!askedOpen && words.any(_festivalWords.contains)) {
+    return VoiceCommand(
+      action: VoiceAction.festivalQuery,
+      monthOnly: words.any(_monthWords.contains),
+    );
+  }
+  if (!askedOpen && words.any(_timeWords.contains)) {
+    final city = cityZoneFor(words.join(' '));
+    if (city != null) {
+      return VoiceCommand(action: VoiceAction.worldTimeQuery, cityText: city.label);
+    }
+  }
+
   // "Open rooms", "kholo rooms", or a bare screen name such as "rooms": go to that screen.
   final screen = findAppScreen(words);
   final hasOtherAction =
@@ -324,6 +368,16 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
       route: screen.$2,
       screenLabel: screen.$1,
     );
+  }
+
+  // "Who is in room 3" the room number is the number said with the room word.
+  final hasRoom = words.any(_roomWords.contains);
+  final hasOccupant = words.any(_occupantWords.contains);
+  if (hasRoom && hasOccupant) {
+    // The room's name is the first word with a digit ("3", "g2", "301") or a number word ("three").
+    final token = words.where((w) => RegExp(r'\d').hasMatch(w) || _numberWords.containsKey(w)).firstOrNull;
+    final number = token == null ? null : (_numberWords[token]?.toString() ?? token);
+    return VoiceCommand(action: VoiceAction.roomOccupants, roomNumber: number);
   }
 
   if (hasVacancy) {

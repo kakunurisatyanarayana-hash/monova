@@ -31,6 +31,9 @@ Allowed "action" values:
 - "rentPayment": record rent paid by a tenant. Needs customer (the tenant's name), amount_rupees, day.
 - "pendingQuery": ask how much a customer or tenant owes.
 - "vacancyQuery": ask which rooms have free beds. Set "sharing" to the beds per room if said (for example 3), else null.
+- "roomOccupants": ask who is in a room. Set "room" to the room name as said (for example "3" or "G2").
+- "festivalQuery": ask about festivals (this month or coming up). Answers only.
+- "worldTimeQuery": ask the current time in a city or country. Set "city" to the place as said (for example "New York").
 - "harvestQuery": ask for harvest lots of a day.
 - "addSpending" or "addIncome": preview a money entry. Needs amount_rupees; optional category, description, day.
 - "moneyQuery": answer a monthly money question. Set money_question to "spent", "income" or "left".
@@ -39,7 +42,7 @@ Allowed "action" values:
 - "unknown": use when the sentence is not about the app. Never guess.
 
 JSON fields (use null when not said; never invent names, amounts or dates):
-{"action": "...", "route": null, "customer": null, "crop": null, "field": null, "bags": null, "amount_rupees": null, "day": null, "sharing": null, "category": null, "description": null, "money_question": null}
+{"action": "...", "route": null, "customer": null, "crop": null, "field": null, "bags": null, "amount_rupees": null, "day": null, "sharing": null, "room": null, "city": null, "category": null, "description": null, "money_question": null}
 "day" is "today" or "yesterday" only. Today's date is $todayText.
 
 Sentence: $sentence
@@ -122,6 +125,8 @@ VoiceCommand? parseModelReply(String raw, {required DateTime today}) {
     amountPaise: paise,
     day: day,
     sharing: whole('sharing'),
+    roomNumber: text('room'),
+    cityText: text('city'),
     category: text('category'),
     description: text('description'),
     moneyQuestion: question,
