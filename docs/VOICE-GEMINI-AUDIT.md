@@ -15,11 +15,16 @@ The reviewed Gemini resolver is now integrated into the latest voice sheet. No f
 
 `String.fromEnvironment('GEMINI_API_KEY')` remains supported for private debug development. It is disabled for release builds. Neither APK nor web release CI receives a private Gemini key.
 
-Release builds read the public `VOICE_ACTION_ENDPOINT`, supplied through repository variable `MONOVA_VOICE_API_URL`. It must be HTTPS and requires the signed-in user's Firebase ID token. Online help is off by default. Until a server is deployed/configured, local voice remains available and complex calculator requests explain that online help is unavailable instead of opening default values.
+The default release uses Firebase AI Logic with the Gemini Developer API on Spark, without a billing account. Leave MONOVA_VOICE_API_URL unset. Setting it selects the optional HTTPS gateway, which requires Firebase sign-in. The default Firebase path uses App Check providers. Web uses MONOVA_RECAPTCHA_SITE_KEY, phone builds use Play Integrity, and the separate emulator build uses the device-generated debug provider. Keep debug tokens out of builds and source control. Use only the phone builds for distribution.
 
-The authenticated gateway, Dockerfile, dependency lock and deployment instructions are prepared in [voice-gateway](../voice-gateway/README.md). The owner confirmed there is no endpoint yet and requested server preparation. No public server was deployed. The key remains outside release artifacts.
+Online voice help starts off. With it enabled, the Firebase path accepts a restricted vocabulary of menu terms and generic calculator requests. Keep personal information out of online requests. The app checks function names, arguments and routes and asks for confirmation. Quotas, the connection and device speech services can affect availability. The offline parser handles supported local entries and drafts separately.
 
-## Validation
+## Firebase validation
+
+- Tested all 59 registered screen names with each of the 13 language-specific opening phrases. These tests combine English screen names with translated verbs. They do not certify every translation or action.
+- A live web test submitted a synthetic GST request through the voice sheet. Firebase returned calculate_gst with amount 1000, rate 18 and exclusive mode. Confirm opened the calculator showing 1180.
+
+## Earlier pre-Firebase validation
 
 - 184 targeted voice checks passed (183 regressions plus the new Android service-visibility guard), including three English/Hindi/Telugu transcript → Gemini fixture → preview → Confirm → actual GST UI cases.
 - Five gateway tests passed: Firebase identity checks, function output, unsupported input, limits and sanitized errors.

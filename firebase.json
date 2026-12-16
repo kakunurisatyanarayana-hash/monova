@@ -16,6 +16,9 @@
       }
     ],
     "headers": [
+      {"source": "/main.dart.js", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+      {"source": "/flutter_bootstrap.js", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+      {"source": "/index.html", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
       {"source": "**/*.wasm", "headers": [{"key": "Content-Type", "value": "application/wasm"}]},
       {"source": "/drift_worker.js", "headers": [{"key": "Cache-Control", "value": "no-cache"}]}
     ]
