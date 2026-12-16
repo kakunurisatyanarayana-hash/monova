@@ -584,8 +584,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       } else if (plan.canConfirm) {
         // Saving needs a yes or no: ask by voice, so the user does not have to press a button.
         unawaited(_askToConfirm(plan));
-      } else if (command.action == VoiceAction.addCustomerBill ||
-          (_telugu && command.action == VoiceAction.customerBalance)) {
+      } else if (plan.problem != null || plan.followUps.isNotEmpty || plan.preview.isNotEmpty) {
+        // Anything the assistant could not do, or needs more for, is also said aloud, not only shown.
         _say(plan.problem ?? [...plan.preview, ...plan.followUps].join(' '));
       }
     } catch (error) {
