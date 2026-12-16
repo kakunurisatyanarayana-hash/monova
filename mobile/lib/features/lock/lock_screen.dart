@@ -135,7 +135,7 @@ class LockScreen extends ConsumerStatefulWidget {
   ConsumerState<LockScreen> createState() => _LockScreenState();
 }
 
-class _LockScreenState extends ConsumerState<LockScreen> {
+class _LockScreenState extends ConsumerState<LockScreen> with WidgetsBindingObserver {
   static const _minLength = 4;
   static const _maxLength = 6;
 
@@ -149,25 +149,54 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   /// True when face or fingerprint unlock is switched on and the phone supports it.
   bool _bioAvailable = false;
 
+  /// Automatic face or fingerprint checks used in this lock session. The PIN stays on screen throughout.
+  int _autoTries = 0;
+  static const _maxAutoTries = 3;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     PinStore.storedLength().then((n) {
       if (mounted) setState(() => _expected = n);
     });
     _loadBiometric();
   }
 
-  /// Offers face or fingerprint when it is on. It is asked once as the screen opens; the button asks again.
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Coming back to the app asks again, because the first check may run before the screen is fully active.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _scheduleAutoBiometric();
+  }
+
+  /// Offers face or fingerprint when it is on. Asked as the screen opens and on resume, up to [_maxAutoTries] times.
   Future<void> _loadBiometric() async {
     final on = await BiometricLock.isOn();
     final available = on && await BiometricLock.available();
     if (!mounted) return;
     setState(() => _bioAvailable = available);
-    if (available) unawaited(_useBiometric());
+    if (available) _scheduleAutoBiometric();
   }
 
-  Future<void> _useBiometric() async {
+  void _scheduleAutoBiometric() {
+    if (!_bioAvailable) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _busy || _autoTries >= _maxAutoTries) return;
+      final state = WidgetsBinding.instance.lifecycleState;
+      if (state != null && state != AppLifecycleState.resumed) return;
+      _autoTries++;
+      unawaited(_useBiometric(automatic: true));
+    });
+  }
+
+  /// Asks the phone for a face or fingerprint. Automatic tries that fail stay quiet; a tap that fails says so.
+  Future<void> _useBiometric({bool automatic = false}) async {
     if (_busy) return;
     setState(() => _busy = true);
     final ok = await BiometricLock.authenticate(
@@ -180,7 +209,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     } else {
       setState(() {
         _busy = false;
-        _message = tr('bio_failed');
+        if (!automatic) _message = tr('bio_failed');
       });
     }
   }

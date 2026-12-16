@@ -178,9 +178,15 @@ void main() {
       expect(auth.calls, 1);
       expect(lock.state.status, LockStatus.locked);
       expect(find.text('Private customer data'), findsNothing);
-      expect(find.text(tr('bio_failed')), findsOneWidget);
+      // A cancelled automatic check stays quiet; the PIN is shown and the face or fingerprint button still works.
+      expect(find.text(tr('bio_failed')), findsNothing);
       await tester.ensureVisible(find.text(tr('bio_unlock_button')));
       expect(find.text(tr('bio_unlock_button')).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(tr('bio_unlock_button')));
+      await tester.pumpAndSettle();
+      expect(auth.calls, 2);
+      expect(find.text(tr('bio_failed')), findsOneWidget);
+      expect(find.text('Private customer data'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
