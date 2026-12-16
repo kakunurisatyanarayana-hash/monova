@@ -340,3 +340,26 @@ bool isVoiceCalculation(String text) =>
       r'emi|gst|split|calculate|calculator|interest|వడ్డీ|జీఎస్టీ|జిఎస్టి|లెక్క|ब्याज|गणना|जीएसटी|கணக்கிடு|ஜிஎஸ்டி|ಲೆಕ್ಕಿಸಿ|ಜಿಎಸ್ಟಿ|കണക്കാക്കുക|હિસાબ|ગણો|ગણતરી|হিসাব|গণনা|मोजा|ਗਣਨਾ|ଗଣନା|حساب',
       caseSensitive: false,
     ).hasMatch(text);
+
+/// Match an explicit rate and amount in either order. An unrecognized connector
+/// is never sent to a model. Only accept the short "oni" artifact between values.
+Map<String, dynamic>? localGst(String text) {
+  final s = text
+      .toLowerCase()
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceFirst(RegExp(r'[.!?]$'), '');
+  if (s.length > 150 || !RegExp(r'\bgst\b').hasMatch(s)) return null;
+  final match = RegExp(
+    r'^(?:(?:please )?(?:calculate |compute )?)?(?:gst )?'
+    r'(?:(\d{1,3})\s*(?:%|percent)(?: gst)? (?:on|oni|of|for) ₹?\s*(\d+(?:\.\d{1,2})?)'
+    r'|₹?\s*(\d+(?:\.\d{1,2})?) (?:at|with) (\d{1,3})\s*(?:%|percent)(?: gst)?)'
+    r'(?: (inclusive|exclusive))?$',
+  ).firstMatch(s);
+  if (match == null) return null;
+  final rate = int.parse(match[1] ?? match[4]!);
+  final amount = num.tryParse(match[2] ?? match[3]!);
+  if (amount == null || !amount.isFinite || amount <= 0 || amount > 1000000000)
+    return null;
+  return {'amount': amount, 'gstRate': rate, 'mode': match[5] ?? 'exclusive'};
+}

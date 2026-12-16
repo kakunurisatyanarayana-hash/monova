@@ -447,7 +447,7 @@ class VoiceActionService {
           return const VoiceAction(
             type: VoiceActionType.unknown,
             rawText: '',
-            confirmationMessage: 'For privacy, use a screen name or a simple calculation. Enter personal details in the app.',
+            confirmationMessage: 'I couldn’t match those words. Try “GST 18% on 1000” or “Open backup”. Personal details stay in the app.',
           );
         if (!cloudReady)
           return const VoiceAction(

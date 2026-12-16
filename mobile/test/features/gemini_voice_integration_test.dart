@@ -48,13 +48,12 @@ void geminiVoiceIntegrationTests() {
     }),
   );
   for (final phrase in [
-    '1000 at 18 percent GST exclusive',
+    'what is 1000 at 18 percent GST exclusive',
+    'calculate GST 18% oni 1000 exclusive',
     '1000 पर 18 प्रतिशत जीएसटी जोड़ो',
     '1000 మీద 18 జీఎస్టీ లెక్కించు',
   ]) {
-    testWidgets('speech → Gemini → review → Confirm → GST: $phrase', (
-      tester,
-    ) async {
+    testWidgets('speech → review → Confirm → GST: $phrase', (tester) async {
       final input = TestVoiceInput();
       final speaker = TestVoiceSpeaker();
       var requests = 0;
@@ -143,7 +142,7 @@ void geminiVoiceIntegrationTests() {
       await tester.ensureVisible(find.text('Check'));
       await tester.tap(find.text('Check'));
       await tester.pumpAndSettle();
-      expect(requests, 1);
+      expect(requests, phrase.contains(' oni ') ? 0 : 1);
       expect(navigations, 0, reason: 'No action before review confirmation');
       expect(find.text('amount: 1000'), findsOneWidget);
       await tester.ensureVisible(find.text('Confirm'));

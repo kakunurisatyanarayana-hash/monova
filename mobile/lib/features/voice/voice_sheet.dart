@@ -319,6 +319,25 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final capture = _capture;
       final local = parseVoice(said, today: today);
       final wantsCalculator = isVoiceCalculation(said);
+      final gst = localGst(said);
+      if (gst == null &&
+          RegExp(r'\bgst\b', caseSensitive: false).hasMatch(said) &&
+          RegExp(r'\p{Nd}', unicode: true).hasMatch(said) &&
+          RegExp(
+                r'\p{Nd}+(?:[.,]\p{Nd}+)*',
+                unicode: true,
+              ).allMatches(said).length <
+              2 &&
+          !RegExp(
+            r'\b(lakh|thousand|hundred|crore)\b',
+            caseSensitive: false,
+          ).hasMatch(said)) {
+        setState(() {
+          _busy = false;
+          _notice = 'Include the GST rate and price. Try “GST 18% on 1000”.';
+        });
+        return;
+      }
       final utility = _gemini.parseIntent(said, localeId: _language);
       final special =
           utility.type == gemini.VoiceActionType.search ||
@@ -326,7 +345,17 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       if (!hasInvalidVoiceNumbers(said) &&
           (wantsCalculator || special || local.action == VoiceAction.unknown)) {
         gemini.VoiceAction action;
-        if (special) {
+        if (gst != null) {
+          action = gemini.VoiceAction(
+            type: gemini.VoiceActionType.navigate,
+            rawText: said,
+            toolName: 'calculate_gst',
+            toolArgs: gst,
+            confirmationMessage: gst['mode'] == 'inclusive'
+                ? 'Remove GST'
+                : 'Add GST',
+          );
+        } else if (special) {
           action = utility;
         } else if (_onlineHelp && _gemini.cloudConfigured) {
           action = await _gemini.processTranscript(said, localeId: _language);
@@ -608,7 +637,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               maxLines: 4,
               decoration: InputDecoration(
                 labelText: tr('voice_said_label'),
-                hintText: 'e.g. Ravi customer ki today 50 bags add cheyyi',
+                hintText: 'Add Satya customer',
                 border: const OutlineInputBorder(),
               ),
               onChanged: (_) => _edited(),
