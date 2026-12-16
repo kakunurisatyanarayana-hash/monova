@@ -309,6 +309,15 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       final navigator = Navigator.of(context);
       final today = widget.today ?? DateTime.now();
       final local = parseVoice(said, today: today);
+      if (local.needsLedgerClarification) {
+        final question = tr('voice_ledger_clarify');
+        setState(() {
+          _busy = false;
+          _plan = VoicePlan(followUps: [question]);
+        });
+        _say(question);
+        return;
+      }
       // Spoken numbers (e.g. “one hundred”) must not become part of a name.
       final draft = local.action == VoiceAction.addCustomerBill
           ? null

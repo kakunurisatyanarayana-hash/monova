@@ -45,9 +45,11 @@ class VoiceCommand {
     this.category,
     this.description,
     this.moneyQuestion,
+    this.needsLedgerClarification = false,
   });
 
   final VoiceAction action;
+  final bool needsLedgerClarification;
 
   /// For [VoiceAction.openScreen]: the app route to open, for example /property.
   final String? route;
@@ -357,6 +359,29 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
     }
   }
   final moneyAmount = _amountRupees(moneyWords);
+  // An explicit party and an amount must not fall through to a personal
+  // expense when the recognizer loses the verb. Keep the payee separate.
+  if (moneyAmount != null && !hasBags && !hasRent &&
+      (moneyWords.any(voiceCustomerTerms.contains) || moneyWords.any(voiceSupplierTerms.contains))) {
+    const clarify = VoiceCommand(action: VoiceAction.unknown, needsLedgerClarification: true);
+    if (hasAdvance || moneyWords.any(voiceSupplierTerms.contains) ||
+        moneyWords.where((word) => num.tryParse(word) != null).length > 1 ||
+        _moneyFlow(moneyWords) != null ||
+        moneyWords.any(const {'paid', 'pay', 'payment', 'refund', 'remove', 'delete', 'cancel', 'from'}.contains)) {
+      return clarify;
+    }
+    if (!moneyWords.any(_customerAddWords.contains)) {
+      final to = moneyWords.indexOf('to');
+      if (to < 1 || to == moneyWords.length - 1) return clarify;
+      final prefix = moneyWords.take(to);
+      if (!prefix.every((w) => _isNumberWord(w) || _moneyFiller.contains(w))) return clarify;
+      final recipient = moneyWords.sublist(to + 1);
+      final customer = _customerName(recipient);
+      if (customer == null || recipient.any(_isNumberWord)) return clarify;
+      return VoiceCommand(action: VoiceAction.addCustomerBill,
+        customerText: customer, amountPaise: moneyAmount, day: day);
+    }
+  }
   if (!hasBags) {
     final flow = _moneyFlow(moneyWords);
     if (flow != null && moneyAmount != null) {
@@ -421,7 +446,7 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   // "Satyanarayana ki 500 add": a bill added to a customer's credit account. Checked before the bare-amount spending rule,
   // so a currency word ("Satyanarayana 500 rupees add") still adds to the customer and does not become spending.
   if (moneyAmount != null && moneyWords.any(_customerAddWords.contains)) {
-    if (moneyWords.any(voiceSupplierTerms.contains) ||
+    if (hasAdvance || moneyWords.any(voiceSupplierTerms.contains) ||
         moneyWords.where((word) => num.tryParse(word) != null).length > 1) {
       return const VoiceCommand(action: VoiceAction.unknown);
     }

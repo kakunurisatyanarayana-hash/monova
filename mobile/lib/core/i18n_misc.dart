@@ -2,6 +2,21 @@ import 'i18n.dart';
 
 /// Labels for one group of screens (see the group's keys prefix). Every key lists all 13 languages.
 const miscStrings = <String, Map<AppLang, String>>{
+  'voice_ledger_clarify': {
+    AppLang.en: 'Is this a bill or a payment? Please specify the action, name and one amount.',
+    AppLang.hi: 'बिल या भुगतान? काम, नाम और एक राशि बताइए।',
+    AppLang.te: 'బిల్లా, చెల్లింపా? చేయాల్సిన పని, పేరు, ఒక మొత్తం చెప్పండి.',
+    AppLang.bn: 'বিল নাকি পেমেন্ট? কাজ, নাম এবং একটি পরিমাণ বলুন।',
+    AppLang.mr: 'बिल की पेमेंट? कृती, नाव आणि एक रक्कम सांगा.',
+    AppLang.ta: 'பில்லா, பணம் செலுத்தலா? செயல், பெயர் மற்றும் ஒரு தொகையைக் கூறவும்.',
+    AppLang.kn: 'ಬಿಲ್ ಅಥವಾ ಪಾವತಿ? ಕೆಲಸ, ಹೆಸರು ಮತ್ತು ಒಂದು ಮೊತ್ತ ಹೇಳಿ.',
+    AppLang.ml: 'ബില്ലോ പണമടയ്ക്കലോ? നടപടി, പേര്, ഒരു തുക എന്നിവ പറയൂ.',
+    AppLang.gu: 'બિલ કે ચુકવણી? કામ, નામ અને એક રકમ જણાવો.',
+    AppLang.pa: 'ਬਿੱਲ ਜਾਂ ਭੁਗਤਾਨ? ਕੰਮ, ਨਾਮ ਅਤੇ ਇੱਕ ਰਕਮ ਦੱਸੋ।',
+    AppLang.or: 'ବିଲ୍ ନା ଦେୟ? କାମ, ନାମ ଏବଂ ଗୋଟିଏ ରାଶି କୁହନ୍ତୁ।',
+    AppLang.ur: 'بل یا ادائیگی؟ کام، نام اور ایک رقم بتائیں۔',
+    AppLang.as: 'বিল নে পৰিশোধ? কাম, নাম আৰু এটা ৰাশি কওক।',
+  },
   'voice_new_credit': {
     AppLang.en: 'I couldn’t find {name}. Create this customer and add a bill for {amount} without interest?',
     AppLang.hi: '{name} नहीं मिले। क्या नया ग्राहक बनाकर बिना ब्याज के {amount} का बिल जोड़ूँ?',

@@ -33,6 +33,7 @@ Future<VoiceCommand> understandVoice(
 }) async {
   final local = parseVoice(text, today: today);
   if (text.trim().isEmpty ||
+      local.needsLedgerClarification ||
       local.action != VoiceAction.unknown ||
       hasInvalidVoiceNumbers(text))
     return local;

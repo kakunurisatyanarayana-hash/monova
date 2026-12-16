@@ -36,7 +36,14 @@ void main() {
       'Satyanarayana 500 rupees add': ('Satyanarayana', 50000),
       'add 1,500 to Satyanarayana': ('Satyanarayana', 150000),
     };
+    test('ambiguous party amounts never become personal spending', () {
+      for (final words in ['Ravi customer 100rs', '100rs to vendor Ravi', 'Ravi customer paid 100rs', 'add 100rs 200rs to Ravi customer']) {
+        expect(parse(words).needsLedgerClarification, isTrue, reason: words);
+      }
+    });
     cases.addAll({
+      'at 100 rupees to Ravi customer': ('Ravi', 10000),
+      '₹350 to Asha customer': ('Asha', 35000),
       'add 100rs to lingaiah customer': ('Lingaiah', 10000),
       'Lingaiah ki 100rs add cheyyi': ('Lingaiah', 10000),
       'Ravi ko ₹100 जोड़ो': ('Ravi', 10000),
