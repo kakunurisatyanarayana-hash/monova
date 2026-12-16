@@ -188,7 +188,7 @@ List<ServiceSection> get _sections => [
       needsOnline: true,
     ),
     ServiceItem(
-      title: tr('ledger_svc_loans'),
+      title: tr('money_loans'),
       icon: Icons.directions_car_rounded,
       route: '/loans',
     ),

@@ -48,7 +48,8 @@ PositionSummary buildPosition({
   var monthSpent = 0;
   for (final e in entries) {
     final inThisMonth = e.date.year == today.year && e.date.month == today.month;
-    if (e.income) {
+    if (e.isLoanReceipt) continue;
+    if (e.isIncomeEntry) {
       income += e.cents;
       if (inThisMonth) monthIncome += e.cents;
     } else {

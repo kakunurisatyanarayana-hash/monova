@@ -174,7 +174,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
         case AccountStatus.pending:
           pendingCents += amount;
         case AccountStatus.settled:
-          settledCount++;
+          // A new customer with nothing recorded is not "settled": it has no balance yet.
+          if (a.bills.isNotEmpty || a.payments.isNotEmpty) settledCount++;
       }
     }
     return Scaffold(
@@ -301,7 +302,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           letter: a.name.isEmpty ? '?' : a.name[0],
                           title: a.name,
                           subtitle:
-                              '${tr(a.iOwe ? 'ledger_led_supplier' : 'ledger_led_customer')} · ${accountStatusLabel(accountStatusOn(a, today))}' +
+                              '${tr(a.iOwe ? 'ledger_led_supplier' : 'ledger_led_customer')} · ${a.bills.isEmpty && a.payments.isEmpty ? tr('ledger_led_no_balance') : accountStatusLabel(accountStatusOn(a, today))}' +
                               (a.annualRatePercent > 0
                                   ? ' · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}'
                                   : ''),
@@ -511,6 +512,11 @@ class _AccountFormState extends State<_AccountForm> {
   late String _method =
       widget.initial?.interestMethod ?? CreditAccount.perBillInterest;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -591,7 +597,7 @@ class _AccountFormState extends State<_AccountForm> {
         ),
 
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           textInputAction: TextInputAction.next,
           controller: _name,
           textCapitalization: TextCapitalization.words,
@@ -599,7 +605,7 @@ class _AccountFormState extends State<_AccountForm> {
         ),
         const SizedBox(height: 12),
 
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           textInputAction: TextInputAction.next,
           controller: _phone,
           keyboardType: TextInputType.phone,
@@ -731,10 +737,7 @@ class _AccountFormState extends State<_AccountForm> {
             ],
           ],
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 8),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
@@ -1910,6 +1913,11 @@ class _PaymentFormState extends State<_PaymentForm> {
   final _note = TextEditingController();
   String _billId = '';
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -1941,7 +1949,7 @@ class _PaymentFormState extends State<_PaymentForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           textInputAction: TextInputAction.next,
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1987,17 +1995,14 @@ class _PaymentFormState extends State<_PaymentForm> {
               onChanged: (d) => setState(() => _date = d),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               textInputAction: TextInputAction.next,
               controller: _note,
               decoration: InputDecoration(labelText: tr('ledger_led_how_paid')),
             ),
           ],
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 8),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
@@ -2090,6 +2095,11 @@ class _BillEditFormState extends State<_BillEditForm> {
   late final _notes = TextEditingController(text: widget.bill.notes);
   final _reason = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -2185,28 +2195,28 @@ class _BillEditFormState extends State<_BillEditForm> {
             onChanged: (d) => setState(() => _date = d),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _biller,
             decoration: InputDecoration(labelText: tr('ledger_led_name_cs')),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _description,
             decoration: InputDecoration(labelText: tr('simple_item')),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: tr('ledger_led_final_amt')),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _notes,
             decoration: InputDecoration(labelText: tr('ledger_ent_notes')),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _reason,
             minLines: 2,
             maxLines: 3,
@@ -2215,10 +2225,7 @@ class _BillEditFormState extends State<_BillEditForm> {
               hintText: tr('ledger_led_reason_hint_bill'),
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: c.expense)),
-          ],
+          FormErrorLine(_error, gap: 8),
           const SizedBox(height: 14),
           FilledButton(
             onPressed: _save,
@@ -2257,6 +2264,11 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
   late final _note = TextEditingController(text: widget.payment.note);
   final _reason = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -2382,7 +2394,7 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
             onChanged: (d) => setState(() => _date = d),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
@@ -2390,12 +2402,12 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _note,
             decoration: InputDecoration(labelText: tr('ledger_led_note_opt')),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _reason,
             minLines: 2,
             maxLines: 3,
@@ -2404,10 +2416,7 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
               hintText: tr('ledger_led_reason_hint_pay'),
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: c.expense)),
-          ],
+          FormErrorLine(_error, gap: 8),
           const SizedBox(height: 14),
           FilledButton(
             onPressed: _save,
@@ -2572,6 +2581,11 @@ class _ReasonDialog extends StatefulWidget {
 class _ReasonDialogState extends State<_ReasonDialog> {
   final _reason = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -2590,7 +2604,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         children: [
           Text(widget.message, style: TextStyle(color: c.muted, fontSize: 13)),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _reason,
             minLines: 2,
             maxLines: 3,

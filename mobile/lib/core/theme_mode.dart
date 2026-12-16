@@ -60,5 +60,5 @@ String themeLabel(AppThemeMode mode) => switch (mode) {
   AppThemeMode.grey => tr('theme_grey'),
   AppThemeMode.light => tr('theme_light'),
   AppThemeMode.dark => tr('theme_dark'),
-  AppThemeMode.system => tr('theme_device'),
+  AppThemeMode.system => tr('theme_system'),
 };

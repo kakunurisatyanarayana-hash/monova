@@ -69,7 +69,27 @@ class _PlansScreenState extends State<PlansScreen> {
     await PlansStore.saveBudgets(next);
   }
 
+  Future<bool> _confirmDelete(String name) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(trf('macc_delete_q', {'name': name})),
+        content: Text(tr('plans_delete_body')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: context.monova.expense),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('common_delete')),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _deleteBudget(Budget b) async {
+    if (!await _confirmDelete(b.category)) return;
     final next = [for (final x in _budgets) if (x.id != b.id) x];
     setState(() => _budgets = next);
     await PlansStore.saveBudgets(next);
@@ -98,6 +118,7 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   Future<void> _deleteGoal(SavingsGoal g) async {
+    if (!await _confirmDelete(g.name)) return;
     final next = [for (final x in _goals) if (x.id != g.id) x];
     setState(() => _goals = next);
     await PlansStore.saveGoals(next);
@@ -119,6 +140,7 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   Future<void> _deleteRecurring(RecurringEntry r) async {
+    if (!await _confirmDelete(r.title)) return;
     final next = [for (final x in _recurring) if (x.id != r.id) x];
     setState(() => _recurring = next);
     await PlansStore.saveRecurring(next);
@@ -345,6 +367,11 @@ class _BudgetFormState extends State<_BudgetForm> {
     text: widget.initial == null ? '' : (widget.initial!.limitCents / 100).toStringAsFixed(0),
   );
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -373,13 +400,10 @@ class _BudgetFormState extends State<_BudgetForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _category, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_category'))),
+        TextField(onChanged: (_) => _clearError(), controller: _category, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_category'))),
         const SizedBox(height: 12),
-        TextField(controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plan_monthly_limit'), prefixText: '₹ ')),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        TextField(onChanged: (_) => _clearError(), controller: _limit, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plan_monthly_limit'), prefixText: '₹ ')),
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('ledger_plan_save_budget'))),
       ],
@@ -403,6 +427,11 @@ class _GoalFormState extends State<_GoalForm> {
   );
   late DateTime? _due = widget.initial?.dueDate;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -438,9 +467,9 @@ class _GoalFormState extends State<_GoalForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_plans_goal_name'))),
+        TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_plans_goal_name'))),
         const SizedBox(height: 12),
-        TextField(controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_target_amt'), prefixText: '₹ ')),
+        TextField(onChanged: (_) => _clearError(), controller: _target, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_target_amt'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -449,10 +478,7 @@ class _GoalFormState extends State<_GoalForm> {
           onChanged: (v) => setState(() => _due = v ? DateTime.now().add(const Duration(days: 180)) : null),
         ),
         if (_due != null) DateSelector(label: tr('ledger_plans_reach_by'), value: _due, firstYear: DateTime.now().year, lastYear: DateTime.now().year + 20, onChanged: (d) => setState(() => _due = d)),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('ledger_plans_save_goal'))),
       ],
@@ -474,6 +500,11 @@ class _AmountForm extends StatefulWidget {
 class _AmountFormState extends State<_AmountForm> {
   final _amount = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -496,11 +527,8 @@ class _AmountFormState extends State<_AmountForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: widget.label, prefixText: '₹ ')),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        TextField(onChanged: (_) => _clearError(), controller: _amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: widget.label, prefixText: '₹ ')),
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(widget.action)),
       ],
@@ -527,6 +555,11 @@ class _RecurringFormState extends State<_RecurringForm> {
   late int _day = widget.initial?.dayOfMonth ?? 1;
   late DateTime _start = widget.initial?.startDate ?? DateTime.now();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -575,11 +608,11 @@ class _RecurringFormState extends State<_RecurringForm> {
           onSelectionChanged: (s) => setState(() => _income = s.first),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_sip_name_label'), helperText: tr('ledger_plans_emi_help'))),
+        TextField(onChanged: (_) => _clearError(), controller: _title, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_sip_name_label'), helperText: tr('ledger_plans_emi_help'))),
         const SizedBox(height: 12),
-        TextField(controller: _category, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_plans_cat_example'))),
+        TextField(onChanged: (_) => _clearError(), controller: _category, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_plans_cat_example'))),
         const SizedBox(height: 12),
-        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_amount_month'), prefixText: '₹ ')),
+        TextField(onChanged: (_) => _clearError(), controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_amount_month'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _day,
@@ -589,10 +622,7 @@ class _RecurringFormState extends State<_RecurringForm> {
         ),
         const SizedBox(height: 12),
         DateSelector(label: tr('ledger_plans_starts_from'), value: _start, firstYear: DateTime.now().year - 5, lastYear: DateTime.now().year + 5, onChanged: (d) => setState(() => _start = d)),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('common_save'))),
       ],

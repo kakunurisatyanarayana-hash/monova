@@ -92,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final profile = ref.read(profileProvider);
       if (ApiConfig.offline &&
           profile.loaded &&
+          !profile.failed &&
           profile.profile == null &&
           loc != '/setup' &&
           loc != '/backup' &&
@@ -456,7 +457,7 @@ class _Splash extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     final online = !ApiConfig.offline;
     if (profile.loaded) {
-      final target = (!online && profile.profile == null) ? '/setup' : '/home';
+      final target = (!online && profile.profile == null && !profile.failed) ? '/setup' : '/home';
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(target);
       });

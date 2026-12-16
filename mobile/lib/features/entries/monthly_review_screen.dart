@@ -72,7 +72,8 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     var spent = 0;
     for (final e in entries) {
       if (!_inPeriod(e.date)) continue;
-      if (e.income) {
+      if (e.isLoanReceipt) continue;
+      if (e.isIncomeEntry) {
         income += e.cents;
       } else {
         spent += e.cents;
@@ -250,7 +251,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
   Widget _lines(MonovaColors c, List<MoneyEntry> entries) {
     final shown = entries
         .where((e) => _inPeriod(e.date))
-        .where((e) => _tab == 'history' || (_tab == 'income' ? e.income : !e.income))
+        .where((e) => _tab == 'history' || (_tab == 'income' ? e.isIncomeEntry : !e.income))
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     if (shown.isEmpty) {
@@ -354,7 +355,8 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     var spent = 0;
     for (final e in entries) {
       if (e.date.year != m.year || e.date.month != m.month) continue;
-      if (e.income) {
+      if (e.isLoanReceipt) continue;
+      if (e.isIncomeEntry) {
         income += e.cents;
       } else {
         spent += e.cents;

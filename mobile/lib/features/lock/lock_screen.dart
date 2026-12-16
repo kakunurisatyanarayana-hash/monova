@@ -548,6 +548,11 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
   final _pin = TextEditingController();
   final _confirm = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   /// How many digits the PIN has. Chosen here, and the lock screen checks as soon as that many are typed.
   int _length = 4;
@@ -616,7 +621,7 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
           onSelectionChanged: (s) => _setLength(s.first),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _pin,
           obscureText: true,
           maxLength: _length,
@@ -632,7 +637,7 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _confirm,
           obscureText: true,
           maxLength: _length,
@@ -647,10 +652,7 @@ class _PinSetupSheetState extends State<PinSetupSheet> {
             counterText: '',
           ),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 16),
         FilledButton(onPressed: _save, child: Text(tr('lock_set_pin'))),
         const SizedBox(height: 8),

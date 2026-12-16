@@ -11,6 +11,7 @@ import '../../core/i18n.dart';
 import '../../core/property_store.dart';
 import '../../core/public_complaints.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 
 /// The page a room's QR code opens. The resident chooses one of two ways to send their complaint:
 ///  - WhatsApp: a message to the hostel with the room filled in. Their name and phone go only into that message.
@@ -57,6 +58,11 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
   final _name = TextEditingController();
   final _contact = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
   String? _ticket;
   String? _trackUrl;
   bool _whatsAppOpened = false;
@@ -354,7 +360,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                 }),
               )
             else
-              TextField(
+              TextField(onChanged: (_) => _clearError(), 
                 controller: _roomText,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
@@ -376,7 +382,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _description,
               maxLines: 4,
               decoration: InputDecoration(
@@ -386,7 +392,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             ),
             if (_route == _Route.whatsapp) ...[
               const SizedBox(height: 12),
-              TextField(
+              TextField(onChanged: (_) => _clearError(), 
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
@@ -394,7 +400,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
+              TextField(onChanged: (_) => _clearError(), 
                 controller: _contact,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
@@ -409,10 +415,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
                 style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
               ),
             ],
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(color: c.expense, height: 1.4)),
-            ],
+            FormErrorLine(_error, gap: 10),
             if (_route == _Route.whatsapp && _whatsAppOpened) ...[
               const SizedBox(height: 10),
               Text(
@@ -515,6 +518,11 @@ class ComplaintStatusPage extends StatefulWidget {
 class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
   Map<String, dynamic>? _data;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
   bool _loading = true;
 
   @override

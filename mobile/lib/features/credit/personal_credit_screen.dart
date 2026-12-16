@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/format.dart';
+import '../../core/loans.dart';
 import '../../core/i18n.dart';
 import '../../core/personal_credit_store.dart';
 import '../../core/rate_presets.dart';
@@ -26,6 +27,8 @@ class PersonalCreditScreen extends StatefulWidget {
 
 class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
   List<CreditAccount> _items = const [];
+  // Loans still to repay, kept on the Loans screen. Shown here as money borrowed, read-only.
+  List<Loan> _loansOwed = const [];
   bool _loaded = false;
 
   @override
@@ -36,9 +39,14 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
 
   Future<void> _load() async {
     final list = await PersonalCreditStore.load();
+    final loans = await LoanStore.load();
     if (!mounted) return;
     setState(() {
       _items = list;
+      _loansOwed = [
+        for (final l in loans)
+          if (l.outstandingCents() > 0) l,
+      ];
       _loaded = true;
     });
   }
@@ -79,6 +87,10 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
     final c = context.monova;
     final today = DateTime.now();
     final t = personalCreditTotals(_items, today);
+    final loansOwedCents = _loansOwed.fold<int>(
+      0,
+      (s, l) => s + l.outstandingCents(),
+    );
     final lent = [
       for (final a in _items)
         if (!a.iOwe) a,
@@ -135,7 +147,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                           Expanded(
                             child: _figure(
                               tr('ledger_pc_to_pay'),
-                              money(t.toPay / 100),
+                              money((t.toPay + loansOwedCents) / 100),
                               c,
                             ),
                           ),
@@ -160,16 +172,21 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                 const SizedBox(height: 16),
                 SectionTitle(tr('ledger_pc_money_borrowed')),
                 const SizedBox(height: 8),
-                if (borrowed.isEmpty)
+                if (borrowed.isEmpty && _loansOwed.isEmpty)
                   Text(
                     tr('ledger_pc_nothing_borrowed'),
                     style: TextStyle(color: c.muted),
                   )
-                else
+                else ...[
                   for (final a in borrowed) ...[
                     _tile(a, today, c),
                     const SizedBox(height: 8),
                   ],
+                  for (final l in _loansOwed) ...[
+                    _loanTile(l, c),
+                    const SizedBox(height: 8),
+                  ],
+                ],
                 const SizedBox(height: 16),
                 const _ServerBalances(),
                 const SizedBox(height: 12),
@@ -198,6 +215,38 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
       ),
     ],
   );
+
+  Widget _loanTile(Loan l, MonovaColors c) {
+    return MonovaCard(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  tr('money_loans'),
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            money(l.outstandingCents() / 100),
+            style: TextStyle(
+              color: c.expense,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _tile(CreditAccount a, DateTime today, MonovaColors c) {
     final total = accountTotalCents(a, today);
@@ -257,6 +306,11 @@ class _PersonalFormState extends State<_PersonalForm> {
   bool _useInterest = false;
   final _notes = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -367,7 +421,7 @@ class _PersonalFormState extends State<_PersonalForm> {
             ],
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _name,
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
@@ -377,7 +431,7 @@ class _PersonalFormState extends State<_PersonalForm> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: tr('ledger_pc_amount_inr')),
@@ -401,7 +455,7 @@ class _PersonalFormState extends State<_PersonalForm> {
           if (_useInterest) ...[
             RatePresets(controller: _rate),
             const SizedBox(height: 8),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _rate,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -412,14 +466,11 @@ class _PersonalFormState extends State<_PersonalForm> {
             ),
           ],
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _notes,
             decoration: InputDecoration(labelText: tr('ledger_pc_notes')),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: c.expense)),
-          ],
+          FormErrorLine(_error, gap: 8),
           const SizedBox(height: 14),
           FilledButton(onPressed: _save, child: Text(tr('common_save'))),
         ],
@@ -618,6 +669,11 @@ class _RepaymentFormState extends State<_RepaymentForm> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -650,7 +706,7 @@ class _RepaymentFormState extends State<_RepaymentForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: tr('ledger_pc_amount_inr')),
@@ -670,14 +726,11 @@ class _RepaymentFormState extends State<_RepaymentForm> {
           label: Text(trf('ledger_pc_date', {'date': dayLabel(_date)})),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _note,
           decoration: InputDecoration(labelText: tr('ledger_pc_note')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 8),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('common_save'))),
       ],

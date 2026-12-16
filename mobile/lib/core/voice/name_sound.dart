@@ -262,7 +262,8 @@ String romanizeUrdu(String text) {
   };
   final out = StringBuffer();
   for (final ch in text.split('')) {
-    out.write(letters[ch] ?? '');
+    // Keep anything that is not Urdu (Latin letters in a mixed name) as it is.
+    out.write(letters[ch] ?? (RegExp(r'[؀-ۿ]').hasMatch(ch) ? '' : ch));
   }
   return out.toString();
 }

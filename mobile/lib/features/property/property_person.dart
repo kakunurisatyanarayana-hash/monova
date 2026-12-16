@@ -95,6 +95,11 @@ class _PersonFormState extends State<PersonForm> {
   late String _idType = widget.initial?.idType ?? '';
   late String _role = widget.initial?.role ?? widget.role;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -196,14 +201,14 @@ class _PersonFormState extends State<PersonForm> {
           ),
           const SizedBox(height: 12),
         ],
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _name,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(labelText: tr('prop_person_full_name')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _phone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
@@ -226,7 +231,7 @@ class _PersonFormState extends State<PersonForm> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _address,
           textCapitalization: TextCapitalization.sentences,
           minLines: 1,
@@ -237,7 +242,7 @@ class _PersonFormState extends State<PersonForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _emName,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
@@ -247,7 +252,7 @@ class _PersonFormState extends State<PersonForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _emPhone,
                 keyboardType: TextInputType.phone,
                 inputFormatters: phoneFormatters,
@@ -290,7 +295,7 @@ class _PersonFormState extends State<PersonForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _idNumber,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
@@ -303,10 +308,7 @@ class _PersonFormState extends State<PersonForm> {
             ),
           ],
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 
 import '../../core/format.dart';
+import '../../core/loans.dart';
 import '../../core/money_accounts.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import '../../core/ui/monova_components.dart';
 
 /// Accounts and balances, entered by hand: bank and savings balances, deposits, cash, cards (amount used and limit),
@@ -18,6 +20,7 @@ class MoneyAccountsScreen extends StatefulWidget {
 class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
   List<MoneyAccount>? _accounts;
   List<NetWorthSnapshot> _history = const [];
+  List<MoneyAccount> _loanOwed = const [];
   int _idSeq = 0;
 
   @override
@@ -29,10 +32,22 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
   Future<void> _load() async {
     final list = await MoneyAccountStore.load();
     final history = await MoneyAccountStore.loadHistory();
+    final loans = await LoanStore.load();
     if (mounted) {
       setState(() {
         _accounts = list;
         _history = history;
+        // Loans still to repay are kept on the Loans screen. Show them here too, read-only.
+        _loanOwed = [
+          for (final l in loans)
+            if (l.outstandingCents() > 0)
+              MoneyAccount(
+                id: 'loan-${l.id}',
+                name: l.name,
+                kind: MoneyAccountKind.loan,
+                balanceCents: l.outstandingCents(),
+              ),
+        ];
       });
     }
   }
@@ -170,6 +185,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
                   c,
                   tr('macc_owe'),
                   list.where((a) => !a.isAsset).toList(),
+                  readOnly: _loanOwed,
                 ),
                 if (_history.isNotEmpty) ...[
                   const SizedBox(height: 16),
@@ -189,7 +205,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
   }
 
   Widget _summary(MonovaColors c, List<MoneyAccount> list) {
-    final n = buildNetWorth(list);
+    final n = buildNetWorth([...list, ..._loanOwed]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -232,7 +248,12 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
     );
   }
 
-  Widget _section(MonovaColors c, String title, List<MoneyAccount> items) {
+  Widget _section(
+    MonovaColors c,
+    String title,
+    List<MoneyAccount> items, {
+    List<MoneyAccount> readOnly = const [],
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -245,35 +266,50 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        if (items.isEmpty)
+        if (items.isEmpty && readOnly.isEmpty)
           Text(tr('macc_nothing'), style: TextStyle(color: c.muted))
-        else
-          MonovaRecordGroup(
-            children: [
-              for (final a in items)
-                MonovaRecordRow(
-                  letter: a.name.isEmpty ? '?' : a.name[0],
-                  title: a.name,
-                  subtitle:
-                      a.kind == MoneyAccountKind.creditCard && a.limitCents > 0
-                      ? trf('macc_used_of', {'kind': a.kind.label, 'used': money(a.balanceCents / 100), 'limit': money(a.limitCents / 100)})
-                      : a.kind.label,
-                  amount: money(a.balanceCents / 100),
-                  amountColor: a.isAsset ? c.income : c.expense,
-                  onTap: () => _edit(existing: a),
-                  trailing: IconButton(
-                    tooltip: tr('common_delete'),
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.delete_outline_rounded,
-                      color: c.muted,
-                      size: 20,
+        else ...[
+          if (items.isNotEmpty)
+            MonovaRecordGroup(
+              children: [
+                for (final a in items)
+                  MonovaRecordRow(
+                    letter: a.name.isEmpty ? '?' : a.name[0],
+                    title: a.name,
+                    subtitle:
+                        a.kind == MoneyAccountKind.creditCard && a.limitCents > 0
+                        ? trf('macc_used_of', {'kind': a.kind.label, 'used': money(a.balanceCents / 100), 'limit': money(a.limitCents / 100)})
+                        : a.kind.label,
+                    amount: money(a.balanceCents / 100),
+                    amountColor: a.isAsset ? c.income : c.expense,
+                    onTap: () => _edit(existing: a),
+                    trailing: IconButton(
+                      tooltip: tr('common_delete'),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        color: c.muted,
+                        size: 20,
+                      ),
+                      onPressed: () => _delete(a),
                     ),
-                    onPressed: () => _delete(a),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          if (readOnly.isNotEmpty)
+            MonovaRecordGroup(
+              children: [
+                for (final a in readOnly)
+                  MonovaRecordRow(
+                    letter: a.name.isEmpty ? '?' : a.name[0],
+                    title: a.name,
+                    subtitle: tr('money_loans'),
+                    amount: money(a.balanceCents / 100),
+                    amountColor: c.expense,
+                  ),
+              ],
+            ),
+        ],
       ],
     );
   }
@@ -308,6 +344,11 @@ class _AccountDialogState extends State<_AccountDialog> {
   );
   late MoneyAccountKind _kind = widget.existing?.kind ?? MoneyAccountKind.bank;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -385,7 +426,7 @@ class _AccountDialogState extends State<_AccountDialog> {
               onChanged: (v) => setState(() => _kind = v ?? _kind),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _name,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
@@ -394,7 +435,7 @@ class _AccountDialogState extends State<_AccountDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _balance,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -410,7 +451,7 @@ class _AccountDialogState extends State<_AccountDialog> {
             ),
             if (isCard) ...[
               const SizedBox(height: 12),
-              TextField(
+              TextField(onChanged: (_) => _clearError(), 
                 controller: _limit,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -421,13 +462,7 @@ class _AccountDialogState extends State<_AccountDialog> {
                 ),
               ),
             ],
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
+            FormErrorLine(_error),
           ],
         ),
       ),

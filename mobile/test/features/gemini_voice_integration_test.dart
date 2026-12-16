@@ -45,7 +45,7 @@ class TestVoiceSpeaker extends VoiceSpeaker {
 void geminiVoiceIntegrationTests() {
   setUp(() {
     kOnlineVoiceEnabled = true;
-    SharedPreferences.setMockInitialValues({
+    SharedPreferences.setMockInitialValues({'monova.mic_explained': true,
       'monova.voice.cloudConsent': true,
     });
   });

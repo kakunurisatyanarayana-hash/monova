@@ -266,6 +266,11 @@ class _SipFormState extends State<_SipForm> {
   late int _day = widget.initial?.dayOfMonth ?? DateTime.now().day.clamp(1, 28);
   late DateTime _start = widget.initial?.startDate ?? DateTime.now();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -303,9 +308,9 @@ class _SipFormState extends State<_SipForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_sip_name_label'))),
+        TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_sip_name_label'))),
         const SizedBox(height: 12),
-        TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_amount_label'), prefixText: '₹ ')),
+        TextField(onChanged: (_) => _clearError(), controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_amount_label'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _day,
@@ -315,10 +320,7 @@ class _SipFormState extends State<_SipForm> {
         ),
         const SizedBox(height: 12),
         DateSelector(label: tr('ledger_sip_started'), value: _start, firstYear: DateTime.now().year - 30, lastYear: DateTime.now().year, onChanged: (d) => setState(() => _start = d)),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('ledger_sip_save_new') : tr('ledger_save_changes'))),
       ],
@@ -336,6 +338,11 @@ class _ValueForm extends StatefulWidget {
 class _ValueFormState extends State<_ValueForm> {
   final _value = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -358,15 +365,12 @@ class _ValueFormState extends State<_ValueForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_current_value'), prefixText: '₹ ')),
+        TextField(onChanged: (_) => _clearError(), controller: _value, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_current_value'), prefixText: '₹ ')),
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(tr('ledger_sip_value_help'), style: TextStyle(color: c.muted, fontSize: 12)),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('ledger_sip_save_value'))),
       ],

@@ -1206,7 +1206,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
             controller: _names[i],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              hintText: trf('fin_tools_person_n', {'number': i + 1}),
+              hintText: tr('fin_tools_name_optional'),
               isDense: true,
               border: InputBorder.none,
             ),

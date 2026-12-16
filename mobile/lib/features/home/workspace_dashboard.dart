@@ -84,7 +84,8 @@ class _WorkspaceDashboardState extends State<WorkspaceDashboard> {
     var spent = 0;
     for (final e in entries) {
       if (e.date.year != now.year || e.date.month != now.month) continue;
-      if (e.income) {
+      if (e.isLoanReceipt) continue;
+      if (e.isIncomeEntry) {
         income += e.cents;
       } else {
         spent += e.cents;

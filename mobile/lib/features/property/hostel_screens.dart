@@ -838,6 +838,11 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
   final _phone = TextEditingController();
   final _description = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
   bool _confirmDuplicate = false;
 
   @override
@@ -940,13 +945,13 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
           }),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _name,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(labelText: tr('prop_resident_name_req')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _phone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
@@ -969,7 +974,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
           }),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _description,
           maxLines: 3,
           decoration: InputDecoration(
@@ -988,10 +993,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
           ],
           onChanged: (v) => setState(() => _source = v ?? _source),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense, height: 1.4)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _submit,
@@ -1454,6 +1456,11 @@ class _FeedbackFormState extends State<_FeedbackForm> {
   final _name = TextEditingController();
   final _text = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -1538,21 +1545,18 @@ class _FeedbackFormState extends State<_FeedbackForm> {
           ),
         ],
         const SizedBox(height: 8),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _name,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(labelText: tr('prop_resident_name_req')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _text,
           maxLines: 4,
           decoration: InputDecoration(labelText: tr('prop_what_they_said')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense, height: 1.4)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _submit, child: Text(tr('common_save'))),
       ],

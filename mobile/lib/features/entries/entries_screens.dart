@@ -292,7 +292,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
     final shown = _entries
         .where(
           (e) =>
-              _filter == 'all' || (_filter == 'income' ? e.income : !e.income),
+              _filter == 'all' || (_filter == 'income' ? e.isIncomeEntry : !e.income),
         )
         .toList();
     return Scaffold(
@@ -543,6 +543,11 @@ class _EntryFormState extends State<_EntryForm> {
       widget.initial?.category ??
       (_income ? incomeCategories.first : spendingCategories.first);
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -604,7 +609,7 @@ class _EntryFormState extends State<_EntryForm> {
           onSelectionChanged: (s) => _setType(s.first),
         ),
         const SizedBox(height: 14),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _amount,
           autofocus: widget.initial == null,
           textInputAction: TextInputAction.done,
@@ -646,7 +651,7 @@ class _EntryFormState extends State<_EntryForm> {
               onChanged: (d) => setState(() => _date = d),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
@@ -654,7 +659,7 @@ class _EntryFormState extends State<_EntryForm> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _notes,
               minLines: 1,
               maxLines: 3,
@@ -662,10 +667,7 @@ class _EntryFormState extends State<_EntryForm> {
             ),
           ],
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,

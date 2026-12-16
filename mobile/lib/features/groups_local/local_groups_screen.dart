@@ -219,6 +219,11 @@ class _GroupFormState extends State<_GroupForm> {
     });
   }
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -249,7 +254,7 @@ class _GroupFormState extends State<_GroupForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: tr('grp_local_group_name'), hintText: tr('grp_local_name_hint')),
@@ -267,7 +272,7 @@ class _GroupFormState extends State<_GroupForm> {
           ),
           const SizedBox(height: 10),
         ],
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _people,
           minLines: 2,
           maxLines: 4,
@@ -279,10 +284,7 @@ class _GroupFormState extends State<_GroupForm> {
             alignLabelWithHint: true,
           ),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 16),
         FilledButton(onPressed: _save, child: Text(tr('grp_create_btn'))),
       ],
@@ -750,6 +752,11 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       ? {for (final m in widget.members) m.id}
       : {for (final m in widget.members) if (widget.initial!.shares.containsKey(m.id)) m.id};
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -791,13 +798,13 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
           controller: _title,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: tr('grp_what_for')),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
           controller: _amount,
           keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
           decoration: InputDecoration(labelText: tr('grp_amount'), prefixText: '₹ '),
@@ -820,10 +827,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             title: Text(m.name),
             onChanged: (v) => setState(() => v == true ? _among.add(m.id) : _among.remove(m.id)),
           ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 8),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('grp_save_expense'))),
         const SizedBox(height: 6),

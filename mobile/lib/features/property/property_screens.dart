@@ -1689,6 +1689,11 @@ class _CheckInFormState extends State<_CheckInForm> {
   bool _useExpected = false;
   DateTime _expected = DateTime.now().add(const Duration(days: 30));
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void initState() {
@@ -1795,7 +1800,7 @@ class _CheckInFormState extends State<_CheckInForm> {
             onChanged: (d) => setState(() => _expected = d),
           ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _rent,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
@@ -1808,7 +1813,7 @@ class _CheckInFormState extends State<_CheckInForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _advance,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -1822,7 +1827,7 @@ class _CheckInFormState extends State<_CheckInForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _deposit,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -1837,14 +1842,11 @@ class _CheckInFormState extends State<_CheckInForm> {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _notes,
           decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('prop_confirm_alloc'))),
       ],
@@ -1866,6 +1868,11 @@ class _CheckOutFormState extends State<_CheckOutForm> {
   final _reason = TextEditingController();
   DateTime _on = DateTime.now();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -1932,7 +1939,7 @@ class _CheckOutFormState extends State<_CheckOutForm> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _reason,
           decoration: InputDecoration(
             labelText: tr('prop_deduction_reason'),
@@ -1948,10 +1955,7 @@ class _CheckOutFormState extends State<_CheckOutForm> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('prop_confirm_checkout'))),
       ],
@@ -2001,6 +2005,11 @@ class _RoomFormState extends State<_RoomForm> {
   late bool _whole = widget.initial?.wholeRoomRental ?? false;
   late String _billing = widget.initial?.billing ?? billingTypes.first;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -2063,7 +2072,7 @@ class _RoomFormState extends State<_RoomForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _number,
           autofocus: widget.initial == null,
           decoration: InputDecoration(
@@ -2149,7 +2158,7 @@ class _RoomFormState extends State<_RoomForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _rent,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -2176,7 +2185,7 @@ class _RoomFormState extends State<_RoomForm> {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _amenities,
           decoration: InputDecoration(
             labelText: tr('prop_amenities_opt'),
@@ -2184,14 +2193,11 @@ class _RoomFormState extends State<_RoomForm> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _notes,
           decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
@@ -2268,6 +2274,11 @@ class _PropertyFormState extends State<_PropertyForm> {
   /// The full address the map found for the last point picked. Offered when the typed address differs.
   String? _foundAddress;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -2436,7 +2447,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           ],
         ),
         const SizedBox(height: 14),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _name,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.words,
@@ -2493,7 +2504,7 @@ class _PropertyFormState extends State<_PropertyForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _cityVillage,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(labelText: tr('prop_city_village')),
@@ -2501,7 +2512,7 @@ class _PropertyFormState extends State<_PropertyForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _mandal,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
@@ -2515,7 +2526,7 @@ class _PropertyFormState extends State<_PropertyForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _district,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(labelText: tr('prop_district')),
@@ -2523,7 +2534,7 @@ class _PropertyFormState extends State<_PropertyForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _state,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(labelText: tr('prop_state')),
@@ -2532,7 +2543,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _pin,
           keyboardType: TextInputType.number,
           inputFormatters: wholeNumberFormatters,
@@ -2545,7 +2556,7 @@ class _PropertyFormState extends State<_PropertyForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _lat,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -2559,7 +2570,7 @@ class _PropertyFormState extends State<_PropertyForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _lng,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -2587,7 +2598,7 @@ class _PropertyFormState extends State<_PropertyForm> {
         Row(
           children: [
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 inputFormatters: phoneFormatters,
@@ -2596,7 +2607,7 @@ class _PropertyFormState extends State<_PropertyForm> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: TextField(
+              child: TextField(onChanged: (_) => _clearError(), 
                 controller: _floors,
                 keyboardType: TextInputType.number,
                 inputFormatters: wholeNumberFormatters,
@@ -2606,7 +2617,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _rent,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
@@ -2627,20 +2638,20 @@ class _PropertyFormState extends State<_PropertyForm> {
           label: Text(tr('prop_pick_owner')),
         ),
         const SizedBox(height: 10),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _ownerName,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(labelText: tr('prop_owner_name_req')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _ownerPhone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
           decoration: InputDecoration(labelText: tr('prop_owner_mobile_req')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _ownerEmail,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
@@ -2648,27 +2659,24 @@ class _PropertyFormState extends State<_PropertyForm> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _ownerAddress,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: tr('prop_owner_address_req')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _description,
           decoration: InputDecoration(
             labelText: tr('prop_desc_opt'),
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _notes,
           decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         if (widget.initial == null) ...[
           const SizedBox(height: 8),
           CheckboxListTile(

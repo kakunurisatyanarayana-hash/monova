@@ -29,6 +29,11 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   /// Base64 image bytes for the profile picture; empty for none.
   String _photo = '';
@@ -147,22 +152,19 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 decoration: InputDecoration(labelText: tr('setup_your_name'), prefixIcon: const Icon(Icons.person_outline_rounded)),
               ),
               const SizedBox(height: 12),
-              TextField(textInputAction: TextInputAction.next, 
+              TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
                 controller: _phone,
                 keyboardType: TextInputType.phone, inputFormatters: phoneFormatters,
                 decoration: InputDecoration(labelText: tr('setup_phone_optional'), prefixIcon: const Icon(Icons.phone_outlined)),
               ),
               const SizedBox(height: 12),
-              TextField(textInputAction: TextInputAction.next, 
+              TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
                 decoration: InputDecoration(labelText: tr('setup_email_optional'), prefixIcon: const Icon(Icons.mail_outline_rounded)),
               ),
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Text(_error!, style: TextStyle(color: c.expense)),
-              ],
+              FormErrorLine(_error, gap: 10),
               const SizedBox(height: 16),
               FilledButton(onPressed: _save, child: Text(widget.editing ? tr('setup_save_profile') : tr('setup_continue'))),
             ],

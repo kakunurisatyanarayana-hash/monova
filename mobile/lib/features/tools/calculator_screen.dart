@@ -180,7 +180,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final basic = [
-      ['C', '⌫', '%', '÷'],
+      ['C', '⌫', ')', '÷'],
       ['7', '8', '9', '×'],
       ['4', '5', '6', '−'],
       ['1', '2', '3', '+'],
@@ -336,15 +336,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       ],
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Column(
-                    children: [
-                      if (_scientific)
-                        for (final row in scientific)
-                          _keyRow(row, c, science: true),
-                      for (final row in basic) _keyRow(row, c),
-                    ],
+                // Scrolls on short screens, so the bottom rows are never cut off.
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                      child: Column(
+                        children: [
+                          if (_scientific)
+                            for (final row in scientific)
+                              _keyRow(row, c, science: true),
+                          for (final row in basic) _keyRow(row, c),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],

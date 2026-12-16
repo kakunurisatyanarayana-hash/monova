@@ -260,6 +260,7 @@ class FormSheet extends StatelessWidget {
     if (size.width >= 900) {
       return showDialog<T>(
         context: context,
+        barrierDismissible: false,
         builder: (_) => Dialog(
           alignment: Alignment.topCenter,
           insetPadding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
@@ -280,6 +281,8 @@ class FormSheet extends StatelessWidget {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => FormSheet(title: title, child: child),
@@ -540,4 +543,25 @@ Future<void> showContactsProblem(BuildContext context, String message) {
       ],
     ),
   );
+}
+
+/// The error line under a form. It always keeps its height, so the buttons below do not jump when a message
+/// appears or goes away. Pass null when there is no error.
+class FormErrorLine extends StatelessWidget {
+  const FormErrorLine(this.message, {super.key, this.gap = 10});
+
+  final String? message;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.monova;
+    return Padding(
+      padding: EdgeInsets.only(top: gap),
+      child: Text(
+        message ?? ' ',
+        style: TextStyle(color: c.expense, height: 1.4),
+      ),
+    );
+  }
 }

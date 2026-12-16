@@ -406,6 +406,11 @@ class _InvitationFormState extends State<InvitationForm> {
       ? null
       : LatLng(widget.initial!.latitude!, widget.initial!.longitude!);
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -462,17 +467,17 @@ class _InvitationFormState extends State<InvitationForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _bride, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_bride'))),
+        TextField(onChanged: (_) => _clearError(), controller: _bride, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_bride'))),
         const SizedBox(height: 12),
-        TextField(controller: _groom, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_groom'))),
+        TextField(onChanged: (_) => _clearError(), controller: _groom, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_groom'))),
         const SizedBox(height: 12),
         DateSelector(label: tr('grp_invite_date'), value: _date, firstYear: DateTime.now().year, lastYear: DateTime.now().year + 5, onChanged: (d) => setState(() => _date = d)),
         const SizedBox(height: 12),
-        TextField(controller: _timings, decoration: InputDecoration(labelText: tr('grp_invite_timings'))),
+        TextField(onChanged: (_) => _clearError(), controller: _timings, decoration: InputDecoration(labelText: tr('grp_invite_timings'))),
         const SizedBox(height: 12),
-        TextField(controller: _venue, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_venue'))),
+        TextField(onChanged: (_) => _clearError(), controller: _venue, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_invite_venue'))),
         const SizedBox(height: 12),
-        TextField(controller: _address, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('grp_invite_address_opt'))),
+        TextField(onChanged: (_) => _clearError(), controller: _address, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('grp_invite_address_opt'))),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _pickPoint,
@@ -480,18 +485,15 @@ class _InvitationFormState extends State<InvitationForm> {
           label: Text(_point == null ? tr('grp_invite_pin_venue') : tr('grp_invite_pinned')),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _schedule,
           minLines: 3,
           maxLines: 6,
           decoration: InputDecoration(labelText: tr('grp_invite_schedule'), hintText: tr('qrs_schedule_hint'), alignLabelWithHint: true),
         ),
         const SizedBox(height: 12),
-        TextField(controller: _message, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr('grp_invite_message_opt'), alignLabelWithHint: true)),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        TextField(onChanged: (_) => _clearError(), controller: _message, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr('grp_invite_message_opt'), alignLabelWithHint: true)),
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('grp_invite_create_btn') : tr('grp_invite_save_changes'))),
       ],

@@ -102,7 +102,9 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
             ),
           ),
         ],
+        // Keyed so the input keeps focus when the result block above appears or disappears.
         CalcCard(
+          key: const ValueKey('rent-lease-card'),
           title: tr('fin_rent_lease'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

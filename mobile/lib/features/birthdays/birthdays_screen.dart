@@ -136,6 +136,11 @@ class _BirthdayDialogState extends State<_BirthdayDialog> {
   late final _name = TextEditingController(text: widget.draft);
   DateTime? _date;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -178,7 +183,7 @@ class _BirthdayDialogState extends State<_BirthdayDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _name,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
@@ -190,10 +195,7 @@ class _BirthdayDialogState extends State<_BirthdayDialog> {
             icon: const Icon(Icons.event_rounded, size: 18),
             label: Text(d == null ? tr('bd_pick_date') : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}'),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: c.expense)),
-          ],
+          FormErrorLine(_error, gap: 10),
         ],
       ),
       actions: [

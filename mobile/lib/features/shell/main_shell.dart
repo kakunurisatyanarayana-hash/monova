@@ -729,11 +729,29 @@ class _TopBar extends StatelessWidget {
           const SizedBox(width: 4),
           // The page's own header shows the title; the bar keeps the breadcrumb only, so the name is not repeated.
           Expanded(
-            child: Text(
-              'MONOVA${page == null ? '' : ' / ${page!.section} / $title'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.muted, fontSize: 13),
+            child: Row(
+              children: [
+                // The section gives way first, so the page name at the end stays visible.
+                Flexible(
+                  flex: 1,
+                  child: Text(
+                    page == null ? 'MONOVA' : 'MONOVA / ${page!.section}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.muted, fontSize: 13),
+                  ),
+                ),
+                if (page != null)
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      ' / $title',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.muted, fontSize: 13),
+                    ),
+                  ),
+              ],
             ),
           ),
           // Language and theme are one tap away on every page, like a web app's header controls.

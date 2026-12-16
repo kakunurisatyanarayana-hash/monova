@@ -62,6 +62,18 @@ void main() {
     expect(find.text('Year by year'), findsOneWidget);
   });
 
+  testWidgets('rent input keeps focus when the result block appears', (tester) async {
+    await _open(tester, const RentCalculatorScreen());
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    final before = tester.state<EditableTextState>(find.byType(EditableText).first);
+    await tester.enterText(find.byType(TextField).first, '1');
+    await tester.pumpAndSettle();
+    final after = tester.state<EditableTextState>(find.byType(EditableText).first);
+    // The first digit adds the result block above the lease card. The input must be the same widget, not rebuilt.
+    expect(identical(before, after), isTrue);
+  });
+
   testWidgets('GST renders with the remove-GST mode', (tester) async {
     await _open(tester, const GstCalculatorScreen());
     await tester.tap(find.text('Remove GST'));

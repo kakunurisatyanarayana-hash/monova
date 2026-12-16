@@ -84,6 +84,11 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
   LatLng? _point;
   bool _mapLink = true;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -208,6 +213,11 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
   String _security = 'WPA';
   final _cardKey = GlobalKey();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
   String? _payload;
 
   @override
@@ -297,14 +307,14 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
           ),
           const SizedBox(height: 12),
           if (_label.isNotEmpty)
-            TextField(controller: _a, keyboardType: _kind.contains('link') || _kind == 'Payment link' ? TextInputType.url : TextInputType.text, decoration: InputDecoration(labelText: _label)),
+            TextField(onChanged: (_) => _clearError(), controller: _a, keyboardType: _kind.contains('link') || _kind == 'Payment link' ? TextInputType.url : TextInputType.text, decoration: InputDecoration(labelText: _label)),
           if (showSecond) ...[
             const SizedBox(height: 12),
-            TextField(controller: _b, obscureText: false, keyboardType: _kind == 'Wi-Fi' ? TextInputType.visiblePassword : TextInputType.phone, decoration: InputDecoration(labelText: secondLabel)),
+            TextField(onChanged: (_) => _clearError(), controller: _b, obscureText: false, keyboardType: _kind == 'Wi-Fi' ? TextInputType.visiblePassword : TextInputType.phone, decoration: InputDecoration(labelText: secondLabel)),
           ],
           if (_kind == 'Contact card' || _kind == 'Business details') ...[
             const SizedBox(height: 12),
-            TextField(controller: _c, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tr('grp_qr_l_email_opt'))),
+            TextField(onChanged: (_) => _clearError(), controller: _c, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tr('grp_qr_l_email_opt'))),
           ],
           if (_kind == 'Wi-Fi') ...[
             const SizedBox(height: 12),
@@ -329,10 +339,7 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
             ),
           const SizedBox(height: 14),
           FilledButton(onPressed: _make, child: Text(tr('grp_qr_make_btn'))),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: c.expense)),
-          ],
+          FormErrorLine(_error, gap: 10),
           if (_payload != null) ...[
             const SizedBox(height: 16),
             QrCard(payload: _payload!, boundaryKey: _cardKey, title: _kind, subtitle: '', size: 220),

@@ -26,6 +26,11 @@ class _BillEditFormState extends State<BillEditForm> {
   late final _notes = TextEditingController(text: widget.bill.notes);
   late String _payer = widget.bill.payer;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -81,9 +86,9 @@ class _BillEditFormState extends State<BillEditForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(textInputAction: TextInputAction.next, controller: _title, decoration: InputDecoration(labelText: tr('fin_bill_what_for'))),
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, controller: _title, decoration: InputDecoration(labelText: tr('fin_bill_what_for'))),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next, 
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
           controller: _total,
           keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters,
           decoration: InputDecoration(labelText: tr('fin_bill_total_amount'), prefixText: '₹ '),
@@ -104,16 +109,13 @@ class _BillEditFormState extends State<BillEditForm> {
             onChanged: (v) => setState(() => _payer = v ?? _payer),
           ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _notes,
           minLines: 2,
           maxLines: 4,
           decoration: InputDecoration(labelText: tr('fin_tools_notes_opt'), alignLabelWithHint: true),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('fin_bill_save_changes'))),
       ],

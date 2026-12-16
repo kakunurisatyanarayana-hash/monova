@@ -274,6 +274,11 @@ class _PurchaseFormState extends State<_PurchaseForm> {
   late bool _recordSpend = widget.initial?.recordSpend ?? true;
   late bool _remind = widget.initial?.remindWarranty ?? true;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -321,19 +326,19 @@ class _PurchaseFormState extends State<_PurchaseForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_purchases_item'))),
+        TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_purchases_item'))),
         const SizedBox(height: 12),
-        TextField(controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_purchases_shop'))),
+        TextField(onChanged: (_) => _clearError(), controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_purchases_shop'))),
         const SizedBox(height: 12),
-        TextField(controller: _amount, textInputAction: TextInputAction.next, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_amount_paid'), prefixText: '₹ ')),
+        TextField(onChanged: (_) => _clearError(), controller: _amount, textInputAction: TextInputAction.next, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_amount_paid'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DateSelector(label: tr('ledger_purchases_date'), value: _date, firstYear: 2000, onChanged: (d) => setState(() => _date = d)),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: TextField(controller: _warranty, textInputAction: TextInputAction.next, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_warranty'), helperText: tr('ledger_zero_none')))),
+            Expanded(child: TextField(onChanged: (_) => _clearError(), controller: _warranty, textInputAction: TextInputAction.next, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_warranty'), helperText: tr('ledger_zero_none')))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _returnDays, textInputAction: TextInputAction.done, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_return_within'), helperText: tr('ledger_zero_none')))),
+            Expanded(child: TextField(onChanged: (_) => _clearError(), controller: _returnDays, textInputAction: TextInputAction.done, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_return_within'), helperText: tr('ledger_zero_none')))),
           ],
         ),
         const SizedBox(height: 8),
@@ -351,10 +356,7 @@ class _PurchaseFormState extends State<_PurchaseForm> {
           value: _remind,
           onChanged: (v) => setState(() => _remind = v),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(widget.initial == null ? tr('ledger_save_new_purchase') : tr('ledger_save_changes'))),
       ],

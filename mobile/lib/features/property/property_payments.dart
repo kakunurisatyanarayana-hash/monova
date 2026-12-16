@@ -70,6 +70,11 @@ class _PaymentFormState extends State<PaymentForm> {
       : expenseCategories.first;
   late DateTime _date = widget.initial?.date ?? dayOnly(DateTime.now());
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   /// Expenses are offered only at property level, not on a guest's page.
   bool get _canRecordExpense => widget.personId.isEmpty;
@@ -163,7 +168,7 @@ class _PaymentFormState extends State<PaymentForm> {
           ),
           const SizedBox(height: 12),
         ],
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _amount,
           autofocus: widget.initial == null,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -182,7 +187,7 @@ class _PaymentFormState extends State<PaymentForm> {
         ),
         const SizedBox(height: 12),
         if (_kind == 'rent' || _kind == 'advance') ...[
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _period,
             decoration: InputDecoration(
               labelText: tr('prop_pay_period'),
@@ -201,21 +206,18 @@ class _PaymentFormState extends State<PaymentForm> {
           onChanged: (v) => setState(() => _method = v ?? _method),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _reference,
           decoration: InputDecoration(
             labelText: tr('prop_pay_ref'),
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _note,
           decoration: InputDecoration(labelText: tr('prop_notes_opt')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,

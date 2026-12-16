@@ -29,6 +29,10 @@ void main() {
     expect(nameSoundKey('سلمان'), isNot(nameSoundKey('Ravi')));
   });
 
+  test('a mixed Urdu and Latin name keeps its Latin letters', () {
+    expect(nameSoundKey('سلمان Ravi'), nameSoundKey('Salman Ravi'));
+  });
+
   test('Indic and Urdu detection', () {
     expect(hasIndic('கல்பனா'), isTrue);
     expect(hasIndic('Kalpana'), isFalse);

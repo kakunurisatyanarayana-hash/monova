@@ -47,6 +47,11 @@ class _LotScreenState extends State<LotScreen> {
   final _store = FarmStore();
   Lot? _lot;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void initState() {
@@ -94,7 +99,7 @@ class _LotScreenState extends State<LotScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: ctrl,
               autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -142,7 +147,7 @@ class _LotScreenState extends State<LotScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('farm_paste_title')),
-        content: TextField(
+        content: TextField(onChanged: (_) => _clearError(), 
           controller: ctrl,
           maxLines: 6,
           decoration: InputDecoration(hintText: tr('farm_paste_hint2')),
@@ -193,19 +198,19 @@ class _LotScreenState extends State<LotScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (method == DeductionMethod.perBag) ...[
-                  TextField(controller: bags, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('farm_num_bags'))),
-                  TextField(controller: bagKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_empty_bag_weight'), suffixText: 'kg')),
+                  TextField(onChanged: (_) => _clearError(), controller: bags, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('farm_num_bags'))),
+                  TextField(onChanged: (_) => _clearError(), controller: bagKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_empty_bag_weight'), suffixText: 'kg')),
                 ],
                 if (method == DeductionMethod.per100Kg)
-                  TextField(controller: per100, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_ded_every100'), suffixText: 'kg')),
+                  TextField(onChanged: (_) => _clearError(), controller: per100, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_ded_every100'), suffixText: 'kg')),
                 if (method == DeductionMethod.manual)
-                  TextField(controller: manual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_total_ded'), suffixText: 'kg')),
+                  TextField(onChanged: (_) => _clearError(), controller: manual, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_total_ded'), suffixText: 'kg')),
                 if (method == DeductionMethod.overLimit) ...[
-                  TextField(controller: limitKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_ded_heavier'), suffixText: 'kg')),
-                  TextField(controller: cutKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_cut_from_bag'), suffixText: 'kg')),
+                  TextField(onChanged: (_) => _clearError(), controller: limitKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_ded_heavier'), suffixText: 'kg')),
+                  TextField(onChanged: (_) => _clearError(), controller: cutKg, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('farm_cut_from_bag'), suffixText: 'kg')),
                 ],
                 const SizedBox(height: 8),
-                TextField(controller: reason, decoration: InputDecoration(labelText: tr('farm_ded_reason'))),
+                TextField(onChanged: (_) => _clearError(), controller: reason, decoration: InputDecoration(labelText: tr('farm_ded_reason'))),
               ],
             ),
           ),
@@ -240,7 +245,7 @@ class _LotScreenState extends State<LotScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('farm_rate_dialog_title')),
-        content: TextField(controller: ctrl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(prefixText: '₹ ', suffixText: tr('farm_per_kg_suffix'))),
+        content: TextField(onChanged: (_) => _clearError(), controller: ctrl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(prefixText: '₹ ', suffixText: tr('farm_per_kg_suffix'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('farm_save_rate'))),
@@ -263,9 +268,9 @@ class _LotScreenState extends State<LotScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(prefixText: '₹ ', labelText: tr('farm_amount'))),
+            TextField(onChanged: (_) => _clearError(), controller: amount, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(prefixText: '₹ ', labelText: tr('farm_amount'))),
             const SizedBox(height: 8),
-            TextField(controller: label, decoration: InputDecoration(labelText: isPayment ? tr('farm_note_advance') : tr('farm_expense_for'))),
+            TextField(onChanged: (_) => _clearError(), controller: label, decoration: InputDecoration(labelText: isPayment ? tr('farm_note_advance') : tr('farm_expense_for'))),
           ],
         ),
         actions: [
@@ -322,10 +327,7 @@ class _LotScreenState extends State<LotScreen> {
               ],
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            MonovaCard(padding: const EdgeInsets.all(12), child: Text(_error!, style: TextStyle(color: c.expense, height: 1.4))),
-          ],
+          FormErrorLine(_error),
           const SizedBox(height: 14),
           Row(
             children: [

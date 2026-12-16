@@ -46,7 +46,7 @@ class _SilentSpeaker extends VoiceSpeaker {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues({'monova.mic_explained': true}));
 
   testWidgets('one mic tap checks mixed speech and prompts before creating', (tester) async {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: VoiceSheet(
@@ -75,7 +75,7 @@ void main() {
   });
 
   testWidgets('saved speech locale drives the next session, even for Latin input', (tester) async {
-    SharedPreferences.setMockInitialValues({'monova.voice.speechLocale':'te-IN'});
+    SharedPreferences.setMockInitialValues({'monova.voice.speechLocale':'te-IN', 'monova.mic_explained': true});
     final speaker = _SilentSpeaker();
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: VoiceSheet(
       reloadCredit: () async => [], persistCredit: (_) async => fail('unexpected save'),

@@ -24,6 +24,12 @@ class MoneyEntry {
   final DateTime date;
   final String notes;
 
+  /// Money received on a loan is a debt, not income. Totals and lists keep it out of income and spending.
+  bool get isLoanReceipt => category == 'Loan received';
+
+  /// Income that really is income: money earned, not a loan.
+  bool get isIncomeEntry => income && !isLoanReceipt;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'income': income,

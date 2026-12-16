@@ -467,6 +467,11 @@ class _ReminderFormState extends State<_ReminderForm> {
   late String _repeat = widget.initial?.repeat ?? 'none';
   late String _route = widget.initial?.route ?? '';
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   static DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -516,7 +521,7 @@ class _ReminderFormState extends State<_ReminderForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _title,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.sentences,
@@ -568,16 +573,13 @@ class _ReminderFormState extends State<_ReminderForm> {
               onChanged: (v) => setState(() => _route = v ?? ''),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TextField(onChanged: (_) => _clearError(), 
               controller: _notes,
               decoration: InputDecoration(labelText: tr('home_note_optional')),
             ),
           ],
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,

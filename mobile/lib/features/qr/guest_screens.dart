@@ -209,6 +209,11 @@ class _GuestFormState extends State<_GuestForm> {
   late final _people = TextEditingController(text: '${widget.initial?.people ?? 1}');
   late String _rsvp = widget.initial?.rsvp ?? 'unknown';
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -247,11 +252,11 @@ class _GuestFormState extends State<_GuestForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_guest_name_label'))),
+        TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_guest_name_label'))),
         const SizedBox(height: 12),
-        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('grp_guest_mobile_opt'))),
+        TextField(onChanged: (_) => _clearError(), controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('grp_guest_mobile_opt'))),
         const SizedBox(height: 12),
-        TextField(controller: _people, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('grp_guest_people_admits'))),
+        TextField(onChanged: (_) => _clearError(), controller: _people, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('grp_guest_people_admits'))),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _rsvp,
@@ -263,10 +268,7 @@ class _GuestFormState extends State<_GuestForm> {
           ],
           onChanged: (v) => setState(() => _rsvp = v ?? _rsvp),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('grp_guest_save'))),
       ],

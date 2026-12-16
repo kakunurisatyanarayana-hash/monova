@@ -339,7 +339,10 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
       title: loan.isEmi
           ? tr('fin_loans_record_inst')
           : tr('fin_loans_record_rep'),
-      child: _PaymentForm(defaultCents: loan.isEmi ? loan.nextPaymentCents : 0),
+      child: _PaymentForm(
+        defaultCents: loan.isEmi ? loan.nextPaymentCents : 0,
+        outstandingCents: loan.outstandingCents(),
+      ),
     );
     if (p == null) return;
     await _save(loan.withPayment(p));
@@ -693,6 +696,11 @@ class _LoanFormState extends State<_LoanForm> {
   late bool _useInterest = (widget.initial?.annualRatePercent ?? 0) > 0;
   late DateTime _start = widget.initial?.startDate ?? DateTime.now();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -772,7 +780,7 @@ class _LoanFormState extends State<_LoanForm> {
           style: TextStyle(color: c.muted, fontSize: 12),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _name,
           autofocus: widget.initial == null,
           textCapitalization: TextCapitalization.words,
@@ -783,7 +791,7 @@ class _LoanFormState extends State<_LoanForm> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _principal,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
@@ -813,7 +821,7 @@ class _LoanFormState extends State<_LoanForm> {
               onChanged: () => setState(() {}),
             ),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onChanged: (_) => _clearError(), 
             controller: _months,
             keyboardType: TextInputType.number,
             inputFormatters: wholeNumberFormatters,
@@ -829,14 +837,11 @@ class _LoanFormState extends State<_LoanForm> {
           onChanged: (d) => setState(() => _start = d),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _notes,
           decoration: InputDecoration(labelText: tr('fin_loans_note_opt')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
@@ -852,9 +857,12 @@ class _LoanFormState extends State<_LoanForm> {
 }
 
 class _PaymentForm extends StatefulWidget {
-  const _PaymentForm({required this.defaultCents});
+  const _PaymentForm({required this.defaultCents, required this.outstandingCents});
 
   final int defaultCents;
+
+  /// What is still owed. A repayment cannot be more than this.
+  final int outstandingCents;
 
   @override
   State<_PaymentForm> createState() => _PaymentFormState();
@@ -869,6 +877,11 @@ class _PaymentFormState extends State<_PaymentForm> {
   final _note = TextEditingController();
   DateTime _date = DateTime.now();
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   @override
   void dispose() {
@@ -881,6 +894,10 @@ class _PaymentFormState extends State<_PaymentForm> {
     final cents = _cents(_amount.text);
     if (cents <= 0) {
       setState(() => _error = tr('fin_loans_err_paid'));
+      return;
+    }
+    if (cents > widget.outstandingCents) {
+      setState(() => _error = tr('fin_loans_err_over'));
       return;
     }
     Navigator.of(context).pop(
@@ -899,7 +916,7 @@ class _PaymentFormState extends State<_PaymentForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _amount,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -918,14 +935,11 @@ class _PaymentFormState extends State<_PaymentForm> {
           onChanged: (d) => setState(() => _date = d),
         ),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onChanged: (_) => _clearError(), 
           controller: _note,
           decoration: InputDecoration(labelText: tr('fin_loans_note_opt')),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: TextStyle(color: c.expense)),
-        ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(onPressed: _save, child: Text(tr('common_save'))),
       ],

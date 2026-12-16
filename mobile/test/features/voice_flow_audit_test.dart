@@ -45,7 +45,7 @@ class _Speaker extends VoiceSpeaker {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() => SharedPreferences.setMockInitialValues({'monova.mic_explained': true}));
   testWidgets(
     'microphone start failure returns to editable text instead of stuck listening',
     (tester) async {

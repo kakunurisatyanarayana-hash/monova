@@ -482,6 +482,11 @@ class _CardEditorState extends State<_CardEditor> {
   }
   String? _scanNote;
   String? _error;
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
 
   late final List<int> _years = () {
     final now = DateTime.now().year;
@@ -638,18 +643,18 @@ class _CardEditorState extends State<_CardEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(textInputAction: TextInputAction.next,
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next,
           controller: _bank,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(labelText: tr('ledger_card_bank'), prefixIcon: const Icon(Icons.account_balance_rounded)),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next,
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next,
           controller: _nickname,
           decoration: InputDecoration(labelText: tr('ledger_card_nickname'), hintText: tr('ledger_card_nick_hint'), prefixIcon: const Icon(Icons.label_outline_rounded)),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next,
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next,
           controller: _number,
           keyboardType: TextInputType.number,
           autocorrect: false,
@@ -663,7 +668,7 @@ class _CardEditorState extends State<_CardEditor> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(textInputAction: TextInputAction.next,
+        TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next,
           controller: _holder,
           textCapitalization: TextCapitalization.characters,
           decoration: InputDecoration(labelText: tr('ledger_card_holder_label'), prefixIcon: const Icon(Icons.badge_outlined)),
@@ -742,10 +747,7 @@ class _CardEditorState extends State<_CardEditor> {
           const SizedBox(height: 10),
           Text(_scanNote!, style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(_error!, style: TextStyle(color: c.expense, fontSize: 13, height: 1.4)),
-        ],
+        FormErrorLine(_error, gap: 12),
         const SizedBox(height: 18),
         FilledButton(onPressed: _busy ? null : _save, child: Text(initial == null ? tr('ledger_acc_save_card') : tr('ledger_vault_save_changes'))),
         const SizedBox(height: 8),

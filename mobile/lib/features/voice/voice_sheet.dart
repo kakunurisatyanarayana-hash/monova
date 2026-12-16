@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/agri/farm_store_json.dart';
 import '../../core/i18n.dart';
 import '../../core/i18n_voice.dart';
+import '../../core/local_store.dart';
 import '../../core/property_store.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/voice/assistant_engine.dart';
@@ -43,6 +44,9 @@ Future<void> showVoiceSheet(BuildContext context, {VoiceInput? input}) {
     ),
   );
 }
+
+/// Set once the microphone explanation has been shown, so it is not repeated.
+const micExplainedFlag = 'monova.mic_explained';
 
 class VoiceSheet extends StatefulWidget {
   const VoiceSheet({
@@ -292,6 +296,27 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
     if (stop) unawaited(_stopInput());
   }
 
+  /// Explains the microphone before the phone asks for permission. Shown once; after that the mic starts directly.
+  Future<bool> _micExplained() async {
+    final store = await LocalStore.open();
+    if (store.readFlag(micExplainedFlag) == true) return true;
+    if (!mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('voice_mic_explain_title')),
+        content: Text(tr('voice_mic_explain_body')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('voice_mic_explain_ok'))),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    await store.writeFlag(micExplainedFlag, true);
+    return true;
+  }
+
   Future<void> _toggleMic() async {
     if (_busy || _startingMic) return;
     if (_listening) {
@@ -301,6 +326,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       await _stopInput();
       return;
     }
+    if (!await _micExplained()) return;
+    if (!mounted) return;
     final capture = ++_capture;
     _text.clear();
     setState(() {
@@ -367,7 +394,6 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       setState(() => _notice = tr('voice_say_first'));
       return;
     }
-    // The speech is clearly in another script than the microphone's language: switch and listen again.
     setState(() {
       _busy = true;
       _notice = null;
