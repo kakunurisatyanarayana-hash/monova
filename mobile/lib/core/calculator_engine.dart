@@ -13,7 +13,12 @@ class CalculatorEngine {
   };
 
   double evaluate(String expression) {
-    final tokens = _tokenize(expression);
+    // "200+10%" means 10% of 200, as on a phone calculator, so 220.
+    final withPercent = expression.replaceAllMapped(
+      RegExp(r'(\d+(?:\.\d+)?)([+\-])(\d+(?:\.\d+)?)%'),
+      (m) => '${m[1]}${m[2]}(${m[1]}*${m[3]}/100)',
+    );
+    final tokens = _tokenize(withPercent);
     final rpn = _toRpn(tokens);
     return _evalRpn(rpn);
   }
@@ -70,7 +75,18 @@ class CalculatorEngine {
         throw FormatException('Unexpected "$ch"');
       }
     }
-    return _markUnaryMinus(out);
+    // Implicit multiplication: 2π, 2(3+4), 2sin(30), (1+2)3.
+    final spaced = <_Tok>[];
+    for (final t in out) {
+      if (spaced.isNotEmpty) {
+        final prev = spaced.last.type;
+        final afterValue = prev == _T.num || prev == _T.rparen;
+        final startsValue = t.type == _T.num || t.type == _T.func || t.type == _T.lparen;
+        if (afterValue && startsValue) spaced.add(_Tok(_T.op, '*'));
+      }
+      spaced.add(t);
+    }
+    return _markUnaryMinus(spaced);
   }
 
   /// A minus sign at the start, after an operator or after "(" is a sign, not a subtraction.

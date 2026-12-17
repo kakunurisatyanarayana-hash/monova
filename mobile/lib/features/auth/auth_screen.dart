@@ -1,6 +1,7 @@
 import 'package:monova_app/core/input_rules.dart';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -268,7 +269,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(trf('auth_code_sent', {'to': _sentTo}), style: TextStyle(color: c.muted)),
-        if (_devCode != null) ...[
+        if (kDebugMode && _devCode != null) ...[
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),

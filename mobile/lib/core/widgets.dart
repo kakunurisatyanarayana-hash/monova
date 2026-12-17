@@ -497,18 +497,16 @@ class _UnsavedGuardState extends State<_UnsavedGuard> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text(
-          'You have changes that are not saved yet. Stay to keep editing, or discard them.',
-        ),
+        title: Text(tr('unsaved_title')),
+        content: Text(tr('unsaved_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Stay'),
+            child: Text(tr('unsaved_stay')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Discard'),
+            child: Text(tr('unsaved_discard')),
           ),
         ],
       ),
@@ -528,17 +526,42 @@ class _UnsavedGuardState extends State<_UnsavedGuard> {
   }
 }
 
+/// Asks before a delete or a bulk change. Returns true only when the user confirms.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String action,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('common_cancel'))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 /// Shows a message as a dialog. Used where a snackbar would be hidden behind an open form sheet (for example, contacts access).
 Future<void> showContactsProblem(BuildContext context, String message) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Contacts'),
+      title: Text(tr('fin_tools_contacts')),
       content: Text(message),
       actions: [
         FilledButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('OK'),
+          child: Text(tr('grp_ok')),
         ),
       ],
     ),

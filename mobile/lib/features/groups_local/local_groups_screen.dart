@@ -358,6 +358,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
   Future<void> _deleteExpense(GroupExpense e) async {
     final group = _group;
     if (group == null) return;
+    if (!await confirmAction(context, title: tr('del_expense_q'), body: tr('plans_delete_body'), action: tr('common_delete'))) return;
     await _saveGroup(group.copyWith(expenses: group.expenses.where((x) => x.id != e.id).toList()));
   }
 
@@ -423,6 +424,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
   Future<void> _settleAll() async {
     final group = _group;
     if (group == null || group.settlements.isEmpty) return;
+    if (!await confirmAction(context, title: tr('grp_settle_all_q'), body: tr('plans_delete_body'), action: tr('grp_local_record_payment'))) return;
     final now = DateTime.now().microsecondsSinceEpoch;
     final added = [
       for (var i = 0; i < group.settlements.length; i++)

@@ -70,6 +70,7 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
   }
 
   Future<void> _delete(int index) async {
+    if (!await confirmAction(context, title: tr('del_item_q'), body: tr('plans_delete_body'), action: tr('common_delete'))) return;
     setState(() => _items.removeAt(index));
     await _store?.writeList(loanScenariosKey, _items);
   }

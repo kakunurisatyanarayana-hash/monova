@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../shared/calendar_nav.dart';
 
 import 'ambient.dart';
+import 'i18n.dart';
 import 'theme.dart';
 
 /// Shared look for every calculator: a plain page with a centred title and back arrow, big numbers,
@@ -107,7 +108,7 @@ class CalcDateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final text = value == null ? 'Tap to choose' : '${value!.day.toString().padLeft(2, '0')}/${value!.month.toString().padLeft(2, '0')}/${value!.year}';
+    final text = value == null ? tr('calc_tap_choose') : '${value!.day.toString().padLeft(2, '0')}/${value!.month.toString().padLeft(2, '0')}/${value!.year}';
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () async {

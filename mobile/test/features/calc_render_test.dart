@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/agri/agri_store.dart';
 import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/features/tools/calculator_screen.dart';
 import 'package:monova_app/features/tools/gst_calculator_screen.dart';
 import 'package:monova_app/features/tools/income_tax_screen.dart';
 import 'package:monova_app/features/tools/loan_calculator_screen.dart';
@@ -60,6 +61,20 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(find.text('Year by year'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Year by year'), findsOneWidget);
+  });
+
+  testWidgets('calculator backspace updates the preview from the number left', (tester) async {
+    await _open(tester, const CalculatorScreen());
+    for (final k in ['2', '1', '+', '3']) {
+      await tester.tap(find.text(k).first);
+      await tester.pump();
+    }
+    expect(find.text('24'), findsWidgets);
+    await tester.tap(find.text('⌫').first);
+    await tester.pumpAndSettle();
+    // "21+" should preview 21, not keep the old 24.
+    expect(find.text('21'), findsWidgets);
+    expect(find.text('24'), findsNothing);
   });
 
   testWidgets('rent input keeps focus when the result block appears', (tester) async {

@@ -155,7 +155,8 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     final summary = summarizeProperty(property.id, book, DateTime.now());
     final totalBeds = rooms.fold<int>(0, (t, r) => t + r.beds);
     final occupied = summary.rooms.fold<int>(0, (t, s) => t + s.occupiedBeds);
-    final vacant = (totalBeds - occupied).clamp(0, totalBeds);
+    // Same count as the Rooms tab: beds in rooms under maintenance are not free.
+    final vacant = summary.availableBeds;
     final occupancy = totalBeds == 0 ? 0 : (occupied * 100 / totalBeds).round();
     final mine = [
       for (final x in _complaints)

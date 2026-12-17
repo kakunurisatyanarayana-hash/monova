@@ -67,9 +67,10 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
 
     RentResult? result;
     String? hint;
-    if (rent <= 0) {
+    // Limits keep a pasted or typed huge number from building thousands of rows.
+    if (rent <= 0 || !rent.isFinite) {
       hint = tr('fin_rent_hint_monthly');
-    } else if (termValue <= 0) {
+    } else if (termValue <= 0 || !termValue.isFinite || termValue > 1200) {
       hint = tr('fin_rent_hint_length');
     } else {
       try {

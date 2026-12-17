@@ -143,7 +143,11 @@ class _RentDueScreenState extends State<RentDueScreen> {
     };
     return MonovaCard(
       padding: const EdgeInsets.all(12),
-      onTap: () => context.push('/person/${r.tenancy.personId}'),
+      // Reload on return, so a payment recorded on the person's page clears the overdue row here.
+      onTap: () async {
+        await context.push('/person/${r.tenancy.personId}');
+        if (mounted) await _load();
+      },
       child: Row(
         children: [
           Container(

@@ -94,7 +94,11 @@ class _LockGateState extends ConsumerState<LockGate>
                 child: Center(child: CircularProgressIndicator()),
               ),
             ),
-          if (status == LockStatus.locked) const LockScreen(),
+          // The lock sits above the app's Navigator, so it gets its own. Dialogs (erase, change PIN) need it.
+          if (status == LockStatus.locked)
+            Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const LockScreen()),
+            ),
         ],
       ),
     );

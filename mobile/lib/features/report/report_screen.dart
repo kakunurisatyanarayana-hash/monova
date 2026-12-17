@@ -67,8 +67,17 @@ class _ReportScreenState extends State<ReportScreen> {
   Future<void> _print() async {
     final r = _report;
     if (r == null) return;
-    final bytes = await monthlyReportPdf(r);
-    await Printing.layoutPdf(onLayout: (_) async => bytes, name: 'MONOVA ${monthLabel(r.year, r.month)}');
+    setState(() => _busy = true);
+    try {
+      final bytes = await monthlyReportPdf(r);
+      await Printing.layoutPdf(onLayout: (_) async => bytes, name: 'MONOVA ${monthLabel(r.year, r.month)}');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trf('rep_pdf_failed', {'err': '$e'}))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -170,7 +179,12 @@ class _Figure extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15)),
+        // Shrinks a long amount to fit its column instead of clipping it on a narrow phone.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 15)),
+        ),
         const SizedBox(height: 2),
         Text(label, style: TextStyle(color: onHero ? c.onAccent.withValues(alpha: 0.9) : c.muted, fontSize: 11)),
       ],

@@ -363,6 +363,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   Future<void> _deletePayment(LoanPayment p) async {
     final loan = _loan;
     if (loan == null) return;
+    if (!await confirmAction(context, title: tr('del_payment_q'), body: tr('plans_delete_body'), action: tr('common_delete'))) return;
     await _save(loan.withoutPayment(p.id));
   }
 

@@ -75,6 +75,7 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
   }
 
   Future<void> _delete(Attachment a) async {
+    if (!await confirmAction(context, title: tr('del_item_q'), body: tr('plans_delete_body'), action: tr('common_delete'))) return;
     final next = [for (final x in _all) if (x.id != a.id) x];
     setState(() => _all = next);
     await AttachmentStore.save(next);

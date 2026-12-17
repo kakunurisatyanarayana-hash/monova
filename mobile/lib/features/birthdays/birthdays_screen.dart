@@ -55,6 +55,7 @@ class _BirthdaysScreenState extends State<BirthdaysScreen> {
   }
 
   Future<void> _delete(Birthday b) async {
+    if (!await confirmAction(context, title: tr('del_item_q'), body: tr('plans_delete_body'), action: tr('common_delete'))) return;
     await _store([for (final x in _all) if (x.id != b.id) x]);
   }
 

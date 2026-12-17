@@ -88,7 +88,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           _justEvaluated = false;
         } else if (_expression.isNotEmpty) {
           _expression = _expression.substring(0, _expression.length - 1);
+          _livePreview();
         }
+        if (_expression.isEmpty) _result = '0';
         return;
       }
       if (key == '=') {
@@ -135,10 +137,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   };
 
   void _livePreview() {
+    // An unfinished operator at the end is ignored, so "21+" previews 21 as a phone calculator does.
+    final expr = _expression.replaceFirst(RegExp(r'[+\-−×÷*/^]+$'), '');
+    if (expr.isEmpty) return;
     try {
-      _result = CalculatorEngine.format(_engine.evaluate(_expression));
+      _result = CalculatorEngine.format(_engine.evaluate(expr));
     } catch (_) {
-      // Incomplete input is normal while typing; the preview simply stays where it was.
+      // Other incomplete input, such as an open bracket, keeps the last preview.
     }
   }
 
@@ -155,7 +160,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _justEvaluated = true;
     } on FormatException catch (e) {
       _error = true;
-      _result = e.message;
+      // The engine's messages are English, so show a translated line instead.
+      _result = e.message.contains('divide by zero') ? tr('calc_err_divide_zero') : tr('calc_err_check');
     }
   }
 
@@ -166,6 +172,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         case 'MC':
           _memory = 0;
         case 'MR':
+          // After "=", recall starts a new calculation instead of joining the result.
+          if (_justEvaluated) {
+            _expression = '';
+            _justEvaluated = false;
+          }
           _expression += CalculatorEngine.format(_memory);
           _livePreview();
         case 'M+':

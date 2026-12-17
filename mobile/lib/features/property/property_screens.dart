@@ -22,7 +22,7 @@ import 'property_person.dart';
 
 int _cents(String text) {
   final v = double.tryParse(text.replaceAll(',', '').trim());
-  if (v == null || v < 0) return 0;
+  if (v == null || !v.isFinite || v < 0) return 0;
   return (v * 100).round();
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/i18n.dart';
 import '../core/test_backend.dart';
 import '../core/api_client.dart';
 import '../core/page_width.dart';
@@ -110,12 +111,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) {
           final q = readFormQuery(s.uri.queryParameters);
           if (q == null) {
-            return const Scaffold(
+            return Scaffold(
               body: Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
-                    'This QR code link is incomplete. Please ask the hostel for a new code.',
+                    tr('qr_link_incomplete'),
                   ),
                 ),
               ),

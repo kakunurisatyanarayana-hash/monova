@@ -115,6 +115,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('act_positive_amount'))));
       return;
     }
+    if (value > t.amount - t.refundedTotal) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('act_refund_too_much'))));
+      return;
+    }
     final ok = await runAction(context, () => ref.read(repositoryProvider).refund(t.id, value), success: tr('actv_refund_recorded'));
     if (ok) {
       ref.invalidate(dashboardProvider);

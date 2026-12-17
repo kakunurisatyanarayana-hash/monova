@@ -642,6 +642,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
   }
 
   Future<void> _deleteBill(String id) async {
+    if (!await confirmAction(context, title: tr('del_item_q'), body: tr('plans_delete_body'), action: tr('common_delete'))) return;
     final updated = _saved.where((b) => b.id != id).toList();
     setState(() => _saved = updated);
     await BillStore.save(updated);
