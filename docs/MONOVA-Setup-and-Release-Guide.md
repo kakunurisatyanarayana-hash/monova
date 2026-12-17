@@ -217,12 +217,12 @@ If an update fails, retain the installed app while diagnosing it. Confirm that t
 
 | # | Gap | Why it blocks | Fix |
 |---|---|---|---|
-| G1 | No AAB build in CI | Play requires an app bundle | Add `flutter build appbundle --release` with the same defines to `offline-apk.yml` (or a new workflow) |
-| G2 | `TEST_BACKEND_TOKEN` and `TEST_BACKEND_URL` are passed into the release build | The token would be inside the app file, where anyone can read it | Build production without these defines. Keep test builds in a separate workflow |
-| G3 | Release builds use `MONOVA_OFFLINE=true` | Offline mode turns off sign-in and shared features | Decide the production mode. Remove the flag for production, after testing sign-in and shared features |
+| G1 | Done: `offline-apk.yml` builds and uploads `app-release.aab` (artifact `monova-play-bundle`) | Play requires an app bundle | None. Check the artifact after each run |
+| G2 | Done: no workflow passes `TEST_BACKEND_URL` or `TEST_BACKEND_TOKEN`, so release builds have no test server | The token would be inside the app file, where anyone can read it | None. Keep test builds in a separate workflow |
+| G3 | Decided: first Play release uses offline mode (`MONOVA_OFFLINE=true`) | Offline mode turns off sign-in and shared features | Revisit when sign-in and the cloud copy are ready and tested |
 | G4 | No server database; customer and money records exist only on the phone | Lost phone or cleared data means lost records | Backup file is in place (version 4). Server database and sync are the next build step (decision needed: host and money data on the server) |
 | G5 | No in-app account deletion | Required by Play for apps with account creation | Add "Delete my account and data" in Settings, and a web page for the request |
-| G6 | No privacy policy page | Required | Publish a page on Hosting (for example `/privacy`) and link it in Play Console and the app |
+| G6 | Draft done: `mobile/web/privacy.html`, served at `https://monova-7516a.web.app/privacy.html`, linked from Settings. Needs legal review, a date and a support email before upload | Required | Fill the two placeholders, review the text, then link the URL in Play Console |
 | G7 | Drift database not yet verified on a phone or in the browser | Data could fail to save | Run "Offline tools APK" on the branch and test on a phone and in the browser |
 | G8 | Test providers (Twilio trial, Mailtrap sandbox) | Sign-up codes and messages will not reach real users | Use approved production providers, with approval and verified sender domains |
 | G9 | Target SDK and Play policy | Play rejects uploads below the required target SDK | Check the current requirement in Play Console when you upload; update `flutter` target settings if needed |

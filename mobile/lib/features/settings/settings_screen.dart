@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_lock.dart';
@@ -11,6 +12,7 @@ import '../../core/cloud_sync.dart';
 import '../../core/build_info.dart';
 import '../../core/i18n.dart';
 import '../../core/profile_store.dart';
+import '../../core/social_links.dart';
 import '../../core/ui/profile_avatar.dart';
 import '../../core/sync/sync_config.dart';
 import '../../core/theme_mode.dart';
@@ -54,6 +56,13 @@ class SettingsScreen extends ConsumerWidget {
             title: tr('bd_title'),
             subtitle: tr('bd_sub'),
             onTap: () => context.push('/birthdays'),
+          ),
+          const SizedBox(height: 22),
+          _SettingRow(
+            icon: Icons.privacy_tip_outlined,
+            title: tr('set_privacy_link'),
+            subtitle: kPrivacyPolicyUrl,
+            onTap: () => launchUrl(Uri.parse(kPrivacyPolicyUrl), mode: LaunchMode.externalApplication),
           ),
           const SizedBox(height: 22),
           SectionTitle(tr('set_security')),
