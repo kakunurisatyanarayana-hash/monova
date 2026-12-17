@@ -128,7 +128,8 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
     final today = DateTime.now();
     return Scaffold(
       appBar: AppBar(title: Text(tr('prop_title_rooms'))),
-      floatingActionButton: _loaded && _error == null
+      // With no property yet, the empty state has its own add button; a floating one would cover its text.
+      floatingActionButton: _loaded && _error == null && _book.properties.isNotEmpty
           ? FloatingActionButton.extended(
               onPressed: _addProperty,
               icon: const Icon(Icons.add_rounded),

@@ -70,7 +70,7 @@ void main() {
       await tester.pump();
     }
     expect(find.text('24'), findsWidgets);
-    await tester.tap(find.text('⌫').first);
+    await tester.tap(find.byIcon(Icons.backspace_outlined).first);
     await tester.pumpAndSettle();
     // "21+" should preview 21, not keep the old 24.
     expect(find.text('21'), findsWidgets);

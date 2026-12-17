@@ -84,10 +84,13 @@ class _SyncOnResume extends WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      AutoSync.run();
-      scheduleSync();
-      refreshAlerts();
-      unawaited(AutomaticBackup.run().catchError((_) {}));
+      // Wait a moment so the lock screen is drawn before this background work starts on the UI thread.
+      Timer(const Duration(seconds: 2), () {
+        AutoSync.run();
+        scheduleSync();
+        refreshAlerts();
+        unawaited(AutomaticBackup.run().catchError((_) {}));
+      });
     }
   }
 }

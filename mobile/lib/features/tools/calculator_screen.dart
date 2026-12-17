@@ -487,17 +487,20 @@ class _Key extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: kind == _KeyKind.function ? 15 : 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            // The backspace symbol is not in the web font, so draw it as an icon.
+            child: label == '⌫'
+                ? Icon(Icons.backspace_outlined, color: fg, size: 22)
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: kind == _KeyKind.function ? 15 : 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),

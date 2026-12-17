@@ -257,7 +257,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             controller: _phone,
             keyboardType: TextInputType.phone, inputFormatters: phoneFormatters,
             autofillHints: const [AutofillHints.telephoneNumber],
-            decoration: InputDecoration(labelText: tr('auth_mobile_number'), prefixText: '+91 ', prefixIcon: const Icon(Icons.phone_iphone_rounded)),
+            decoration: InputDecoration(labelText: tr('auth_mobile_number'), prefixText: '+91 ', floatingLabelBehavior: FloatingLabelBehavior.always, prefixIcon: const Icon(Icons.phone_iphone_rounded)),
             validator: _validatePhone,
           ),
           const SizedBox(height: 20),

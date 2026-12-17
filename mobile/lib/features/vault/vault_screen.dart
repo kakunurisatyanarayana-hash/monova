@@ -127,12 +127,13 @@ class _VaultScreenState extends State<VaultScreen> {
       appBar: AppBar(
         title: Text(tr('ledger_vault_title')),
         actions: [
+          // Icon-only so the long title keeps its room; the label stays as the tooltip.
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
+            child: IconButton.filled(
+              tooltip: tr('ledger_vault_new'),
               onPressed: !_loaded || _loadError != null ? null : _add,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(tr('ledger_vault_new')),
+              icon: const Icon(Icons.add_rounded),
             ),
           ),
         ],

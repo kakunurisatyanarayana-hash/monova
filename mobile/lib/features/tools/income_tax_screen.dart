@@ -231,32 +231,25 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
   }
 
   /// A main amount: an icon, a label, and a rupee field.
-  Widget _iconRow(MonovaColors c, IconData icon, String label, String key, {bool optional = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: c.base, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.border)),
-          child: Row(
-            children: [
-              Icon(icon, color: c.accentStart),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: _ctl(key),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: optional ? trf('fin_optional_paren', {'label': label}) : label,
-                    border: InputBorder.none,
-                    isDense: true,
-                  ),
-                ),
-              ),
-              Text('₹', style: TextStyle(color: c.muted, fontWeight: FontWeight.w700)),
-            ],
-          ),
+  Widget _iconRow(MonovaColors c, IconData icon, String label, String key, {bool optional = false}) {
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.border));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextField(
+        controller: _ctl(key),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: optional ? trf('fin_optional_paren', {'label': label}) : label,
+          prefixIcon: Icon(icon, color: c.accentStart),
+          suffixText: '₹',
+          border: border,
+          enabledBorder: border,
+          isDense: true,
         ),
-      );
+      ),
+    );
+  }
 
   Widget _amount(MonovaColors c, String key, String label, {String? helper}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),

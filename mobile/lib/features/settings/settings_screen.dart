@@ -20,6 +20,7 @@ import '../../state/providers.dart';
 import '../lock/lock_screen.dart';
 import 'assistant_model_card.dart';
 import 'digest_card.dart';
+import 'follow_rate_card.dart';
 
 /// Settings in four short sections: your profile and appearance, security, your data, and the account (online build only).
 class SettingsScreen extends ConsumerWidget {
@@ -44,6 +45,8 @@ class SettingsScreen extends ConsumerWidget {
           SectionTitle(tr('set_notif_section')),
           const SizedBox(height: 8),
           const DigestCard(),
+          const SizedBox(height: 12),
+          const FollowRateCard(),
           _SettingRow(
             icon: Icons.cake_outlined,
             title: tr('bd_title'),

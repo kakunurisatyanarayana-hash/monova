@@ -267,6 +267,7 @@ class _InterestCalculatorScreenState extends State<InterestCalculatorScreen> {
         CalcBigInput(
           controller: _duration,
           label: tr('fin_int_time'),
+          prefix: '',
           onChanged: () => setState(() {}),
         ),
         const SizedBox(height: 8),

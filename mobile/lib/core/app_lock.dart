@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 
 /// Stores the app PIN as a salted PBKDF2-SHA256 hash. The PIN itself is never stored.
 class PinStore {
@@ -65,11 +65,9 @@ class PinStore {
 
   static Future<void> clear() => _write(null);
 
-  static Future<List<int>> _hash(String pin, List<int> salt, int iterations) async {
-    final key = await Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256)
-        .deriveKeyFromPassword(password: pin, nonce: salt);
-    return key.extractBytes();
-  }
+  /// Runs the slow key derivation off the UI isolate, so unlocking never freezes the lock screen.
+  static Future<List<int>> _hash(String pin, List<int> salt, int iterations) =>
+      compute(_deriveKey, (pin, salt, iterations));
 
   /// Compares without stopping at the first difference, so timing does not reveal how close a guess was.
   static bool _sameBytes(List<int> a, List<int> b) {
@@ -160,3 +158,11 @@ class AppLockController extends Notifier<AppLockState> {
 }
 
 final appLockProvider = NotifierProvider<AppLockController, AppLockState>(AppLockController.new);
+
+/// Top-level so [compute] can run it in a background isolate.
+Future<List<int>> _deriveKey((String, List<int>, int) job) async {
+  final (pin, salt, iterations) = job;
+  final key = await Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256)
+      .deriveKeyFromPassword(password: pin, nonce: salt);
+  return key.extractBytes();
+}
