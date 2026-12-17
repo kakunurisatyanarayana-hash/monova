@@ -579,11 +579,18 @@ class FormErrorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
+    // Two lines tall, so a one- or two-line message does not push the buttons below it down.
     return Padding(
       padding: EdgeInsets.only(top: gap),
-      child: Text(
-        message ?? ' ',
-        style: TextStyle(color: c.expense, height: 1.4),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Text(
+            message ?? ' ',
+            style: TextStyle(color: c.expense, height: 1.4),
+          ),
+        ),
       ),
     );
   }

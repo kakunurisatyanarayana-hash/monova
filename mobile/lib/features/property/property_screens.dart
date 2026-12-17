@@ -2501,25 +2501,22 @@ class _PropertyFormState extends State<_PropertyForm> {
           ),
         ],
         const SizedBox(height: 12),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
+            TextField(onChanged: (_) => _clearError(), 
                 controller: _cityVillage,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(labelText: tr('prop_city_village')),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
+            const SizedBox(height: 12),
+            TextField(onChanged: (_) => _clearError(), 
                 controller: _mandal,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
                   labelText: tr('prop_mandal'),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -2553,10 +2550,10 @@ class _PropertyFormState extends State<_PropertyForm> {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
+            TextField(onChanged: (_) => _clearError(), 
                 controller: _lat,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -2567,10 +2564,8 @@ class _PropertyFormState extends State<_PropertyForm> {
                   labelText: tr('prop_lat_opt'),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
+            const SizedBox(height: 12),
+            TextField(onChanged: (_) => _clearError(), 
                 controller: _lng,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -2581,7 +2576,6 @@ class _PropertyFormState extends State<_PropertyForm> {
                   labelText: tr('prop_lng_opt'),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 8),
