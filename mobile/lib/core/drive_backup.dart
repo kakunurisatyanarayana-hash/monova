@@ -27,6 +27,9 @@ class DriveBackup {
       supported &&
       (kIsWeb ? webClientId.isNotEmpty : serverClientId.isNotEmpty);
 
+  /// Sets up the Google sign-in SDK once. Shared with the optional account sign-in.
+  static Future<void> ensureInitialized() => _initialize();
+
   static Future<void> _initialize() async {
     if (!configured)
       throw StateError('Google Drive is not configured in this build.');

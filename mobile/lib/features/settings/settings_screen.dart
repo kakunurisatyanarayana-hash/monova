@@ -19,6 +19,7 @@ import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../lock/lock_screen.dart';
 import 'assistant_model_card.dart';
+import 'account_card.dart';
 import 'digest_card.dart';
 import 'follow_rate_card.dart';
 
@@ -37,6 +38,7 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const _ProfileCard(),
+          const AccountCard(),
           const SizedBox(height: 22),
           SectionTitle(tr('set_appearance')),
           const SizedBox(height: 8),
