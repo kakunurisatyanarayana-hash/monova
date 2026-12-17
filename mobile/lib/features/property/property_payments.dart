@@ -33,6 +33,7 @@ class PaymentForm extends StatefulWidget {
     this.roomId = '',
     this.tenancyId = '',
     this.expenseOnly = false,
+    this.tenants = const [],
     this.initial,
   });
 
@@ -41,6 +42,9 @@ class PaymentForm extends StatefulWidget {
   final String roomId;
   final String tenancyId;
   final bool expenseOnly;
+
+  /// Active stays with rent in this property. Used by a property-level rent payment to pick whose rent it is.
+  final List<Tenancy> tenants;
 
   /// The payment being edited. Its id, guest and stay are kept.
   final Payment? initial;
@@ -69,6 +73,7 @@ class _PaymentFormState extends State<PaymentForm> {
       ? widget.initial!.category
       : expenseCategories.first;
   late DateTime _date = widget.initial?.date ?? dayOnly(DateTime.now());
+  late Tenancy? _tenant = widget.tenants.length == 1 ? widget.tenants.first : null;
   String? _error;
   void _clearError() {
     if (_error != null) {
@@ -94,7 +99,17 @@ class _PaymentFormState extends State<PaymentForm> {
       setState(() => _error = tr('prop_pay_enter_amount'));
       return;
     }
+    // A new rent payment at property level must say whose rent it is, so it counts against that tenant's dues.
+    final needsTenant = widget.initial == null &&
+        _kind == 'rent' &&
+        widget.tenants.length > 1 &&
+        _tenant == null;
+    if (needsTenant) {
+      setState(() => _error = tr('prop_pay_pick_tenant'));
+      return;
+    }
     final base = widget.initial;
+    final stay = base == null && _kind == 'rent' ? _tenant : null;
     Navigator.of(context).pop(
       Payment(
         id: base?.id ?? PropertyStore.newId(),
@@ -102,9 +117,9 @@ class _PaymentFormState extends State<PaymentForm> {
         kind: _kind,
         amountCents: cents,
         date: _date,
-        roomId: base?.roomId ?? widget.roomId,
-        tenancyId: base?.tenancyId ?? widget.tenancyId,
-        personId: base?.personId ?? widget.personId,
+        roomId: base?.roomId ?? stay?.roomId ?? widget.roomId,
+        tenancyId: base?.tenancyId ?? stay?.id ?? widget.tenancyId,
+        personId: base?.personId ?? stay?.personId ?? widget.personId,
         method: _method,
         periodLabel: _kind == 'rent' || _kind == 'advance'
             ? _period.text.trim()
@@ -156,6 +171,21 @@ class _PaymentFormState extends State<PaymentForm> {
           onChanged: (v) => setState(() => _kind = v ?? _kind),
         ),
         const SizedBox(height: 12),
+        if (widget.initial == null && _kind == 'rent' && widget.tenants.length > 1) ...[
+          DropdownButtonFormField<Tenancy>(
+            initialValue: _tenant,
+            decoration: InputDecoration(labelText: tr('prop_pay_rent_from')),
+            items: [
+              for (final t in widget.tenants)
+                DropdownMenuItem(value: t, child: Text(t.name)),
+            ],
+            onChanged: (v) => setState(() {
+              _tenant = v;
+              _error = null;
+            }),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (isExpense) ...[
           DropdownButtonFormField<String>(
             initialValue: _category,
@@ -268,6 +298,16 @@ class PaymentsSection extends StatelessWidget {
         roomId: roomId,
         tenancyId: tenancyId,
         expenseOnly: expenseOnly,
+        // Property-level rent is tied to an active tenant, so it counts against their dues.
+        tenants: expenseOnly || personId.isNotEmpty
+            ? const []
+            : [
+                for (final t in book.tenancies)
+                  if (t.propertyId == propertyId &&
+                      t.rentCents > 0 &&
+                      t.isActiveOn(dayOnly(DateTime.now())))
+                    t,
+              ],
       ),
     );
     if (p == null) return;

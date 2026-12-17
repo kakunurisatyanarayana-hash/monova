@@ -112,7 +112,7 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
                       ),
                       Expanded(
                         child: _Figure(
-                          label: tr('fin_loans_overdue'),
+                          label: tr('fin_loans_overdue_count'),
                           value: '$overdue',
                           onHero: true,
                         ),

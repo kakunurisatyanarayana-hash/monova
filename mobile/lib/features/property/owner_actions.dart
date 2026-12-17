@@ -136,11 +136,13 @@ class OwnerActions extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            Text(
-              trf('prop_own_paid_upto', {'date': dayLabel(status.paidThrough)}),
-              style: TextStyle(color: c.muted),
-            ),
-            const SizedBox(height: 2),
+            if (status.totalPaidCents > 0) ...[
+              Text(
+                trf('prop_own_paid_upto', {'date': dayLabel(status.paidThrough)}),
+                style: TextStyle(color: c.muted),
+              ),
+              const SizedBox(height: 2),
+            ],
             Text(
               status.isPaidUpOn(today)
                   ? trf('prop_own_next_due', {'date': dayLabel(status.dueOn)})
