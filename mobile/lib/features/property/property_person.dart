@@ -224,6 +224,7 @@ class _PersonFormState extends State<PersonForm> {
             labelText: tr('prop_person_email_opt'),
             helperText:
                 tr('prop_person_email_help'),
+            helperMaxLines: 3,
             errorText:
                 _email.text.trim().isNotEmpty && !_validEmail(_email.text)
                 ? tr('prop_person_email_err')
@@ -239,29 +240,22 @@ class _PersonFormState extends State<PersonForm> {
           decoration: InputDecoration(labelText: tr('prop_person_perm_addr')),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _emName,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: tr('prop_person_emerg_name'),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _emPhone,
-                keyboardType: TextInputType.phone,
-                inputFormatters: phoneFormatters,
-                decoration: InputDecoration(
-                  labelText: tr('prop_person_emerg_num'),
-                ),
-              ),
-            ),
-          ],
+        // Required, so marked with an asterisk; stacked full width so the labels are not cut off.
+        TextField(onChanged: (_) => _clearError(),
+          controller: _emName,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: '${tr('prop_person_emerg_name')} *',
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(onChanged: (_) => _clearError(),
+          controller: _emPhone,
+          keyboardType: TextInputType.phone,
+          inputFormatters: phoneFormatters,
+          decoration: InputDecoration(
+            labelText: '${tr('prop_person_emerg_num')} *',
+          ),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
@@ -303,6 +297,7 @@ class _PersonFormState extends State<PersonForm> {
                   helperText: widget.initial?.idLast4.isNotEmpty == true
                       ? trf('prop_person_id_saved', {'last4': widget.initial!.idLast4})
                       : tr('prop_person_id_hint'),
+                  helperMaxLines: 3,
                 ),
               ),
             ),
