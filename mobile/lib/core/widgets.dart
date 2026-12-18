@@ -69,7 +69,8 @@ class EqualTileGrid extends StatelessWidget {
 
   final List<Widget> children;
   final double minTileWidth;
-  final double tileHeight;
+  /// Leave null when translated content determines each tile height.
+  final double? tileHeight;
   final double gap;
 
   @override
@@ -93,8 +94,8 @@ class EqualTileGrid extends StatelessWidget {
                     if (i > 0) SizedBox(width: gap),
                     Expanded(
                       child: SizedBox(
-                        height:
-                            tileHeight *
+                        height: tileHeight == null ? null :
+                            tileHeight! *
                             MediaQuery.textScalerOf(context).scale(14) /
                             14,
                         child: i < end - start

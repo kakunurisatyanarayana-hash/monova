@@ -173,7 +173,7 @@ class _NewGroupFormState extends ConsumerState<_NewGroupForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(controller: _name, decoration: InputDecoration(labelText: tr('grp_name_label')), validator: (v) => (v == null || v.trim().isEmpty) ? tr('grp_required') : null),
+          TextFormField(controller: _name, decoration: InputDecoration(label: MonovaFieldLabel(tr('grp_name_label'))), validator: (v) => (v == null || v.trim().isEmpty) ? tr('grp_required') : null),
           const SizedBox(height: 12),
           TextFormField(controller: _emoji, decoration: InputDecoration(labelText: tr('grp_emoji'))),
           const SizedBox(height: 16),
@@ -312,6 +312,7 @@ class GroupDetailScreen extends ConsumerWidget {
                                 final ok = await showDialog<bool>(
                                   context: context,
                                   builder: (ctx) => AlertDialog(
+                                    scrollable: true,
                                     title: Text(tr('grp_delete_expense_q')),
                                     content: Text(tr('grp_delete_expense_msg')),
                                     actions: [
@@ -325,11 +326,10 @@ class GroupDetailScreen extends ConsumerWidget {
                                 refreshAll();
                               },
                               title: Text(e.description),
-                              subtitle: Text(trf('grp_paid_by_when', {'names': e.payerNames.join(', '), 'when': relativeDay(e.occurredOn)}), style: TextStyle(color: c.muted)),
-                              trailing: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Text(trf('grp_paid_by_when', {'names': e.payerNames.join(', '), 'when': relativeDay(e.occurredOn)}), style: TextStyle(color: c.muted)),
                                   AmountText(money(e.amount), size: 14),
                                   Text(trf('grp_your_share', {'amt': money(e.yourShare)}), style: TextStyle(color: c.muted, fontSize: 11)),
                                 ],
@@ -455,6 +455,9 @@ class _SettleFormState extends ConsumerState<_SettleForm> {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => Text(tr('grp_accounts_load_err')),
             data: (list) => DropdownButtonFormField<String>(
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
               initialValue: _accountId,
               decoration: InputDecoration(labelText: tr('grp_account_moves')),
               menuMaxHeight: 260,
@@ -582,8 +585,11 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
           TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('grp_total_amount'), prefixText: '₹ '), validator: validateAmount),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            isDense: false,
+            itemHeight: null,
             initialValue: _payerId,
-            decoration: InputDecoration(labelText: tr('grp_paid_by_label')),
+            decoration: InputDecoration(label: MonovaFieldLabel(tr('grp_paid_by_label'))),
             menuMaxHeight: 260,
             items: [for (final m in widget.members) DropdownMenuItem(value: m.id, child: Text(m.isSelf ? tr('grp_you') : m.name))],
             onChanged: (v) => setState(() => _payerId = v!),
@@ -594,8 +600,11 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
               loading: () => const LinearProgressIndicator(),
               error: (_, __) => Text(tr('grp_accounts_load_err')),
               data: (list) => DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: _accountId,
-                decoration: InputDecoration(labelText: tr('grp_paid_from_account')),
+                decoration: InputDecoration(label: MonovaFieldLabel(tr('grp_paid_from_account'))),
                 menuMaxHeight: 260,
                 items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text('${a.name} · ${money(a.currentBalance)}'))],
                 onChanged: (v) => setState(() => _accountId = v),

@@ -742,7 +742,7 @@ class _PersonScreenState extends State<PersonScreen> {
                   minLines: 2,
                   maxLines: 5,
                   decoration: InputDecoration(
-                    labelText: tr('prop_person_your_review'),
+                    label: MonovaFieldLabel(tr('prop_person_your_review')),
                     alignLabelWithHint: true,
                   ),
                 ),

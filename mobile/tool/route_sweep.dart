@@ -1,8 +1,12 @@
 // Run flutter test --dart-define=MONOVA_OFFLINE=true --dart-define=LAYOUT_FONTS=... tool/route_sweep.dart
+// Replace MONOVA_OFFLINE with SIGNED_LAYOUT=true to exercise the test account.
+// Add --dart-define=CHECK_FORMS=true for the add forms and keyboard pass.
 // Use a directory of Android Roboto and Noto regular TTF/OTF files.
 // This checks visible paragraphs and layout exceptions on route entry and at
 // the end of the first scrollable. Detail routes use a placeholder record ID.
 import 'dart:io';
+
+import 'signed_fixture.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +57,30 @@ void main() {
       ),
     );
     AgriStore.testStorage = MemoryAgriStorage();
-    final container = ProviderContainer();
+    final container = const bool.fromEnvironment('SIGNED_LAYOUT')
+        ? await signedInFixture()
+        : ProviderContainer();
+    const forms = bool.fromEnvironment('CHECK_FORMS');
+    if (forms && !const bool.fromEnvironment('SIGNED_LAYOUT'))
+      throw StateError('Form checks require isolated test data');
+    const formPages = {
+      '/accounts',
+      '/cards',
+      '/groups',
+      '/groups/:id',
+      '/lending',
+      '/recurring',
+      '/loans',
+      '/birthdays',
+      '/purchases',
+      '/reminders',
+      '/qr/invites',
+      '/qr/guests/:id',
+      '/property',
+      '/property/:id',
+      '/sip',
+      '/credit-manager',
+    };
     final origin = container.read(routerProvider);
     final routes = origin.configuration.routes;
     final paths = [
@@ -130,6 +157,7 @@ void main() {
             ...paths.where((x) => x != '/voice'),
             if (paths.contains('/voice')) '/voice',
           ]) {
+            if (forms && !formPages.contains(path)) continue;
             tag = width.toInt().toString() + lang.code + ' ' + path;
             log('OPEN');
             try {
@@ -160,6 +188,25 @@ void main() {
                 }
               }
 
+              if (forms) {
+                final add = switch (path) {
+                  '/qr/guests/:id' => find.text(tr('grp_guest_add')),
+                  '/accounts' || '/cards' => find.text(tr('macc_add')),
+                  '/property/:id' => find.text(tr('prop_add_room_short')),
+                  _ => find.byType(FloatingActionButton),
+                };
+                if (add.evaluate().isNotEmpty) {
+                  await t.ensureVisible(add.last);
+                  await t.pump();
+                }
+                if (add.hitTestable().evaluate().isEmpty) {
+                  stdout.writeln('SKIP $tag no visible add action');
+                  continue;
+                }
+                await t.tap(add.hitTestable().last);
+                for (int i = 0; i < 3; i++)
+                  await t.pump(const Duration(milliseconds: 350));
+              }
               inspect();
               for (final e in find.byType(Scrollable).evaluate().toList()) {
                 if (!e.mounted) continue;
@@ -173,6 +220,27 @@ void main() {
                   inspect();
                   break;
                 }
+              }
+              if (forms) {
+                if (find.byType(BottomSheet).evaluate().isEmpty &&
+                    find.byType(Dialog).evaluate().isEmpty) {
+                  log('FAIL no form opened');
+                  continue;
+                }
+                t.view.viewInsets = const FakeViewPadding(bottom: 300);
+                await t.pump(const Duration(milliseconds: 400));
+                inspect();
+                t.view.resetViewInsets();
+                await t.pump(const Duration(milliseconds: 400));
+                Navigator.of(
+                  t.element(find.byType(ModalBarrier).last),
+                  rootNavigator: true,
+                ).pop();
+                await t.pumpAndSettle(
+                  const Duration(milliseconds: 200),
+                  EnginePhase.sendSemanticsUpdate,
+                  const Duration(seconds: 3),
+                );
               }
               log('DONE $count');
             } catch (e) {

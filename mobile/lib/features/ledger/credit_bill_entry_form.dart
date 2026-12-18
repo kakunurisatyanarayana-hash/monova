@@ -61,7 +61,7 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
     if (picked != null && mounted) setState(() => _date = dateOnly(picked));
   }
 
-  Future<void> _scan() async {
+  Future<void> _scan({required bool camera}) async {
     if (_scanning) return;
     final amountBefore = _amount.text,
         descriptionBefore = _description.text,
@@ -69,7 +69,7 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
     final initialDate = _initialDate;
     setState(() => _scanning = true);
     try {
-      final parsed = await scanBillPhoto(camera: false);
+      final parsed = await scanBillPhoto(camera: camera);
       if (!mounted) return;
       setState(() {
         _date = _dateScan.apply(
@@ -95,6 +95,8 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
         );
         _scanNote = tr('simple_check_scan');
       });
+    } on PhotoSelectionCancelled {
+      return;
     } catch (_) {
       if (mounted) setState(() => _scanNote = tr('ledger_led_scan_none'));
     } finally {
@@ -179,10 +181,17 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
           tilePadding: EdgeInsets.zero,
           title: Text(tr('simple_more')),
           children: [
-            OutlinedButton.icon(
-              onPressed: _scanning ? null : _scan,
-              icon: const Icon(Icons.document_scanner_outlined),
-              label: Text(tr('ledger_led_scan_btn')),
+            MonovaFieldPair(
+              first: OutlinedButton.icon(
+                onPressed: _scanning ? null : () => _scan(camera: true),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(tr('ledger_card_take')),
+              ),
+              second: OutlinedButton.icon(
+                onPressed: _scanning ? null : () => _scan(camera: false),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(tr('ledger_card_upload')),
+              ),
             ),
             if (_scanNote != null)
               Text(_scanNote!, style: TextStyle(color: c.muted)),

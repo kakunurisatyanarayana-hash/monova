@@ -25,7 +25,8 @@ class RecurringScreen extends ConsumerWidget {
       appBar: AppBar(
         title: MonovaPageTitle(tr('nav_recurring')),
         actions: [
-          TextButton(
+          IconButton(
+            tooltip: tr('ledger_recurring_run_due'),
             onPressed: () async {
               final count = await ref.read(repositoryProvider).runDueRecurring();
               ref.invalidate(recurringProvider);
@@ -36,7 +37,7 @@ class RecurringScreen extends ConsumerWidget {
                 ));
               }
             },
-            child: Text(tr('ledger_recurring_run_due'), style: TextStyle(color: c.accentStart, fontWeight: FontWeight.w700)),
+            icon: Icon(Icons.playlist_play_rounded, color: c.accentStart),
           ),
         ],
       ),
@@ -165,7 +166,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _title,
-            decoration: InputDecoration(labelText: tr('ledger_recurring_name_label')),
+            decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_recurring_name_label'))),
             validator: (v) => (v == null || v.trim().isEmpty) ? tr('ledger_recurring_name_req') : null,
           ),
           const SizedBox(height: 12),
@@ -177,8 +178,11 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            isDense: false,
+            itemHeight: null,
             initialValue: _frequency,
-            decoration: InputDecoration(labelText: tr('ledger_recurring_how_often')),
+            decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_recurring_how_often'))),
             items: [
               DropdownMenuItem(value: 'Monthly', child: Text(tr('ledger_freq_monthly'))),
               DropdownMenuItem(value: 'Weekly', child: Text(tr('ledger_freq_weekly'))),
@@ -190,8 +194,11 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
               initialValue: _accountId,
-              decoration: InputDecoration(labelText: _type == 'Income' ? tr('ledger_received_into') : tr('ledger_paid_from')),
+              decoration: InputDecoration(label: MonovaFieldLabel(_type == 'Income' ? tr('ledger_received_into') : tr('ledger_paid_from'))),
               menuMaxHeight: 260,
               items: [for (final a in list.where((a) => a.isActive)) DropdownMenuItem(value: a.id, child: Text(a.name))],
               onChanged: (v) => setState(() => _accountId = v),

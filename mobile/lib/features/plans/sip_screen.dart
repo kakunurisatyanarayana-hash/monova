@@ -314,7 +314,7 @@ class _SipFormState extends State<_SipForm> {
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
           initialValue: _day,
-          decoration: InputDecoration(labelText: tr('ledger_sip_day_label')),
+          decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_sip_day_label'))),
           items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('$d'))],
           onChanged: (v) => setState(() => _day = v ?? _day),
         ),

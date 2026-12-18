@@ -441,11 +441,11 @@ class _AccountDialogState extends State<_AccountDialog> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: isCard
+                label: MonovaFieldLabel(isCard
                     ? tr('macc_amount_used')
                     : (_kind.asset
                           ? tr('macc_balance_now')
-                          : tr('macc_still_repay')),
+                          : tr('macc_still_repay'))),
                 isDense: true,
               ),
             ),
@@ -457,7 +457,7 @@ class _AccountDialogState extends State<_AccountDialog> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: tr('macc_card_limit'),
+                  label: MonovaFieldLabel(tr('macc_card_limit')),
                   isDense: true,
                 ),
               ),

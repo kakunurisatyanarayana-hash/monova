@@ -87,7 +87,7 @@ Future<RecognizedPhoto> recognizePhoto({required bool camera}) async {
       'The camera or photo library could not be opened. Details: $e',
     );
   }
-  if (file == null) throw const BillScanException('No photo was chosen.');
+  if (file == null) throw const PhotoSelectionCancelled();
   try {
     await _loadTesseract();
     final result = await _tesseractRecognize(

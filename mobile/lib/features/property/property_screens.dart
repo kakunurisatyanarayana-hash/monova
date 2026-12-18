@@ -1223,8 +1223,8 @@ class _VacancyBoardState extends State<_VacancyBoard> {
             )
           else
             EqualTileGrid(
-              minTileWidth: 160,
-              tileHeight: 104,
+              minTileWidth: MediaQuery.textScalerOf(context).scale(160),
+              tileHeight: null,
               children: [
                 for (final s in shown)
                   _RoomBedTile(
@@ -1316,7 +1316,7 @@ class _RoomBedTile extends StatelessWidget {
                 trf('prop_floor_sharing', {'floor': floorLabel(room.floor), 'n': room.beds}),
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
-              const Spacer(),
+              const SizedBox(height: 8),
               Text(
                 beds,
                 style: TextStyle(
@@ -2153,41 +2153,37 @@ class _RoomFormState extends State<_RoomForm> {
           value: _whole,
           onChanged: (v) => setState(() => _whole = v),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _rent,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: amountFormatters,
-                decoration: InputDecoration(
-                  labelText: tr('prop_rent_tariff'),
-                  prefixText: '₹ ',
-                ),
-              ),
+        MonovaFieldPair(
+          first: TextField(
+            onChanged: (_) => _clearError(),
+            controller: _rent,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: amountFormatters,
+            decoration: InputDecoration(
+              label: MonovaFieldLabel(tr('prop_rent_tariff')),
+              prefixText: '₹ ',
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _billing,
-                decoration: InputDecoration(labelText: tr('prop_billed')),
-                items: [
-                  for (final b in billingTypes)
-                    DropdownMenuItem(value: b, child: Text(propLabel(b))),
-                ],
-                onChanged: (v) => setState(() => _billing = v ?? _billing),
-              ),
-            ),
-          ],
+          ),
+          second: DropdownButtonFormField<String>(
+            isExpanded: true,
+            isDense: false,
+            itemHeight: null,
+            initialValue: _billing,
+            decoration: InputDecoration(label: MonovaFieldLabel(tr('prop_billed'))),
+            items: [
+              for (final b in billingTypes)
+                DropdownMenuItem(value: b, child: Text(propLabel(b))),
+            ],
+            onChanged: (v) => setState(() => _billing = v ?? _billing),
+          ),
         ),
         const SizedBox(height: 12),
         TextField(onChanged: (_) => _clearError(), 
           controller: _amenities,
           decoration: InputDecoration(
             labelText: tr('prop_amenities_opt'),
-            hintText: tr('prop_amenities_hint'),
+            helperText: tr('prop_amenities_hint'),
+            helperMaxLines: 4,
           ),
         ),
         const SizedBox(height: 12),
@@ -2585,26 +2581,19 @@ class _PropertyFormState extends State<_PropertyForm> {
           onChanged: hasPoint ? (v) => setState(() => _exact = v) : null,
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                inputFormatters: phoneFormatters,
-                decoration: InputDecoration(labelText: tr('prop_phone')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _floors,
-                keyboardType: TextInputType.number,
-                inputFormatters: wholeNumberFormatters,
-                decoration: InputDecoration(labelText: tr('prop_total_floors')),
-              ),
-            ),
-          ],
+        MonovaFieldPair(
+          first: TextField(onChanged: (_) => _clearError(),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            inputFormatters: phoneFormatters,
+            decoration: InputDecoration(label: MonovaFieldLabel(tr('prop_phone'))),
+          ),
+          second: TextField(onChanged: (_) => _clearError(),
+            controller: _floors,
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumberFormatters,
+            decoration: InputDecoration(label: MonovaFieldLabel(tr('prop_total_floors'))),
+          ),
         ),
         const SizedBox(height: 12),
         TextField(onChanged: (_) => _clearError(), 
@@ -2612,7 +2601,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
           decoration: InputDecoration(
-            labelText: tr('prop_default_rent'),
+            label: MonovaFieldLabel(tr('prop_default_rent')),
             prefixText: '₹ ',
           ),
         ),
@@ -2645,7 +2634,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           controller: _ownerEmail,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-            labelText: tr('prop_owner_email_opt'),
+            label: MonovaFieldLabel(tr('prop_owner_email_opt')),
           ),
         ),
         const SizedBox(height: 12),

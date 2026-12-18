@@ -565,12 +565,12 @@ class _CardEditorState extends State<_CardEditor> {
             ? tr('ledger_card_scan_none')
             : trf('ledger_card_scan_found', {'items': found.join(', ')});
       });
-    } on BillScanException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (e) {
-      debugPrint('Card photo failed: $e');
-      if (mounted)
-        setState(() => _error = trf('ledger_card_photo_err', {'error': e}));
+    } on PhotoSelectionCancelled {
+      return;
+    } on BillScanException {
+      if (mounted) setState(() => _error = tr('ledger_card_scan_none'));
+    } catch (_) {
+      if (mounted) setState(() => _error = tr('ledger_card_scan_none'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -702,24 +702,17 @@ class _CardEditorState extends State<_CardEditor> {
         const SizedBox(height: 18),
         Text(tr('ledger_card_photo_title'), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : () => _takePhoto(camera: true),
-                icon: const Icon(Icons.photo_camera_rounded, size: 18),
-                label: Text(tr('ledger_card_take')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : () => _takePhoto(camera: false),
-                icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: Text(tr('ledger_card_upload')),
-              ),
-            ),
-          ],
+        MonovaFieldPair(
+          first: OutlinedButton.icon(
+            onPressed: _busy ? null : () => _takePhoto(camera: true),
+            icon: const Icon(Icons.photo_camera_rounded, size: 18),
+            label: Text(tr('ledger_card_take')),
+          ),
+          second: OutlinedButton.icon(
+            onPressed: _busy ? null : () => _takePhoto(camera: false),
+            icon: const Icon(Icons.upload_file_rounded, size: 18),
+            label: Text(tr('ledger_card_upload')),
+          ),
         ),
         if (photoBytes != null || showExisting) ...[
           const SizedBox(height: 12),

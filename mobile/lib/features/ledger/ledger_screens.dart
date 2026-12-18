@@ -764,7 +764,12 @@ class _AccountFormState extends State<_AccountForm> {
 }
 
 class LedgerAccountScreen extends StatefulWidget {
-  const LedgerAccountScreen({super.key, required this.id});
+  const LedgerAccountScreen({
+    super.key,
+    required this.id,
+    this.loadAccounts = CreditLedgerStore.load,
+  });
+  final Future<List<CreditAccount>> Function() loadAccounts;
 
   final String id;
 
@@ -802,7 +807,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   }
 
   Future<void> _reload() async {
-    final all = await CreditLedgerStore.load();
+    final all = await widget.loadAccounts();
     final matches = all.where((a) => a.id == widget.id).toList();
     if (mounted) {
       setState(() {
@@ -929,34 +934,25 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           ],
         ],
       ),
-      floatingActionButton: account == null
+      bottomNavigationBar: account == null
           ? null
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: 'payment',
-                  onPressed: _addPayment,
-                  icon: const Icon(Icons.payments_rounded),
-                  label: Text(
-                    account.iOwe
-                        ? tr('ledger_led_money_paid')
-                        : tr('ledger_led_money_received'),
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                child: MonovaFieldPair(
+                  first: FilledButton.icon(
+                    onPressed: _addPayment,
+                    icon: const Icon(Icons.payments_rounded),
+                    label: Text(tr(account.iOwe ? 'ledger_led_money_paid' : 'ledger_led_money_received')),
+                  ),
+                  second: OutlinedButton.icon(
+                    onPressed: _addBill,
+                    icon: const Icon(Icons.receipt_long_rounded),
+                    label: Text(tr(account.iOwe ? 'ledger_led_bill_received' : 'ledger_led_bill_given')),
                   ),
                 ),
-                const SizedBox(height: 10),
-                FloatingActionButton.extended(
-                  heroTag: 'bill',
-                  onPressed: _addBill,
-                  icon: const Icon(Icons.receipt_long_rounded),
-                  label: Text(
-                    account.iOwe
-                        ? tr('ledger_led_bill_received')
-                        : tr('ledger_led_bill_given'),
-                  ),
-                ),
-              ],
+              ),
             ),
       body: !_loaded
           ? const LoadingBox()
@@ -1013,7 +1009,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         ? paymentsUpTo.fold<int>(0, (x, p) => x + p.cents)
         : s.totalPaidCents;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 170),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
         MonovaCard(
           gradient: c.hero,
@@ -1032,17 +1028,10 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
                       ),
                     ),
                   ),
-                  TextButton.icon(
+                  IconButton(
+                    tooltip: tr('ledger_led_change_date'),
                     onPressed: _pickAsOf,
-                    icon: Icon(
-                      Icons.event_rounded,
-                      color: c.onAccent,
-                      size: 18,
-                    ),
-                    label: Text(
-                      tr('ledger_led_change_date'),
-                      style: TextStyle(color: c.onAccent),
-                    ),
+                    icon: Icon(Icons.edit_calendar_rounded, color: c.onAccent),
                   ),
                 ],
               ),

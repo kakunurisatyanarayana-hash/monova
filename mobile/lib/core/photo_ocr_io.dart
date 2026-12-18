@@ -20,7 +20,7 @@ Future<RecognizedPhoto> recognizePhoto({required bool camera}) async {
       'The camera or photo library could not be opened. Details: $e',
     );
   }
-  if (file == null) throw const BillScanException('No photo was chosen.');
+  if (file == null) throw const PhotoSelectionCancelled();
   return recognizeImage(file);
 }
 

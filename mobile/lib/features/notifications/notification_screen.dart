@@ -68,7 +68,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         title: MonovaPageTitle(tr('nt_title')),
         actions: [
           if (unread > 0)
-            TextButton(
+            IconButton(
+              tooltip: tr('nt_mark_all'),
               onPressed: () async {
                 final next = await NotificationStore.updateAll(
                   (all) => [
@@ -78,7 +79,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 );
                 if (mounted) setState(() => _all = next);
               },
-              child: Text(tr('nt_mark_all')),
+              icon: const Icon(Icons.done_all_rounded),
             ),
         ],
       ),

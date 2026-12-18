@@ -210,8 +210,10 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
             ? tr('farm_scan_none')
             : trf('farm_scan_found', {'n': values.length});
       });
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } on PhotoSelectionCancelled {
+      return;
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('farm_scan_none'))));
     }
   }
 

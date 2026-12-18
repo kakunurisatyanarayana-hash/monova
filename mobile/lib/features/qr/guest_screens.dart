@@ -256,11 +256,14 @@ class _GuestFormState extends State<_GuestForm> {
         const SizedBox(height: 12),
         TextField(onChanged: (_) => _clearError(), controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('grp_guest_mobile_opt'))),
         const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), controller: _people, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('grp_guest_people_admits'))),
+        TextField(onChanged: (_) => _clearError(), controller: _people, keyboardType: TextInputType.number, decoration: InputDecoration(label: MonovaFieldLabel(tr('grp_guest_people_admits')))),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          isDense: false,
+          itemHeight: null,
           initialValue: _rsvp,
-          decoration: InputDecoration(labelText: tr('grp_guest_rsvp')),
+          decoration: InputDecoration(label: MonovaFieldLabel(tr('grp_guest_rsvp'))),
           items: [
             DropdownMenuItem(value: 'unknown', child: Text(tr('grp_guest_not_replied_yet'))),
             DropdownMenuItem(value: 'yes', child: Text(tr('grp_guest_coming'))),
@@ -304,9 +307,10 @@ class _ScanScreenState extends State<ScanScreen> {
     final raw = capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
     if (raw == null || raw.isEmpty) return;
     final now = DateTime.now();
-    if (raw == _lastRaw && now.difference(_lastAt).inSeconds < 4) return;
+    final repeated = raw == _lastRaw && now.difference(_lastAt).inSeconds < 2;
     _lastRaw = raw;
     _lastAt = now;
+    if (repeated) return;
     // A long message comes as several codes: collect them, and act only when all of them are read.
     final whole = _parts.add(raw);
     if (whole == null) {
@@ -324,9 +328,10 @@ class _ScanScreenState extends State<ScanScreen> {
       if (eventId != null && guestCode != null && guestCode.eventId == eventId) {
         await _checkIn(eventId, guestCode.guestId, now);
       } else {
-        await _showInfo(whole);
+        if (mounted) await showScanResult(context, whole);
       }
     } finally {
+      _lastAt = DateTime.now();
       _showing = false;
     }
   }
@@ -337,83 +342,21 @@ class _ScanScreenState extends State<ScanScreen> {
     if (result.outcome == CheckInOutcome.checkedIn) {
       await QrStore.saveGuests(result.guests);
     }
+    if (!mounted) return;
     final name = result.guest?.name ?? tr('grp_guest_unknown');
     final (title, message, color) = switch (result.outcome) {
       CheckInOutcome.checkedIn => (tr('grp_guest_in_title'), trf('grp_guest_in_msg', {'name': name}), context.monova.income),
       CheckInOutcome.alreadyCheckedIn => (tr('grp_guest_already_title'), trf('grp_guest_already_msg', {'name': name, 'time': _clock(result.guest!.checkedInAt!)}), context.monova.warning),
       CheckInOutcome.notOnList => (tr('grp_guest_not_on_list'), tr('grp_guest_not_on_list_msg'), context.monova.expense),
     };
-    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
         content: Text(message),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('grp_ok')))],
       ),
-    );
-  }
-
-  Future<void> _showInfo(String raw) async {
-    final info = classifyScan(raw);
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      useRootNavigator: true,
-      useSafeArea: true,
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        final c = ctx.monova;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(info.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                const SizedBox(height: 8),
-                Text(info.detail, style: TextStyle(color: c.muted, height: 1.4)),
-                const SizedBox(height: 16),
-                if (info.openable && info.url != null)
-                  FilledButton.icon(
-                    onPressed: () async {
-                      final ok = await showDialog<bool>(
-                        context: ctx,
-                        builder: (d) => AlertDialog(
-                          title: Text(tr('grp_guest_open_q')),
-                          content: Text(info.url!),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('common_cancel'))),
-                            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('grp_guest_open'))),
-                          ],
-                        ),
-                      );
-                      if (ok == true) {
-                        final uri = Uri.tryParse(info.url!);
-                        if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
-                      }
-                    },
-                    icon: const Icon(Icons.open_in_new_rounded),
-                    label: Text(info.kind == ScanKind.location ? tr('grp_guest_open_map') : tr('grp_guest_open_link')),
-                  ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: raw));
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('grp_guest_copied'))));
-                  },
-                  icon: const Icon(Icons.copy_rounded),
-                  label: Text(tr('grp_guest_copy_scanned')),
-                ),
-                const SizedBox(height: 8),
-                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('grp_guest_close'))),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -430,7 +373,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 controller: _controller,
                 onDetect: _onDetect,
                 errorBuilder: (context, error) => Center(
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       '${tr('grp_guest_camera_err')}\n\n$error',
@@ -455,4 +398,75 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
     );
   }
+}
+
+Future<void> showScanResult(BuildContext context, String raw) async {
+  final info = classifyScan(raw);
+  final title = switch (info.kind) {
+    ScanKind.location => tr('grp_qr_location'),
+    ScanKind.web => tr('grp_qr_k_web'),
+    ScanKind.text when info.title == 'Text' => tr('grp_qr_k_text'),
+    _ => info.title,
+  };
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) {
+      final c = ctx.monova;
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 8),
+              Text(info.detail, style: TextStyle(color: c.muted, height: 1.4)),
+              const SizedBox(height: 16),
+              if (info.openable && info.url != null)
+                FilledButton.icon(
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: ctx,
+                      builder: (d) => AlertDialog(
+                        scrollable: true,
+                        title: Text(tr('grp_guest_open_q')),
+                        content: Text(info.url!),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('common_cancel'))),
+                          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('grp_guest_open'))),
+                        ],
+                      ),
+                    );
+                    if (ok == true) {
+                      final uri = Uri.tryParse(info.url!);
+                      if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(info.kind == ScanKind.location ? tr('grp_guest_open_map') : tr('grp_guest_open_link')),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: raw));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('grp_guest_copied'))));
+                },
+                icon: const Icon(Icons.copy_rounded),
+                label: Text(tr('grp_guest_copy_scanned')),
+              ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('grp_guest_close'))),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

@@ -68,6 +68,7 @@ class MonovaFieldPair extends StatelessWidget {
     builder: (context, box) {
       if (box.maxWidth < MediaQuery.textScalerOf(context).scale(340)) {
         return Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [first, const SizedBox(height: 12), second],
         );

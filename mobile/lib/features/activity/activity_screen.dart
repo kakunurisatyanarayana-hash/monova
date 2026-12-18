@@ -149,7 +149,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _loadNext(reset: true),
               decoration: InputDecoration(
-                hintText: tr('actv_search_hint'),
+                label: MonovaFieldLabel(tr('actv_search_hint')),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _search.text.isEmpty
                     ? null

@@ -328,18 +328,15 @@ class _PurchaseFormState extends State<_PurchaseForm> {
       children: [
         TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_purchases_item'))),
         const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('ledger_purchases_shop'))),
+        TextField(onChanged: (_) => _clearError(), controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_purchases_shop')))),
         const SizedBox(height: 12),
         TextField(onChanged: (_) => _clearError(), controller: _amount, textInputAction: TextInputAction.next, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_amount_paid'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DateSelector(label: tr('ledger_purchases_date'), value: _date, firstYear: 2000, onChanged: (d) => setState(() => _date = d)),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: TextField(onChanged: (_) => _clearError(), controller: _warranty, textInputAction: TextInputAction.next, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_warranty'), helperText: tr('ledger_zero_none')))),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(onChanged: (_) => _clearError(), controller: _returnDays, textInputAction: TextInputAction.done, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(labelText: tr('ledger_purchases_return_within'), helperText: tr('ledger_zero_none')))),
-          ],
+        MonovaFieldPair(
+          first: TextField(onChanged: (_) => _clearError(), controller: _warranty, textInputAction: TextInputAction.next, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_purchases_warranty')), helperText: tr('ledger_zero_none'))),
+          second: TextField(onChanged: (_) => _clearError(), controller: _returnDays, textInputAction: TextInputAction.done, keyboardType: TextInputType.number, inputFormatters: wholeNumberFormatters, decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_purchases_return_within')), helperText: tr('ledger_zero_none'))),
         ),
         const SizedBox(height: 8),
         SwitchListTile(
