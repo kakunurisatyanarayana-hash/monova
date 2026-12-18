@@ -161,7 +161,7 @@ class _ClockCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(zoneLabel(zone), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                        Text(zoneLabel(zone), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(
                           '${_two(t.hour)}:${_two(t.minute)}:${_two(t.second)}',

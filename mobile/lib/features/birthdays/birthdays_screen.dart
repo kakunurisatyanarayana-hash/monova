@@ -66,7 +66,7 @@ class _BirthdaysScreenState extends State<BirthdaysScreen> {
     final sorted = [..._all]
       ..sort((a, b) => a.month != b.month ? a.month.compareTo(b.month) : a.day.compareTo(b.day));
     return Scaffold(
-      appBar: AppBar(title: Text(tr('bd_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('bd_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.cake_outlined), label: Text(tr('bd_add')))
           : null,

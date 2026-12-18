@@ -378,24 +378,17 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
               TextField(controller: _variety, decoration: InputDecoration(labelText: tr('farm_variety_opt'), hintText: tr('farm_variety_hint'))),
             ]),
             _section(4, tr('farm_sec_lot_bags'), [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _lotNo,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: tr('farm_lot_number')),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                      label: Text(_dayText(_date)),
-                    ),
-                  ),
-                ],
+              MonovaFieldPair(
+                first: TextField(
+                  controller: _lotNo,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(label: MonovaFieldLabel(tr('farm_lot_number'))),
+                ),
+                second: OutlinedButton.icon(
+                  onPressed: _pickDate,
+                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  label: Text(_dayText(_date)),
+                ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -407,7 +400,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
                       textAlign: TextAlign.center,
                       keyboardType: TextInputType.number,
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                      decoration: InputDecoration(labelText: tr('farm_num_bags')),
+                      decoration: InputDecoration(label: MonovaFieldLabel(tr('farm_num_bags'))),
                       onChanged: (_) {
                         final n = int.tryParse(_bags.text.trim());
                         if (n != null) _setBagCount(n);
@@ -584,7 +577,7 @@ class _QuickEntryScreenState extends State<QuickEntryScreen> with SingleTickerPr
               TextField(
                 controller: _paid,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: tr('farm_paid_now_opt')),
+                decoration: InputDecoration(label: MonovaFieldLabel(tr('farm_paid_now_opt'))),
                 onChanged: (_) => setState(() {}),
               ),
               if (value != null) ...[

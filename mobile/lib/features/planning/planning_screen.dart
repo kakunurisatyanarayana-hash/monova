@@ -28,7 +28,7 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen> {
     final goals = ref.watch(goalsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_budgets'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_budgets'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(budgetProvider(_period));

@@ -590,7 +590,7 @@ class _PersonScreenState extends State<PersonScreen> {
     final p = _book.personById(widget.id);
     if (_error != null || p == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('prop_person_title'))),
+        appBar: AppBar(title: MonovaPageTitle(tr('prop_person_title'))),
         body: EmptyState(
           icon: Icons.error_outline_rounded,
           title: _error != null
@@ -642,7 +642,7 @@ class _PersonScreenState extends State<PersonScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(p.name),
+        title: MonovaPageTitle(p.name),
         actions: [
           IconButton(
             tooltip: tr('prop_edit'),

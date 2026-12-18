@@ -154,6 +154,7 @@ class _UnitPick extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
+          itemHeight: null,
           isExpanded: true,
           icon: Icon(Icons.expand_more_rounded, color: c.accentStart),
           style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
@@ -162,7 +163,7 @@ class _UnitPick extends StatelessWidget {
             for (final u in cat.units)
               DropdownMenuItem(
                 value: u.symbol,
-                child: Text('${u.name} (${u.symbol})', overflow: TextOverflow.ellipsis),
+                child: Text('${u.name} (${u.symbol})'),
               ),
           ],
           onChanged: (s) {

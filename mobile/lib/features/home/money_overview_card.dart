@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../core/i18n.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../core/data_revision.dart';
@@ -112,64 +114,69 @@ class _MoneyOverviewCardState extends State<MoneyOverviewCard> {
           ),
           const SizedBox(height: 14),
           if (_error != null)
-            Text(
-              tr('home_mo_error'),
-              style: TextStyle(color: c.expense),
-            )
+            Text(tr('home_mo_error'), style: TextStyle(color: c.expense))
           else if (t == null)
             const Padding(
               padding: EdgeInsets.all(12),
               child: Center(child: CircularProgressIndicator()),
             )
           else
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                mainAxisExtent: 104,
-              ),
-              children: [
-                _Tile(
-                  label: tr('home_customers_owe'),
-                  value: money(t.creditDue / 100),
-                  note: t.creditCustomers == 1
-                      ? tr('home_one_customer')
-                      : trf('home_n_customers', {'n': t.creditCustomers}),
-                  color: t.creditDue > 0 ? c.expense : c.income,
-                  onTap: () => context.push('/ledger'),
-                ),
-                _Tile(
-                  label: tr('home_group_open'),
-                  value: money(t.groupsToSettle / 100),
-                  note: t.groupPayments == 1
-                      ? tr('home_one_payment')
-                      : trf('home_n_payments', {'n': t.groupPayments}),
-                  color: t.groupsToSettle > 0 ? c.warning : c.income,
-                  onTap: () => context.push('/groups'),
-                ),
-                _Tile(
-                  label: tr('home_split_open'),
-                  value: money(t.billsToSettle / 100),
-                  note: trf('home_bills_note', {
-                    'saved': t.billsSaved,
-                    'payments': t.billPayments == 1
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final single =
+                    bounds.maxWidth <
+                    MediaQuery.textScalerOf(context).scale(300);
+                final width = single
+                    ? bounds.maxWidth
+                    : (bounds.maxWidth - 10) / 2;
+                final tiles = [
+                  _Tile(
+                    label: tr('home_customers_owe'),
+                    value: money(t.creditDue / 100),
+                    note: t.creditCustomers == 1
+                        ? tr('home_one_customer')
+                        : trf('home_n_customers', {'n': t.creditCustomers}),
+                    color: t.creditDue > 0 ? c.expense : c.income,
+                    onTap: () => context.push('/ledger'),
+                  ),
+                  _Tile(
+                    label: tr('home_group_open'),
+                    value: money(t.groupsToSettle / 100),
+                    note: t.groupPayments == 1
                         ? tr('home_one_payment')
-                        : trf('home_n_payments', {'n': t.billPayments}),
-                  }),
-                  color: t.billsToSettle > 0 ? c.warning : c.income,
-                  onTap: () => context.push('/tools/split'),
-                ),
-                _Tile(
-                  label: tr('home_cards_notes'),
-                  value: '${t.cards} · ${t.notes}',
-                  note: tr('home_cards_notes_saved'),
-                  color: c.accentStart,
-                  onTap: () => context.push('/saved-cards'),
-                ),
-              ],
+                        : trf('home_n_payments', {'n': t.groupPayments}),
+                    color: t.groupsToSettle > 0 ? c.warning : c.income,
+                    onTap: () => context.push('/groups'),
+                  ),
+                  _Tile(
+                    label: tr('home_split_open'),
+                    value: money(t.billsToSettle / 100),
+                    note: trf('home_bills_note', {
+                      'saved': t.billsSaved,
+                      'payments': t.billPayments == 1
+                          ? tr('home_one_payment')
+                          : trf('home_n_payments', {'n': t.billPayments}),
+                    }),
+                    color: t.billsToSettle > 0 ? c.warning : c.income,
+                    onTap: () => context.push('/tools/split'),
+                  ),
+                  _Tile(
+                    label: tr('home_cards_notes'),
+                    value: '${t.cards} · ${t.notes}',
+                    note: tr('home_cards_notes_saved'),
+                    color: c.accentStart,
+                    onTap: () => context.push('/saved-cards'),
+                  ),
+                ];
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final tile in tiles)
+                      SizedBox(width: width, child: tile),
+                  ],
+                );
+              },
             ),
         ],
       ),
@@ -231,12 +238,11 @@ class _Tile extends StatelessWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
           children: [
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c.muted,
                 fontSize: 12,
@@ -255,12 +261,7 @@ class _Tile extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              note,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.muted, fontSize: 11),
-            ),
+            Text(note, style: TextStyle(color: c.muted, fontSize: 11)),
           ],
         ),
       ),

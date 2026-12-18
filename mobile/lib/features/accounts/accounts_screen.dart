@@ -27,7 +27,7 @@ class AccountsScreen extends ConsumerWidget {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ledger_acc_title')),
+        title: MonovaPageTitle(tr('ledger_acc_title')),
         actions: [IconButton(tooltip: tr('nav_credit_cards'), icon: const Icon(Icons.credit_card_rounded), onPressed: () => context.push('/cards'))],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -199,7 +199,7 @@ class AccountDetailScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(account?.name ?? tr('ledger_acc_fab'))),
+      appBar: AppBar(title: MonovaPageTitle(account?.name ?? tr('ledger_acc_fab'))),
       body: history.when(
         loading: () => const LoadingBox(),
         error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(accountHistoryProvider(id))),
@@ -231,7 +231,7 @@ class AccountDetailScreen extends ConsumerWidget {
                   children: [
                     for (final m in page.items)
                       ListTile(
-                        title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(m.title),
                         subtitle: Text('${m.kind} · ${relativeDay(m.date)}', style: TextStyle(color: c.muted)),
                         trailing: AmountText(
                           moneySigned(m.amount),
@@ -258,7 +258,7 @@ class CardsScreen extends ConsumerWidget {
     final cards = ref.watch(cardsProvider);
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_credit_cards'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_credit_cards'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,

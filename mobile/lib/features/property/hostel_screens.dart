@@ -170,7 +170,7 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     final maintenance = rooms.where((r) => r.maintenance).length;
 
     return Scaffold(
-      appBar: AppBar(title: Text(property.name)),
+      appBar: AppBar(title: MonovaPageTitle(property.name)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
@@ -637,7 +637,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     final floors = {for (final x in mine) x.floor}.toList()..sort();
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('prop_complaints'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('prop_complaints'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _register(property),
         icon: const Icon(Icons.add_rounded),
@@ -767,8 +767,6 @@ class _ComplaintRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     x.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: c.ink, fontSize: 13),
                   ),
                 ],
@@ -1346,7 +1344,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         ? null
         : rated.fold<int>(0, (t, r) => t + r) / rated.length;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('prop_reviews_suggestions'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('prop_reviews_suggestions'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _record(property),
         icon: const Icon(Icons.add_rounded),

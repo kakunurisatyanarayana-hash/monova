@@ -226,7 +226,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('grp_complaint_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('grp_complaint_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
@@ -565,7 +565,7 @@ class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
     final c = context.monova;
     final d = _data;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('grp_complaint_status_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('grp_complaint_status_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [

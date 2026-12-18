@@ -125,7 +125,7 @@ class _VaultScreenState extends State<VaultScreen> {
     final shown = _shown;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ledger_vault_title')),
+        title: MonovaPageTitle(tr('ledger_vault_title')),
         actions: [
           // Icon-only so the long title keeps its room; the label stays as the tooltip.
           Padding(
@@ -293,9 +293,9 @@ class _EntryTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(entry.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 const SizedBox(height: 3),
-                Text(entry.preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 13)),
+                Text(entry.preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 13)),
               ],
             ),
           ),

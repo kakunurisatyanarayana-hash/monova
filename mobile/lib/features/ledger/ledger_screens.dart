@@ -183,7 +183,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ux_people')),
+        title: MonovaPageTitle(tr('ux_people')),
       ),
       body: !_loaded
           ? const LoadingBox()
@@ -908,7 +908,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     final account = _account;
     return Scaffold(
       appBar: AppBar(
-        title: Text(account?.name ?? tr('ledger_led_person_default')),
+        title: MonovaPageTitle(account?.name ?? tr('ledger_led_person_default')),
         actions: [
           if (account != null) ...[
             IconButton(

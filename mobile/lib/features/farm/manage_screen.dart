@@ -113,7 +113,7 @@ class _ManageScreenState extends State<ManageScreen> {
       length: 5,
       child: widget.embedded
           ? Column(children: [bar, Expanded(child: views)])
-          : Scaffold(appBar: AppBar(title: Text(tr('farm_manage_title')), bottom: bar), body: views),
+          : Scaffold(appBar: AppBar(title: MonovaPageTitle(tr('farm_manage_title')), bottom: bar), body: views),
     );
   }
 

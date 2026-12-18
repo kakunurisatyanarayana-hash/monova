@@ -59,7 +59,7 @@ class _ContactPickerSheetState extends State<ContactPickerSheet> {
                             _selected.remove(i);
                           }
                         }),
-                        title: Text(widget.contacts[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(widget.contacts[i].name),
                         subtitle: widget.contacts[i].phone.isEmpty
                             ? null
                             : Text(widget.contacts[i].phone, style: TextStyle(color: c.muted, fontSize: 12)),

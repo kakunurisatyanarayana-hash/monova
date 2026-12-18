@@ -306,32 +306,25 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                       ),
                       const SizedBox(height: 14),
                       _card(c, tr('farm_where'), [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _customer,
-                                textCapitalization: TextCapitalization.words,
-                                decoration: InputDecoration(labelText: tr('farm_sec_customer'), isDense: true),
-                                onChanged: (_) {
-                                  setState(() {});
-                                  _loadTeam();
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _field,
-                                textCapitalization: TextCapitalization.words,
-                                decoration: InputDecoration(labelText: tr('farm_sec_field'), isDense: true),
-                                onChanged: (_) {
-                                  setState(() {});
-                                  _loadTeam();
-                                },
-                              ),
-                            ),
-                          ],
+                        MonovaFieldPair(
+                          first: TextField(
+                            controller: _customer,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: InputDecoration(labelText: tr('farm_sec_customer'), isDense: true),
+                            onChanged: (_) {
+                              setState(() {});
+                              _loadTeam();
+                            },
+                          ),
+                          second: TextField(
+                            controller: _field,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: InputDecoration(labelText: tr('farm_sec_field'), isDense: true),
+                            onChanged: (_) {
+                              setState(() {});
+                              _loadTeam();
+                            },
+                          ),
                         ),
                         if (_customerSuggestions.isNotEmpty) _chips(_customerSuggestions, (s) {
                           _customer.text = s;
@@ -360,18 +353,17 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
                         ),
                       ]),
                       _card(c, tr('farm_sec_day'), [
-                        Row(
+                        Wrap(
+                          spacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             OutlinedButton.icon(
                               onPressed: _pickDay,
                               icon: const Icon(Icons.calendar_today_outlined, size: 16),
                               label: Text(_dayText(_day)),
                             ),
-                            const SizedBox(width: 10),
                             if (_lastDay != null)
-                              Expanded(
-                                child: Text(trf('farm_wages_copied', {'date': _dayText(_lastDay!)}), style: TextStyle(color: c.muted, fontSize: 12)),
-                              ),
+                              Text(trf('farm_wages_copied', {'date': _dayText(_lastDay!)}), style: TextStyle(color: c.muted, fontSize: 12)),
                           ],
                         ),
                       ]),
@@ -408,7 +400,6 @@ class _LabourEntryScreenState extends State<LabourEntryScreen> {
               Expanded(
                 child: Text(
                   w.headcount > 1 ? '${w.name} (${w.headcount})' : w.name,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink),
                 ),
               ),

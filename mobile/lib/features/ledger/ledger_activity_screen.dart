@@ -48,7 +48,7 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
           e,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_act_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_act_title'))),
       body: !_loaded
           ? const LoadingBox()
           : ListView(
@@ -57,7 +57,7 @@ class _LedgerActivityScreenState extends State<LedgerActivityScreen> {
                 TextField(
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    hintText: tr('ledger_act_search'),
+                    hintMaxLines: 4, hintText: tr('ledger_act_search'),
                     prefixIcon: Icon(Icons.search_rounded),
                   ),
                 ),

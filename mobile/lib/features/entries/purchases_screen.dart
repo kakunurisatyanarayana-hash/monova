@@ -123,7 +123,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final today = DateTime.now();
     final open = openWarranties(_items, today);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_purchases_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_purchases_title'))),
       floatingActionButton: _loaded && _error == null
           ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('nav_add')))
           : null,

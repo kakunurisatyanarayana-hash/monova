@@ -127,7 +127,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   Widget build(BuildContext context) {
     final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('prop_title_rooms'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('prop_title_rooms'))),
       // With no property yet, the empty state has its own add button; a floating one would cover its text.
       floatingActionButton: _loaded && _error == null && _book.properties.isNotEmpty
           ? FloatingActionButton.extended(
@@ -208,8 +208,6 @@ class _PropertyTile extends StatelessWidget {
                 Text(
                   '${property.category}${property.address.isEmpty ? '' : ' · ${property.address}'}',
                   style: TextStyle(color: c.muted, fontSize: 12),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -452,7 +450,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     final property = _book.propertyById(widget.id);
     if (_error != null || property == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('prop_property'))),
+        appBar: AppBar(title: MonovaPageTitle(tr('prop_property'))),
         body: EmptyState(
           icon: Icons.error_outline_rounded,
           title: _error != null
@@ -733,7 +731,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(property.name),
+          title: MonovaPageTitle(property.name),
           actions: [
             IconButton(
               tooltip: tr('prop_tip_hub'),
@@ -868,6 +866,7 @@ class _FilterBox<T> extends StatelessWidget {
     return SizedBox(
       width: 170,
       child: DropdownButtonFormField<T?>(
+        itemHeight: null,
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
@@ -876,7 +875,7 @@ class _FilterBox<T> extends StatelessWidget {
           for (final i in items)
             DropdownMenuItem<T?>(
               value: i,
-              child: Text(labelOf(i), overflow: TextOverflow.ellipsis),
+              child: Text(labelOf(i)),
             ),
         ],
         onChanged: onChanged,
@@ -1027,8 +1026,6 @@ class _RoomTile extends StatelessWidget {
                   Text(
                     names,
                     style: TextStyle(color: c.muted, fontSize: 12),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 if (openComplaints > 0)
                   Text(
@@ -2489,8 +2486,6 @@ class _PropertyFormState extends State<_PropertyForm> {
               Expanded(
                 child: Text(
                   trf('prop_found_on_map', {'addr': _foundAddress}),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               ),

@@ -235,18 +235,25 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
     final border = OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.border));
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
-        controller: _ctl(key),
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          labelText: optional ? trf('fin_optional_paren', {'label': label}) : label,
-          prefixIcon: Icon(icon, color: c.accentStart),
-          suffixText: '₹',
-          border: border,
-          enabledBorder: border,
-          isDense: true,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(optional ? trf('fin_optional_paren', {'label': label}) : label,
+            style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _ctl(key),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              prefixIcon: Icon(icon, color: c.accentStart),
+              suffixText: '₹',
+              border: border,
+              enabledBorder: border,
+              isDense: true,
+            ),
+          ),
+        ],
       ),
     );
   }

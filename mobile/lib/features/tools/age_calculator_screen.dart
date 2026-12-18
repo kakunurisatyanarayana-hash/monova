@@ -104,74 +104,61 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
                 onChanged: (d) => setState(() => _birth = d),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: CalcDateField(
-                      label: tr('fin_age_on'),
-                      value: _on,
-                      firstYear: 1900,
-                      onChanged: (d) => setState(
-                        () => _on = d ?? DateCalc.dayOnly(DateTime.now()),
-                      ),
-                    ),
+              MonovaFieldPair(
+                first: CalcDateField(
+                  label: tr('fin_age_on'),
+                  value: _on,
+                  firstYear: 1900,
+                  onChanged: (d) => setState(
+                    () => _on = d ?? DateCalc.dayOnly(DateTime.now()),
                   ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () =>
-                        setState(() => _on = DateCalc.dayOnly(DateTime.now())),
-                    child: Text(tr('fin_age_today')),
-                  ),
-                ],
+                ),
+                second: TextButton(
+                  onPressed: () =>
+                      setState(() => _on = DateCalc.dayOnly(DateTime.now())),
+                  child: Text(tr('fin_age_today')),
+                ),
               ),
             ],
           ),
         ),
         CalcCard(
           title: tr('fin_age_birth_time'),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime:
-                          _birthTime ?? const TimeOfDay(hour: 12, minute: 0),
-                    );
-                    if (picked != null) setState(() => _birthTime = picked);
-                  },
-                  icon: const Icon(Icons.schedule_rounded, size: 18),
-                  label: Text(
-                    _birthTime == null
-                        ? tr('fin_age_set_time')
-                        : _birthTime!.format(context),
-                  ),
-                ),
+          child: MonovaFieldPair(
+            first: OutlinedButton.icon(
+              onPressed: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime:
+                      _birthTime ?? const TimeOfDay(hour: 12, minute: 0),
+                );
+                if (picked != null) setState(() => _birthTime = picked);
+              },
+              icon: const Icon(Icons.schedule_rounded, size: 18),
+              label: Text(
+                _birthTime == null
+                    ? tr('fin_age_set_time')
+                    : _birthTime!.format(context),
               ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 110,
-                child: TextFormField(
-                  key: const ValueKey('utc-offset'),
-                  initialValue: _utcOffset.toString(),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: tr('fin_age_utc'),
-                    helperText: tr('fin_age_utc_help'),
-                    isDense: true,
-                  ),
-                  onChanged: (v) {
-                    final parsed = double.tryParse(v.trim());
-                    if (parsed != null && parsed >= -12 && parsed <= 14)
-                      setState(() => _utcOffset = parsed);
-                  },
-                ),
+            ),
+            second: TextFormField(
+              key: const ValueKey('utc-offset'),
+              initialValue: _utcOffset.toString(),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
               ),
-            ],
+              decoration: InputDecoration(
+                label: MonovaFieldLabel(tr('fin_age_utc')),
+                helperText: tr('fin_age_utc_help'),
+                isDense: true,
+              ),
+              onChanged: (v) {
+                final parsed = double.tryParse(v.trim());
+                if (parsed != null && parsed >= -12 && parsed <= 14)
+                  setState(() => _utcOffset = parsed);
+              },
+            ),
           ),
         ),
         if (_birth == null)

@@ -33,7 +33,7 @@ class CalcPage extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+        title: MonovaPageTitle(title, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
         actions: actions,
       ),
       bottomNavigationBar: bottom == null
@@ -122,7 +122,7 @@ class CalcDateField extends StatelessWidget {
       },
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: label,
+          label: MonovaFieldLabel(label),
           isDense: true,
           suffixIcon: clearable && value != null
               ? IconButton(icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => onChanged(null))
@@ -147,9 +147,10 @@ class CalcSwitch<T> extends StatelessWidget {
     final c = context.monova;
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.base, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.border)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      decoration: BoxDecoration(color: c.base, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.border)),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        runSpacing: 4,
         children: [
           for (final o in options)
             GestureDetector(

@@ -98,7 +98,7 @@ class _HealthResultScreenState extends State<HealthResultScreen> {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(title: Text(tr('health_result_title'))),
+        appBar: AppBar(title: MonovaPageTitle(tr('health_result_title'))),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

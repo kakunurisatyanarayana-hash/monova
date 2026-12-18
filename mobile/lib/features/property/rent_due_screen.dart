@@ -60,7 +60,7 @@ class _RentDueScreenState extends State<RentDueScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('prop_rent_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('prop_rent_title'))),
       body: !_loaded
           ? const LoadingBox()
           : ListView(

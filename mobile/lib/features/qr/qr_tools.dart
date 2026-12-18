@@ -46,7 +46,7 @@ class QrHubScreen extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_svc_sec_qr'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_svc_sec_qr'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -123,11 +123,11 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
       if (_parking.text.trim().isNotEmpty) trf('grp_qr_parking_line', {'text': _parking.text.trim()}),
     ].join('\n');
     return Scaffold(
-      appBar: AppBar(title: Text(tr('grp_qr_location_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('grp_qr_location_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('grp_qr_place_name')), onChanged: (_) => setState(() {})),
+          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(label: MonovaFieldLabel(tr('grp_qr_place_name'))), onChanged: (_) => setState(() {})),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _pick,
@@ -290,13 +290,15 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
       _ => '',
     };
     return Scaffold(
-      appBar: AppBar(title: Text(tr('grp_qr_make_a_code'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('grp_qr_make_a_code'))),
       body: ListView(
         // Extra top space so the floating label of the first field is not touching the app bar.
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
           DropdownButtonFormField<String>(
             initialValue: _kind,
+          itemHeight: null,
+          isExpanded: true,
             decoration: InputDecoration(labelText: tr('grp_qr_what_for')),
             items: [for (final k in _kinds) DropdownMenuItem(value: k, child: Text(_kindLabel(k)))],
             onChanged: (v) => setState(() {

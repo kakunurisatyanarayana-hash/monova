@@ -117,14 +117,14 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ledger_card_title')),
+        title: MonovaPageTitle(tr('ledger_card_title')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
+            child: IconButton.filled(
+              tooltip: tr('ledger_acc_add_card'),
               onPressed: _loaded && _loadError == null ? _add : null,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(tr('ledger_acc_add_card')),
+              icon: const Icon(Icons.add_rounded),
             ),
           ),
         ],
@@ -245,8 +245,6 @@ class _CardTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${card.title} · ${card.network}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                 ),

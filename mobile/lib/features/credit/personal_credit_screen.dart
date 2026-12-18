@@ -100,7 +100,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
         if (a.iOwe) a,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_pc_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_pc_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(
               onPressed: _add,

@@ -56,7 +56,7 @@ class LiveMarketScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(tr('grp_market_title')),
+          title: MonovaPageTitle(tr('grp_market_title')),
           bottom: TabBar(
             tabs: [
               Tab(text: tr('grp_market_tab_metals')),
@@ -495,7 +495,7 @@ class _RateCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 11, height: 1.35)),
+              Text(subtitle, style: TextStyle(color: c.muted, fontSize: 11, height: 1.35)),
             ],
           ),
         ),

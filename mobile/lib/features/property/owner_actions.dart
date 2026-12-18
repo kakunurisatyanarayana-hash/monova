@@ -68,8 +68,6 @@ class PropertyLocationRow extends StatelessWidget {
         Expanded(
           child: Text(
             address,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: c.muted, fontSize: 12),
           ),
         ),

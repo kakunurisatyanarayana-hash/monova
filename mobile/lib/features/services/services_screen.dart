@@ -363,7 +363,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final sections = _matching;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ledger_svc_title')),
+        title: MonovaPageTitle(tr('ledger_svc_title')),
         // Search stays at the top of the screen, always visible while the list scrolls.
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(68),

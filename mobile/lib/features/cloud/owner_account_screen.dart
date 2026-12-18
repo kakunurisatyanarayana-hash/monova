@@ -91,7 +91,7 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
     final user = OwnerAccount.user;
     final reason = CloudSync.blockedReason();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('cloud_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('cloud_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [

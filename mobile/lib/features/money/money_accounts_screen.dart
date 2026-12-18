@@ -159,7 +159,7 @@ class _MoneyAccountsScreenState extends State<MoneyAccountsScreen> {
     final c = context.monova;
     final list = _accounts;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('shell_accounts_balances'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('shell_accounts_balances'))),
       body: list == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(

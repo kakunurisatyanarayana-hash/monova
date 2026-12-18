@@ -193,6 +193,10 @@ class MonovaTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        hintMaxLines: 2,
+        errorMaxLines: 4,
+        helperMaxLines: 4,
         filled: true,
         fillColor: c.base,
         isDense: false,

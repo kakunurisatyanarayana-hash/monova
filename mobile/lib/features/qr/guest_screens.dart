@@ -97,7 +97,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
     final guests = [for (final g in _all) if (g.eventId == widget.eventId) g];
     final s = attendanceFor(_all, widget.eventId);
     return Scaffold(
-      appBar: AppBar(title: Text(_title ?? tr('grp_guest_list_title'))),
+      appBar: AppBar(title: MonovaPageTitle(_title ?? tr('grp_guest_list_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/qr/scan/${widget.eventId}'),
@@ -421,7 +421,7 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget build(BuildContext context) {
     final checking = widget.eventId != null;
     return Scaffold(
-      appBar: AppBar(title: Text(checking ? tr('grp_guest_checkin') : tr('grp_qr_scan_title'))),
+      appBar: AppBar(title: MonovaPageTitle(checking ? tr('grp_guest_checkin') : tr('grp_qr_scan_title'))),
       body: Column(
         children: [
           Expanded(

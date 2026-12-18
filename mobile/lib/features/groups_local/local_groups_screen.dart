@@ -63,7 +63,7 @@ class _LocalGroupsScreenState extends State<LocalGroupsScreen> {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('nav_groups')),
+        title: MonovaPageTitle(tr('nav_groups')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -502,7 +502,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     final group = _group;
     return Scaffold(
       appBar: AppBar(
-        title: Text(group?.name ?? tr('grp_group')),
+        title: MonovaPageTitle(group?.name ?? tr('grp_group')),
         actions: [
           if (group != null)
             IconButton(tooltip: tr('grp_local_share_balances'), icon: const Icon(Icons.share_rounded), onPressed: _shareGroup),

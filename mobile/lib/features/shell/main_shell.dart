@@ -697,6 +697,9 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     final title = page?.label ?? tr('nav_home');
+    final compact = MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(1150);
+    final trail = page == null ? 'MONOVA' : 'MONOVA / ${page!.section} / $title';
     return Container(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -713,31 +716,10 @@ class _TopBar extends StatelessWidget {
             onPressed: () => context.go('/home'),
           ),
           const SizedBox(width: 4),
-          // The page's own header shows the title; the bar keeps the breadcrumb only, so the name is not repeated.
           Expanded(
-            child: Row(
-              children: [
-                // The section gives way first, so the page name at the end stays visible.
-                Flexible(
-                  flex: 1,
-                  child: Text(
-                    page == null ? 'MONOVA' : 'MONOVA / ${page!.section}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: c.muted, fontSize: 13),
-                  ),
-                ),
-                if (page != null)
-                  Flexible(
-                    flex: 2,
-                    child: Text(
-                      ' / $title',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.muted, fontSize: 13),
-                    ),
-                  ),
-              ],
+            child: MonovaPageTitle(
+              compact ? title : trail,
+              style: TextStyle(color: c.muted, fontSize: 13),
             ),
           ),
           // Language and theme are one tap away on every page, like a web app's header controls.
@@ -757,15 +739,22 @@ class _TopBar extends StatelessWidget {
             onPressed: () => showVoiceSheet(context),
           ),
           const SizedBox(width: 4),
-          const LanguageMenuButton(),
+          LanguageMenuButton(compact: compact),
           const SizedBox(width: 8),
-          const ThemeMenuButton(),
+          ThemeMenuButton(compact: compact),
           const SizedBox(width: 12),
-          FilledButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(tr('add_entry')),
-          ),
+          if (compact)
+            IconButton.filled(
+              onPressed: onAdd,
+              tooltip: tr('add_entry'),
+              icon: const Icon(Icons.add_rounded),
+            )
+          else
+            FilledButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(tr('add_entry')),
+            ),
         ],
       ),
     );
@@ -819,18 +808,24 @@ class _NavItem extends StatelessWidget {
                 child: Tooltip(
                   message: label,
                   excludeFromSemantics: true,
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: color,
-                      height: 1.2,
-                      fontSize: 11,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
+                  child: LayoutBuilder(builder: (context, bounds) {
+                    return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: bounds.maxWidth),
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: color,
+                            height: 1.2,
+                            fontSize: 11,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
             ],

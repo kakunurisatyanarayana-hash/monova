@@ -177,7 +177,7 @@ class _SettleScreenState extends State<SettleScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('farm_settle_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('farm_settle_title'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : withJobs.isEmpty

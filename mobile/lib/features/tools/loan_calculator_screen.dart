@@ -344,14 +344,15 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
                 ),
               ),
             ),
-            Text(
+            Flexible(child: Text(
               value,
+              textAlign: TextAlign.end,
               style: TextStyle(
                 color: c.ink,
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
               ),
-            ),
+            )),
           ],
         ),
         SliderTheme(
@@ -593,7 +594,6 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
                         Expanded(
                           child: Text(
                             row.product.name,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: c.ink,
                               fontSize: 13,

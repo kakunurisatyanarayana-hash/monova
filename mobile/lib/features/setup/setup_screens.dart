@@ -149,20 +149,20 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 onChanged: (_) => setState(() {}),
                 autofocus: !widget.editing,
                 textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: tr('setup_your_name'), prefixIcon: const Icon(Icons.person_outline_rounded)),
+                decoration: InputDecoration(label: MonovaFieldLabel(tr('setup_your_name')), prefixIcon: const Icon(Icons.person_outline_rounded)),
               ),
               const SizedBox(height: 12),
               TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
                 controller: _phone,
                 keyboardType: TextInputType.phone, inputFormatters: phoneFormatters,
-                decoration: InputDecoration(labelText: tr('setup_phone_optional'), prefixIcon: const Icon(Icons.phone_outlined)),
+                decoration: InputDecoration(label: MonovaFieldLabel(tr('setup_phone_optional')), prefixIcon: const Icon(Icons.phone_outlined)),
               ),
               const SizedBox(height: 12),
               TextField(onChanged: (_) => _clearError(), textInputAction: TextInputAction.next, 
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
-                decoration: InputDecoration(labelText: tr('setup_email_optional'), prefixIcon: const Icon(Icons.mail_outline_rounded)),
+                decoration: InputDecoration(label: MonovaFieldLabel(tr('setup_email_optional')), prefixIcon: const Icon(Icons.mail_outline_rounded)),
               ),
               FormErrorLine(_error, gap: 10),
               const SizedBox(height: 16),
@@ -181,7 +181,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       ],
     );
     if (widget.editing) {
-      return Scaffold(appBar: AppBar(title: Text(tr('setup_your_profile'))), body: body);
+      return Scaffold(appBar: AppBar(title: MonovaPageTitle(tr('setup_your_profile'))), body: body);
     }
     return Scaffold(
       body: SafeArea(

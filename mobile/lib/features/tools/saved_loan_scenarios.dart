@@ -81,9 +81,11 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(child: Text(tr('fin_lc_saved_scenarios'), style: Theme.of(context).textTheme.titleMedium)),
+            Text(tr('fin_lc_saved_scenarios'), style: Theme.of(context).textTheme.titleMedium),
             TextButton.icon(
               onPressed: _store == null ? null : _save,
               icon: const Icon(Icons.bookmark_add_rounded),
@@ -101,7 +103,7 @@ class _SavedLoanScenariosState extends State<SavedLoanScenarios> {
                 for (var i = 0; i < _items.length; i++)
                   ListTile(
                     onTap: () => widget.onLoad(_items[i]),
-                    title: Text('${_items[i]['name'] ?? tr('fin_lc_scenario')}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text('${_items[i]['name'] ?? tr('fin_lc_scenario')}'),
                     subtitle: Text(
                       trf('fin_lc_loan_rate_months', {
                         'amount': money(double.tryParse('${_items[i]['amount']}'.replaceAll(',', '')) ?? 0),

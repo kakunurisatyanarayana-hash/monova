@@ -45,8 +45,8 @@ class CardVisual extends StatelessWidget {
       letterSpacing: 0.5,
     );
 
-    return AspectRatio(
-      aspectRatio: 1.586,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
       child: Container(
         padding: EdgeInsets.all(small ? 14 : 18),
         decoration: BoxDecoration(
@@ -74,15 +74,14 @@ class CardVisual extends StatelessWidget {
                     Expanded(
                       child: Text(
                         card.bank.isEmpty ? tr('ledger_card_bank') : card.bank,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.white, fontSize: small ? 13 : 15, fontWeight: FontWeight.w800),
                       ),
                     ),
-                    Text(card.network.toUpperCase(), style: TextStyle(color: Colors.white, fontSize: small ? 11 : 13, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(card.network.toUpperCase(), style: TextStyle(color: Colors.white, fontSize: small ? 11 : 13, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
                   ],
                 ),
-                const Spacer(),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Container(
@@ -96,7 +95,7 @@ class CardVisual extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('•••• •••• •••• ${card.last4}', style: TextStyle(color: Colors.white, fontSize: numberSize, fontWeight: FontWeight.w600, letterSpacing: 2)),
+                FittedBox(fit: BoxFit.scaleDown, child: Text('•••• •••• •••• ${card.last4}', style: TextStyle(color: Colors.white, fontSize: numberSize, fontWeight: FontWeight.w600, letterSpacing: 2))),
                 const SizedBox(height: 10),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -106,17 +105,18 @@ class CardVisual extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(tr('ledger_card_holder'), style: labelStyle),
-                          Text(card.holder.isEmpty ? '-' : card.holder.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: valueStyle),
+                          Text(card.holder.isEmpty ? '-' : card.holder.toUpperCase(), style: valueStyle),
                         ],
                       ),
                     ),
-                    Column(
+                    const SizedBox(width: 8),
+                    Flexible(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(tr('ledger_card_valid'), style: labelStyle),
                         Text(card.expiryLabel, style: valueStyle),
                       ],
-                    ),
+                    )),
                   ],
                 ),
               ],

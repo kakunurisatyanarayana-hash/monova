@@ -297,7 +297,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
         .toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('ledger_ent_title')),
+        title: MonovaPageTitle(tr('ledger_ent_title')),
         actions: [
           IconButton(
             tooltip: tr('ledger_ent_monthly_review'),
@@ -624,6 +624,8 @@ class _EntryFormState extends State<_EntryForm> {
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           key: ValueKey('cat-$_income'),
+          itemHeight: null,
+          isExpanded: true,
           initialValue: categories.contains(_category)
               ? _category
               : categories.first,

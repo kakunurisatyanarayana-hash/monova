@@ -44,7 +44,7 @@ class _MoneyHubScreenState extends State<MoneyHubScreen> {
     final now = DateTime.now();
     final s = _summary;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_money'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_money'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

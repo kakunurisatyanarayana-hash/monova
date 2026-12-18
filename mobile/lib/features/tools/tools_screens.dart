@@ -32,7 +32,7 @@ class ToolsScreen extends ConsumerWidget {
     final c = context.monova;
     final signedIn = ref.watch(sessionProvider).isSignedIn;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('section_tools'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('section_tools'))),
       body: TwoColumnList(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -337,7 +337,7 @@ class RequiresAccount extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(sessionProvider).isSignedIn) return child;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: MonovaPageTitle(title)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -789,7 +789,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                         isExpanded: true,
                         menuMaxHeight: 260,
                         decoration: InputDecoration(
-                          labelText: tr('fin_tools_add_to_group'),
+                          label: MonovaFieldLabel(tr('fin_tools_add_to_group')),
                           helperText: tr('fin_tools_load_group'),
                           isDense: true,
                         ),
@@ -855,6 +855,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
                           labelText: tr('fin_tools_what_for'),
+                          hintMaxLines: 4,
                           hintText: tr('fin_tools_what_for_hint'),
                           isDense: true,
                         ),
@@ -1193,10 +1194,9 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
   }
 
   /// One person: include checkbox, name (takes the free width), the share or the entered value, and remove.
-  Widget _personRow(MonovaColors c, int i) => SizedBox(
-    height: 60,
-    child: Row(
-      children: [
+  Widget _personRow(MonovaColors c, int i) => LayoutBuilder(builder: (context, box) {
+    final compact = box.maxWidth < MediaQuery.textScalerOf(context).scale(340);
+    final identity = Row(children: [
         Checkbox(
           value: _included[i],
           visualDensity: VisualDensity.compact,
@@ -1207,16 +1207,17 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
             controller: _names[i],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              hintText: tr('fin_tools_name_optional'),
+              hintMaxLines: 4, hintText: tr('fin_tools_name_optional'),
               isDense: true,
               border: InputBorder.none,
             ),
             onChanged: (_) => setState(() {}),
           ),
         ),
-        const SizedBox(width: 8),
+    ]);
+    final share = Row(mainAxisAlignment: MainAxisAlignment.end, children: [
         SizedBox(
-          width: 96,
+          width: compact ? box.maxWidth - 48 : 110,
           // In equal mode each included person's share is shown on their row, so nobody has to work it out.
           child: _mode == 'equal'
               ? Text(
@@ -1251,9 +1252,14 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
           icon: const Icon(Icons.person_remove_alt_1_rounded, size: 20),
           onPressed: _names.length > 2 ? () => _removePerson(i) : null,
         ),
-      ],
-    ),
-  );
+    ]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: compact
+          ? Column(children: [identity, share])
+          : Row(children: [Expanded(child: identity), const SizedBox(width: 8), share]),
+    );
+  });
 
   Widget _savedBillCard(MonovaColors c, SavedBill bill) => CalcCard(
     padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),

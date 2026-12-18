@@ -997,7 +997,6 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                 ),
                 child: Text(
                   '${amantaLabel(h.amantaName)} · ${paksha(h.paksha == 'Shukla')}',
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w700,
@@ -1167,7 +1166,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
           // Room for a long note or a short story. The limit keeps one note within the sync size cap.
           maxLength: 20000,
           decoration: InputDecoration(
-            hintText: tr('cal_note_hint'),
+            hintMaxLines: 4, hintText: tr('cal_note_hint'),
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
@@ -1403,8 +1402,8 @@ class _TraditionChipState extends State<_TraditionChip> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
-          height: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
+          constraints: const BoxConstraints(minHeight: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(14),
@@ -1424,7 +1423,7 @@ class _TraditionChipState extends State<_TraditionChip> {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
+              Flexible(child: Text(
                 widget.label,
                 style: TextStyle(
                   fontSize: 11,
@@ -1433,7 +1432,7 @@ class _TraditionChipState extends State<_TraditionChip> {
                       ? widget.ink
                       : widget.muted.withValues(alpha: 0.6),
                 ),
-              ),
+              )),
             ],
           ),
         ),

@@ -225,7 +225,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
         if (r.done) r,
     ]..sort((a, b) => b.dueAt.compareTo(a.dueAt));
     return Scaffold(
-      appBar: AppBar(title: Text(tr('reminders_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('reminders_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(
               onPressed: _add,

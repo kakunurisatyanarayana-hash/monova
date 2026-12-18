@@ -295,7 +295,7 @@ class _LotScreenState extends State<LotScreen> {
     if (lot == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final weighed = lot.bagWeights.where((w) => w != null).length;
     return Scaffold(
-      appBar: AppBar(title: Text(trf('farm_lot_bar', {'n': lot.lotNumber, 'date': _day(lot.lotDate)}))),
+      appBar: AppBar(title: MonovaPageTitle(trf('farm_lot_bar', {'n': lot.lotNumber, 'date': _day(lot.lotDate)}))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [

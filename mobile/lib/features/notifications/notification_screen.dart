@@ -65,7 +65,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     final unread = unreadCount(_all, now);
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('nt_title')),
+        title: MonovaPageTitle(tr('nt_title')),
         actions: [
           if (unread > 0)
             TextButton(

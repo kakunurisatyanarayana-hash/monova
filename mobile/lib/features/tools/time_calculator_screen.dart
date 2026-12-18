@@ -326,7 +326,7 @@ class _ZoneCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label, style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                    Text(zoneLabel(zone), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                    Text(zoneLabel(zone), style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),

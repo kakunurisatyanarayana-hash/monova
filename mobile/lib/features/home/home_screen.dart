@@ -594,7 +594,7 @@ class _UpcomingRow extends StatelessWidget {
         incoming ? Icons.south_west_rounded : Icons.north_east_rounded,
         color: incoming ? c.income : c.warning,
       ),
-      title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(item.title),
       subtitle: Text(
         '${item.kind} · ${relativeDay(item.dueOn)}',
         style: TextStyle(color: c.muted),
@@ -631,7 +631,7 @@ class _RecentRow extends StatelessWidget {
           size: 18,
         ),
       ),
-      title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(item.title),
       subtitle: Text(
         '${item.categoryName ?? item.type} · ${relativeDay(item.date)}',
         style: TextStyle(color: c.muted),

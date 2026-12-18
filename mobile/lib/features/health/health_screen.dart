@@ -156,7 +156,7 @@ class _HealthScreenState extends State<HealthScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.editing == null ? tr('health_title') : tr('health_title_edit'))),
+      appBar: AppBar(title: MonovaPageTitle(widget.editing == null ? tr('health_title') : tr('health_title_edit'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

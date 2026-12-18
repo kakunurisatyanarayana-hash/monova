@@ -33,7 +33,7 @@ class _LendingScreenState extends ConsumerState<LendingScreen> with SingleTicker
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('fin_lend_title')),
+        title: MonovaPageTitle(tr('fin_lend_title')),
         bottom: TabBar(
           controller: _tabs,
           tabs: [Tab(text: tr('fin_i_owe')), Tab(text: tr('fin_owed_to_me'))],
@@ -465,7 +465,7 @@ class LoansScreen extends ConsumerWidget {
     final loans = ref.watch(loansProvider);
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_loans'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_loans'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,

@@ -159,7 +159,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
     final c = context.monova;
     final start = widget.initial ?? _indiaCentre;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('prop_map_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('prop_map_title'))),
       body: Stack(
         children: [
           FlutterMap(
@@ -229,9 +229,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                               leading: const Icon(Icons.place_rounded),
                               title: Text(
                                 p.displayName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                                ),
                               onTap: () => _showPlace(p),
                             ),
                         ],

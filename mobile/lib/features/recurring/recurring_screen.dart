@@ -23,7 +23,7 @@ class RecurringScreen extends ConsumerWidget {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('nav_recurring')),
+        title: MonovaPageTitle(tr('nav_recurring')),
         actions: [
           TextButton(
             onPressed: () async {

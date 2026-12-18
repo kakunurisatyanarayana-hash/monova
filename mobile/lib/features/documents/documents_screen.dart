@@ -14,7 +14,7 @@ class DocumentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('doc_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('doc_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

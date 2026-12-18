@@ -130,24 +130,23 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _term,
-                      keyboardType: TextInputType.number,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: c.ink,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: tr('fin_rent_length'),
-                        isDense: true,
-                      ),
-                      onChanged: (_) => setState(() {}),
+                  TextField(
+                    controller: _term,
+                    keyboardType: TextInputType.number,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
                     ),
+                    decoration: InputDecoration(
+                      labelText: tr('fin_rent_length'),
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(height: 8),
                   CalcSwitch<TermUnit>(
                     value: _unit,
                     options: [
@@ -173,7 +172,7 @@ class _RentCalculatorScreenState extends State<RentCalculatorScreen> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: tr('fin_rent_deposit_opt'),
+                  label: MonovaFieldLabel(tr('fin_rent_deposit_opt')),
                   prefixText: '₹ ',
                   isDense: true,
                 ),

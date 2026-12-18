@@ -76,7 +76,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('grp_qr_wedding_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('grp_qr_wedding_title'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(onPressed: _new, icon: const Icon(Icons.add_rounded), label: Text(tr('grp_invite_new')))
           : null,
@@ -225,7 +225,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     if (!_loaded) return const Scaffold(body: LoadingBox());
     if (inv == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('grp_invite_title'))),
+        appBar: AppBar(title: MonovaPageTitle(tr('grp_invite_title'))),
         body: EmptyState(icon: Icons.error_outline_rounded, title: tr('grp_invite_not_found'), message: tr('grp_may_be_deleted')),
       );
     }
@@ -233,7 +233,7 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
     final problem = payloadProblem(invitationReadableText(inv));
     return Scaffold(
       appBar: AppBar(
-        title: Text('${inv.bride} & ${inv.groom}'),
+        title: MonovaPageTitle('${inv.bride} & ${inv.groom}'),
         actions: [
           IconButton(tooltip: tr('grp_edit'), icon: const Icon(Icons.edit_outlined), onPressed: _edit),
           IconButton(tooltip: tr('common_delete'), icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _delete),

@@ -151,7 +151,7 @@ class _PlansScreenState extends State<PlansScreen> {
     final c = context.monova;
     final now = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_plans_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_plans_title'))),
       body: !_loaded
           ? const LoadingBox()
           : ListView(
@@ -282,9 +282,11 @@ class _Section extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(child: SectionTitle(title)),
+            SectionTitle(title),
             TextButton.icon(onPressed: onAction, icon: const Icon(Icons.add_rounded, size: 18), label: Text(actionLabel)),
           ],
         ),

@@ -1,3 +1,4 @@
+import '../../core/ui/page_title.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/i18n.dart';
@@ -20,7 +21,7 @@ class FarmHomeScreen extends StatelessWidget {
       initialIndex: initialIndex,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(tr('farm_title')),
+          title: MonovaPageTitle(tr('farm_title')),
           bottom: TabBar(tabs: [Tab(text: tr('farm_tab_harvest')), Tab(text: tr('farm_tab_labour')), Tab(text: tr('farm_tab_records'))]),
         ),
         body: const TabBarView(

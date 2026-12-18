@@ -90,7 +90,7 @@ class _SipScreenState extends State<SipScreen> {
     final value = _plans.fold<int>(0, (s, p) => s + (p.currentValueCents ?? 0));
     final dueThisMonth = _plans.fold<int>(0, (s, p) => s + (sipStateFor(p, now) == SipState.paid ? 0 : p.monthlyCents));
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_svc_sip'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_svc_sip'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('ledger_sip_add_btn')))
           : null,

@@ -35,7 +35,7 @@ class SettingsScreen extends ConsumerWidget {
     final pinOn = ref.watch(appLockProvider).status != LockStatus.disabled;
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_settings'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_settings'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

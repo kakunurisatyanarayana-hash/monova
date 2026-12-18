@@ -85,7 +85,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final c = context.monova;
     final r = _report;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('money_report'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('money_report'))),
       body: r == null
           ? const LoadingBox()
           : ListView(

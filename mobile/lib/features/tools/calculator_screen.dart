@@ -206,7 +206,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('fin_calc_title')),
+        title: MonovaPageTitle(tr('fin_calc_title')),
         actions: [
           IconButton(
             tooltip: tr('fin_calc_history'),

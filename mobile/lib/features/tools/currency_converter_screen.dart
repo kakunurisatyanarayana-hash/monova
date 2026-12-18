@@ -312,7 +312,7 @@ class _CodeCard extends StatelessWidget {
               Text(label, style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text(code, style: TextStyle(color: c.ink, fontSize: 22, fontWeight: FontWeight.w800)),
-              Text(currencyName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+              Text(currencyName(code), style: TextStyle(color: c.muted, fontSize: 12)),
             ],
           ),
         ),
@@ -350,7 +350,7 @@ class _RateRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 48, child: Text(code, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800))),
-            Expanded(child: Text(name, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted))),
+            Expanded(child: Text(name, style: TextStyle(color: c.muted))),
             if (typed)
               Container(
                 margin: const EdgeInsets.only(right: 8),

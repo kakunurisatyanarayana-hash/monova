@@ -242,7 +242,7 @@ class _TeamScreenState extends State<TeamScreen> {
     final notOnTeam = _people.where((p) => !onTeam.contains(p.id) && !_members.any((m) => m.worker.name.toLowerCase() == p.name.toLowerCase())).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('farm_team_wages_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('farm_team_wages_title'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -391,7 +391,7 @@ class _TeamScreenState extends State<TeamScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(m.worker.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
+            child: Text(m.worker.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.ink)),
           ),
           IconButton.outlined(visualDensity: VisualDensity.compact, onPressed: m.heads > 1 ? () => setState(() => m.heads--) : null, icon: const Icon(Icons.remove, size: 16)),
           SizedBox(width: 26, child: Text('${m.heads}', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.ink))),

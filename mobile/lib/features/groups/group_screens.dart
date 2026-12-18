@@ -21,7 +21,7 @@ class GroupsScreen extends ConsumerWidget {
     final c = context.monova;
     if (!ref.watch(sessionProvider).isSignedIn) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('nav_groups'))),
+        appBar: AppBar(title: MonovaPageTitle(tr('nav_groups'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
@@ -48,7 +48,7 @@ class GroupsScreen extends ConsumerWidget {
     }
     final groups = ref.watch(groupsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_groups'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_groups'))),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
@@ -206,7 +206,7 @@ class GroupDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(detail.maybeWhen(data: (d) => '${d.emoji ?? ''} ${d.name}'.trim(), orElse: () => tr('grp_group'))),
+        title: MonovaPageTitle(detail.maybeWhen(data: (d) => '${d.emoji ?? ''} ${d.name}'.trim(), orElse: () => tr('grp_group'))),
         actions: [
           IconButton(
             tooltip: tr('grp_add_person'),
@@ -324,7 +324,7 @@ class GroupDetailScreen extends ConsumerWidget {
                                 await runAction(context, () => ref.read(repositoryProvider).deleteGroupExpense(id, e.id), success: tr('grp_deleted'));
                                 refreshAll();
                               },
-                              title: Text(e.description, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              title: Text(e.description),
                               subtitle: Text(trf('grp_paid_by_when', {'names': e.payerNames.join(', '), 'when': relativeDay(e.occurredOn)}), style: TextStyle(color: c.muted)),
                               trailing: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,

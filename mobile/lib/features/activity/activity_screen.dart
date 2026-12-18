@@ -138,7 +138,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final days = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_activity'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_activity'))),
       body: RefreshIndicator(
         onRefresh: () => _loadNext(reset: true),
         child: ListView(

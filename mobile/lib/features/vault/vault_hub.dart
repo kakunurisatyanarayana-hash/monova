@@ -42,7 +42,7 @@ class VaultHubScreen extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_vault_hub_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_vault_hub_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/credit_ledger.dart';
+import '../../core/theme.dart';
 import '../../core/entry_store.dart';
 import '../../core/vault_store.dart';
 import '../../core/voice/app_screens.dart';
@@ -80,7 +81,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Search on this device')),
+    appBar: AppBar(title: const MonovaPageTitle('Search on this device')),
     body: Column(
       children: [
         Padding(

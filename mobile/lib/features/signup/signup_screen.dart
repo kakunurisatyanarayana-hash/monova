@@ -124,7 +124,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('signup_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('signup_title'))),
       body: !testBackendEnabled
           ? EmptyState(
               icon: Icons.person_add_alt_1_rounded,

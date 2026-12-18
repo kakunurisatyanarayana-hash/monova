@@ -68,9 +68,11 @@ class _BillBalanceCardState extends State<BillBalanceCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(child: Text(tr('fin_bill_split_balances'), style: Theme.of(context).textTheme.titleMedium)),
+              Text(tr('fin_bill_split_balances'), style: Theme.of(context).textTheme.titleMedium),
               TextButton(onPressed: () => context.push('/tools/split'), child: Text(tr('fin_tools_split_t'))),
             ],
           ),

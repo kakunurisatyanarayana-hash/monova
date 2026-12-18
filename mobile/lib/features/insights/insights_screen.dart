@@ -29,7 +29,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final history = ref.watch(netWorthHistoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('nav_insights'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('nav_insights'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(monthlyReportProvider(_period));

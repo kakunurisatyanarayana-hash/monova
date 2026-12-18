@@ -476,7 +476,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     return Scaffold(
-      appBar: AppBar(title: Text('${_fieldName.isEmpty ? tr('farm_labour_day') : _fieldName} · ${_dayText(_date)}')),
+      appBar: AppBar(title: MonovaPageTitle('${_fieldName.isEmpty ? tr('farm_labour_day') : _fieldName} · ${_dayText(_date)}')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -534,7 +534,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
+                  child: Text(e.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink)),
                 ),
                 SegmentedButton<bool>(
                   showSelectedIcon: false,

@@ -7,7 +7,56 @@ import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/features/ledger/ledger_screens.dart';
 
+import 'package:monova_app/core/card_store.dart';
+import 'package:monova_app/core/calc_ui.dart';
+import 'package:monova_app/features/cards/card_visual.dart';
+
 void main() {
+  testWidgets('long cardholder names and calculator modes fit at large text', (
+    tester,
+  ) async {
+    const holder = 'SRI VENKATA SATYANARAYANA KUMAR';
+    const mode = 'పన్నుతో సహా మొత్తం';
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.dark),
+        home: Scaffold(
+          body: SizedBox(
+            width: 280,
+            child: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+              child: ListView(
+                children: [
+                  CalcSwitch<int>(
+                    value: selected,
+                    options: const [(0, 'Exclusive of GST'), (1, mode)],
+                    onChanged: (v) => selected = v,
+                  ),
+                  CardVisual(
+                    card: CardRecord(
+                      id: 'demo',
+                      bank: 'A very long example bank name',
+                      network: 'Mastercard',
+                      last4: '1234',
+                      holder: holder,
+                      expiryMonth: 12,
+                      expiryYear: 2030,
+                      updatedAt: DateTime(2026),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text(mode));
+    expect(selected, 1);
+    expect(tester.widget<Text>(find.text(holder)).maxLines, isNull);
+    expect(tester.takeException(), isNull);
+  });
   for (final language in [AppLang.en, AppLang.te, AppLang.hi]) {
     testWidgets('ledger search, status and required name in $language', (
       tester,

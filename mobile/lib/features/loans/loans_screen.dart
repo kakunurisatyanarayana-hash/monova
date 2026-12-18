@@ -78,7 +78,7 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
     );
     final monthly = open.fold<int>(0, (s, l) => s + l.emiCents);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('money_loans'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('money_loans'))),
       floatingActionButton: _loaded
           ? FloatingActionButton.extended(
               onPressed: _add,
@@ -406,7 +406,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
     if (!_loaded) return const Scaffold(body: LoadingBox());
     if (loan == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('fin_loan'))),
+        appBar: AppBar(title: MonovaPageTitle(tr('fin_loan'))),
         body: EmptyState(
           icon: Icons.error_outline_rounded,
           title: tr('fin_loans_not_found'),
@@ -417,7 +417,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
     final today = DateTime.now();
     return Scaffold(
       appBar: AppBar(
-        title: Text(loan.name),
+        title: MonovaPageTitle(loan.name),
         actions: [
           IconButton(
             tooltip: tr('fin_loans_edit_tip'),

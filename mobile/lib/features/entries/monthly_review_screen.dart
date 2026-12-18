@@ -97,7 +97,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
     final c = context.monova;
     final entries = _entries;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('ledger_review_title'))),
+      appBar: AppBar(title: MonovaPageTitle(tr('ledger_review_title'))),
       body: entries == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -171,7 +171,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
       initialValue: current,
       isExpanded: true,
       menuMaxHeight: 320,
-      decoration: InputDecoration(labelText: _period == 'quarter' ? tr('ledger_review_choose_quarter') : (_period == 'year' ? tr('ledger_review_choose_year') : tr('ledger_review_choose_month')), isDense: true),
+      decoration: InputDecoration(label: MonovaFieldLabel(_period == 'quarter' ? tr('ledger_review_choose_quarter') : (_period == 'year' ? tr('ledger_review_choose_year') : tr('ledger_review_choose_month'))), isDense: true),
       items: [for (final d in starts) DropdownMenuItem(value: d, child: Text(_periodName(d)))],
       onChanged: (d) {
         if (d != null) setState(() => _anchor = d);
@@ -232,7 +232,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
                       children: [
                         Container(width: 10, height: 10, decoration: BoxDecoration(color: colors[i % colors.length], shape: BoxShape.circle)),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(list[i].key, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontSize: 13))),
+                        Expanded(child: Text(list[i].key, style: TextStyle(color: c.ink, fontSize: 13))),
                         Text(
                           '${money(list[i].value / 100)} · ${(list[i].value * 100 / total).round()}%',
                           style: TextStyle(color: c.ink, fontSize: 13, fontWeight: FontWeight.w700),
