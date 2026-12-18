@@ -64,4 +64,44 @@ void main() {
     expect(saved?.billerName, 'Demo customer');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('expanding details is not an edit, hidden draft text is', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    final context = t.element(find.text('Home'));
+    for (final edit in [false, true]) {
+      FormSheet.show<void>(
+        context,
+        title: 'Bill',
+        child: const CreditBillEntryForm(defaultBiller: 'Test shop'),
+      );
+      await t.pumpAndSettle();
+      final more = find.byType(ExpansionTile);
+      await t.tap(more);
+      await t.pumpAndSettle();
+      if (edit) {
+        await t.enterText(
+          find.descendant(of: more, matching: find.byType(TextField)).first,
+          '140',
+        );
+        await t.tap(more);
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(find.byIcon(Icons.close_rounded));
+      await t.tap(find.byIcon(Icons.close_rounded));
+      await t.pumpAndSettle();
+      expect(find.byType(AlertDialog), edit ? findsOneWidget : findsNothing);
+      if (edit) {
+        await t.tap(find.text(tr('unsaved_discard')));
+        await t.pumpAndSettle();
+      }
+      expect(find.byType(CreditBillEntryForm), findsNothing);
+    }
+  });
 }

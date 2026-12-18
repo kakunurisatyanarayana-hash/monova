@@ -178,6 +178,7 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
           ),
         ),
         ExpansionTile(
+          maintainState: true,
           tilePadding: EdgeInsets.zero,
           title: Text(tr('simple_more')),
           children: [

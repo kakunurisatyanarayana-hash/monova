@@ -646,6 +646,7 @@ class _AccountFormState extends State<_AccountForm> {
           const SizedBox(height: 8),
         ],
         ExpansionTile(
+          maintainState: true,
           title: Text(tr('safe_optional')),
           children: [
             const SizedBox(height: 4),
@@ -1104,6 +1105,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         ),
         const SizedBox(height: 16),
         ExpansionTile(
+          maintainState: true,
           title: Text(tr('simple_more')),
           tilePadding: EdgeInsets.zero,
           children: [
@@ -1961,6 +1963,7 @@ class _PaymentFormState extends State<_PaymentForm> {
         ),
 
         ExpansionTile(
+          maintainState: true,
           title: Text(tr('simple_more')),
           tilePadding: EdgeInsets.zero,
           children: [
