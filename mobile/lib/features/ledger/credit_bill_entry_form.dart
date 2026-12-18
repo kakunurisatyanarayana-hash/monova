@@ -1,3 +1,4 @@
+import '../../shared/product_scan.dart';
 import '../../core/scan_suggestion.dart';
 
 import 'package:flutter/material.dart';
@@ -164,7 +165,12 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
         TextField(
           controller: _description,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: tr('simple_item')),
+          minLines: 1,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: tr('simple_item'),
+            suffixIcon: ProductScanButton(controller: _description),
+          ),
         ),
         const SizedBox(height: 8),
         Align(

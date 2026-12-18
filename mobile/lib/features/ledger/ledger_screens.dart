@@ -1,3 +1,4 @@
+import '../../shared/product_scan.dart';
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 
@@ -2206,7 +2207,12 @@ class _BillEditFormState extends State<_BillEditForm> {
           const SizedBox(height: 12),
           TextField(onChanged: (_) => _clearError(), 
             controller: _description,
-            decoration: InputDecoration(labelText: tr('simple_item')),
+            minLines: 1,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: tr('simple_item'),
+              suffixIcon: ProductScanButton(controller: _description),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(onChanged: (_) => _clearError(), 

@@ -17,6 +17,7 @@ import 'loans.dart';
 import 'local_store.dart';
 import 'money_plans.dart';
 import 'personal_credit_store.dart';
+import 'product_codes.dart';
 import 'profile_store.dart';
 import 'property_store.dart';
 import 'qr_store.dart';
@@ -30,6 +31,7 @@ const recordKeys = <String>[
   // Finance, purchases, plans and reminders.
   entriesKey,
   purchasesKey,
+  productCodesKey,
   groupsKey,
   billsKey,
   budgetsKey,

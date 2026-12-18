@@ -1,3 +1,4 @@
+import '../../shared/product_scan.dart';
 import 'package:monova_app/core/input_rules.dart';
 import 'package:flutter/material.dart';
 
@@ -326,7 +327,7 @@ class _PurchaseFormState extends State<_PurchaseForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_purchases_item'))),
+        TextField(onChanged: (_) => _clearError(), controller: _name, autofocus: widget.initial == null, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr('ledger_purchases_item'), suffixIcon: ProductScanButton(controller: _name))),
         const SizedBox(height: 12),
         TextField(onChanged: (_) => _clearError(), controller: _retailer, textInputAction: TextInputAction.next, textCapitalization: TextCapitalization.words, decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_purchases_shop')))),
         const SizedBox(height: 12),
