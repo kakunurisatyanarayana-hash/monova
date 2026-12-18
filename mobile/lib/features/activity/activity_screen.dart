@@ -227,14 +227,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                             size: 18,
                           ),
                         ),
-                        title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(t.title),
                         subtitle: Text(
                           [t.categoryName, t.accountName ?? (t.creditCardName == null ? null : trf('actv_card_name', {'name': t.creditCardName}))]
                               .whereType<String>()
                               .join(' · '),
                           style: TextStyle(color: c.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         trailing: AmountText(
                           t.isExpense ? '−${money(t.amount)}' : '+${money(t.amount)}',

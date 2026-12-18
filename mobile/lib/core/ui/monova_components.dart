@@ -131,29 +131,43 @@ class MonovaActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: FilledButton.icon(
-            onPressed: primary.onPressed,
-            icon: Icon(primary.icon, size: 18),
-            label: Text(primary.label),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+    final actions = <Widget>[
+      FilledButton.icon(
+        onPressed: primary.onPressed,
+        icon: Icon(primary.icon, size: 18),
+        label: Text(primary.label, textAlign: TextAlign.center),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      ),
+      for (final action in secondary)
+        OutlinedButton(
+          onPressed: action.onPressed,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
+          child: Text(action.label, textAlign: TextAlign.center),
         ),
-        for (final a in secondary) ...[
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: a.onPressed,
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              child: Text(a.label, overflow: TextOverflow.ellipsis),
-            ),
-          ),
+    ];
+    return LayoutBuilder(builder: (context, bounds) {
+      final stack = bounds.maxWidth < MediaQuery.textScalerOf(context).scale(152 + secondary.length * 116.0);
+      if (stack) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final action in actions) ...[
+              if (action != actions.first) const SizedBox(height: 8),
+              action,
+            ],
+          ],
+        );
+      }
+      return Row(children: [
+        for (final action in actions) ...[
+          if (action != actions.first) const SizedBox(width: 8),
+          Expanded(flex: action == actions.first ? 3 : 2, child: action),
         ],
-      ],
-    );
+      ]);
+    });
   }
 }
 
@@ -210,6 +224,12 @@ class MonovaRecordRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
+    final compact = MediaQuery.sizeOf(context).width < MediaQuery.textScalerOf(context).scale(400);
+    final balance = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(amount, style: TextStyle(color: amountColor ?? c.ink, fontWeight: FontWeight.w800)),
+    );
     return InkWell(
       onTap: onTap,
       // A soft colour when the mouse is over a row, so clickable rows are easy to see on the web.
@@ -231,13 +251,20 @@ class MonovaRecordRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+                  Text(title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+                  Text(subtitle, style: TextStyle(color: c.muted, fontSize: 12)),
+                  if (compact && amount.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    balance,
+                  ],
                 ],
               ),
             ),
-            Text(amount, style: TextStyle(color: amountColor ?? c.ink, fontWeight: FontWeight.w800)),
+            if (!compact && amount.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Flexible(child: Align(alignment: AlignmentDirectional.centerEnd, child: balance)),
+            ],
             if (trailing != null) trailing!,
           ],
         ),

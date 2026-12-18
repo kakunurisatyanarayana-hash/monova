@@ -167,7 +167,7 @@ class MainShell extends ConsumerWidget {
         top: false,
         // A fixed height is essential: without it the Row's Expanded children fill the whole screen and push the page body to zero height.
         child: SizedBox(
-          height: 82,
+          height: 58.0 + MediaQuery.textScalerOf(context).scale(28).clamp(28, 70),
           child: Container(
             decoration: BoxDecoration(
               color: c.glassFill,
@@ -566,7 +566,6 @@ class _SidebarTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item.label,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: color,
                         fontSize: 14,
@@ -830,14 +829,20 @@ class _NavItem extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                child: Tooltip(
+                  message: label,
+                  excludeFromSemantics: true,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: color,
+                      height: 1.2,
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
               ),

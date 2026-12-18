@@ -4,6 +4,7 @@ import '../data/db/open_db.dart';
 import 'entry_store.dart';
 import 'data_revision.dart';
 import 'local_store.dart';
+import 'i18n.dart' show tr;
 
 const ledgerKey = 'monova.ledger';
 
@@ -900,9 +901,9 @@ List<CreditBill> _allocationOrder(List<CreditBill> bills, CreditPayment p) {
 enum AccountStatus { settled, overdue, pending }
 
 String accountStatusLabel(AccountStatus s) => switch (s) {
-  AccountStatus.settled => 'Settled',
-  AccountStatus.overdue => 'Overdue',
-  AccountStatus.pending => 'Pending',
+  AccountStatus.settled => tr('ledger_led_settled'),
+  AccountStatus.overdue => tr('ledger_led_overdue'),
+  AccountStatus.pending => tr('ledger_led_pending'),
 };
 
 /// The date from which an unpaid bill counts as overdue: the bill date plus the account's credit months (calendar months),

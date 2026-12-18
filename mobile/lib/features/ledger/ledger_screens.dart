@@ -65,7 +65,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
   AccountStatus? _filter;
   bool _loaded = false;
   Object? _loadError;
-  String _query = '';
+  final _search = TextEditingController();
+  String get _query => _search.text;
   bool _addingPerson = false;
 
   @override
@@ -84,6 +85,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   @override
   void dispose() {
+    _search.dispose();
     dataRevision.removeListener(_refreshQuietly);
     super.dispose();
   }
@@ -153,7 +155,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
         .where(
           (a) =>
               a.name.toLowerCase().contains(_query.trim().toLowerCase()) &&
-              (_filter == null || accountStatusOn(a, today) == _filter),
+              (_filter == null || accountStatusOn(a, today) == _filter) &&
+              (_filter != AccountStatus.settled || a.bills.isNotEmpty || a.payments.isNotEmpty),
         )
         .toList();
     final receivable = _accounts
@@ -181,13 +184,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('ux_people')),
-        actions: [
-          IconButton(
-            tooltip: tr('ledger_led_activity_log'),
-            icon: const Icon(Icons.history_rounded),
-            onPressed: () => context.push('/ledger-activity'),
-          ),
-        ],
       ),
       body: !_loaded
           ? const LoadingBox()
@@ -276,13 +272,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (_accounts.length > 3)
+                if (_accounts.length > 3 || _query.isNotEmpty)
                   TextField(
-                    textInputAction: TextInputAction.next,
-                    onChanged: (v) => setState(() => _query = v),
+                    controller: _search,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: tr('ledger_led_search'),
                       prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _query.isEmpty ? null : IconButton(
+                        tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                        onPressed: () => setState(_search.clear),
+                        icon: const Icon(Icons.clear_rounded),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -294,12 +296,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     actionLabel: tr('ledger_led_add_first'),
                     onAction: _newCustomer,
                   )
+                else if (shown.isEmpty)
+                  Center(child: Text(tr('ledger_vault_no_match'), textAlign: TextAlign.center))
                 else
                   MonovaRecordGroup(
                     children: [
                       for (final a in shown)
                         MonovaRecordRow(
-                          letter: a.name.isEmpty ? '?' : a.name[0],
+                          letter: a.name.isEmpty ? '?' : a.name.characters.first,
                           title: a.name,
                           subtitle:
                               '${tr(a.iOwe ? 'ledger_led_supplier' : 'ledger_led_customer')} · ${a.bills.isEmpty && a.payments.isEmpty ? tr('ledger_led_no_balance') : accountStatusLabel(accountStatusOn(a, today))}' +
@@ -601,12 +605,15 @@ class _AccountFormState extends State<_AccountForm> {
           textInputAction: TextInputAction.next,
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: tr('ledger_led_name')),
+          decoration: InputDecoration(
+            labelText: "${tr('ledger_led_name')} *",
+            errorText: _error == tr('ledger_led_err_name') ? _error : null,
+          ),
         ),
         const SizedBox(height: 12),
 
         TextField(onChanged: (_) => _clearError(), 
-          textInputAction: TextInputAction.next,
+          textInputAction: TextInputAction.done,
           controller: _phone,
           keyboardType: TextInputType.phone,
           inputFormatters: phoneFormatters,
@@ -651,6 +658,8 @@ class _AccountFormState extends State<_AccountForm> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    itemHeight: null,
                     initialValue: _creditMonths,
                     decoration: InputDecoration(
                       labelText: tr('ledger_led_months'),
@@ -670,6 +679,8 @@ class _AccountFormState extends State<_AccountForm> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    itemHeight: null,
                     initialValue: _creditDays,
                     decoration: InputDecoration(
                       labelText: tr('ledger_led_days'),
@@ -737,7 +748,7 @@ class _AccountFormState extends State<_AccountForm> {
             ],
           ],
         ),
-        FormErrorLine(_error, gap: 8),
+        FormErrorLine(_error == tr('ledger_led_err_name') ? null : _error, gap: 8),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
@@ -1966,6 +1977,8 @@ class _PaymentFormState extends State<_PaymentForm> {
           children: [
             if (widget.bills.length > 1) ...[
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: _billId,
                 decoration: InputDecoration(
                   labelText: tr('ledger_led_pay_which'),
@@ -1980,7 +1993,6 @@ class _PaymentFormState extends State<_PaymentForm> {
                       value: b.id,
                       child: Text(
                         '${_billWhen(b)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                 ],
@@ -2366,6 +2378,8 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
           ],
           if (widget.bills.isNotEmpty) ...[
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: billIds.contains(_billId) ? _billId : '',
               decoration: InputDecoration(
                 labelText: tr('ledger_led_pay_which'),
@@ -2380,7 +2394,6 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
                     value: b.id,
                     child: Text(
                       '${_billWhen(b)} · ${b.billerName.isEmpty ? creditDescriptionText(b.description) : b.billerName} · ${money(b.finalCents / 100)}',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
               ],

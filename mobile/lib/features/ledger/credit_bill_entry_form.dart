@@ -42,6 +42,7 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
     super.initState();
     _initialDate = _date;
   }
+
   @override
   void dispose() {
     for (final c in [_amount, _description, _gross, _notes, _biller]) {
@@ -186,16 +187,21 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
             if (_scanNote != null)
               Text(_scanNote!, style: TextStyle(color: c.muted)),
             const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                tr('ledger_led_amount_gross'),
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            const SizedBox(height: 6),
             TextField(
               controller: _gross,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               inputFormatters: amountFormatters,
-              decoration: InputDecoration(
-                labelText: tr('ledger_led_amount_gross'),
-                prefixText: '₹ ',
-              ),
+              decoration: const InputDecoration(prefixText: '₹ '),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -205,12 +211,15 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
               decoration: InputDecoration(labelText: tr('ledger_ent_notes')),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _biller,
-              decoration: InputDecoration(
-                labelText: tr('ledger_led_cust_name'),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                tr('ledger_led_cust_name'),
+                style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
+            const SizedBox(height: 6),
+            TextField(controller: _biller),
           ],
         ),
         if (_error != null)
