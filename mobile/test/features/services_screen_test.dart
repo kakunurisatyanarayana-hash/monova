@@ -1,9 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/features/services/services_screen.dart';
 
 void main() {
+  for (final language in AppLang.values) {
+    testWidgets(
+      'owner search in English and Telugu with ${language.name} labels',
+      (tester) async {
+        final original = currentLang;
+        addTearDown(() => currentLang = original);
+        currentLang = language;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MonovaTheme.build(Brightness.light),
+            home: const ServicesScreen(),
+          ),
+        );
+        for (final query in [
+          'OWNER',
+          translatedLabel('ledger_svc_owner', AppLang.te),
+        ]) {
+          await tester.enterText(find.byType(TextField), query);
+          await tester.pump();
+          expect(
+            find.widgetWithText(ListTile, tr('ledger_svc_owner')),
+            findsOneWidget,
+          );
+          expect(find.text(tr('nav_backup')), findsNothing);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  }
+
   testWidgets(
     'services fit large text on a small phone and keep search usable',
     (tester) async {

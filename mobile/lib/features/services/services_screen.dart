@@ -36,7 +36,9 @@ class ServiceSection {
 }
 
 // Built on each read (not const) so the labels follow the chosen language.
-List<ServiceSection> get _sections => [
+List<ServiceSection> get _sections => _buildSections(tr);
+
+List<ServiceSection> _buildSections(String Function(String) tr) => [
   ServiceSection(
     tr('ledger_svc_sec_property'),
     subtitle: tr('ledger_svc_sec_property_sub'),
@@ -304,6 +306,26 @@ List<ServiceSection> get _sections => [
   ]),
 ];
 
+// Index once, on the first search. A query can use a different language
+// from the device, while the visible labels stay in the selected language.
+final _serviceLabels = _indexServiceLabels();
+
+Map<String, Set<String>> _indexServiceLabels() {
+  final labels = <String, Set<String>>{};
+  for (final language in AppLang.values) {
+    for (final section in _buildSections(
+      (key) => translatedLabel(key, language),
+    )) {
+      for (final item in section.items) {
+        final route = item.route;
+        if (route == null) continue;
+        (labels[route] ??= <String>{}).add(item.title.toLowerCase());
+      }
+    }
+  }
+  return labels;
+}
+
 /// The Services menu, grouped by purpose and limited to features available in this build.
 class ServicesScreen extends StatefulWidget {
   const ServicesScreen({super.key});
@@ -335,26 +357,26 @@ class _ServicesScreenState extends State<ServicesScreen> {
         ),
       ),
     ];
-    return [
-      for (final section in ordered)
-        if (section.items.any(
-          (i) =>
-              i.available(ApiConfig.offline) &&
-              (q.isEmpty ||
-                  '${i.title} ${section.title} ${section.subtitle ?? ''}'
-                      .toLowerCase()
-                      .contains(q)),
-        ))
-          ServiceSection(section.title, [
-            for (final item in section.items)
-              if (item.available(ApiConfig.offline) &&
-                  (q.isEmpty ||
-                      '${item.title} ${section.title} ${section.subtitle ?? ''}'
-                          .toLowerCase()
-                          .contains(q)))
-                item,
-          ], subtitle: section.subtitle),
-    ];
+    final results = <ServiceSection>[];
+    for (final section in ordered) {
+      final groupMatches =
+          q.isEmpty ||
+          "${section.title} ${section.subtitle ?? ''}".toLowerCase().contains(
+            q,
+          );
+      final items = section.items.where((item) {
+        if (!item.available(ApiConfig.offline)) return false;
+        return groupMatches ||
+            (_serviceLabels[item.route]?.any((label) => label.contains(q)) ??
+                false);
+      }).toList();
+      if (items.isNotEmpty) {
+        results.add(
+          ServiceSection(section.title, items, subtitle: section.subtitle),
+        );
+      }
+    }
+    return results;
   }
 
   @override
