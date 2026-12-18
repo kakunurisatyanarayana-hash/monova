@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
+import 'i18n.dart';
 
 /// Quick yearly rates to tap, so the person does not have to type them. Choosing one fills the rate box.
 /// The box still accepts any rate the person types.
@@ -9,7 +10,7 @@ class RatePresets extends StatelessWidget {
     super.key,
     required this.controller,
     this.onPicked,
-    this.presets = const [0, 6, 12, 18, 24, 36],
+    this.presets = const [6, 12, 18, 24, 36],
   });
 
   final TextEditingController controller;
@@ -27,7 +28,7 @@ class RatePresets extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Quick rate (a year)',
+              tr('fin_interest_year'),
               style: TextStyle(
                 color: c.muted,
                 fontSize: 12,
@@ -41,7 +42,9 @@ class RatePresets extends StatelessWidget {
               children: [
                 for (final p in presets)
                   ChoiceChip(
-                    label: Text(p == 0 ? 'No interest' : '${_fmt(p)}%'),
+                    label: Text(
+                      p == 0 ? tr('ledger_pc_no_interest') : '${_fmt(p)}%',
+                    ),
                     selected: current == p,
                     onSelected: (_) {
                       controller.text = _fmt(p);

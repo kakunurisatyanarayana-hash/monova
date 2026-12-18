@@ -3,6 +3,23 @@ import 'package:flutter/material.dart';
 
 import 'rate_units.dart';
 import 'theme.dart';
+import 'i18n.dart';
+
+String _unitLabel(RateUnit unit) => switch (unit) {
+  RateUnit.percentYear => "${tr('fin_lc_yearly')} (%)",
+  RateUnit.percentMonth => "${tr('fin_lc_monthly')} (%)",
+  RateUnit.rupeesPer100Month => "${tr('fin_lc_monthly')} (₹ / ₹100)",
+  RateUnit.rupeesPer1000Month => "${tr('fin_lc_monthly')} (₹ / ₹1,000)",
+};
+
+String _cost(double annual) {
+  if (currentLang == AppLang.en) return plainRateExplanation(annual);
+  final monthly = annual / 12;
+  return "${tr('fin_lc_yearly')} · ${plainRate(annual)}%\n"
+      "${tr('fin_lc_monthly')} · ₹100 → ₹${monthly.toStringAsFixed(2)} · "
+      "₹1,000 → ₹${(monthly * 10).toStringAsFixed(2)} · "
+      "₹10,000 → ₹${(monthly * 100).toStringAsFixed(2)}";
+}
 
 /// A rate field with a scroll picker, the unit choice, and a plain sentence that says what the rate costs.
 /// The person can scroll to a value, or type one exactly.
@@ -25,11 +42,12 @@ class RateInput extends StatelessWidget {
     final picked = await showModalBottomSheet<double>(
       useRootNavigator: true,
       useSafeArea: true,
+      isScrollControlled: true,
       context: context,
       showDragHandle: true,
       builder: (_) => _RateWheel(unit: unit, initial: current),
     );
-    if (picked == null) return;
+    if (!context.mounted || picked == null) return;
     controller.text = plainRate(picked);
     onChanged?.call();
   }
@@ -48,20 +66,21 @@ class RateInput extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: amountFormatters,
-                decoration: InputDecoration(labelText: unit.fieldLabel),
+                decoration: InputDecoration(
+                  label: MonovaFieldLabel(_unitLabel(unit)),
+                ),
                 onChanged: (_) => onChanged?.call(),
               ),
             ),
             const SizedBox(width: 10),
-            SizedBox(
-              height: 56,
-              child: OutlinedButton.icon(
-                onPressed: () => _pick(context),
-                icon: const Icon(Icons.tune_rounded, size: 18),
-                label: const Text('Pick'),
-              ),
+            IconButton.outlined(
+              tooltip: tr('mcal_choose'),
+              onPressed: () => _pick(context),
+              icon: const Icon(Icons.tune_rounded),
             ),
           ],
         ),
@@ -70,15 +89,25 @@ class RateInput extends StatelessWidget {
           key: ValueKey('unit-$unit'),
           initialValue: unit,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'How is the interest quoted?'),
-          items: [for (final u in RateUnit.values) DropdownMenuItem(value: u, child: Text(u.label))],
+          isDense: false,
+          itemHeight: null,
+          decoration: InputDecoration(
+            label: MonovaFieldLabel(tr('fin_lc_interest_rate')),
+          ),
+          items: [
+            for (final u in RateUnit.values)
+              DropdownMenuItem(value: u, child: Text(_unitLabel(u))),
+          ],
           onChanged: (v) {
             if (v != null) onUnitChanged(v);
           },
         ),
-        if (annual != null && annual >= 0) ...[
+        if (annual != null && annual > 0) ...[
           const SizedBox(height: 10),
-          Text(plainRateExplanation(annual), style: TextStyle(color: c.muted, fontSize: 12, height: 1.4)),
+          Text(
+            _cost(annual),
+            style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),
+          ),
         ],
       ],
     );
@@ -97,9 +126,11 @@ class _RateWheel extends StatefulWidget {
 }
 
 class _RateWheelState extends State<_RateWheel> {
+  // Interest-free entries use the switch, so the picker starts at the first positive step.
   late final RateRange _range = rateRange(widget.unit);
-  late int _index = _range.indexOf(widget.initial);
-  late final FixedExtentScrollController _controller = FixedExtentScrollController(initialItem: _index);
+  late int _index = _range.indexOf(widget.initial).clamp(1, _range.count - 1);
+  late final FixedExtentScrollController _controller =
+      FixedExtentScrollController(initialItem: _index - 1);
 
   @override
   void dispose() {
@@ -107,27 +138,21 @@ class _RateWheelState extends State<_RateWheel> {
     super.dispose();
   }
 
-  String _text(double v) => switch (widget.unit) {
-        RateUnit.percentYear => '${v.toStringAsFixed(2)} % a year',
-        RateUnit.percentMonth => '${v.toStringAsFixed(2)} % a month',
-        RateUnit.rupeesPer100Month => '₹ ${v.toStringAsFixed(2)} for every ₹100, a month',
-        RateUnit.rupeesPer1000Month => '₹ ${v.toStringAsFixed(1)} for every ₹1,000, a month',
-      };
-
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
     final chosen = _range.valueAt(_index);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.unit.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            const SizedBox(height: 4),
-            Text('Scroll to a rate. Each step is ${plainRate(_range.step)}.', style: TextStyle(color: c.muted, fontSize: 12)),
+            Text(
+              _unitLabel(widget.unit),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
             const SizedBox(height: 8),
             SizedBox(
               height: 220,
@@ -137,17 +162,19 @@ class _RateWheelState extends State<_RateWheel> {
                 diameterRatio: 1.6,
                 perspective: 0.003,
                 physics: const FixedExtentScrollPhysics(),
-                onSelectedItemChanged: (i) => setState(() => _index = i),
+                onSelectedItemChanged: (i) => setState(() => _index = i + 1),
                 childDelegate: ListWheelChildBuilderDelegate(
-                  childCount: _range.count,
+                  childCount: _range.count - 1,
                   builder: (context, i) {
-                    final selected = i == _index;
+                    final selected = i + 1 == _index;
                     return Center(
                       child: Text(
-                        plainRate(_range.valueAt(i)),
+                        plainRate(_range.valueAt(i + 1)),
                         style: TextStyle(
                           fontSize: selected ? 26 : 18,
-                          fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                          fontWeight: selected
+                              ? FontWeight.w800
+                              : FontWeight.w500,
                           color: selected ? c.accentStart : c.muted,
                         ),
                       ),
@@ -157,13 +184,27 @@ class _RateWheelState extends State<_RateWheel> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(_text(chosen), textAlign: TextAlign.center, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+            Text(
+              '${plainRate(chosen)} · ${_unitLabel(widget.unit)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(tr('common_cancel')),
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: FilledButton(onPressed: () => Navigator.pop(context, chosen), child: const Text('Use this rate'))),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, chosen),
+                    child: Text(tr('farm_apply')),
+                  ),
+                ),
               ],
             ),
           ],

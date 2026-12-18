@@ -461,7 +461,7 @@ class _PersonalFormState extends State<_PersonalForm> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: tr('ledger_pc_interest_label'),
+                label: MonovaFieldLabel(tr('fin_interest_year')),
               ),
             ),
           ],
