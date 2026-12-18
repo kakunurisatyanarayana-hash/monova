@@ -1,6 +1,8 @@
 ﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/core/entry_store.dart';
+import 'package:monova_app/core/format.dart';
+import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/loans.dart';
 import 'package:monova_app/core/property_store.dart';
 import 'package:monova_app/core/reminder_feed.dart';
@@ -77,6 +79,40 @@ void main() {
       );
     },
   );
+  test('purchase deadlines use real dates in every language', () {
+    final original = currentLang;
+    addTearDown(() => currentLang = original);
+    for (final lang in AppLang.values) {
+      currentLang = lang;
+      final alerts = recordRemindersFor(
+        book: const PropertyBook(),
+        loans: [],
+        now: now,
+        purchases: [
+          Purchase(
+            id: 'device',
+            name: 'Device',
+            retailer: '',
+            cents: 10000,
+            date: now,
+            warrantyMonths: 1,
+            returnDays: 2,
+            remindWarranty: true,
+          ),
+        ],
+      );
+      final warranty = alerts.singleWhere((r) => r.id == 'war-device');
+      final returns = alerts.singleWhere((r) => r.id == 'auto-return-device');
+      expect(warranty.dueAt, DateTime(2026, 12, 15, 9));
+      expect(warranty.notes, contains(dayLabel(DateTime(2027, 1, 14))));
+      expect(recordReminderSubtitle(warranty), contains(dayLabel(warranty.dueAt)));
+      expect(returns.notes, contains(dayLabel(returns.dueAt)));
+      expect(recordReminderSubtitle(returns), returns.notes);
+      for (final alert in alerts) {
+        expect(alert.notes, isNot(contains('{date}')), reason: lang.name);
+      }
+    }
+  });
   test(
     'purchase reminders respect saved return periods and warranty opt-out',
     () {

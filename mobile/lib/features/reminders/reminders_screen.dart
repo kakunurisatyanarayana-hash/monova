@@ -267,7 +267,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                         color: c.accentStart,
                       ),
                       title: Text(r.title),
-                      subtitle: Text('${r.notes} · ${dayLabel(r.dueAt)}'),
+                      subtitle: Text(recordReminderSubtitle(r)),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () async {
                         await context.push(r.route);

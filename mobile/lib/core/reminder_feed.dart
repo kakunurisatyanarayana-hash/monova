@@ -16,6 +16,16 @@ bool isRecordReminder(Reminder r) =>
     r.id.startsWith(sipReminderPrefix) ||
     r.id.startsWith('war-');
 
+/// Return notices already include their deadline. A warranty has two dates.
+String recordReminderSubtitle(Reminder reminder) {
+  if (reminder.id.startsWith('auto-return-')) return reminder.notes;
+  final date = dayLabel(reminder.dueAt);
+  if (reminder.id.startsWith('war-')) {
+    return '${reminder.notes}\n${tr('shell_reminder')} · $date';
+  }
+  return '${reminder.notes} · $date';
+}
+
 class ReminderFeed {
   const ReminderFeed({required this.automatic, required this.personal});
   final List<Reminder> automatic;
@@ -118,7 +128,7 @@ List<Reminder> recordRemindersFor({
         purchase.name,
         returns,
         '/purchases',
-        tr('ledger_purchases_return_by'),
+        trf('ledger_purchases_return_by', {'date': dayLabel(returns)}),
       );
     }
     final warranty = purchase.warrantyUntil;
@@ -130,7 +140,7 @@ List<Reminder> recordRemindersFor({
         purchase.name,
         warranty.subtract(const Duration(days: 30)),
         '/purchases',
-        '${tr('ledger_purchases_warranty')} · ${dayLabel(warranty)}',
+        trf('ledger_warranty_ends', {'date': dayLabel(warranty)}),
       );
     }
   }
