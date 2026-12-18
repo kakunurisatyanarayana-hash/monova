@@ -16,7 +16,7 @@ class GoogleAccount {
   static User? get currentUser => available ? FirebaseAuth.instance.currentUser : null;
 
   static Stream<User?> get changes =>
-      available ? FirebaseAuth.instance.authStateChanges() : const Stream<User?>.empty();
+      available ? FirebaseAuth.instance.userChanges() : const Stream<User?>.empty();
 
   /// Opens Google's sign-in. Returns the signed-in user, or null when the owner cancelled.
   /// Throws only for real failures, so the screen can show a message.

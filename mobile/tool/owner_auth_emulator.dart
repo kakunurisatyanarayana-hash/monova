@@ -33,7 +33,7 @@ Future<void> main() async {
   if (!cloudReady) throw StateError('Test Firebase configuration missing');
   final auth = FirebaseAuth.instance;
   await auth.useAuthEmulator(android ? '10.0.2.2' : '127.0.0.1', 9099);
-  await auth.authStateChanges().first;
+  // Let the screen handle restoration, including the first frame after restart.
   runApp(
     ProviderScope(
       child: MaterialApp(

@@ -320,7 +320,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/owner-account',
-            builder: (_, __) => _form(const OwnerAccountScreen()),
+            builder: (_, __) => const OwnerAccountScreen(),
           ),
           GoRoute(
             path: '/property/:id/hub',

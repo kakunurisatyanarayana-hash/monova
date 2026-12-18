@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../core/google_account.dart';
 import '../../core/cloud.dart';
 import '../../core/drive_backup.dart';
 import '../../core/cloud_sync.dart';
+import '../../core/page_width.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../core/i18n.dart';
@@ -108,11 +110,36 @@ class _OwnerAccountScreenState extends ConsumerState<OwnerAccountScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     // A deep link can build before Firebase or its persisted session is ready.
-    ref.watch(_ownerChanges);
-    final user = OwnerAccount.user;
-    final reason = CloudSync.blockedReason();
+    final session = ref.watch(_ownerChanges);
+    // Paint both gutters with the same surface as the centered form.
+    return ColoredBox(
+      color: c.base,
+      child: PageWidth(
+        maxWidth: 760,
+        child: !cloudReady
+            ? _accountForm(context, null, CloudSync.blockedReason())
+            : session.when(
+                skipLoadingOnRefresh: false,
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (_, _) => Scaffold(
+                  body: Center(
+                    child: TextButton.icon(
+                      onPressed: () => ref.invalidate(_ownerChanges),
+                      icon: const Icon(Icons.refresh),
+                      label: Text('${tr('auth_generic_error')} ${tr('auto_retry')}'),
+                    ),
+                  ),
+                ),
+                data: (user) => _accountForm(context, user, null),
+              ),
+      ),
+    );
+  }
+
+  Widget _accountForm(BuildContext context, User? user, String? reason) {
+    final c = context.monova;
     return Scaffold(
-      backgroundColor: c.base,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: MonovaPageTitle(tr('cloud_title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
