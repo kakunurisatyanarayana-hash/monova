@@ -194,28 +194,15 @@ class MainShell extends ConsumerWidget {
                 ),
                 Expanded(
                   child: Center(
-                    child: GestureDetector(
-                      onTap: () => _onAdd(context, signedIn),
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(
-                          gradient: c.hero,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: c.accentStart.withValues(alpha: 0.35),
-                              blurRadius: 22,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.add_rounded,
-                          color: c.onAccent,
-                          size: 32,
-                        ),
+                    child: IconButton.filled(
+                      tooltip: tr('nav_add'),
+                      onPressed: () => _onAdd(context, signedIn),
+                      style: IconButton.styleFrom(
+                        backgroundColor: c.accentStart,
+                        foregroundColor: c.onAccent,
+                        fixedSize: const Size.square(56),
                       ),
+                      icon: const Icon(Icons.add_rounded, size: 32),
                     ),
                   ),
                 ),

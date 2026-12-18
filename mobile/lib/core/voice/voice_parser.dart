@@ -512,6 +512,12 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
         day: day,
       );
     }
+    // The recognizer may drop a name at the start of a spoken bill.
+    // Never reinterpret an incomplete add command as personal spending.
+    return const VoiceCommand(
+      action: VoiceAction.unknown,
+      needsLedgerClarification: true,
+    );
   }
   // A bare amount with a category or a currency word ("food 500", "₹500 medicine") is spending.
   if (!hasBags && moneyAmount != null) {

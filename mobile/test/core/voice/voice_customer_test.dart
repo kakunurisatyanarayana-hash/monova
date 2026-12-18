@@ -41,7 +41,7 @@ void main() {
       'add 1,500 to Satyanarayana': ('Satyanarayana', 150000),
     };
     test('ambiguous party amounts never become personal spending', () {
-      for (final words in ['Ravi customer 100rs', '100rs to vendor Ravi', 'Ravi customer paid 100rs', 'add 100rs 200rs to Ravi customer']) {
+      for (final words in ['100 రుపీస్ యాడ్ చెయ్', 'add 100 rupees', 'Ravi customer 100rs', '100rs to vendor Ravi', 'Ravi customer paid 100rs', 'add 100rs 200rs to Ravi customer']) {
         expect(parse(words).needsLedgerClarification, isTrue, reason: words);
       }
     });
