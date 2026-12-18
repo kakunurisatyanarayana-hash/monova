@@ -2,6 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/bill_text_parser.dart';
 
 void main() {
+  test('cafe discount and cash tendered do not replace the amount due', () {
+    final cafe = parseBillText('''RIVER CAFE
+Date 14/12/2026
+Dosa 2 x 60.00
+Tea 1 x 20.00
+Sub Total 140.00
+Discount 10.00
+Grand Total Rs 130.00''');
+    expect(cafe.amountRupees, 130);
+    expect(cafe.itemsText, 'Dosa 2 x 60.00, Tea 1 x 20.00');
+    expect(cafe.date, DateTime(2026, 12, 14));
+
+    final grocery = parseBillText('''ANU MART
+Date 04/08/2026
+Rice 2 kg 160.00
+Oil 1 L 145.50
+TOTAL Rs 305.50
+Cash 500.00
+Change 194.50''');
+    expect(grocery.amountRupees, 305.50);
+    expect(grocery.itemsText, 'Rice 2 kg, Oil 1 L');
+    expect(grocery.date, DateTime(2026, 8, 4));
+  });
+
   test('keeps quantity and unit price together on a camera receipt', () {
     for (final item in ['Tea 2 x 50.00', 'Tea 2 × Rs 50.00']) {
       final bill = parseBillText('$item\nTOTAL Rs 100.00');

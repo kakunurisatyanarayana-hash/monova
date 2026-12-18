@@ -17,7 +17,7 @@ import '../../core/widgets.dart';
 import 'card_visual.dart';
 
 /// Cards saved on this device: the details and an optional photo of the card.
-/// Only the last four digits of the number are kept. The CVV is never asked for.
+/// Android keeps the number in secure storage. The CVV is never asked for.
 class SavedCardsScreen extends StatefulWidget {
   const SavedCardsScreen({super.key});
 
@@ -49,34 +49,42 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
     });
   }
 
-  Future<void> _persist(List<CardRecord> cards) async {
+  bool _writing = false;
+
+  Future<bool> _persist(List<CardRecord> cards) async {
+    if (!mounted || _writing) return false;
+    _writing = true;
     try {
+      cards.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       await CardStore.save(cards);
+      if (mounted) setState(() => _cards = cards);
+      return true;
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_saved_fail'))));
+      return false;
+    } finally {
+      _writing = false;
     }
   }
 
-  void _sortAndSet(List<CardRecord> cards) {
-    cards.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    _cards = cards;
-  }
+  Future<void> _add() => _editCard(null);
+  Future<void> _edit(CardRecord card) => _editCard(card);
 
-  Future<void> _add() async {
-    final created = await FormSheet.show<CardRecord>(context, title: tr('ledger_acc_add_card'), child: const _CardEditor());
-    if (created == null) return;
-    setState(() => _sortAndSet([created, ..._cards]));
-    await _persist(_cards);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_saved'))));
-  }
-
-  Future<void> _edit(CardRecord card) async {
-    final updated = await FormSheet.show<CardRecord>(context, title: tr('ledger_card_edit_title'), child: _CardEditor(initial: card));
-    if (updated == null) return;
-    setState(() => _sortAndSet([for (final c in _cards) c.id == card.id ? updated : c]));
-    await _persist(_cards);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_updated'))));
+  Future<void> _editCard(CardRecord? initial) async {
+    if (_writing) return;
+    final saved = await FormSheet.show<bool>(
+      context,
+      title: tr(initial == null ? 'ledger_acc_add_card' : 'ledger_card_edit_title'),
+      child: _CardEditor(
+        initial: initial,
+        persist: (record) => _persist([
+          record,
+          for (final c in _cards) if (c.id != record.id) c,
+        ]),
+      ),
+    );
+    if (!mounted || saved != true) return;
+    final message = initial == null ? 'ledger_card_saved' : 'ledger_card_updated';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(message))));
   }
 
   Future<void> _delete(CardRecord card) async {
@@ -95,10 +103,11 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    setState(() => _cards = _cards.where((c) => c.id != card.id).toList());
-    await _persist(_cards);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_card_deleted'))));
+    if (!mounted || ok != true) return;
+    final saved = await _persist(_cards.where((c) => c.id != card.id).toList());
+    if (!mounted) return;
+    final message = saved ? 'ledger_card_deleted' : 'ledger_card_saved_fail';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(message))));
   }
 
   void _openDetail(CardRecord card) {
@@ -450,7 +459,9 @@ class _Line extends StatelessWidget {
 
 /// Add or edit a card. When editing, the saved details are filled in; leaving the number empty keeps the saved number.
 class _CardEditor extends StatefulWidget {
-  const _CardEditor({this.initial});
+  const _CardEditor({this.initial, required this.persist});
+
+  final Future<bool> Function(CardRecord) persist;
 
   final CardRecord? initial;
 
@@ -576,7 +587,7 @@ class _CardEditorState extends State<_CardEditor> {
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_busy) return;
     final initial = widget.initial;
     final digits = digitsOnly(_number.text);
@@ -627,8 +638,18 @@ class _CardEditorState extends State<_CardEditor> {
       photoBase64: !hasPhoto ? '' : (photo != null ? base64Encode(photo.bytes) : initial!.photoBase64),
       photoType: !hasPhoto ? '' : (photo != null ? photo.mimeType : initial!.photoType),
     );
+    setState(() => _busy = true);
+    final saved = await widget.persist(record);
+    if (!mounted) return;
+    if (!saved) {
+      setState(() {
+        _busy = false;
+        _error = tr('ledger_card_saved_fail');
+      });
+      return;
+    }
     _number.clear();
-    Navigator.of(context).pop(record);
+    Navigator.of(context).pop(true);
   }
 
   @override
