@@ -70,7 +70,7 @@ void main() {
     final failures = <String>[];
     void log(String line) {
       if (seen.add('$tag $line')) {
-        debugPrintSynchronously('AUD $tag $line');
+        stdout.writeln('AUD $tag $line');
         if (!line.startsWith('DONE') && line != 'OPEN')
           failures.add('$tag $line');
       }
