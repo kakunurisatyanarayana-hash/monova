@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/cloud_status.dart';
+import '../../core/google_account.dart';
 
 import '../../core/cloud.dart';
 import '../../core/drive_backup.dart';
@@ -7,16 +11,21 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../core/i18n.dart';
 
+final _ownerChanges = StreamProvider.autoDispose((ref) {
+  ref.watch(cloudStatusProvider);
+  return GoogleAccount.changes;
+});
+
 /// Owner account for sharing hostel complaints: sign up, email verification, sign in, password reset, sign out.
 /// Everything here is optional. The app works offline without it.
-class OwnerAccountScreen extends StatefulWidget {
+class OwnerAccountScreen extends ConsumerStatefulWidget {
   const OwnerAccountScreen({super.key});
 
   @override
-  State<OwnerAccountScreen> createState() => _OwnerAccountScreenState();
+  ConsumerState<OwnerAccountScreen> createState() => _OwnerAccountScreenState();
 }
 
-class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
+class _OwnerAccountScreenState extends ConsumerState<OwnerAccountScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _message;
@@ -98,6 +107,8 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
+    // A deep link can build before Firebase or its persisted session is ready.
+    ref.watch(_ownerChanges);
     final user = OwnerAccount.user;
     final reason = CloudSync.blockedReason();
     return Scaffold(

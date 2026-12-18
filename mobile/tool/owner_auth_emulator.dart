@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monova_app/core/cloud.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/cloud/owner_account_screen.dart';
@@ -34,9 +35,11 @@ Future<void> main() async {
   await auth.useAuthEmulator(android ? '10.0.2.2' : '127.0.0.1', 9099);
   await auth.authStateChanges().first;
   runApp(
-    MaterialApp(
-      theme: MonovaTheme.build(Brightness.light),
-      home: const OwnerAccountScreen(),
+    ProviderScope(
+      child: MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: const OwnerAccountScreen(),
+      ),
     ),
   );
 }
