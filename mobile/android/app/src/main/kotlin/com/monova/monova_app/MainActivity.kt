@@ -15,7 +15,13 @@ class MainActivity : FlutterFragmentActivity() {
         val reply = scanReply ?: return@registerForActivityResult
         scanReply = null
         when (response.resultCode) {
-            RESULT_OK -> reply.success(response.data?.getStringExtra("lines"))
+            RESULT_OK -> {
+                val data = response.data
+                val photo = data?.getByteArrayExtra("photo")
+                val lines = data?.getStringExtra("lines")
+                if (photo == null) reply.success(lines)
+                else reply.success(mapOf("lines" to lines, "photo" to photo))
+            }
             RESULT_CANCELED -> reply.success(null)
             else -> reply.error("camera", "Preview unavailable", null)
         }
@@ -33,6 +39,7 @@ class MainActivity : FlutterFragmentActivity() {
                     scanReply = result
                     try {
                         billCamera.launch(Intent(this, BillCameraActivity::class.java)
+                            .putExtra("card", call.argument<Boolean>("card") == true)
                             .putExtra("scan", call.argument<String>("scan"))
                             .putExtra("cancel", call.argument<String>("cancel"))
                             .putExtra("retry", call.argument<String>("retry")))

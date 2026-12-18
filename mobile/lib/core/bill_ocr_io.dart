@@ -32,15 +32,19 @@ Future<String> readBillFrame() async {
         'retry': tr('ledger_led_scan_none'),
       });
   if (json == null) throw const PhotoSelectionCancelled();
+  return orderedOcrText(decodeCameraLines(json));
+}
+
+List<OcrLine> decodeCameraLines(String json) {
   final rows = (jsonDecode(json) as List).cast<List>();
-  return orderedOcrText(
-    rows.map(
-      (row) => OcrLine(
-        row[0] as String,
-        left: (row[1] as num).toDouble(),
-        top: (row[2] as num).toDouble(),
-        height: (row[3] as num).toDouble(),
-      ),
-    ),
-  );
+  return rows
+      .map(
+        (row) => OcrLine(
+          row[0] as String,
+          left: (row[1] as num).toDouble(),
+          top: (row[2] as num).toDouble(),
+          height: (row[3] as num).toDouble(),
+        ),
+      )
+      .toList();
 }

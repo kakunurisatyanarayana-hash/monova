@@ -1,6 +1,8 @@
 package com.monova.monova_app
 
 import android.Manifest
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -20,7 +22,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONArray
 
-/** Read the visible frame on demand. No photo is saved or passed through the gallery. */
+/** Read the visible frame on demand. Only card scans return a photo, entirely in memory. */
 class BillCameraActivity : ComponentActivity() {
     private lateinit var preview: PreviewView
     private lateinit var scan: Button
@@ -104,8 +106,10 @@ class BillCameraActivity : ComponentActivity() {
         scan.isEnabled = false
         message.text = ""
         reader.process(InputImage.fromBitmap(frame, 0)).addOnCompleteListener { task ->
-            frame.recycle()
-            if (isFinishing || isDestroyed) return@addOnCompleteListener
+            if (isFinishing || isDestroyed) {
+                frame.recycle()
+                return@addOnCompleteListener
+            }
             processing = false
             val rows = JSONArray()
             if (task.isSuccessful) {
@@ -116,14 +120,53 @@ class BillCameraActivity : ComponentActivity() {
                 }
             }
             if (rows.length() == 0) {
+                frame.recycle()
                 message.text = intent.getStringExtra("retry")
                 scan.isEnabled = true
             } else {
                 val json = rows.toString()
-                if (json.length > 100000) return@addOnCompleteListener unavailable()
-                setResult(RESULT_OK, Intent().putExtra("lines", json))
-                finish()
+                if (json.length > 100000) {
+                    frame.recycle()
+                    return@addOnCompleteListener unavailable()
+                }
+                val result = Intent().putExtra("lines", json)
+                if (!intent.getBooleanExtra("card", false)) {
+                    frame.recycle()
+                    setResult(RESULT_OK, result)
+                    finish()
+                } else {
+                    processing = true
+                    // Bound the activity result size and keep card photos off disk.
+                    Thread {
+                        val jpeg = try { cardPhoto(frame) } finally { frame.recycle() }
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                if (jpeg == null) unavailable() else {
+                                    setResult(RESULT_OK, result.putExtra("photo", jpeg))
+                                    finish()
+                                }
+                            }
+                        }
+                    }.start()
+                }
             }
+        }
+    }
+
+    private fun cardPhoto(frame: Bitmap): ByteArray? {
+        val ratio = minOf(1.0, 1280.0 / maxOf(frame.width, frame.height))
+        val scaled = Bitmap.createScaledBitmap(frame, (frame.width * ratio).toInt(),
+            (frame.height * ratio).toInt(), true)
+        try {
+            val bytes = ByteArrayOutputStream()
+            for (quality in listOf(85, 65, 40)) {
+                bytes.reset()
+                if (scaled.compress(Bitmap.CompressFormat.JPEG, quality, bytes) &&
+                    bytes.size() <= 320000) return bytes.toByteArray()
+            }
+            return null
+        } finally {
+            if (scaled !== frame) scaled.recycle()
         }
     }
 
