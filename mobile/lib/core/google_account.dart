@@ -5,7 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'cloud.dart';
 import 'drive_backup.dart';
 
-/// Optional Google account. One sign-in identifies the owner for cloud copy, backup and restore.
+/// Firebase owner identity. Drive backup authorization remains separate.
 /// Nothing requires it: the app works fully without signing in.
 class GoogleAccount {
   GoogleAccount._();
@@ -23,13 +23,24 @@ class GoogleAccount {
   static Future<User?> signIn() async {
     if (!available) throw StateError('Cloud is not set up in this build.');
     if (kIsWeb) {
-      final result = await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider());
-      return result.user;
+      try {
+        final provider = GoogleAuthProvider()
+          ..setCustomParameters({'prompt': 'select_account'});
+        return (await FirebaseAuth.instance.signInWithPopup(provider)).user;
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'popup-closed-by-user' || e.code == 'cancelled-popup-request') {
+          return null;
+        }
+        rethrow;
+      }
     }
     try {
       await DriveBackup.ensureInitialized();
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError('Google returned no identity token');
+      }
       final credential = GoogleAuthProvider.credential(idToken: idToken);
       final result = await FirebaseAuth.instance.signInWithCredential(credential);
       return result.user;

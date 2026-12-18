@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'cloud.dart';
+import 'google_account.dart';
+import 'i18n.dart';
 import 'activity_alerts.dart';
 import 'cloud_docs.dart';
 import 'cloud_merge.dart';
@@ -181,6 +183,26 @@ class OwnerAccount {
       return 'Account created. We sent a verification link to ${email.trim()}. Open it, then press "I have verified".';
     } on FirebaseAuthException catch (e) {
       return _authMessage(e);
+    }
+  }
+
+  static Future<String?> continueWithGoogle() async {
+    try {
+      final owner = await GoogleAccount.signIn();
+      if (owner == null) return null;
+      await recordAccountAccess(accountId: owner.uid, route: '/owner-account');
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return switch (e.code) {
+        'popup-blocked' => 'Allow pop-ups for MONOVA, then try Google again.',
+        'account-exists-with-different-credential' =>
+          'Use the original sign-in method for this email.',
+        'operation-not-allowed' || 'unauthorized-domain' =>
+          'Google sign-in is unavailable. Use email and password.',
+        _ => tr('acct_signin_failed'),
+      };
+    } catch (_) {
+      return tr('acct_signin_failed');
     }
   }
 

@@ -112,6 +112,7 @@ flutter:
 
   # Offline festival archives for the Hindu calendar (made by tool/gen_panchang_data.dart).
   assets:
+    - assets/google_g.png
     - assets/panchang/
     - assets/festival_photos/
     - assets/emoji/

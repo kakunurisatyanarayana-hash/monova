@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/cloud.dart';
+import '../../core/drive_backup.dart';
 import '../../core/cloud_sync.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -40,7 +41,9 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
     if (mounted) setState(() => _pending = n);
   }
 
-  Future<void> _run(Future<String> Function() action) async {
+  Future<void> _run(Future<String?> Function() action) async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _message = null;
@@ -49,7 +52,10 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
       final result = await action();
       if (!mounted) return;
       _message = result;
-      if (OwnerAccount.user != null) _password.clear();
+      if (OwnerAccount.user != null) {
+        _email.clear();
+        _password.clear();
+      }
       await _loadPending();
     } catch (_) {
       if (mounted) _message = tr('auth_generic_error');
@@ -133,8 +139,19 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
               child: Text(reason ?? tr('cloud_unavailable'), style: TextStyle(color: c.muted, height: 1.45)),
             )
           else if (user == null) ...[
+            if (DriveBackup.supported) ...[
+              OwnerGoogleButton(
+                onPressed: _busy ? null : () => _run(OwnerAccount.continueWithGoogle),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(tr('auth_or'), textAlign: TextAlign.center,
+                    style: TextStyle(color: c.muted)),
+              ),
+            ],
             TextField(
               controller: _email,
+              enabled: !_busy,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               decoration: InputDecoration(labelText: tr('cloud_owner_email')),
@@ -142,26 +159,20 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _password,
+              enabled: !_busy,
               obscureText: true,
               decoration: InputDecoration(labelText: tr('auth_password'), helperText: tr('cloud_password_help')),
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _busy ? null : () => _run(() => OwnerAccount.signIn(_email.text, _password.text)),
-                    child: Text(tr('sign_in')),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => _run(() => OwnerAccount.register(_email.text, _password.text)),
-                    child: Text(tr('auth_create_account')),
-                  ),
-                ),
-              ],
+            MonovaFieldPair(
+              first: FilledButton(
+                onPressed: _busy ? null : () => _run(() => OwnerAccount.signIn(_email.text, _password.text)),
+                child: Text(tr('sign_in')),
+              ),
+              second: OutlinedButton(
+                onPressed: _busy ? null : () => _run(() => OwnerAccount.register(_email.text, _password.text)),
+                child: Text(tr('auth_create_account')),
+              ),
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -211,6 +222,29 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class OwnerGoogleButton extends StatelessWidget {
+  const OwnerGoogleButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xff1f1f1f),
+        side: const BorderSide(color: Color(0xff747775)),
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      ),
+      icon: Image.asset('assets/google_g.png', width: 20, height: 20, excludeFromSemantics: true),
+      label: Text(tr('owner_continue_google'), textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
     );
   }
 }
