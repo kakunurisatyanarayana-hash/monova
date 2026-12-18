@@ -3,7 +3,7 @@ import 'data_revision.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n.dart';
@@ -116,7 +116,7 @@ class VaultStore {
   VaultStore._();
 
   static const _key = 'monova.vault';
-  static const _secure = FlutterSecureStorage();
+  static const _secure = monovaSecureStore;
 
   /// True when the data is protected by the device's secure storage.
   static bool get encrypted => !kIsWeb;

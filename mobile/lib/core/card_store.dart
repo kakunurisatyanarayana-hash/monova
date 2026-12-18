@@ -3,7 +3,7 @@ import 'data_revision.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A saved card, with the details needed to pay online: the full number, expiry and name.
@@ -137,7 +137,7 @@ class CardStore {
   CardStore._();
 
   static const _key = 'monova.cards';
-  static const _secure = FlutterSecureStorage();
+  static const _secure = monovaSecureStore;
 
   static bool get encrypted => !kIsWeb;
 

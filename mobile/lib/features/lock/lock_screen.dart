@@ -69,7 +69,7 @@ class _LockGateState extends ConsumerState<LockGate>
   Widget build(BuildContext context) {
     final status = ref.watch(appLockProvider).status;
     final blocked =
-        status == LockStatus.checking || status == LockStatus.locked;
+        status != LockStatus.disabled && status != LockStatus.unlocked;
     // Keep the router mounted so unlocking preserves the current page, but never
     // paint or expose the protected page while checking the PIN or locked.
     return Listener(
@@ -87,6 +87,19 @@ class _LockGateState extends ConsumerState<LockGate>
               child: ExcludeFocus(excluding: blocked, child: widget.child),
             ),
           ),
+          if (status == LockStatus.unavailable)
+            Scaffold(
+              backgroundColor: context.monova.base,
+              body: _LockBackground(
+                child: Center(
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.lock_reset_rounded),
+                    label: Text(tr('auto_retry')),
+                    onPressed: () => ref.invalidate(appLockProvider),
+                  ),
+                ),
+              ),
+            ),
           if (status == LockStatus.checking)
             Scaffold(
               backgroundColor: context.monova.base,

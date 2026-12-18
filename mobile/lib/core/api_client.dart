@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_store.dart';
 
 /// Base URL of the local API. 10.0.2.2 reaches the PC from the Android emulator; override with --dart-define=MONOVA_API=...
 class ApiConfig {
@@ -55,7 +56,7 @@ class MemoryTokenStore implements TokenStore {
 }
 
 class SecureTokenStore implements TokenStore {
-  const SecureTokenStore([this._storage = const FlutterSecureStorage()]);
+  const SecureTokenStore([this._storage = monovaSecureStore]);
 
   final FlutterSecureStorage _storage;
 

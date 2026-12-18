@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const healthHistoryKey = 'monova.health.history';
@@ -71,7 +71,7 @@ abstract class HealthStorage {
 }
 
 class SecureHealthStorage implements HealthStorage {
-  static const _secure = FlutterSecureStorage();
+  static const _secure = monovaSecureStore;
 
   @override
   Future<String?> read() => _secure.read(key: healthHistoryKey);

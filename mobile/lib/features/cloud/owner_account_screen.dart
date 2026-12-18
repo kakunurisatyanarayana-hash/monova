@@ -45,13 +45,17 @@ class _OwnerAccountScreenState extends State<OwnerAccountScreen> {
       _busy = true;
       _message = null;
     });
-    final result = await action();
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
+    try {
+      final result = await action();
+      if (!mounted) return;
       _message = result;
-    });
-    await _loadPending();
+      if (OwnerAccount.user != null) _password.clear();
+      await _loadPending();
+    } catch (_) {
+      if (mounted) _message = tr('auth_generic_error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _syncNow() async {

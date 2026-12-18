@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 
@@ -12,7 +12,7 @@ class PinStore {
   PinStore._();
 
   static const _key = 'monova.pin';
-  static const _secure = FlutterSecureStorage();
+  static const _secure = monovaSecureStore;
   static const _iterations = 100000;
   static final _random = Random.secure();
 
@@ -80,7 +80,7 @@ class PinStore {
   }
 }
 
-enum LockStatus { checking, disabled, locked, unlocked }
+enum LockStatus { checking, unavailable, disabled, locked, unlocked }
 
 class AppLockState {
   const AppLockState({required this.status, this.failures = 0, this.waitUntil});
@@ -105,8 +105,14 @@ class AppLockController extends Notifier<AppLockState> {
   }
 
   Future<void> _init() async {
-    final set = await PinStore.isSet();
-    state = AppLockState(status: set ? LockStatus.locked : LockStatus.disabled);
+    try {
+      final set = await PinStore.isSet();
+      if (!ref.mounted) return;
+      state = AppLockState(status: set ? LockStatus.locked : LockStatus.disabled);
+    } catch (_) {
+      // A failed PIN read must never be treated as a missing PIN.
+      if (ref.mounted) state = const AppLockState(status: LockStatus.unavailable);
+    }
   }
 
   /// Returns null when unlocked, or the message to show.

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'agri_model.dart';
@@ -14,7 +14,7 @@ abstract class AgriStorage {
 }
 
 class SecureAgriStorage implements AgriStorage {
-  static const _secure = FlutterSecureStorage();
+  static const _secure = monovaSecureStore;
 
   @override
   Future<String?> read(String key) => _secure.read(key: key);

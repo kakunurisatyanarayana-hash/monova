@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../secure_store.dart';
 
 import '../local_store.dart';
 import 'mandi_feed.dart';
@@ -16,7 +17,7 @@ class MandiRepository {
               receiveTimeout: const Duration(seconds: 20),
               headers: {'Accept': 'application/json', 'User-Agent': 'MONOVA-app/1.0'},
             )),
-        _secure = secure ?? const FlutterSecureStorage();
+        _secure = secure ?? monovaSecureStore;
 
   static const _keyName = 'monova.market.datagovKey';
   static const _recordsKey = 'monova.market.mandi';

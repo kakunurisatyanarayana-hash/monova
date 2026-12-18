@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -35,7 +35,7 @@ void backupWorker() {
 }
 
 class AutomaticBackup {
-  static const _secure = FlutterSecureStorage();
+  static const _secure = monovaSecureStore;
   static const _folder = MethodChannel('monova/backup_folder');
   static bool _running = false;
   static bool _workerReady = false;
