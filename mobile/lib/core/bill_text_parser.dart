@@ -229,15 +229,23 @@ String _findItems(List<String> lines) {
     if (!RegExp(r'\p{L}{3,}', unicode: true).hasMatch(line) ||
         !RegExp(r'\d').hasMatch(line))
       continue;
-    final name = line
-        .split(
-          RegExp(
-            r'\s{2,}|\s+(?:rs\.?|inr|₹)|\s+\d[\d,.]*\s*$',
-            caseSensitive: false,
-          ),
-        )
-        .first
-        .trim();
+    // Preserve quantity times unit price as a single description. Otherwise
+    // removing the trailing price leaves a dangling multiplier ("Tea 2 x").
+    final unitPrice = RegExp(
+      r'\d\s*[x×]\s*(?:(?:rs\.?|inr|₹)\s*)?\d[\d,.]*\s*$',
+      caseSensitive: false,
+    ).hasMatch(line);
+    final name = unitPrice
+        ? line.trim()
+        : line
+              .split(
+                RegExp(
+                  r'\s{2,}|\s+(?:rs\.?|inr|₹)|\s+\d[\d,.]*\s*$',
+                  caseSensitive: false,
+                ),
+              )
+              .first
+              .trim();
     if (name.length >= 3 && !items.contains(name)) items.add(name);
     if (items.length == 5) break;
   }

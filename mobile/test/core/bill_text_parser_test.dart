@@ -2,6 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/bill_text_parser.dart';
 
 void main() {
+  test('keeps quantity and unit price together on a camera receipt', () {
+    for (final item in ['Tea 2 x 50.00', 'Tea 2 × Rs 50.00']) {
+      final bill = parseBillText('$item\nTOTAL Rs 100.00');
+      expect(bill.itemsText, item);
+      expect(bill.amountRupees, 100);
+    }
+  });
+
   test('reads date, total and biller from a typical printed bill', () {
     const text = '''
 SHRI RAM FERTILIZERS
