@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/fees/fee_plan.dart';
 import '../../core/fees/fee_store.dart';
 import '../../core/widgets.dart';
+import '../../core/i18n.dart';
 
 /// One input in a fee form.
 class FeeField {
@@ -13,18 +14,22 @@ class FeeField {
     this.date = false,
     this.optional = false,
     this.initial = '',
+    this.choices = const {},
   });
 
   final String key;
   final String label;
 
-  /// Amount in rupees; must be more than zero.
+  /// Amount in rupees; must be more than zero when filled in.
   final bool number;
 
   /// Shows a date picker. The value is returned as yyyy-mm-dd.
   final bool date;
   final bool optional;
   final String initial;
+
+  /// When set, shows a dropdown. Maps the value returned to the label shown.
+  final Map<String, String> choices;
 }
 
 /// Rupees typed by the user, as paise. Null when the text is not a positive amount.
@@ -61,11 +66,16 @@ class _FeeFormBody extends StatefulWidget {
 class _FeeFormBodyState extends State<_FeeFormBody> {
   late final Map<String, TextEditingController> _text = {
     for (final f in widget.fields)
-      if (!f.date) f.key: TextEditingController(text: f.initial),
+      if (!f.date && f.choices.isEmpty) f.key: TextEditingController(text: f.initial),
   };
   late final Map<String, DateTime> _dates = {
     for (final f in widget.fields)
       if (f.date) f.key: DateTime.tryParse(f.initial) ?? DateTime.now(),
+  };
+  late final Map<String, String> _choice = {
+    for (final f in widget.fields)
+      if (f.choices.isNotEmpty)
+        f.key: f.choices.containsKey(f.initial) ? f.initial : f.choices.keys.first,
   };
   String? _error;
 
@@ -94,13 +104,17 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
         out[f.key] = ymd(_dates[f.key]!);
         continue;
       }
+      if (f.choices.isNotEmpty) {
+        out[f.key] = _choice[f.key]!;
+        continue;
+      }
       final v = _text[f.key]!.text.trim();
       if (v.isEmpty && !f.optional) {
-        setState(() => _error = '${f.label} is required.');
+        setState(() => _error = trf('fee_required', {'field': f.label}));
         return;
       }
-      if (f.number && rupeesToPaise(v) == null) {
-        setState(() => _error = '${f.label} must be more than zero.');
+      if (f.number && v.isNotEmpty && rupeesToPaise(v) == null) {
+        setState(() => _error = trf('fee_positive', {'field': f.label}));
         return;
       }
       out[f.key] = v;
@@ -117,7 +131,18 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
         for (final f in widget.fields)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: f.date
+            child: f.choices.isNotEmpty
+                ? DropdownButtonFormField<String>(
+                    initialValue: _choice[f.key],
+                    decoration: InputDecoration(labelText: f.label),
+                    items: [
+                      for (final e in f.choices.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _choice[f.key] = v);
+                    },
+                  )
+                : f.date
                 ? OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_today_rounded, size: 18),
                     label: Text('${f.label}: ${ymd(_dates[f.key]!)}'),
@@ -129,14 +154,14 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
                         ? const TextInputType.numberWithOptions(decimal: true)
                         : TextInputType.text,
                     decoration: InputDecoration(
-                      labelText: f.optional ? '${f.label} (optional)' : f.label,
+                      labelText: f.optional ? trf('fee_optional_label', {'label': f.label}) : f.label,
                       prefixText: f.number ? '₹ ' : null,
                     ),
                   ),
           ),
         FormErrorLine(_error),
         const SizedBox(height: 8),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(tr('fee_save'))),
       ],
     );
   }
@@ -170,10 +195,10 @@ class FeeFlows {
   static Future<FeePlan?> addStudent(BuildContext context, String planId) async {
     final m = await showFeeForm(
       context,
-      title: 'Add student',
-      fields: const [
-        FeeField('name', 'Student name'),
-        FeeField('contact', 'Phone or email', optional: true),
+      title: tr('fee_add_student'),
+      fields: [
+        FeeField('name', tr('fee_student_name')),
+        FeeField('contact', tr('fee_contact'), optional: true),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -187,11 +212,11 @@ class FeeFlows {
   static Future<FeePlan?> addFee(BuildContext context, String planId, FeeStudent student) async {
     final m = await showFeeForm(
       context,
-      title: 'Add fee for ${student.name}',
+      title: trf('fee_add_fee_for', {'name': student.name}),
       fields: [
-        const FeeField('title', 'Fee (for example, Tuition, Term 2)'),
-        const FeeField('amount', 'Amount', number: true),
-        FeeField('due', 'Due date', date: true, initial: ymd(DateTime.now().add(const Duration(days: 30)))),
+        FeeField('title', tr('fee_fee_hint')),
+        FeeField('amount', tr('fee_amount'), number: true),
+        FeeField('due', tr('fee_due_date'), date: true, initial: ymd(DateTime.now().add(const Duration(days: 30)))),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -215,11 +240,11 @@ class FeeFlows {
   static Future<FeePlan?> recordPayment(BuildContext context, String planId, FeeStudent student) async {
     final m = await showFeeForm(
       context,
-      title: 'Record payment for ${student.name}',
+      title: trf('fee_pay_for', {'name': student.name}),
       fields: [
-        const FeeField('payer', 'Paid by (for example, Parent)', initial: 'Parent'),
-        const FeeField('amount', 'Amount', number: true),
-        FeeField('date', 'Date', date: true, initial: ymd(DateTime.now())),
+        FeeField('payer', tr('fee_paid_by'), initial: tr('fee_parent')),
+        FeeField('amount', tr('fee_amount'), number: true),
+        FeeField('date', tr('fee_date'), date: true, initial: ymd(DateTime.now())),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -246,13 +271,13 @@ class FeeFlows {
     FeeItem item, {
     required FeeAdjustmentKind kind,
   }) async {
-    final label = kind == FeeAdjustmentKind.waiver ? 'Waive part of' : 'Discount';
+    final label = kind == FeeAdjustmentKind.waiver ? tr('fee_waive_part_of') : tr('fee_discount');
     final m = await showFeeForm(
       context,
       title: '$label: ${item.title}',
-      fields: const [
-        FeeField('amount', 'Amount to reduce', number: true),
-        FeeField('reason', 'Reason (for example, scholarship)', optional: true),
+      fields: [
+        FeeField('amount', tr('fee_amount_reduce'), number: true),
+        FeeField('reason', tr('fee_reason_scholarship'), optional: true),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -278,10 +303,10 @@ class FeeFlows {
   static Future<FeePlan?> refund(BuildContext context, String planId, FeePayment payment) async {
     final m = await showFeeForm(
       context,
-      title: 'Refund payment of ${payment.payerName}',
-      fields: const [
-        FeeField('amount', 'Amount to refund', number: true),
-        FeeField('reason', 'Reason', optional: true),
+      title: trf('fee_refund_payment_of', {'payer': payment.payerName}),
+      fields: [
+        FeeField('amount', tr('fee_amount_refund'), number: true),
+        FeeField('reason', tr('fee_reason'), optional: true),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -304,9 +329,9 @@ class FeeFlows {
 
 /// Plain labels for each status. English for now; see KNOWN_ISSUES.md.
 String feeStatusLabel(FeeStatus s) => switch (s) {
-  FeeStatus.waived => 'Waived',
-  FeeStatus.paid => 'Paid',
-  FeeStatus.partial => 'Partly paid',
-  FeeStatus.overdue => 'Overdue',
-  FeeStatus.unpaid => 'Unpaid',
+  FeeStatus.waived => tr('fee_waived'),
+  FeeStatus.paid => tr('fee_paid'),
+  FeeStatus.partial => tr('fee_partly_paid'),
+  FeeStatus.overdue => tr('fee_overdue'),
+  FeeStatus.unpaid => tr('fee_unpaid'),
 };

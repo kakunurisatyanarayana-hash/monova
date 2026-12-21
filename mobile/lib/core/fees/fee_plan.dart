@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'fee_structure.dart';
+
 /// Fee plans (school, college and similar): students, the fees each owes, and payments from anyone.
 ///
 /// Rules follow docs/FEE_MODEL_DESIGN.md section 5:
@@ -41,6 +43,9 @@ class FeeItem {
     required this.title,
     required this.amountPaise,
     required this.dueDate,
+    this.feeTypeId,
+    this.scheduleId,
+    this.period,
   });
 
   final String id;
@@ -49,12 +54,22 @@ class FeeItem {
   final int amountPaise;
   final DateTime dueDate;
 
+  /// Set for items made from a fee type (revision 2). Null for one-off fees typed by hand.
+  final String? feeTypeId;
+  final String? scheduleId;
+
+  /// The period key, such as 2027-04 or AY2027-T1. Null for one-off fees.
+  final String? period;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'studentId': studentId,
     'title': title,
     'amountPaise': amountPaise,
     'dueDate': _dayText(dueDate),
+    if (feeTypeId != null) 'feeTypeId': feeTypeId,
+    if (scheduleId != null) 'scheduleId': scheduleId,
+    if (period != null) 'period': period,
   };
 
   factory FeeItem.fromJson(Map<String, dynamic> j) => FeeItem(
@@ -63,6 +78,9 @@ class FeeItem {
     title: j['title'] as String,
     amountPaise: (j['amountPaise'] as num).toInt(),
     dueDate: DateTime.parse(j['dueDate'] as String),
+    feeTypeId: j['feeTypeId'] as String?,
+    scheduleId: j['scheduleId'] as String?,
+    period: j['period'] as String?,
   );
 }
 
@@ -261,6 +279,13 @@ class FeePlan {
     this.payments = const [],
     this.refunds = const [],
     this.creditUses = const [],
+    this.feeTypes = const [],
+    this.schedules = const [],
+    this.assignments = const [],
+    this.deposits = const [],
+    this.depositDeductions = const [],
+    this.depositRefunds = const [],
+    this.academicYearStartMonth = 4,
   });
 
   final String id;
@@ -271,6 +296,40 @@ class FeePlan {
   final List<FeePayment> payments;
   final List<FeeRefund> refunds;
   final List<FeeCreditUse> creditUses;
+
+  /// Revision 2. Fee types and schedules are defined once per plan.
+  final List<FeeType> feeTypes;
+  final List<FeeSchedule> schedules;
+  final List<FeeAssignment> assignments;
+
+  /// Deposits are kept apart from fees: they are not in outstanding amounts or totals.
+  final List<FeeDeposit> deposits;
+  final List<FeeDepositDeduction> depositDeductions;
+  final List<FeeDepositRefund> depositRefunds;
+
+  /// Month number (1 to 12) the school year starts in. Used for terms and yearly periods.
+  final int academicYearStartMonth;
+
+  FeeType? feeTypeById(String id) {
+    for (final t in feeTypes) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  FeeSchedule? scheduleById(String id) {
+    for (final s in schedules) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
+
+  FeeDeposit? depositById(String id) {
+    for (final d in deposits) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
 
   FeeStudent? studentById(String id) {
     for (final s in students) {
@@ -494,6 +553,152 @@ class FeePlan {
     );
   }
 
+  /// Adds a fee type. Names must be unique within the plan.
+  FeePlan addFeeType(FeeType type) {
+    if (type.name.trim().isEmpty) throw ArgumentError('Give the fee a name.');
+    if (type.defaultPaise < 0) throw ArgumentError('Default amount cannot be negative.');
+    if (feeTypeById(type.id) != null) throw ArgumentError('This fee type already exists.');
+    final lower = type.name.trim().toLowerCase();
+    if (feeTypes.any((t) => t.name.trim().toLowerCase() == lower)) {
+      throw ArgumentError('A fee type named "${type.name}" already exists.');
+    }
+    return _copy(feeTypes: [...feeTypes, type]);
+  }
+
+  /// Adds a schedule: the fee types for one group, each with its amount.
+  FeePlan addSchedule(FeeSchedule schedule) {
+    if (schedule.name.trim().isEmpty) throw ArgumentError('Give the schedule a name.');
+    if (schedule.lines.isEmpty) throw ArgumentError('A schedule needs at least one fee.');
+    if (scheduleById(schedule.id) != null) throw ArgumentError('This schedule already exists.');
+    for (final line in schedule.lines) {
+      if (feeTypeById(line.feeTypeId) == null) throw ArgumentError('A fee in this schedule is not in the fee types.');
+      if (line.paise <= 0) throw ArgumentError('Schedule amounts must be more than zero.');
+    }
+    return _copy(schedules: [...schedules, schedule]);
+  }
+
+  /// Gives a schedule to several students and creates their instalments for [months] months from [from].
+  /// Instalments that already exist are skipped, so running this twice creates nothing new.
+  /// [dueDay] is the day of the month each instalment is due (1 to 28).
+  FeePlan assignSchedule({
+    required List<String> studentIds,
+    required String scheduleId,
+    required DateTime from,
+    required int months,
+    required DateTime at,
+    int dueDay = 10,
+  }) {
+    final schedule = scheduleById(scheduleId);
+    if (schedule == null) throw ArgumentError('Choose a schedule first.');
+    if (months < 1 || months > 24) throw ArgumentError('Choose between 1 and 24 months.');
+    if (studentIds.isEmpty) throw ArgumentError('Choose at least one student.');
+    final day = dueDay.clamp(1, 28);
+    var plan = this;
+    for (final sid in studentIds) {
+      if (plan.studentById(sid) == null) throw ArgumentError('A selected student is not in this plan.');
+      final newItems = <FeeItem>[];
+      for (final line in schedule.lines) {
+        final type = plan.feeTypeById(line.feeTypeId)!;
+        for (final period in instalmentPeriods(
+          frequency: type.frequency,
+          from: from,
+          months: months,
+          academicStartMonth: plan.academicYearStartMonth,
+        )) {
+          final id = 'inst-$sid-${type.id}-${period.key}';
+          if (plan.itemById(id) != null || newItems.any((i) => i.id == id)) continue;
+          newItems.add(
+            FeeItem(
+              id: id,
+              studentId: sid,
+              title: '${type.name} ${period.label}',
+              amountPaise: line.paise,
+              dueDate: DateTime(period.start.year, period.start.month, day),
+              feeTypeId: type.id,
+              scheduleId: schedule.id,
+              period: period.key,
+            ),
+          );
+        }
+      }
+      final hasAssignment = plan.assignments.any((a) => a.studentId == sid && a.scheduleId == scheduleId);
+      plan = plan._copy(
+        items: [...plan.items, ...newItems],
+        assignments: hasAssignment
+            ? plan.assignments
+            : [...plan.assignments, FeeAssignment(studentId: sid, scheduleId: scheduleId, at: at)],
+      );
+      plan = plan._applyCredit(sid);
+    }
+    return plan;
+  }
+
+  /// Month (1 to 12) in which the academic year starts. Used to work out term dates for new instalments.
+  /// Existing instalments keep their dates and ids.
+  FeePlan setAcademicYearStartMonth(int month) {
+    if (month < 1 || month > 12) throw ArgumentError('Choose a month from January to December.');
+    return _copy(academicYearStartMonth: month);
+  }
+
+  /// Money held for a student. Not a fee, so it does not change any fee balance.
+  FeePlan addDeposit(FeeDeposit deposit) {
+    if (deposit.paise <= 0) throw ArgumentError('Deposit must be more than zero.');
+    if (studentById(deposit.studentId) == null) throw ArgumentError('Unknown student.');
+    if (depositById(deposit.id) != null) throw ArgumentError('This deposit already exists.');
+    return _copy(deposits: [...deposits, deposit]);
+  }
+
+  /// Money still held from a deposit: received, less deductions and refunds.
+  int depositBalanceOf(String depositId) {
+    final d = depositById(depositId);
+    if (d == null) throw ArgumentError('Unknown deposit.');
+    final deducted = depositDeductions.where((x) => x.depositId == depositId).fold<int>(0, (s, x) => s + x.paise);
+    final returned = depositRefunds.where((x) => x.depositId == depositId).fold<int>(0, (s, x) => s + x.paise);
+    return d.paise - deducted - returned;
+  }
+
+  /// Keeps part of a deposit, with a reason. Cannot be more than the deposit still holds.
+  FeePlan addDepositDeduction(FeeDepositDeduction deduction) {
+    if (deduction.reason.trim().isEmpty) throw ArgumentError('Give a reason for the deduction.');
+    if (deduction.paise <= 0) throw ArgumentError('Deduction must be more than zero.');
+    if (deduction.paise > depositBalanceOf(deduction.depositId)) {
+      throw ArgumentError('More than this deposit has left.');
+    }
+    return _copy(depositDeductions: [...depositDeductions, deduction]);
+  }
+
+  /// Gives back part or all of what the deposit still holds.
+  FeePlan addDepositRefund(FeeDepositRefund refund) {
+    if (refund.payeeName.trim().isEmpty) throw ArgumentError('Who receives the refund?');
+    if (refund.paise <= 0) throw ArgumentError('Refund must be more than zero.');
+    if (refund.paise > depositBalanceOf(refund.depositId)) {
+      throw ArgumentError('More than this deposit has left.');
+    }
+    return _copy(depositRefunds: [...depositRefunds, refund]);
+  }
+
+  /// Due and paid for each fee type across the plan. Fees made by hand are grouped as "Other fees".
+  List<FeeTypeTotals> totalsByFeeType() {
+    final paid = paidByItem();
+    final due = <String, int>{};
+    final got = <String, int>{};
+    for (final item in items) {
+      final key = item.feeTypeId ?? '';
+      due[key] = (due[key] ?? 0) + dueOf(item);
+      got[key] = (got[key] ?? 0) + (paid[item.id] ?? 0);
+    }
+    final out = [
+      for (final key in due.keys)
+        FeeTypeTotals(
+          name: feeTypeById(key)?.name ?? 'Other fees',
+          duePaise: due[key]!,
+          paidPaise: got[key] ?? 0,
+        ),
+    ];
+    out.sort((a, b) => a.name.compareTo(b.name));
+    return out;
+  }
+
   FeePlan _copy({
     List<FeeStudent>? students,
     List<FeeItem>? items,
@@ -501,6 +706,13 @@ class FeePlan {
     List<FeePayment>? payments,
     List<FeeRefund>? refunds,
     List<FeeCreditUse>? creditUses,
+    List<FeeType>? feeTypes,
+    List<FeeSchedule>? schedules,
+    List<FeeAssignment>? assignments,
+    List<FeeDeposit>? deposits,
+    List<FeeDepositDeduction>? depositDeductions,
+    List<FeeDepositRefund>? depositRefunds,
+    int? academicYearStartMonth,
   }) => FeePlan(
     id: id,
     name: name,
@@ -510,6 +722,13 @@ class FeePlan {
     payments: payments ?? this.payments,
     refunds: refunds ?? this.refunds,
     creditUses: creditUses ?? this.creditUses,
+    feeTypes: feeTypes ?? this.feeTypes,
+    schedules: schedules ?? this.schedules,
+    assignments: assignments ?? this.assignments,
+    deposits: deposits ?? this.deposits,
+    depositDeductions: depositDeductions ?? this.depositDeductions,
+    depositRefunds: depositRefunds ?? this.depositRefunds,
+    academicYearStartMonth: academicYearStartMonth ?? this.academicYearStartMonth,
   );
 
   Map<String, dynamic> toJson() => {
@@ -521,6 +740,13 @@ class FeePlan {
     'payments': [for (final p in payments) p.toJson()],
     'refunds': [for (final r in refunds) r.toJson()],
     'creditUses': [for (final u in creditUses) u.toJson()],
+    'academicYearStartMonth': academicYearStartMonth,
+    'feeTypes': [for (final t in feeTypes) t.toJson()],
+    'schedules': [for (final s in schedules) s.toJson()],
+    'assignments': [for (final a in assignments) a.toJson()],
+    'deposits': [for (final d in deposits) d.toJson()],
+    'depositDeductions': [for (final x in depositDeductions) x.toJson()],
+    'depositRefunds': [for (final x in depositRefunds) x.toJson()],
   };
 
   factory FeePlan.fromJson(Map<String, dynamic> j) {
@@ -536,6 +762,13 @@ class FeePlan {
       payments: [for (final m in maps('payments')) FeePayment.fromJson(m)],
       refunds: [for (final m in maps('refunds')) FeeRefund.fromJson(m)],
       creditUses: [for (final m in maps('creditUses')) FeeCreditUse.fromJson(m)],
+      academicYearStartMonth: (j['academicYearStartMonth'] as num?)?.toInt() ?? 4,
+      feeTypes: [for (final m in maps('feeTypes')) FeeType.fromJson(m)],
+      schedules: [for (final m in maps('schedules')) FeeSchedule.fromJson(m)],
+      assignments: [for (final m in maps('assignments')) FeeAssignment.fromJson(m)],
+      deposits: [for (final m in maps('deposits')) FeeDeposit.fromJson(m)],
+      depositDeductions: [for (final m in maps('depositDeductions')) FeeDepositDeduction.fromJson(m)],
+      depositRefunds: [for (final m in maps('depositRefunds')) FeeDepositRefund.fromJson(m)],
     );
   }
 }

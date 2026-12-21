@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'fee_forms.dart';
+import '../../core/i18n.dart';
 
 /// Fee plans kept on this device: a class, a term or a course, each with its students and fees.
 class FeePlansScreen extends StatefulWidget {
@@ -48,8 +49,8 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
   Future<void> _create() async {
     final m = await showFeeForm(
       context,
-      title: 'New fee plan',
-      fields: const [FeeField('name', 'Plan name (for example, Class 5, Term 2)')],
+      title: tr('fee_new_plan_title'),
+      fields: [FeeField('name', tr('fee_plan_name_hint'))],
     );
     final name = m?['name']?.trim() ?? '';
     if (name.isEmpty) return;
@@ -64,12 +65,12 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     final c = context.monova;
     final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: const MonovaPageTitle('Fee plans')),
+      appBar: AppBar(title: MonovaPageTitle(tr('fee_title_plans'))),
       floatingActionButton: _loaded && _error == null
           ? FloatingActionButton.extended(
               onPressed: _create,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('New plan'),
+              label: Text(tr('fee_new_plan')),
             )
           : null,
       body: !_loaded
@@ -79,9 +80,9 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
           : _plans.isEmpty
           ? EmptyState(
               icon: Icons.school_outlined,
-              title: 'No fee plans yet',
-              message: 'Create a plan for a class, term or course. Then add students, their fees and payments.',
-              actionLabel: 'New plan',
+              title: tr('fee_no_plans_title'),
+              message: tr('fee_no_plans_msg'),
+              actionLabel: tr('fee_new_plan'),
               onAction: _create,
             )
           : ListView(
@@ -95,8 +96,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                       child: ListTile(
                         title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(
-                          '${p.students.length} students · '
-                          'outstanding ${money(_outstanding(p, today) / 100)}',
+                          trf('fee_plan_summary', {'count': p.students.length, 'amount': money(_outstanding(p, today) / 100)}),
                           style: TextStyle(color: c.muted),
                         ),
                         trailing: Icon(Icons.chevron_right_rounded, color: c.muted),

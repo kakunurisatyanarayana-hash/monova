@@ -62,3 +62,11 @@ Not run: Home in the browser or on a phone.
 Failures found and fixed: the voice catalogue test (new route missing from `app_screens.dart`) and the gateway contract test (`voice-gateway/tools.json` needed regenerating with `MONOVA_EXPORT_TOOLS=1`).
 Not run: the fee screens in the browser or on a phone.
 
+## Fee structure, revision 2 (local model)
+| Command | Result |
+|---|---|
+| `flutter test` (full suite) | Pass: 1235 passed, 1 skipped |
+| `flutter analyze lib/core/fees test/core/fees` | No errors |
+
+Failures found and fixed: a term calculation bug for ranges starting in January (it missed the same year's April terms), and one wrong expected split where two fees share a due date (ties go by id; the test now states the rule).
+

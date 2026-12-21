@@ -82,3 +82,9 @@ Written for: the developer, to track each phase.
 **Tests**: `test/core/fees/fee_store_test.dart` (3), `test/features/fees/fee_forms_test.dart` (3), updated business and services tests. Full suite: 1219 passed.
 **Outstanding**: screen labels are English only (not in the 13-language tables); no browser or phone check; reminders, sharing and sync not built.
 
+## Fee structure, revision 2 (local model, not yet committed)
+**Completed**: `lib/core/fees/fee_structure.dart` (fee types, schedules, assignments, deposits, deductions, deposit refunds, instalment periods: monthly, per term, once); `lib/core/fees/fee_plan.dart` extended: `addFeeType`, `addSchedule`, `assignSchedule` (many students, idempotent instalments, ids built from student, type and period), deposits kept out of fee balances, `totalsByFeeType`, academic year start month (default April). Revision 1 plans still load.
+**Defaults used for open questions**: groups are class, route and block; academic year starts in April; mid-month joiners get the full instalment; the admin decides deductions; no refund receipts yet.
+**Tests**: `test/core/fees/fee_structure_test.dart` (16). Full suite: 1235 passed.
+**Outstanding**: screens for fee types, schedules, deposits and per-type reports (the existing fee screens still use the flat entries).
+

@@ -6,6 +6,8 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'fee_forms.dart';
+import 'fee_setup_screen.dart';
+import '../../core/i18n.dart';
 
 /// One student in a fee plan: each fee with its status, the payments, and waivers and refunds.
 class StudentFeesScreen extends StatefulWidget {
@@ -62,35 +64,35 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
     final student = plan?.studentById(widget.studentId);
     final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(student?.name ?? 'Student')),
+      appBar: AppBar(title: MonovaPageTitle(student?.name ?? tr('fee_student'))),
       floatingActionButton: plan == null || student == null
           ? null
           : FloatingActionButton.extended(
               onPressed: () async => _applied(await FeeFlows.recordPayment(context, plan.id, student)),
               icon: const Icon(Icons.payments_outlined),
-              label: const Text('Record payment'),
+              label: Text(tr('fee_record_payment')),
             ),
       body: !_loaded
           ? const LoadingBox()
           : _error != null
           ? ErrorState(error: _error!, onRetry: _reload)
           : plan == null || student == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'Student not found',
-              message: 'It may have been deleted on this device.',
+              title: tr('fee_student_not_found'),
+              message: tr('fee_not_found_msg'),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
                 _SummaryCard(plan: plan, studentId: student.id, today: today),
                 const SizedBox(height: 16),
-                SectionTitle('Fees'),
+                SectionTitle(tr('fee_fees')),
                 const SizedBox(height: 8),
                 if (plan.items.where((i) => i.studentId == student.id).isEmpty)
                   MonovaCard(
                     padding: const EdgeInsets.all(14),
-                    child: Text('No fees yet. Add one from the fee plan page.', style: TextStyle(color: c.muted)),
+                    child: Text(tr('fee_no_fees_here'), style: TextStyle(color: c.muted)),
                   ),
                 for (final item in plan.items.where((i) => i.studentId == student.id))
                   Padding(
@@ -104,12 +106,12 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
-                SectionTitle('Payments'),
+                SectionTitle(tr('fee_payments')),
                 const SizedBox(height: 8),
                 if (plan.payments.where((p) => p.studentId == student.id).isEmpty)
                   MonovaCard(
                     padding: const EdgeInsets.all(14),
-                    child: Text('No payments yet.', style: TextStyle(color: c.muted)),
+                    child: Text(tr('fee_no_payments'), style: TextStyle(color: c.muted)),
                   ),
                 for (final p in plan.payments.where((p) => p.studentId == student.id))
                   Padding(
@@ -119,6 +121,34 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
                       payment: p,
                       onRefund: () async => _applied(await FeeFlows.refund(context, plan.id, p)),
                     ),
+                  ),
+                const SizedBox(height: 8),
+                SectionTitle(tr('fee_deposits')),
+                const SizedBox(height: 4),
+                Text(
+                  tr('fee_deposits_help'),
+                  style: TextStyle(color: c.muted),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(tr('fee_add_deposit')),
+                  onPressed: () async => _applied(
+                    await FeeSetupFlows.addDeposit(context, plan.id, plan, studentId: student.id),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (plan.deposits.where((d) => d.studentId == student.id).isEmpty)
+                  MonovaCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(tr('fee_no_deposits_student'), style: TextStyle(color: c.muted)),
+                  ),
+                for (final d in plan.deposits.where((d) => d.studentId == student.id))
+                  DepositTile(
+                    plan: plan,
+                    deposit: d,
+                    onDeduct: () async => _applied(await FeeSetupFlows.deduct(context, plan.id, d)),
+                    onRefund: () async => _applied(await FeeSetupFlows.refund(context, plan.id, d)),
                   ),
               ],
             ),
@@ -142,12 +172,12 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Outstanding ${money(s.outstandingPaise / 100)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(trf('fee_outstanding', {'amount': money(s.outstandingPaise / 100)}), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(height: 6),
           Text(
-            'Fees ${money(s.duePaise / 100)} · paid ${money(s.paidPaise / 100)}'
-            '${s.overduePaise > 0 ? ' · overdue ${money(s.overduePaise / 100)}' : ''}'
-            '${s.creditPaise > 0 ? ' · credit ${money(s.creditPaise / 100)}' : ''}',
+            trf('fee_summary_fees', {'due': money(s.duePaise / 100), 'paid': money(s.paidPaise / 100)}) +
+            '${s.overduePaise > 0 ? ' · ${trf('fee_overdue_part', {'amount': money(s.overduePaise / 100)})}' : ''}' +
+            '${s.creditPaise > 0 ? ' · ${trf('fee_credit_part', {'amount': money(s.creditPaise / 100)})}' : ''}',
             style: TextStyle(color: c.muted, height: 1.4),
           ),
         ],
@@ -182,17 +212,17 @@ class _FeeTile extends StatelessWidget {
       child: ListTile(
         title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
-          '${feeStatusLabel(status)} · due ${ymd(item.dueDate)}\n'
-          'Fee ${money(due / 100)} · paid ${money(paid / 100)} · left ${money((due - paid) / 100)}',
+          '${trf('fee_status_due', {'status': feeStatusLabel(status), 'date': ymd(item.dueDate)})}\n' +
+          trf('fee_line_summary', {'due': money(due / 100), 'paid': money(paid / 100), 'left': money((due - paid) / 100)}),
           style: TextStyle(color: status == FeeStatus.overdue ? c.expense : c.muted, height: 1.4),
         ),
         isThreeLine: true,
         trailing: PopupMenuButton<String>(
-          tooltip: 'Actions',
+          tooltip: tr('fee_actions'),
           onSelected: (v) => v == 'waive' ? onWaive() : onDiscount(),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'waive', child: Text('Waive part')),
-            PopupMenuItem(value: 'discount', child: Text('Discount')),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'waive', child: Text(tr('fee_waive_part'))),
+            PopupMenuItem(value: 'discount', child: Text(tr('fee_discount'))),
           ],
         ),
       ),
@@ -214,15 +244,15 @@ class _PaymentTile extends StatelessWidget {
     return MonovaCard(
       padding: EdgeInsets.zero,
       child: ListTile(
-        title: Text('${money(payment.paise / 100)} from ${payment.payerName}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(trf('fee_payment_from', {'amount': money(payment.paise / 100), 'payer': payment.payerName}), style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
-          '${ymd(payment.date)}${refunded > 0 ? ' · refunded ${money(refunded / 100)}' : ''}',
+          '${ymd(payment.date)}${refunded > 0 ? ' · ${trf('fee_refunded_part', {'amount': money(refunded / 100)})}' : ''}',
           style: TextStyle(color: c.muted),
         ),
         trailing: PopupMenuButton<String>(
-          tooltip: 'Actions',
+          tooltip: tr('fee_actions'),
           onSelected: (_) => onRefund(),
-          itemBuilder: (_) => const [PopupMenuItem(value: 'refund', child: Text('Refund'))],
+          itemBuilder: (_) => [PopupMenuItem(value: 'refund', child: Text(tr('fee_refund')))],
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'fee_forms.dart';
+import '../../core/i18n.dart';
 
 /// One fee plan: its students, what each still owes, and the actions for each student.
 class FeePlanScreen extends StatefulWidget {
@@ -62,30 +63,39 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
     final plan = _plan;
     final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(plan?.name ?? 'Fee plan')),
+      appBar: AppBar(
+        title: MonovaPageTitle(plan?.name ?? tr('fee_title_plan')),
+        actions: [
+          IconButton(
+            tooltip: tr('fee_setup_tooltip'),
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: plan == null ? null : () => context.push('/fees/${plan.id}/setup'),
+          ),
+        ],
+      ),
       floatingActionButton: plan == null
           ? null
           : FloatingActionButton.extended(
               onPressed: () async => _applied(await FeeFlows.addStudent(context, plan.id)),
               icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text('Add student'),
+              label: Text(tr('fee_add_student')),
             ),
       body: !_loaded
           ? const LoadingBox()
           : _error != null
           ? ErrorState(error: _error!, onRetry: _reload)
           : plan == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'Plan not found',
-              message: 'It may have been deleted on this device.',
+              title: tr('fee_plan_not_found'),
+              message: tr('fee_not_found_msg'),
             )
           : plan.students.isEmpty
           ? EmptyState(
               icon: Icons.person_add_alt_1_rounded,
-              title: 'No students yet',
-              message: 'Add a student, then add their fees and record payments.',
-              actionLabel: 'Add student',
+              title: tr('fee_no_students_title'),
+              message: tr('fee_no_students_msg'),
+              actionLabel: tr('fee_add_student'),
               onAction: () async => _applied(await FeeFlows.addStudent(context, plan.id)),
             )
           : ListView(
@@ -94,8 +104,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                 MonovaCard(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    'Outstanding across students: '
-                    '${money(plan.students.fold<int>(0, (s, st) => s + plan.summaryFor(st.id, today).outstandingPaise) / 100)}',
+                    trf('fee_outstanding_all', {'amount': money(plan.students.fold<int>(0, (s, st) => s + plan.summaryFor(st.id, today).outstandingPaise) / 100)}),
                     style: TextStyle(color: c.muted),
                   ),
                 ),
@@ -145,17 +154,17 @@ class _StudentTile extends StatelessWidget {
         onTap: onOpen,
         title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(
-          'Outstanding ${money(s.outstandingPaise / 100)}'
-          '${s.overduePaise > 0 ? ' · overdue ${money(s.overduePaise / 100)}' : ''}'
-          '${s.creditPaise > 0 ? ' · credit ${money(s.creditPaise / 100)}' : ''}',
+          trf('fee_outstanding', {'amount': money(s.outstandingPaise / 100)}) +
+          '${s.overduePaise > 0 ? ' · ${trf('fee_overdue_part', {'amount': money(s.overduePaise / 100)})}' : ''}' +
+          '${s.creditPaise > 0 ? ' · ${trf('fee_credit_part', {'amount': money(s.creditPaise / 100)})}' : ''}',
           style: TextStyle(color: s.overduePaise > 0 ? c.expense : c.muted),
         ),
         trailing: PopupMenuButton<String>(
-          tooltip: 'Actions',
+          tooltip: tr('fee_actions'),
           onSelected: (v) => v == 'fee' ? onAddFee() : onPay(),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'fee', child: Text('Add fee')),
-            PopupMenuItem(value: 'pay', child: Text('Record payment')),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'fee', child: Text(tr('fee_add_fee'))),
+            PopupMenuItem(value: 'pay', child: Text(tr('fee_record_payment'))),
           ],
         ),
       ),
