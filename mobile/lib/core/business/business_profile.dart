@@ -15,6 +15,20 @@ extension AppModuleStatus on AppModule {
   };
 }
 
+extension AppModuleRoute on AppModule {
+  /// Route prefix of the module's main screen, or null when it is not built.
+  String? get routePrefix => switch (this) {
+    AppModule.ledger => '/ledger',
+    AppModule.loans => '/loans',
+    AppModule.property => '/property',
+    AppModule.groups => '/groups',
+    AppModule.farm => '/farm',
+    AppModule.vault => '/vault',
+    AppModule.tools => '/tools',
+    AppModule.fees || AppModule.billing || AppModule.stock || AppModule.tables => null,
+  };
+}
+
 /// Each profile's modules, most important first. Home and menus follow this order.
 const Map<BusinessKind, List<AppModule>> _modulesByKind = {
   BusinessKind.personal: [AppModule.ledger, AppModule.loans, AppModule.groups, AppModule.farm, AppModule.vault, AppModule.tools],
@@ -44,6 +58,12 @@ class BusinessProfileStore {
       if (k.name == saved) return k;
     }
     return BusinessKind.personal;
+  }
+
+  /// False until the user has picked a type, so Home can invite them to pick one.
+  static Future<bool> isChosen() async {
+    final store = await LocalStore.open();
+    return store.readText(_key) != null;
   }
 
   static Future<void> save(BusinessKind kind) async {

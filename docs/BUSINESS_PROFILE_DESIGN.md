@@ -1,6 +1,6 @@
 # Business Profile Design
 
-Status: Phase 1 built (profile model, module priority and storage, `mobile/lib/core/business/`, 5 tests passing). No screen changes yet.
+Status: Phase 1 and Phase 2 built, not committed. Phase 2 covers the Settings chooser, All services ordering, and a Home "your tools" card with a prompt to choose when no type is saved. A full first-run screen is not built; the Home prompt replaces it.
 Written for: the product owner and developers, to decide what each kind of user sees.
 
 ## 1. Problem
@@ -31,7 +31,7 @@ Not yet shown: fees (model built, screens pending), billing, stock, tables.
 
 ## 5. Phases
 1. **Model and storage:** profile kinds, module lists, saved choice, tests. (In progress.)
-2. **Chooser and filtering:** a first-run and Settings choice; Home and menus show the profile's built modules first.
+2. **Chooser and filtering:** Settings choice and All services ordering are built. Still to do: first-run choice and Home ordering.
 3. **Shop billing:** item list, quick bill, payment mode, daily sales, stock counts. Works offline on one phone.
 4. **Restaurant tables:** tables, open orders, bill split. Needs the cloud for several devices.
 5. **Hotel check-in and room bills:** builds on the property module.

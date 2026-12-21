@@ -37,3 +37,20 @@ Not run: browser or phone check of Home with real data.
 | `flutter analyze` on the new folders | No issues |
 
 Failures during the build, all fixed: `firstOrNull` (not in core Dart, replaced with a loop); a `const` call with a non-constant date; two credit tests that expected credit on a payment that exactly covered the fees; and profile modules listed in enum order instead of priority order.
+
+## Business profile, Phase 2
+| Command | Result |
+|---|---|
+| `flutter test test/features/services test/core/business` | Pass |
+| `flutter test test/core/i18n_complete_test.dart test/core/i18n_screens_test.dart test/core/i18n_test.dart` | Pass (after adding all 13 languages to the new keys) |
+| `flutter test` (full suite) | Pass: 1211 passed, 1 skipped |
+
+Failure found: the i18n guard requires every table key in all 13 languages. The first version had English only and was rejected; fixed by adding the translations.
+Not run: the chooser sheet in the browser or on a phone.
+
+## Business profile, Home card
+| Command | Result |
+|---|---|
+| `flutter test` (full suite) | Pass: 1213 passed, 1 skipped |
+Not run: Home in the browser or on a phone.
+

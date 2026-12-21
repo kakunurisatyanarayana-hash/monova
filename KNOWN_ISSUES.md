@@ -9,3 +9,5 @@ Written for: the developer, to triage.
 5. **Machine-written translations** for several recent keys await native review (e.g. `fin_loans_overdue_count`, `prop_pay_rent_from`, `acct_*`, `follow_insta_*`, `rate_app_*`).
 6. **Privacy page says "no ads".** Must be updated before any ad SDK is added.
 7. **Architecture, AI agent registry and security docs not yet written.** Planned with the phases that need them.
+8. **Business-profile strings (`bp_*`) are machine-written** in 13 languages and await native review.
+

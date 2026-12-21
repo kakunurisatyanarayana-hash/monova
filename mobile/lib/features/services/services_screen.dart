@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
+import '../../core/business/business_profile.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -334,9 +335,42 @@ class ServicesScreen extends StatefulWidget {
   State<ServicesScreen> createState() => _ServicesScreenState();
 }
 
+/// Sections whose tiles start with a route in [prefixes] come first, in that order. The rest keep their order.
+List<ServiceSection> prioritizeSections(List<ServiceSection> sections, List<String> prefixes) {
+  final ordered = <ServiceSection>[];
+  void addAll(Iterable<ServiceSection> more) {
+    for (final s in more) {
+      if (!ordered.contains(s)) ordered.add(s);
+    }
+  }
+
+  for (final prefix in prefixes) {
+    addAll(sections.where((s) => s.items.any((i) => i.route?.startsWith(prefix) ?? false)));
+  }
+  addAll(sections.where((s) => s.items.any((i) => i.route == '/ledger')));
+  addAll(sections.where((s) => s.items.any((i) => i.route == '/reminders')));
+  addAll(sections);
+  return ordered;
+}
+
 class _ServicesScreenState extends State<ServicesScreen> {
   String _query = '';
   final _search = TextEditingController();
+  List<String> _priorityPrefixes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    BusinessProfileStore.load().then((kind) {
+      if (!mounted) return;
+      setState(() {
+        _priorityPrefixes = [
+          for (final m in visibleModulesFor(kind))
+            if (m.routePrefix != null) m.routePrefix!,
+        ];
+      });
+    });
+  }
 
   @override
   void dispose() {
@@ -348,15 +382,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   List<ServiceSection> get _matching {
     final q = _query.trim().toLowerCase();
     final sections = _sections;
-    final ordered = [
-      ...sections.where((s) => s.items.any((i) => i.route == '/ledger')),
-      ...sections.where((s) => s.items.any((i) => i.route == '/reminders')),
-      ...sections.where(
-        (s) => !s.items.any(
-          (i) => i.route == '/ledger' || i.route == '/reminders',
-        ),
-      ),
-    ];
+    final ordered = prioritizeSections(sections, _priorityPrefixes);
     final results = <ServiceSection>[];
     for (final section in ordered) {
       final groupMatches =

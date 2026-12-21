@@ -65,3 +65,14 @@ Written for: the developer, to track each phase.
 **Completed**: `lib/core/business/business_profile.dart` (six profiles, module priority, built flag, saved choice, default Personal).
 **Tests**: `test/core/business/business_profile_test.dart`, 5 passing. Analyzer clean.
 **Outstanding**: profile chooser and Home filtering (Phase 2), billing, stock, tables.
+
+## Business profile, Phase 2 (chooser and services order, not yet committed)
+**Completed**: Settings row "Business type" (`features/settings/business_type_row.dart`); All services lists the profile's built modules first (`prioritizeSections` in `features/services/services_screen.dart`); `routePrefix` per module; 13-language strings in `core/i18n_business.dart` (machine-written, awaiting native review).
+**Tests**: `test/features/services/service_priority_test.dart` (4), `test/core/business` (5), i18n tests (3 files) pass. Full suite: 1211 passed.
+**Outstanding**: first-run profile choice; Home ordering; widget test for the chooser sheet; device and browser check.
+
+## Business profile, Phase 2 continued (Home)
+**Completed**: `features/home/business_tools_card.dart` shows the profile's built modules as shortcuts on both Home layouts, with a prompt to choose a type when none is saved. Labels reuse existing translated keys, so no new strings.
+**Tests**: `test/features/home/business_tools_labels_test.dart`, and a `isChosen` test in `test/core/business`. Full suite: 1213 passed.
+**Outstanding**: first-run screen (replaced by the Home prompt for now); device and browser check of Home.
+

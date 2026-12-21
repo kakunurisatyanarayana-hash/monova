@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'i18n_indic.dart';
 import 'i18n_usability.dart';
 import 'i18n_auth.dart';
+import 'i18n_business.dart';
 import 'i18n_calendar.dart';
 import 'i18n_festival_notes.dart';
 import 'i18n_festivals.dart';
@@ -145,6 +146,7 @@ String translatedLabel(String key, AppLang language) {
 const mainStrings = _strings;
 
 const screenTables = <Map<String, Map<AppLang, String>>>[
+  businessStrings,
   usabilityStrings,
   biometricStrings,
   calendarDigitsStrings,

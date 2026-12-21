@@ -26,6 +26,7 @@ import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../tools/bill_balance_card.dart';
+import 'business_tools_card.dart';
 import 'recent_activity_card.dart';
 import 'money_overview_card.dart';
 import '../tools/tools_screens.dart';
@@ -86,6 +87,8 @@ class _PersonalHome extends ConsumerWidget {
             children: [
               _Header(name: user?.displayName ?? tr('home_name_fallback')),
               const SizedBox(height: 16),
+              const BusinessToolsCard(),
+              const SizedBox(height: 12),
               MonovaActionRow(
                 primary: MonovaAction(label: tr('shell_record_spending'), icon: Icons.north_east_rounded, onPressed: () => showLocalMoneyEntry(context, income: false)),
                 secondary: [
@@ -834,6 +837,8 @@ class _GuestHome extends StatelessWidget {
         ),
         children: [
           const _HomeHero(),
+          const SizedBox(height: 16),
+          const BusinessToolsCard(),
           const SizedBox(height: 16),
           const DashboardView(),
           const SizedBox(height: 16),

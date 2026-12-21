@@ -32,4 +32,11 @@ void main() {
     SharedPreferences.setMockInitialValues({'monova.business_kind': 'nonsense'});
     expect(await BusinessProfileStore.load(), BusinessKind.personal);
   });
+
+  test('a profile is marked chosen only after the user picks one', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await BusinessProfileStore.isChosen(), isFalse);
+    await BusinessProfileStore.save(BusinessKind.personal);
+    expect(await BusinessProfileStore.isChosen(), isTrue);
+  });
 }

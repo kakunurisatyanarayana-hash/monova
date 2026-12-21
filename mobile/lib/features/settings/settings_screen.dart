@@ -22,6 +22,7 @@ import '../../state/providers.dart';
 import '../lock/lock_screen.dart';
 import 'assistant_model_card.dart';
 import 'account_card.dart';
+import 'business_type_row.dart';
 import 'digest_card.dart';
 import 'follow_rate_card.dart';
 
@@ -57,6 +58,8 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: tr('bd_sub'),
             onTap: () => context.push('/birthdays'),
           ),
+          const SizedBox(height: 22),
+          const BusinessTypeRow(),
           const SizedBox(height: 22),
           _SettingRow(
             icon: Icons.privacy_tip_outlined,
