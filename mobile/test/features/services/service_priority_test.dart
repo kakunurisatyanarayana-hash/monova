@@ -12,7 +12,7 @@ void main() {
     expect(AppModule.ledger.routePrefix, '/ledger');
     expect(AppModule.tools.routePrefix, '/tools');
     expect(AppModule.billing.routePrefix, isNull);
-    expect(AppModule.fees.routePrefix, isNull);
+    expect(AppModule.fees.routePrefix, '/fees');
   });
 
   test('sections for the profile come first, in profile order', () {

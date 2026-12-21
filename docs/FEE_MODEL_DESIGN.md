@@ -1,6 +1,6 @@
 # Fee Model Design (school, college and multi-payer fees)
 
-Status: Phase 1 built (local rules and storage, `mobile/lib/core/fees/`, 12 tests passing). Screens and cloud choices are still open (see section 10).
+Status: Revision 2 proposed (section 5a: fee types, schedules, instalments, deposits). Revision 1 (flat fee items) is built locally in `mobile/lib/core/fees/` and `mobile/lib/features/fees/`. Revision 2 replaces the flat fee entry, not the balance rules. Sharing, reminders and sync are not built; cloud choices are still open (see section 10).
 Written for: the product owner and developers, to approve the model before building.
 
 ## 1. Problem
@@ -28,7 +28,11 @@ A school or college has many students. Each student owes a set of fees (tuition,
 |---|---|
 | Fee plan | A named set of fees for a group, term or year. Owned by one admin. |
 | Student | A person in a plan. Has an id, name and optional contact. Not necessarily a user of the app. |
-| Fee item | One charge for a student, such as "Tuition, Term 2, ₹12,000, due 10 Jan". Belongs to one student. |
+| Fee type | A kind of fee in a plan: Tuition, Transport, Mess, Exam, Books, Uniform, Hostel room. Has a default amount and a frequency: once, per term, or monthly. |
+| Fee schedule | The fee types that apply to a group (a class, a bus route, a hostel block), each with its amount. Assigned to many students at once. |
+| Fee item | One charge for a student for one period, such as "Transport, April 2027, ₹800, due 10 Apr". Created from a schedule or typed by hand. Belongs to one student. |
+| Deposit | Money held for a student and refunded later, such as a hostel caution deposit. Not a fee, not income. Tracked on its own. |
+| Deposit deduction | An amount kept from a deposit for a stated reason, such as damage. Recorded with a reason. |
 | Payer | Whoever pays (the student, a parent, a sponsor). Recorded on each payment, not a fixed link. |
 | Payment | Money received for a student, from a payer, on a date. Immutable once saved. |
 | Adjustment | A waiver, discount or correction to a fee item, with a reason. Immutable once saved. |
@@ -45,11 +49,44 @@ A school or college has many students. Each student owes a set of fees (tuition,
 7. **Refund:** a new refund entry linked to the payment. The payment is not edited.
 8. **Corrections** are made by adding an adjustment or refund, not by editing history. Mistakes are visible in the audit trail.
 
+## 5a. Fee structure (revision 2)
+
+**Why:** revision 1 needs one entry per fee per student per month. A hostel student's mess, room and transport fees, repeated monthly, would be typed by hand every time.
+
+**Rules**
+1. **Fee types are defined once per plan.** Each has a name, a default amount and a frequency: `once`, `per_term` or `monthly`. Monthly and per-term types are expanded into dated instalments automatically.
+2. **Schedules attach fee types to a group.** A schedule is for one kind of group: a class, a bus route, or a hostel block. It lists each fee type with the amount for that group. Example: "Hostel block B" = Hostel room ₹4,000/month, Mess ₹3,000/month.
+3. **Assign a schedule to many students at once.** Choose the group (or pick students), and their fee items are created in one step. Each created item records which schedule it came from.
+4. **Exceptions are typed only where they differ.** Examples: a scholarship (discount), another bus route (a different schedule), or a different room rate. The student keeps the schedule and adds an adjustment, which is already supported by section 5 rule 6.
+5. **Instalments are generated, not typed.** Generating "Mess, Apr to Mar" creates one fee item per month with its due date. Generating twice does not create duplicates: each instalment is keyed by student, fee type and period.
+6. **Proration is not automatic in revision 2.** A student who joins mid-month gets the full instalment unless the admin removes or adjusts it. The admin chooses this per schedule; automatic proration is a later decision.
+7. **Academic year start month** is set per plan (for example April), so "Term 1" and "Apr to Mar" follow the school's calendar.
+8. **Reports** show collected and due per fee type across the plan, so the admin can see which fee is unpaid, not just which student.
+
+**Deposits (kept apart from fees)**
+- A deposit is recorded for a student with an amount, the date received and the payer.
+- A deposit balance is **not** part of fee outstanding, collected totals or income reports.
+- **Deduction:** an amount kept from the deposit with a required reason (for example, "broken window, ₹500"). Deductions cannot be more than the deposit held.
+- **Refund:** the remaining balance is refunded on leaving. The refund is a record with a date and the payee. The deposit cannot go negative.
+- Deposits are append-only, like payments: a correction is a new entry, not an edit.
+
+**Compatibility with revision 1**
+- Existing fee items stay valid. A fee item with no fee type and no schedule behaves as today: a one-off charge with a title.
+- Payments, adjustments, refunds and the allocation order in section 5 do not change.
+
 ## 6. Data model (sketch)
 ```
-Plan(id, name, ownerId, createdAt)
+Plan(id, name, ownerId, academicYearStartMonth, createdAt)
 Student(id, planId, name, contact?, createdAt)
-FeeItem(id, studentId, title, amountPaise, dueDate, createdAt)
+FeeType(id, planId, name, defaultPaise, frequency: once|per_term|monthly, createdAt)
+Schedule(id, planId, name, groupKind: class|route|block, createdAt)
+ScheduleLine(id, scheduleId, feeTypeId, paise)
+Assignment(id, studentId, scheduleId, createdAt)
+Instalment(key = studentId + feeTypeId + period, createdAt)   // prevents duplicates
+Deposit(id, studentId, payerName, paise, date, createdAt)
+DepositDeduction(id, depositId, paise, reason, date, createdAt)
+DepositRefund(id, depositId, paise, date, payeeName, createdAt)
+FeeItem(id, studentId, title, amountPaise, dueDate, feeTypeId?, scheduleId?, period?, createdAt)
 Payment(id, studentId, payerName, payerContact?, amountPaise, date, allocations[{feeItemId, paise}], clientId, createdAt)
 Adjustment(id, feeItemId, kind: waiver|discount|correction, amountPaise, reason, createdBy, createdAt)
 Refund(id, paymentId, amountPaise, reason, createdAt)
@@ -110,7 +147,15 @@ Recommendation: start with **C** for the design and first test group, then decid
 4. Receipts: is a simple receipt enough at first, or is a legal tax format needed? (Needs review before this is offered to schools.)
 5. Reminder channel: app notification only, or also email/SMS (which costs money)?
 
+## 12a. Open questions for revision 2 (owner)
+1. Are the three groups enough (class, route, hostel block), or do you need others (section, course, batch)?
+2. Academic year start month: is it always April, or set per school?
+3. Mid-month joiners: full instalment by default, with manual adjustment? Or proration per schedule?
+4. Deposit deductions: does the admin alone decide, or does the student's payer need to see and accept them?
+5. Does a deposit refund need its own receipt?
+
 ## 13. Build phases (after approval)
+0. **Revision 2 structure (local):** fee types, schedules, assignment to groups, instalment generation without duplicates, deposits with deductions and refunds, and per-type reports. Tests for instalment keys, no duplicates, deposit limits and reports. Existing flat fee items keep working.
 1. **Local model:** plans, students, fee items, payments, allocations, balance and statement screens. Offline only. Tests for every rule in section 5.
 2. **Account split:** per-account data separation (`IMPLEMENTATION_GAPS.md` item 1).
 3. **Sharing:** members, roles, invites. Server or Firestore per the decision in section 10.

@@ -76,3 +76,9 @@ Written for: the developer, to track each phase.
 **Tests**: `test/features/home/business_tools_labels_test.dart`, and a `isChosen` test in `test/core/business`. Full suite: 1213 passed.
 **Outstanding**: first-run screen (replaced by the Home prompt for now); device and browser check of Home.
 
+## Fee plans, local screens (not yet committed)
+**Completed**: `/fees` (plans list), `/fees/:id` (students with outstanding and overdue amounts), `/fees/:id/student/:sid` (fees with status, waive, discount, payments, refunds). Shared forms and flows in `features/fees/fee_forms.dart`. `FeeStore.update` loads, applies a rule, saves. Fee module is now built, so it appears in the organisation profile and Services.
+**Also changed**: route added to the voice catalogue (`core/voice/app_screens.dart`); `voice-gateway/tools.json` regenerated (one new route in the enum) with `MONOVA_EXPORT_TOOLS=1`.
+**Tests**: `test/core/fees/fee_store_test.dart` (3), `test/features/fees/fee_forms_test.dart` (3), updated business and services tests. Full suite: 1219 passed.
+**Outstanding**: screen labels are English only (not in the 13-language tables); no browser or phone check; reminders, sharing and sync not built.
+

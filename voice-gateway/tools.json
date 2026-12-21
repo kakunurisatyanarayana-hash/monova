@@ -66,6 +66,7 @@
             "/profile",
             "/activity",
             "/groups",
+            "/fees",
             "/plans"
           ]
         },

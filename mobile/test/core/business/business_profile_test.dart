@@ -10,7 +10,7 @@ void main() {
 
   test('only built modules are visible, so unbuilt ones never appear', () {
     expect(visibleModulesFor(BusinessKind.shop), [AppModule.ledger, AppModule.tools]);
-    expect(visibleModulesFor(BusinessKind.organisation), [AppModule.groups, AppModule.ledger, AppModule.vault, AppModule.tools]);
+    expect(visibleModulesFor(BusinessKind.organisation), [AppModule.fees, AppModule.groups, AppModule.ledger, AppModule.vault, AppModule.tools]);
     for (final k in BusinessKind.values) {
       expect(visibleModulesFor(k).every((m) => m.built), isTrue);
     }

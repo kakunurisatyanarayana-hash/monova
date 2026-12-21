@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+
+import '../../core/fees/fee_plan.dart';
+import '../../core/fees/fee_store.dart';
+import '../../core/widgets.dart';
+
+/// One input in a fee form.
+class FeeField {
+  const FeeField(
+    this.key,
+    this.label, {
+    this.number = false,
+    this.date = false,
+    this.optional = false,
+    this.initial = '',
+  });
+
+  final String key;
+  final String label;
+
+  /// Amount in rupees; must be more than zero.
+  final bool number;
+
+  /// Shows a date picker. The value is returned as yyyy-mm-dd.
+  final bool date;
+  final bool optional;
+  final String initial;
+}
+
+/// Rupees typed by the user, as paise. Null when the text is not a positive amount.
+int? rupeesToPaise(String text) {
+  final v = double.tryParse(text.trim().replaceAll(',', ''));
+  if (v == null || v <= 0) return null;
+  return (v * 100).round();
+}
+
+String ymd(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Shows a form and returns the typed values by key, or null when cancelled.
+Future<Map<String, String>?> showFeeForm(
+  BuildContext context, {
+  required String title,
+  required List<FeeField> fields,
+}) =>
+    FormSheet.show<Map<String, String>>(
+      context,
+      title: title,
+      child: _FeeFormBody(fields: fields),
+    );
+
+class _FeeFormBody extends StatefulWidget {
+  const _FeeFormBody({required this.fields});
+
+  final List<FeeField> fields;
+
+  @override
+  State<_FeeFormBody> createState() => _FeeFormBodyState();
+}
+
+class _FeeFormBodyState extends State<_FeeFormBody> {
+  late final Map<String, TextEditingController> _text = {
+    for (final f in widget.fields)
+      if (!f.date) f.key: TextEditingController(text: f.initial),
+  };
+  late final Map<String, DateTime> _dates = {
+    for (final f in widget.fields)
+      if (f.date) f.key: DateTime.tryParse(f.initial) ?? DateTime.now(),
+  };
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in _text.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _pickDate(String key) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dates[key]!,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _dates[key] = picked);
+  }
+
+  void _save() {
+    final out = <String, String>{};
+    for (final f in widget.fields) {
+      if (f.date) {
+        out[f.key] = ymd(_dates[f.key]!);
+        continue;
+      }
+      final v = _text[f.key]!.text.trim();
+      if (v.isEmpty && !f.optional) {
+        setState(() => _error = '${f.label} is required.');
+        return;
+      }
+      if (f.number && rupeesToPaise(v) == null) {
+        setState(() => _error = '${f.label} must be more than zero.');
+        return;
+      }
+      out[f.key] = v;
+    }
+    Navigator.of(context).pop(out);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final f in widget.fields)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: f.date
+                ? OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                    label: Text('${f.label}: ${ymd(_dates[f.key]!)}'),
+                    onPressed: () => _pickDate(f.key),
+                  )
+                : TextField(
+                    controller: _text[f.key],
+                    keyboardType: f.number
+                        ? const TextInputType.numberWithOptions(decimal: true)
+                        : TextInputType.text,
+                    decoration: InputDecoration(
+                      labelText: f.optional ? '${f.label} (optional)' : f.label,
+                      prefixText: f.number ? '₹ ' : null,
+                    ),
+                  ),
+          ),
+        FormErrorLine(_error),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: _save, child: const Text('Save')),
+      ],
+    );
+  }
+}
+
+/// Runs a rule change on one plan and saves it. Rule errors are shown as a message and nothing is saved.
+Future<FeePlan?> runFeeChange(
+  BuildContext context,
+  String planId,
+  FeePlan Function(FeePlan plan) change,
+) async {
+  try {
+    return await FeeStore.update(planId, change);
+  } on ArgumentError catch (e) {
+    _say(context, '${e.message}');
+  } on StateError catch (e) {
+    _say(context, e.message);
+  }
+  return null;
+}
+
+void _say(BuildContext context, String message) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Each flow asks for the details, then applies the change. Each returns the updated plan, or null when cancelled or refused.
+class FeeFlows {
+  FeeFlows._();
+
+  static Future<FeePlan?> addStudent(BuildContext context, String planId) async {
+    final m = await showFeeForm(
+      context,
+      title: 'Add student',
+      fields: const [
+        FeeField('name', 'Student name'),
+        FeeField('contact', 'Phone or email', optional: true),
+      ],
+    );
+    if (m == null || !context.mounted) return null;
+    return runFeeChange(
+      context,
+      planId,
+      (p) => p.addStudent(FeeStudent(id: FeeStore.newId('stu'), name: m['name']!, contact: m['contact']!)),
+    );
+  }
+
+  static Future<FeePlan?> addFee(BuildContext context, String planId, FeeStudent student) async {
+    final m = await showFeeForm(
+      context,
+      title: 'Add fee for ${student.name}',
+      fields: [
+        const FeeField('title', 'Fee (for example, Tuition, Term 2)'),
+        const FeeField('amount', 'Amount', number: true),
+        FeeField('due', 'Due date', date: true, initial: ymd(DateTime.now().add(const Duration(days: 30)))),
+      ],
+    );
+    if (m == null || !context.mounted) return null;
+    final paise = rupeesToPaise(m['amount']!);
+    if (paise == null) return null;
+    return runFeeChange(
+      context,
+      planId,
+      (p) => p.addItem(
+        FeeItem(
+          id: FeeStore.newId('fee'),
+          studentId: student.id,
+          title: m['title']!,
+          amountPaise: paise,
+          dueDate: DateTime.parse(m['due']!),
+        ),
+      ),
+    );
+  }
+
+  static Future<FeePlan?> recordPayment(BuildContext context, String planId, FeeStudent student) async {
+    final m = await showFeeForm(
+      context,
+      title: 'Record payment for ${student.name}',
+      fields: [
+        const FeeField('payer', 'Paid by (for example, Parent)', initial: 'Parent'),
+        const FeeField('amount', 'Amount', number: true),
+        FeeField('date', 'Date', date: true, initial: ymd(DateTime.now())),
+      ],
+    );
+    if (m == null || !context.mounted) return null;
+    final paise = rupeesToPaise(m['amount']!);
+    if (paise == null) return null;
+    final now = DateTime.now();
+    return runFeeChange(
+      context,
+      planId,
+      (p) => p.recordPayment(
+        id: FeeStore.newId('pay'),
+        studentId: student.id,
+        payerName: m['payer']!,
+        paise: paise,
+        date: DateTime.parse(m['date']!),
+        at: now,
+      ),
+    );
+  }
+
+  static Future<FeePlan?> adjust(
+    BuildContext context,
+    String planId,
+    FeeItem item, {
+    required FeeAdjustmentKind kind,
+  }) async {
+    final label = kind == FeeAdjustmentKind.waiver ? 'Waive part of' : 'Discount';
+    final m = await showFeeForm(
+      context,
+      title: '$label: ${item.title}',
+      fields: const [
+        FeeField('amount', 'Amount to reduce', number: true),
+        FeeField('reason', 'Reason (for example, scholarship)', optional: true),
+      ],
+    );
+    if (m == null || !context.mounted) return null;
+    final paise = rupeesToPaise(m['amount']!);
+    if (paise == null) return null;
+    final now = DateTime.now();
+    return runFeeChange(
+      context,
+      planId,
+      (p) => p.addAdjustment(
+        FeeAdjustment(
+          id: FeeStore.newId('adj'),
+          feeItemId: item.id,
+          kind: kind,
+          paise: paise,
+          reason: m['reason']!,
+          at: now,
+        ),
+      ),
+    );
+  }
+
+  static Future<FeePlan?> refund(BuildContext context, String planId, FeePayment payment) async {
+    final m = await showFeeForm(
+      context,
+      title: 'Refund payment of ${payment.payerName}',
+      fields: const [
+        FeeField('amount', 'Amount to refund', number: true),
+        FeeField('reason', 'Reason', optional: true),
+      ],
+    );
+    if (m == null || !context.mounted) return null;
+    final paise = rupeesToPaise(m['amount']!);
+    if (paise == null) return null;
+    final now = DateTime.now();
+    return runFeeChange(
+      context,
+      planId,
+      (p) => p.addRefund(
+        id: FeeStore.newId('ref'),
+        paymentId: payment.id,
+        paise: paise,
+        reason: m['reason']!,
+        at: now,
+      ),
+    );
+  }
+}
+
+/// Plain labels for each status. English for now; see KNOWN_ISSUES.md.
+String feeStatusLabel(FeeStatus s) => switch (s) {
+  FeeStatus.waived => 'Waived',
+  FeeStatus.paid => 'Paid',
+  FeeStatus.partial => 'Partly paid',
+  FeeStatus.overdue => 'Overdue',
+  FeeStatus.unpaid => 'Unpaid',
+};

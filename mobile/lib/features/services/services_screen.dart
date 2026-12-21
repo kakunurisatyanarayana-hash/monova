@@ -51,6 +51,13 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
       ),
     ],
   ),
+  ServiceSection(
+    'Fee plans',
+    subtitle: 'Schools, colleges and other fees: students, fees, payments and refunds',
+    [
+      ServiceItem(title: 'Fee plans', icon: Icons.school_outlined, route: '/fees'),
+    ],
+  ),
   ServiceSection(tr('ledger_svc_sec_qr'), subtitle: tr('ledger_svc_qr_sub'), [
     ServiceItem(
       title: tr('ledger_svc_sec_qr'),

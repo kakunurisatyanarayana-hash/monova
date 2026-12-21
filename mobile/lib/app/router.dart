@@ -25,6 +25,9 @@ import '../features/credit/personal_credit_screen.dart';
 import '../features/ledger/ledger_activity_screen.dart';
 import '../features/signup/signup_screen.dart';
 import '../features/groups/group_screens.dart';
+import '../features/fees/fee_plan_screen.dart';
+import '../features/fees/fee_plans_screen.dart';
+import '../features/fees/student_fees_screen.dart';
 import '../features/groups_local/local_groups_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/money/money_accounts_screen.dart';
@@ -155,6 +158,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               title: 'Activity',
               child: ActivityScreen(),
             ),
+          ),
+          GoRoute(path: '/fees', builder: (_, __) => const FeePlansScreen()),
+          GoRoute(path: '/fees/:id', builder: (_, s) => FeePlanScreen(id: s.pathParameters['id']!)),
+          GoRoute(
+            path: '/fees/:id/student/:sid',
+            builder: (_, s) => StudentFeesScreen(planId: s.pathParameters['id']!, studentId: s.pathParameters['sid']!),
           ),
           // The offline build keeps groups on the device; the online build uses the server.
           GoRoute(

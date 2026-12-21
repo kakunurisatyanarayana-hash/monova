@@ -10,4 +10,7 @@ Written for: the developer, to triage.
 6. **Privacy page says "no ads".** Must be updated before any ad SDK is added.
 7. **Architecture, AI agent registry and security docs not yet written.** Planned with the phases that need them.
 8. **Business-profile strings (`bp_*`) are machine-written** in 13 languages and await native review.
+9. **Fee plan screens are English only**, not in the 13-language tables. Owner: translation pass.
+10. **`voice-gateway/tools.json` changed** (new `/fees` route). The gateway must be redeployed with this file for the voice tool list to match the app.
+11. **Fee screens not checked on device or browser yet.**
 

@@ -15,6 +15,7 @@ String businessModuleLabel(AppModule m) => switch (m) {
   AppModule.farm => tr('farm_title'),
   AppModule.vault => tr('nav_vault'),
   AppModule.tools => tr('nav_calculators'),
+  AppModule.fees => 'Fee plans',
   _ => '',
 };
 
@@ -26,6 +27,7 @@ IconData businessModuleIcon(AppModule m) => switch (m) {
   AppModule.farm => Icons.agriculture_rounded,
   AppModule.vault => Icons.lock_rounded,
   AppModule.tools => Icons.calculate_outlined,
+  AppModule.fees => Icons.school_outlined,
   _ => Icons.circle_outlined,
 };
 

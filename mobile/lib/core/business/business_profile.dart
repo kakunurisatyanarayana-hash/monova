@@ -10,8 +10,8 @@ enum AppModule { ledger, loans, property, groups, farm, vault, tools, fees, bill
 extension AppModuleStatus on AppModule {
   /// True when the module has working screens. Unbuilt modules are never shown, whatever the profile.
   bool get built => switch (this) {
-    AppModule.ledger || AppModule.loans || AppModule.property || AppModule.groups || AppModule.farm || AppModule.vault || AppModule.tools => true,
-    AppModule.fees || AppModule.billing || AppModule.stock || AppModule.tables => false,
+    AppModule.ledger || AppModule.loans || AppModule.property || AppModule.groups || AppModule.farm || AppModule.vault || AppModule.tools || AppModule.fees => true,
+    AppModule.billing || AppModule.stock || AppModule.tables => false,
   };
 }
 
@@ -25,7 +25,8 @@ extension AppModuleRoute on AppModule {
     AppModule.farm => '/farm',
     AppModule.vault => '/vault',
     AppModule.tools => '/tools',
-    AppModule.fees || AppModule.billing || AppModule.stock || AppModule.tables => null,
+    AppModule.fees => '/fees',
+    AppModule.billing || AppModule.stock || AppModule.tables => null,
   };
 }
 

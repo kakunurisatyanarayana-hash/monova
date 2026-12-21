@@ -54,3 +54,11 @@ Not run: the chooser sheet in the browser or on a phone.
 | `flutter test` (full suite) | Pass: 1213 passed, 1 skipped |
 Not run: Home in the browser or on a phone.
 
+## Fee plan screens
+| Command | Result |
+|---|---|
+| `flutter test` (full suite) | Pass: 1219 passed, 1 skipped |
+
+Failures found and fixed: the voice catalogue test (new route missing from `app_screens.dart`) and the gateway contract test (`voice-gateway/tools.json` needed regenerating with `MONOVA_EXPORT_TOOLS=1`).
+Not run: the fee screens in the browser or on a phone.
+
