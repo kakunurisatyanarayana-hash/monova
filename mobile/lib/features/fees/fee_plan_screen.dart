@@ -45,10 +45,12 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() {
-        _error = e;
-        _loaded = true;
-      });
+      if (mounted) {
+        setState(() {
+          _error = e;
+          _loaded = true;
+        });
+      }
     }
   }
 
@@ -69,14 +71,17 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
           IconButton(
             tooltip: tr('fee_setup_tooltip'),
             icon: const Icon(Icons.tune_rounded),
-            onPressed: plan == null ? null : () => context.push('/fees/${plan.id}/setup'),
+            onPressed: plan == null
+                ? null
+                : () => context.push('/fees/${plan.id}/setup'),
           ),
         ],
       ),
       floatingActionButton: plan == null
           ? null
           : FloatingActionButton.extended(
-              onPressed: () async => _applied(await FeeFlows.addStudent(context, plan.id)),
+              onPressed: () async =>
+                  _applied(await FeeFlows.addStudent(context, plan.id)),
               icon: const Icon(Icons.person_add_alt_1_rounded),
               label: Text(tr('fee_add_student')),
             ),
@@ -96,7 +101,8 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
               title: tr('fee_no_students_title'),
               message: tr('fee_no_students_msg'),
               actionLabel: tr('fee_add_student'),
-              onAction: () async => _applied(await FeeFlows.addStudent(context, plan.id)),
+              onAction: () async =>
+                  _applied(await FeeFlows.addStudent(context, plan.id)),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -104,7 +110,19 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                 MonovaCard(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    trf('fee_outstanding_all', {'amount': money(plan.students.fold<int>(0, (s, st) => s + plan.summaryFor(st.id, today).outstandingPaise) / 100)}),
+                    trf('fee_outstanding_all', {
+                      'amount': money(
+                        plan.students.fold<int>(
+                              0,
+                              (s, st) =>
+                                  s +
+                                  plan
+                                      .summaryFor(st.id, today)
+                                      .outstandingPaise,
+                            ) /
+                            100,
+                      ),
+                    }),
                     style: TextStyle(color: c.muted),
                   ),
                 ),
@@ -116,9 +134,13 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                       plan: plan,
                       student: s,
                       today: today,
-                      onAddFee: () async => _applied(await FeeFlows.addFee(context, plan.id, s)),
-                      onPay: () async => _applied(await FeeFlows.recordPayment(context, plan.id, s)),
-                      onOpen: () => context.push('/fees/${plan.id}/student/${s.id}'),
+                      onAddFee: () async =>
+                          _applied(await FeeFlows.addFee(context, plan.id, s)),
+                      onPay: () async => _applied(
+                        await FeeFlows.recordPayment(context, plan.id, s),
+                      ),
+                      onOpen: () =>
+                          context.push('/fees/${plan.id}/student/${s.id}'),
                     ),
                   ),
               ],
@@ -152,11 +174,12 @@ class _StudentTile extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: ListTile(
         onTap: onOpen,
-        title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+          student.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         subtitle: Text(
-          trf('fee_outstanding', {'amount': money(s.outstandingPaise / 100)}) +
-          '${s.overduePaise > 0 ? ' · ${trf('fee_overdue_part', {'amount': money(s.overduePaise / 100)})}' : ''}' +
-          '${s.creditPaise > 0 ? ' · ${trf('fee_credit_part', {'amount': money(s.creditPaise / 100)})}' : ''}',
+          '${trf('fee_outstanding', {'amount': money(s.outstandingPaise / 100)})}${s.overduePaise > 0 ? ' · ${trf('fee_overdue_part', {'amount': money(s.overduePaise / 100)})}' : ''}${s.creditPaise > 0 ? ' · ${trf('fee_credit_part', {'amount': money(s.creditPaise / 100)})}' : ''}',
           style: TextStyle(color: s.overduePaise > 0 ? c.expense : c.muted),
         ),
         trailing: PopupMenuButton<String>(

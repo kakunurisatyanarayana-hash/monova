@@ -5,11 +5,15 @@ enum FeeFrequency { once, perTerm, monthly }
 
 enum FeeGroupKind { classGroup, route, block }
 
-FeeFrequency _frequencyFrom(String? name) =>
-    FeeFrequency.values.firstWhere((f) => f.name == name, orElse: () => FeeFrequency.once);
+FeeFrequency _frequencyFrom(String? name) => FeeFrequency.values.firstWhere(
+  (f) => f.name == name,
+  orElse: () => FeeFrequency.once,
+);
 
-FeeGroupKind _groupKindFrom(String? name) =>
-    FeeGroupKind.values.firstWhere((g) => g.name == name, orElse: () => FeeGroupKind.classGroup);
+FeeGroupKind _groupKindFrom(String? name) => FeeGroupKind.values.firstWhere(
+  (g) => g.name == name,
+  orElse: () => FeeGroupKind.classGroup,
+);
 
 DateTime _parse(Object? v) => DateTime.parse(v as String);
 
@@ -85,20 +89,29 @@ class FeeSchedule {
     name: j['name'] as String,
     groupKind: _groupKindFrom(j['groupKind'] as String?),
     lines: [
-      for (final m in (j['lines'] as List? ?? const [])) ScheduleLine.fromJson(Map<String, dynamic>.from(m as Map)),
+      for (final m in (j['lines'] as List? ?? const []))
+        ScheduleLine.fromJson(Map<String, dynamic>.from(m as Map)),
     ],
   );
 }
 
 /// A record that a student was given a schedule. Instalments carry the schedule id too.
 class FeeAssignment {
-  const FeeAssignment({required this.studentId, required this.scheduleId, required this.at});
+  const FeeAssignment({
+    required this.studentId,
+    required this.scheduleId,
+    required this.at,
+  });
 
   final String studentId;
   final String scheduleId;
   final DateTime at;
 
-  Map<String, dynamic> toJson() => {'studentId': studentId, 'scheduleId': scheduleId, 'at': at.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+    'studentId': studentId,
+    'scheduleId': scheduleId,
+    'at': at.toIso8601String(),
+  };
 
   factory FeeAssignment.fromJson(Map<String, dynamic> j) => FeeAssignment(
     studentId: j['studentId'] as String,
@@ -168,13 +181,14 @@ class FeeDepositDeduction {
     'at': at.toIso8601String(),
   };
 
-  factory FeeDepositDeduction.fromJson(Map<String, dynamic> j) => FeeDepositDeduction(
-    id: j['id'] as String,
-    depositId: j['depositId'] as String,
-    paise: (j['paise'] as num).toInt(),
-    reason: (j['reason'] as String?) ?? '',
-    at: _parse(j['at']),
-  );
+  factory FeeDepositDeduction.fromJson(Map<String, dynamic> j) =>
+      FeeDepositDeduction(
+        id: j['id'] as String,
+        depositId: j['depositId'] as String,
+        paise: (j['paise'] as num).toInt(),
+        reason: (j['reason'] as String?) ?? '',
+        at: _parse(j['at']),
+      );
 }
 
 /// Deposit money given back to someone when the student leaves.
@@ -212,7 +226,11 @@ class FeeDepositRefund {
 
 /// Totals for one fee type across the plan.
 class FeeTypeTotals {
-  const FeeTypeTotals({required this.name, required this.duePaise, required this.paidPaise});
+  const FeeTypeTotals({
+    required this.name,
+    required this.duePaise,
+    required this.paidPaise,
+  });
 
   final String name;
   final int duePaise;
@@ -223,7 +241,11 @@ class FeeTypeTotals {
 
 /// One period an instalment falls in: a month, a term, or the single once-off date.
 class FeePeriod {
-  const FeePeriod({required this.key, required this.label, required this.start});
+  const FeePeriod({
+    required this.key,
+    required this.label,
+    required this.start,
+  });
 
   /// Stable id used in instalment ids, so generating twice creates nothing new.
   final String key;
@@ -263,7 +285,13 @@ List<FeePeriod> instalmentPeriods({
         for (var k = 0; k < 3; k++) {
           final termStart = DateTime(year, academicStartMonth + 4 * k, 1);
           if (!termStart.isBefore(start) && termStart.isBefore(end)) {
-            out.add(FeePeriod(key: 'AY$year-T${k + 1}', label: 'Term ${k + 1}, $year-${(year + 1) % 100}', start: termStart));
+            out.add(
+              FeePeriod(
+                key: 'AY$year-T${k + 1}',
+                label: 'Term ${k + 1}, $year-${(year + 1) % 100}',
+                start: termStart,
+              ),
+            );
           }
         }
       }

@@ -47,12 +47,11 @@ Future<Map<String, String>?> showFeeForm(
   BuildContext context, {
   required String title,
   required List<FeeField> fields,
-}) =>
-    FormSheet.show<Map<String, String>>(
-      context,
-      title: title,
-      child: _FeeFormBody(fields: fields),
-    );
+}) => FormSheet.show<Map<String, String>>(
+  context,
+  title: title,
+  child: _FeeFormBody(fields: fields),
+);
 
 class _FeeFormBody extends StatefulWidget {
   const _FeeFormBody({required this.fields});
@@ -66,7 +65,8 @@ class _FeeFormBody extends StatefulWidget {
 class _FeeFormBodyState extends State<_FeeFormBody> {
   late final Map<String, TextEditingController> _text = {
     for (final f in widget.fields)
-      if (!f.date && f.choices.isEmpty) f.key: TextEditingController(text: f.initial),
+      if (!f.date && f.choices.isEmpty)
+        f.key: TextEditingController(text: f.initial),
   };
   late final Map<String, DateTime> _dates = {
     for (final f in widget.fields)
@@ -75,7 +75,9 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
   late final Map<String, String> _choice = {
     for (final f in widget.fields)
       if (f.choices.isNotEmpty)
-        f.key: f.choices.containsKey(f.initial) ? f.initial : f.choices.keys.first,
+        f.key: f.choices.containsKey(f.initial)
+            ? f.initial
+            : f.choices.keys.first,
   };
   String? _error;
 
@@ -136,7 +138,8 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
                     initialValue: _choice[f.key],
                     decoration: InputDecoration(labelText: f.label),
                     items: [
-                      for (final e in f.choices.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+                      for (final e in f.choices.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
                     ],
                     onChanged: (v) {
                       if (v != null) setState(() => _choice[f.key] = v);
@@ -154,7 +157,9 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
                         ? const TextInputType.numberWithOptions(decimal: true)
                         : TextInputType.text,
                     decoration: InputDecoration(
-                      labelText: f.optional ? trf('fee_optional_label', {'label': f.label}) : f.label,
+                      labelText: f.optional
+                          ? trf('fee_optional_label', {'label': f.label})
+                          : f.label,
                       prefixText: f.number ? '₹ ' : null,
                     ),
                   ),
@@ -185,14 +190,18 @@ Future<FeePlan?> runFeeChange(
 
 void _say(BuildContext context, String message) {
   if (!context.mounted) return;
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+  ScaffoldMessenger.maybeOf(context)
+      ?.showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// Each flow asks for the details, then applies the change. Each returns the updated plan, or null when cancelled or refused.
 class FeeFlows {
   FeeFlows._();
 
-  static Future<FeePlan?> addStudent(BuildContext context, String planId) async {
+  static Future<FeePlan?> addStudent(
+    BuildContext context,
+    String planId,
+  ) async {
     final m = await showFeeForm(
       context,
       title: tr('fee_add_student'),
@@ -205,18 +214,33 @@ class FeeFlows {
     return runFeeChange(
       context,
       planId,
-      (p) => p.addStudent(FeeStudent(id: FeeStore.newId('stu'), name: m['name']!, contact: m['contact']!)),
+      (p) => p.addStudent(
+        FeeStudent(
+          id: FeeStore.newId('stu'),
+          name: m['name']!,
+          contact: m['contact']!,
+        ),
+      ),
     );
   }
 
-  static Future<FeePlan?> addFee(BuildContext context, String planId, FeeStudent student) async {
+  static Future<FeePlan?> addFee(
+    BuildContext context,
+    String planId,
+    FeeStudent student,
+  ) async {
     final m = await showFeeForm(
       context,
       title: trf('fee_add_fee_for', {'name': student.name}),
       fields: [
         FeeField('title', tr('fee_fee_hint')),
         FeeField('amount', tr('fee_amount'), number: true),
-        FeeField('due', tr('fee_due_date'), date: true, initial: ymd(DateTime.now().add(const Duration(days: 30)))),
+        FeeField(
+          'due',
+          tr('fee_due_date'),
+          date: true,
+          initial: ymd(DateTime.now().add(const Duration(days: 30))),
+        ),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -237,14 +261,23 @@ class FeeFlows {
     );
   }
 
-  static Future<FeePlan?> recordPayment(BuildContext context, String planId, FeeStudent student) async {
+  static Future<FeePlan?> recordPayment(
+    BuildContext context,
+    String planId,
+    FeeStudent student,
+  ) async {
     final m = await showFeeForm(
       context,
       title: trf('fee_pay_for', {'name': student.name}),
       fields: [
         FeeField('payer', tr('fee_paid_by'), initial: tr('fee_parent')),
         FeeField('amount', tr('fee_amount'), number: true),
-        FeeField('date', tr('fee_date'), date: true, initial: ymd(DateTime.now())),
+        FeeField(
+          'date',
+          tr('fee_date'),
+          date: true,
+          initial: ymd(DateTime.now()),
+        ),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -271,7 +304,9 @@ class FeeFlows {
     FeeItem item, {
     required FeeAdjustmentKind kind,
   }) async {
-    final label = kind == FeeAdjustmentKind.waiver ? tr('fee_waive_part_of') : tr('fee_discount');
+    final label = kind == FeeAdjustmentKind.waiver
+        ? tr('fee_waive_part_of')
+        : tr('fee_discount');
     final m = await showFeeForm(
       context,
       title: '$label: ${item.title}',
@@ -300,7 +335,11 @@ class FeeFlows {
     );
   }
 
-  static Future<FeePlan?> refund(BuildContext context, String planId, FeePayment payment) async {
+  static Future<FeePlan?> refund(
+    BuildContext context,
+    String planId,
+    FeePayment payment,
+  ) async {
     final m = await showFeeForm(
       context,
       title: trf('fee_refund_payment_of', {'payer': payment.payerName}),

@@ -11,7 +11,14 @@ FeePlan _seededPlan() {
   final at = DateTime(2027, 3, 1);
   return FeePlan(id: 'p1', name: 'Class 5')
       .addStudent(const FeeStudent(id: 's1', name: 'Asha'))
-      .addFeeType(const FeeType(id: 't1', name: 'Tuition', defaultPaise: 50000, frequency: FeeFrequency.monthly))
+      .addFeeType(
+        const FeeType(
+          id: 't1',
+          name: 'Tuition',
+          defaultPaise: 50000,
+          frequency: FeeFrequency.monthly,
+        ),
+      )
       .addSchedule(
         const FeeSchedule(
           id: 'sc1',
@@ -50,42 +57,55 @@ void _tallView(WidgetTester tester) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('setup screen shows fee types, schedules, totals and held deposit', (tester) async {
-    _tallView(tester);
-    await tester.runAsync(() => FeeStore.savePlans([_seededPlan()]));
+  testWidgets(
+    'setup screen shows fee types, schedules, totals and held deposit',
+    (tester) async {
+      _tallView(tester);
+      await tester.runAsync(() => FeeStore.savePlans([_seededPlan()]));
 
-    await tester.pumpWidget(MaterialApp(
-      theme: MonovaTheme.build(Brightness.light),
-      home: const FeeSetupScreen(id: 'p1'),
-    ));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pump();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MonovaTheme.build(Brightness.light),
+          home: const FeeSetupScreen(id: 'p1'),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
 
-    expect(find.text('Totals by fee type'), findsOneWidget);
-    expect(find.text('Fee types'), findsOneWidget);
-    expect(find.text('Schedules'), findsOneWidget);
-    expect(find.text('Deposits'), findsOneWidget);
-    expect(find.text('Class 5 schedule'), findsOneWidget);
-    expect(find.textContaining('Monthly'), findsOneWidget);
+      expect(find.text('Totals by fee type'), findsOneWidget);
+      expect(find.text('Fee types'), findsOneWidget);
+      expect(find.text('Schedules'), findsOneWidget);
+      expect(find.text('Deposits'), findsOneWidget);
+      expect(find.text('Class 5 schedule'), findsOneWidget);
+      expect(find.textContaining('Monthly'), findsOneWidget);
 
-    // Two monthly instalments of ₹500 each: due 1,000, nothing paid yet.
-    expect(find.textContaining('Due ₹1,000'), findsOneWidget);
-    expect(find.textContaining('Left ₹1,000'), findsOneWidget);
+      // Two monthly instalments of ₹500 each: due 1,000, nothing paid yet.
+      expect(find.textContaining('Due ₹1,000'), findsOneWidget);
+      expect(find.textContaining('Left ₹1,000'), findsOneWidget);
 
-    // ₹2,000 held; nothing kept or refunded yet. Deposits do not change the fee totals.
-    expect(find.textContaining('Held ₹2,000'), findsOneWidget);
-    expect(find.textContaining('Kept ₹0'), findsOneWidget);
-  });
+      // ₹2,000 held; nothing kept or refunded yet. Deposits do not change the fee totals.
+      expect(find.textContaining('Held ₹2,000'), findsOneWidget);
+      expect(find.textContaining('Kept ₹0'), findsOneWidget);
+    },
+  );
 
   testWidgets('empty plan shows empty totals and no deposits', (tester) async {
     _tallView(tester);
-    await tester.runAsync(() => FeeStore.savePlans([FeePlan(id: 'p2', name: 'Empty')]));
+    await tester.runAsync(
+      () => FeeStore.savePlans([FeePlan(id: 'p2', name: 'Empty')]),
+    );
 
-    await tester.pumpWidget(MaterialApp(
-      theme: MonovaTheme.build(Brightness.light),
-      home: const FeeSetupScreen(id: 'p2'),
-    ));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: const FeeSetupScreen(id: 'p2'),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await tester.pump();
 
     expect(find.text('No fees yet.'), findsOneWidget);

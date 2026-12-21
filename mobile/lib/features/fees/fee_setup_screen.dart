@@ -23,7 +23,8 @@ String groupKindLabel(FeeGroupKind g) => switch (g) {
 };
 
 /// Paise as text for a form field: "500" or "500.50".
-String _rupeesText(int paise) => paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
+String _rupeesText(int paise) =>
+    paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
 
 /// Fee types, schedules, assignments, deposits and totals by fee type for one plan.
 class FeeSetupScreen extends StatefulWidget {
@@ -80,7 +81,13 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
     final c = context.monova;
     final plan = _plan;
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(plan == null ? tr('fee_title_setup') : trf('fee_setup_title', {'name': plan.name}))),
+      appBar: AppBar(
+        title: MonovaPageTitle(
+          plan == null
+              ? tr('fee_title_setup')
+              : trf('fee_setup_title', {'name': plan.name}),
+        ),
+      ),
       body: !_loaded
           ? const LoadingBox()
           : _error != null
@@ -104,7 +111,11 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                   padding: EdgeInsets.zero,
                   child: ListTile(
                     title: Text(
-                      trf('fee_starts_in', {'month': FeeSetupFlows.monthName(plan.academicYearStartMonth)}),
+                      trf('fee_starts_in', {
+                        'month': FeeSetupFlows.monthName(
+                          plan.academicYearStartMonth,
+                        ),
+                      }),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
@@ -113,7 +124,11 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                     ),
                     trailing: TextButton(
                       onPressed: () async => _applied(
-                        await FeeSetupFlows.setStartMonth(context, plan.id, plan.academicYearStartMonth),
+                        await FeeSetupFlows.setStartMonth(
+                          context,
+                          plan.id,
+                          plan.academicYearStartMonth,
+                        ),
                       ),
                       child: Text(tr('fee_change')),
                     ),
@@ -122,15 +137,14 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                 const SizedBox(height: 20),
                 SectionTitle(tr('fee_types_title')),
                 const SizedBox(height: 4),
-                Text(
-                  tr('fee_types_help'),
-                  style: TextStyle(color: c.muted),
-                ),
+                Text(tr('fee_types_help'), style: TextStyle(color: c.muted)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add_rounded),
                   label: Text(tr('fee_add_type')),
-                  onPressed: () async => _applied(await FeeSetupFlows.addFeeType(context, plan.id)),
+                  onPressed: () async => _applied(
+                    await FeeSetupFlows.addFeeType(context, plan.id),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 for (final t in plan.feeTypes)
@@ -151,7 +165,9 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add_rounded),
                   label: Text(tr('fee_add_schedule')),
-                  onPressed: () async => _applied(await FeeSetupFlows.addSchedule(context, plan.id)),
+                  onPressed: () async => _applied(
+                    await FeeSetupFlows.addSchedule(context, plan.id),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 for (final s in plan.schedules)
@@ -164,53 +180,63 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                 const SizedBox(height: 20),
                 SectionTitle(tr('fee_assign_title')),
                 const SizedBox(height: 4),
-                Text(
-                  tr('fee_assign_help'),
-                  style: TextStyle(color: c.muted),
-                ),
+                Text(tr('fee_assign_help'), style: TextStyle(color: c.muted)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.group_add_outlined),
                   label: Text(tr('fee_assign_action')),
                   onPressed: plan.schedules.isEmpty || plan.students.isEmpty
                       ? null
-                      : () async => _applied(await FeeSetupFlows.assign(context, plan)),
+                      : () async =>
+                            _applied(await FeeSetupFlows.assign(context, plan)),
                 ),
                 if (plan.schedules.isEmpty || plan.students.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      plan.schedules.isEmpty ? tr('fee_add_schedule_first') : tr('fee_add_student_first'),
+                      plan.schedules.isEmpty
+                          ? tr('fee_add_schedule_first')
+                          : tr('fee_add_student_first'),
                       style: TextStyle(color: c.muted),
                     ),
                   ),
                 const SizedBox(height: 20),
                 SectionTitle(tr('fee_deposits')),
                 const SizedBox(height: 4),
-                Text(
-                  tr('fee_deposits_help'),
-                  style: TextStyle(color: c.muted),
-                ),
+                Text(tr('fee_deposits_help'), style: TextStyle(color: c.muted)),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add_rounded),
                   label: Text(tr('fee_add_deposit')),
                   onPressed: plan.students.isEmpty
                       ? null
-                      : () async => _applied(await FeeSetupFlows.addDeposit(context, plan.id, plan)),
+                      : () async => _applied(
+                          await FeeSetupFlows.addDeposit(
+                            context,
+                            plan.id,
+                            plan,
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 8),
                 if (plan.deposits.isEmpty)
                   MonovaCard(
                     padding: const EdgeInsets.all(14),
-                    child: Text(tr('fee_no_deposits'), style: TextStyle(color: c.muted)),
+                    child: Text(
+                      tr('fee_no_deposits'),
+                      style: TextStyle(color: c.muted),
+                    ),
                   ),
                 for (final d in plan.deposits)
                   DepositTile(
                     plan: plan,
                     deposit: d,
-                    onDeduct: () async => _applied(await FeeSetupFlows.deduct(context, plan.id, d)),
-                    onRefund: () async => _applied(await FeeSetupFlows.refund(context, plan.id, d)),
+                    onDeduct: () async => _applied(
+                      await FeeSetupFlows.deduct(context, plan.id, d),
+                    ),
+                    onRefund: () async => _applied(
+                      await FeeSetupFlows.refund(context, plan.id, d),
+                    ),
                   ),
                 const SizedBox(height: 12),
                 Text(
@@ -273,10 +299,22 @@ class _TotalsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  Expanded(child: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(
+                    child: Text(
+                      t.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
                   Text(
-                    trf('fee_setup_totals', {'due': money(t.duePaise / 100), 'paid': money(t.paidPaise / 100), 'left': money(t.outstandingPaise / 100)}),
-                    style: TextStyle(color: t.outstandingPaise > 0 ? c.expense : c.muted, fontSize: 12),
+                    trf('fee_setup_totals', {
+                      'due': money(t.duePaise / 100),
+                      'paid': money(t.paidPaise / 100),
+                      'left': money(t.outstandingPaise / 100),
+                    }),
+                    style: TextStyle(
+                      color: t.outstandingPaise > 0 ? c.expense : c.muted,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -309,24 +347,44 @@ class DepositTile extends StatelessWidget {
     final kept = plan.depositDeductions
         .where((d) => d.depositId == deposit.id)
         .fold<int>(0, (s, d) => s + d.paise);
-    final back = plan.depositRefunds.where((r) => r.depositId == deposit.id).fold<int>(0, (s, r) => s + r.paise);
-    final student = plan.studentById(deposit.studentId)?.name ?? tr('fee_unknown_student');
+    final back = plan.depositRefunds
+        .where((r) => r.depositId == deposit.id)
+        .fold<int>(0, (s, r) => s + r.paise);
+    final student =
+        plan.studentById(deposit.studentId)?.name ?? tr('fee_unknown_student');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: MonovaCard(
         padding: EdgeInsets.zero,
         child: ListTile(
-          title: Text(student, style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(
+            student,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           subtitle: Text(
-            trf('fee_deposit_line', {'amount': money(deposit.paise / 100), 'payer': deposit.payerName, 'kept': money(kept / 100), 'refunded': money(back / 100), 'held': money(held / 100)}),
+            trf('fee_deposit_line', {
+              'amount': money(deposit.paise / 100),
+              'payer': deposit.payerName,
+              'kept': money(kept / 100),
+              'refunded': money(back / 100),
+              'held': money(held / 100),
+            }),
             style: TextStyle(color: c.muted),
           ),
           trailing: PopupMenuButton<String>(
             tooltip: tr('fee_deposit_actions'),
             onSelected: (v) => v == 'deduct' ? onDeduct() : onRefund(),
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'deduct', enabled: held > 0, child: Text(tr('fee_keep_part_menu'))),
-              PopupMenuItem(value: 'refund', enabled: held > 0, child: Text(tr('fee_refund'))),
+              PopupMenuItem(
+                value: 'deduct',
+                enabled: held > 0,
+                child: Text(tr('fee_keep_part_menu')),
+              ),
+              PopupMenuItem(
+                value: 'refund',
+                enabled: held > 0,
+                child: Text(tr('fee_refund')),
+              ),
             ],
           ),
         ),
@@ -339,18 +397,31 @@ class DepositTile extends StatelessWidget {
 class FeeSetupFlows {
   FeeSetupFlows._();
 
-  static Future<FeePlan?> addFeeType(BuildContext context, String planId) async {
+  static Future<FeePlan?> addFeeType(
+    BuildContext context,
+    String planId,
+  ) async {
     final m = await showFeeForm(
       context,
       title: tr('fee_add_type'),
       fields: [
         FeeField('name', tr('fee_type_name_hint')),
-        FeeField('frequency', tr('fee_frequency_hint'), choices: {
-          'once': tr('fee_once'),
-          'perTerm': tr('fee_per_term'),
-          'monthly': tr('fee_monthly'),
-        }, initial: 'perTerm'),
-        FeeField('default', tr('fee_suggested_hint'), number: true, optional: true),
+        FeeField(
+          'frequency',
+          tr('fee_frequency_hint'),
+          choices: {
+            'once': tr('fee_once'),
+            'perTerm': tr('fee_per_term'),
+            'monthly': tr('fee_monthly'),
+          },
+          initial: 'perTerm',
+        ),
+        FeeField(
+          'default',
+          tr('fee_suggested_hint'),
+          number: true,
+          optional: true,
+        ),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -370,7 +441,10 @@ class FeeSetupFlows {
     );
   }
 
-  static Future<FeePlan?> addSchedule(BuildContext context, String planId) async {
+  static Future<FeePlan?> addSchedule(
+    BuildContext context,
+    String planId,
+  ) async {
     final plan = await _planOrNull(context, planId);
     if (plan == null || !context.mounted) return null;
     if (plan.feeTypes.isEmpty) {
@@ -382,11 +456,15 @@ class FeeSetupFlows {
       title: tr('fee_add_schedule'),
       fields: [
         FeeField('name', tr('fee_schedule_name_hint')),
-        FeeField('kind', tr('fee_group'), choices: {
-          'classGroup': tr('fee_group_class'),
-          'route': tr('fee_group_route'),
-          'block': tr('fee_group_block'),
-        }),
+        FeeField(
+          'kind',
+          tr('fee_group'),
+          choices: {
+            'classGroup': tr('fee_group_class'),
+            'route': tr('fee_group_route'),
+            'block': tr('fee_group_block'),
+          },
+        ),
         for (final t in plan.feeTypes)
           FeeField(
             'line-${t.id}',
@@ -400,7 +478,11 @@ class FeeSetupFlows {
     if (m == null || !context.mounted) return null;
     final lines = <ScheduleLine>[
       for (final t in plan.feeTypes)
-        if (m['line-${t.id}']!.isNotEmpty) ScheduleLine(feeTypeId: t.id, paise: rupeesToPaise(m['line-${t.id}']!)!),
+        if (m['line-${t.id}']!.isNotEmpty)
+          ScheduleLine(
+            feeTypeId: t.id,
+            paise: rupeesToPaise(m['line-${t.id}']!)!,
+          ),
     ];
     return runFeeChange(
       context,
@@ -438,7 +520,12 @@ class FeeSetupFlows {
     );
   }
 
-  static Future<FeePlan?> addDeposit(BuildContext context, String planId, FeePlan plan, {String? studentId}) async {
+  static Future<FeePlan?> addDeposit(
+    BuildContext context,
+    String planId,
+    FeePlan plan, {
+    String? studentId,
+  }) async {
     final m = await showFeeForm(
       context,
       title: tr('fee_add_deposit'),
@@ -451,7 +538,12 @@ class FeeSetupFlows {
         ),
         FeeField('payer', tr('fee_paid_by'), initial: tr('fee_parent')),
         FeeField('amount', tr('fee_amount'), number: true),
-        FeeField('date', tr('fee_date'), date: true, initial: ymd(DateTime.now())),
+        FeeField(
+          'date',
+          tr('fee_date'),
+          date: true,
+          initial: ymd(DateTime.now()),
+        ),
       ],
     );
     if (m == null || !context.mounted) return null;
@@ -474,7 +566,11 @@ class FeeSetupFlows {
     );
   }
 
-  static Future<FeePlan?> deduct(BuildContext context, String planId, FeeDeposit deposit) async {
+  static Future<FeePlan?> deduct(
+    BuildContext context,
+    String planId,
+    FeeDeposit deposit,
+  ) async {
     final m = await showFeeForm(
       context,
       title: tr('fee_keep_part_title'),
@@ -502,7 +598,11 @@ class FeeSetupFlows {
     );
   }
 
-  static Future<FeePlan?> refund(BuildContext context, String planId, FeeDeposit deposit) async {
+  static Future<FeePlan?> refund(
+    BuildContext context,
+    String planId,
+    FeeDeposit deposit,
+  ) async {
     final m = await showFeeForm(
       context,
       title: tr('fee_refund_deposit_title'),
@@ -530,7 +630,11 @@ class FeeSetupFlows {
     );
   }
 
-  static Future<FeePlan?> setStartMonth(BuildContext context, String planId, int current) async {
+  static Future<FeePlan?> setStartMonth(
+    BuildContext context,
+    String planId,
+    int current,
+  ) async {
     final m = await showFeeForm(
       context,
       title: tr('fee_academic_year_title'),
@@ -545,14 +649,21 @@ class FeeSetupFlows {
     );
     if (m == null || !context.mounted) return null;
     final month = int.parse(m['month']!);
-    return runFeeChange(context, planId, (p) => p.setAcademicYearStartMonth(month));
+    return runFeeChange(
+      context,
+      planId,
+      (p) => p.setAcademicYearStartMonth(month),
+    );
   }
 
   static String monthName(int month) => _monthName(month);
 
   static String _monthName(int month) => tr('fee_month_$month');
 
-  static Future<FeePlan?> _planOrNull(BuildContext context, String planId) async {
+  static Future<FeePlan?> _planOrNull(
+    BuildContext context,
+    String planId,
+  ) async {
     final plans = await FeeStore.loadPlans();
     for (final p in plans) {
       if (p.id == planId) return p;
@@ -562,7 +673,8 @@ class FeeSetupFlows {
 
   static void _say(BuildContext context, String message) {
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -652,7 +764,10 @@ class _AssignBodyState extends State<_AssignBody> {
         DropdownButtonFormField<String>(
           initialValue: _scheduleId,
           decoration: InputDecoration(labelText: tr('fee_schedule_label')),
-          items: [for (final s in plan.schedules) DropdownMenuItem(value: s.id, child: Text(s.name))],
+          items: [
+            for (final s in plan.schedules)
+              DropdownMenuItem(value: s.id, child: Text(s.name)),
+          ],
           onChanged: (v) {
             if (v != null) setState(() => _scheduleId = v);
           },

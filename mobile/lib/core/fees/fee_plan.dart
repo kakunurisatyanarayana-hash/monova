@@ -175,7 +175,8 @@ class FeePayment {
     paise: (j['paise'] as num).toInt(),
     date: DateTime.parse(j['date'] as String),
     allocations: [
-      for (final a in (j['allocations'] as List? ?? const [])) FeeAllocation.fromJson(Map<String, dynamic>.from(a as Map)),
+      for (final a in (j['allocations'] as List? ?? const []))
+        FeeAllocation.fromJson(Map<String, dynamic>.from(a as Map)),
     ],
     at: DateTime.parse(j['at'] as String),
   );
@@ -346,15 +347,22 @@ class FeePlan {
   }
 
   /// Fee after waivers and discounts.
-  int dueOf(FeeItem item) => item.amountPaise - adjustments.where((a) => a.feeItemId == item.id).fold<int>(0, (s, a) => s + a.paise);
+  int dueOf(FeeItem item) =>
+      item.amountPaise -
+      adjustments
+          .where((a) => a.feeItemId == item.id)
+          .fold<int>(0, (s, a) => s + a.paise);
 
-  int refundedFor(String paymentId) => refunds.where((r) => r.paymentId == paymentId).fold<int>(0, (s, r) => s + r.paise);
+  int refundedFor(String paymentId) => refunds
+      .where((r) => r.paymentId == paymentId)
+      .fold<int>(0, (s, r) => s + r.paise);
 
   /// Everything a payment has been applied to: its own allocations, then credit applied later.
   List<FeeAllocation> _consumptionOf(FeePayment p) => [
     ...p.allocations,
     for (final u in creditUses)
-      if (u.paymentId == p.id) FeeAllocation(feeItemId: u.feeItemId, paise: u.paise),
+      if (u.paymentId == p.id)
+        FeeAllocation(feeItemId: u.feeItemId, paise: u.paise),
   ];
 
   /// Money each fee has received after refunds. A refund takes unused credit first, then reverses the latest allocations.
@@ -433,11 +441,14 @@ class FeePlan {
   }
 
   FeePayment? _firstPaymentWithCredit(String studentId) {
-    final list = [for (final p in payments) if (p.studentId == studentId) p]
-      ..sort((a, b) {
-        final c = a.date.compareTo(b.date);
-        return c != 0 ? c : a.at.compareTo(b.at);
-      });
+    final list =
+        [
+          for (final p in payments)
+            if (p.studentId == studentId) p,
+        ]..sort((a, b) {
+          final c = a.date.compareTo(b.date);
+          return c != 0 ? c : a.at.compareTo(b.at);
+        });
     for (final p in list) {
       if (unusedCreditOf(p) > 0) return p;
     }
@@ -471,14 +482,17 @@ class FeePlan {
   }
 
   FeePlan addStudent(FeeStudent student) {
-    if (studentById(student.id) != null) throw ArgumentError('Student already in this plan.');
+    if (studentById(student.id) != null)
+      throw ArgumentError('Student already in this plan.');
     return _copy(students: [...students, student]);
   }
 
   /// Adds a fee and applies any credit the student already has.
   FeePlan addItem(FeeItem item) {
-    if (item.amountPaise <= 0) throw ArgumentError('Fee must be more than zero.');
-    if (studentById(item.studentId) == null) throw ArgumentError('Unknown student.');
+    if (item.amountPaise <= 0)
+      throw ArgumentError('Fee must be more than zero.');
+    if (studentById(item.studentId) == null)
+      throw ArgumentError('Unknown student.');
     if (itemById(item.id) != null) throw ArgumentError('Fee already exists.');
     return _copy(items: [...items, item])._applyCredit(item.studentId);
   }
@@ -487,11 +501,15 @@ class FeePlan {
   FeePlan addAdjustment(FeeAdjustment adjustment) {
     final item = itemById(adjustment.feeItemId);
     if (item == null) throw ArgumentError('Unknown fee.');
-    if (adjustment.paise <= 0) throw ArgumentError('Adjustment must be more than zero.');
+    if (adjustment.paise <= 0)
+      throw ArgumentError('Adjustment must be more than zero.');
     final newDue = dueOf(item) - adjustment.paise;
-    if (newDue < 0) throw ArgumentError('Adjustment is more than the amount still due.');
+    if (newDue < 0)
+      throw ArgumentError('Adjustment is more than the amount still due.');
     if (newDue < (paidByItem()[item.id] ?? 0)) {
-      throw ArgumentError('This would leave less than has been paid. Refund the payment first.');
+      throw ArgumentError(
+        'This would leave less than has been paid. Refund the payment first.',
+      );
     }
     return _copy(adjustments: [...adjustments, adjustment]);
   }
@@ -544,11 +562,18 @@ class FeePlan {
     if (payment == null) throw ArgumentError('Unknown payment.');
     if (paise <= 0) throw ArgumentError('Refund must be more than zero.');
     final left = payment.paise - refundedFor(paymentId);
-    if (paise > left) throw ArgumentError('Refund is more than this payment has left.');
+    if (paise > left)
+      throw ArgumentError('Refund is more than this payment has left.');
     return _copy(
       refunds: [
         ...refunds,
-        FeeRefund(id: id, paymentId: paymentId, paise: paise, reason: reason, at: at),
+        FeeRefund(
+          id: id,
+          paymentId: paymentId,
+          paise: paise,
+          reason: reason,
+          at: at,
+        ),
       ],
     );
   }
@@ -556,8 +581,10 @@ class FeePlan {
   /// Adds a fee type. Names must be unique within the plan.
   FeePlan addFeeType(FeeType type) {
     if (type.name.trim().isEmpty) throw ArgumentError('Give the fee a name.');
-    if (type.defaultPaise < 0) throw ArgumentError('Default amount cannot be negative.');
-    if (feeTypeById(type.id) != null) throw ArgumentError('This fee type already exists.');
+    if (type.defaultPaise < 0)
+      throw ArgumentError('Default amount cannot be negative.');
+    if (feeTypeById(type.id) != null)
+      throw ArgumentError('This fee type already exists.');
     final lower = type.name.trim().toLowerCase();
     if (feeTypes.any((t) => t.name.trim().toLowerCase() == lower)) {
       throw ArgumentError('A fee type named "${type.name}" already exists.');
@@ -567,12 +594,17 @@ class FeePlan {
 
   /// Adds a schedule: the fee types for one group, each with its amount.
   FeePlan addSchedule(FeeSchedule schedule) {
-    if (schedule.name.trim().isEmpty) throw ArgumentError('Give the schedule a name.');
-    if (schedule.lines.isEmpty) throw ArgumentError('A schedule needs at least one fee.');
-    if (scheduleById(schedule.id) != null) throw ArgumentError('This schedule already exists.');
+    if (schedule.name.trim().isEmpty)
+      throw ArgumentError('Give the schedule a name.');
+    if (schedule.lines.isEmpty)
+      throw ArgumentError('A schedule needs at least one fee.');
+    if (scheduleById(schedule.id) != null)
+      throw ArgumentError('This schedule already exists.');
     for (final line in schedule.lines) {
-      if (feeTypeById(line.feeTypeId) == null) throw ArgumentError('A fee in this schedule is not in the fee types.');
-      if (line.paise <= 0) throw ArgumentError('Schedule amounts must be more than zero.');
+      if (feeTypeById(line.feeTypeId) == null)
+        throw ArgumentError('A fee in this schedule is not in the fee types.');
+      if (line.paise <= 0)
+        throw ArgumentError('Schedule amounts must be more than zero.');
     }
     return _copy(schedules: [...schedules, schedule]);
   }
@@ -590,12 +622,14 @@ class FeePlan {
   }) {
     final schedule = scheduleById(scheduleId);
     if (schedule == null) throw ArgumentError('Choose a schedule first.');
-    if (months < 1 || months > 24) throw ArgumentError('Choose between 1 and 24 months.');
+    if (months < 1 || months > 24)
+      throw ArgumentError('Choose between 1 and 24 months.');
     if (studentIds.isEmpty) throw ArgumentError('Choose at least one student.');
     final day = dueDay.clamp(1, 28);
     var plan = this;
     for (final sid in studentIds) {
-      if (plan.studentById(sid) == null) throw ArgumentError('A selected student is not in this plan.');
+      if (plan.studentById(sid) == null)
+        throw ArgumentError('A selected student is not in this plan.');
       final newItems = <FeeItem>[];
       for (final line in schedule.lines) {
         final type = plan.feeTypeById(line.feeTypeId)!;
@@ -606,7 +640,8 @@ class FeePlan {
           academicStartMonth: plan.academicYearStartMonth,
         )) {
           final id = 'inst-$sid-${type.id}-${period.key}';
-          if (plan.itemById(id) != null || newItems.any((i) => i.id == id)) continue;
+          if (plan.itemById(id) != null || newItems.any((i) => i.id == id))
+            continue;
           newItems.add(
             FeeItem(
               id: id,
@@ -621,12 +656,17 @@ class FeePlan {
           );
         }
       }
-      final hasAssignment = plan.assignments.any((a) => a.studentId == sid && a.scheduleId == scheduleId);
+      final hasAssignment = plan.assignments.any(
+        (a) => a.studentId == sid && a.scheduleId == scheduleId,
+      );
       plan = plan._copy(
         items: [...plan.items, ...newItems],
         assignments: hasAssignment
             ? plan.assignments
-            : [...plan.assignments, FeeAssignment(studentId: sid, scheduleId: scheduleId, at: at)],
+            : [
+                ...plan.assignments,
+                FeeAssignment(studentId: sid, scheduleId: scheduleId, at: at),
+              ],
       );
       plan = plan._applyCredit(sid);
     }
@@ -636,15 +676,19 @@ class FeePlan {
   /// Month (1 to 12) in which the academic year starts. Used to work out term dates for new instalments.
   /// Existing instalments keep their dates and ids.
   FeePlan setAcademicYearStartMonth(int month) {
-    if (month < 1 || month > 12) throw ArgumentError('Choose a month from January to December.');
+    if (month < 1 || month > 12)
+      throw ArgumentError('Choose a month from January to December.');
     return _copy(academicYearStartMonth: month);
   }
 
   /// Money held for a student. Not a fee, so it does not change any fee balance.
   FeePlan addDeposit(FeeDeposit deposit) {
-    if (deposit.paise <= 0) throw ArgumentError('Deposit must be more than zero.');
-    if (studentById(deposit.studentId) == null) throw ArgumentError('Unknown student.');
-    if (depositById(deposit.id) != null) throw ArgumentError('This deposit already exists.');
+    if (deposit.paise <= 0)
+      throw ArgumentError('Deposit must be more than zero.');
+    if (studentById(deposit.studentId) == null)
+      throw ArgumentError('Unknown student.');
+    if (depositById(deposit.id) != null)
+      throw ArgumentError('This deposit already exists.');
     return _copy(deposits: [...deposits, deposit]);
   }
 
@@ -652,15 +696,21 @@ class FeePlan {
   int depositBalanceOf(String depositId) {
     final d = depositById(depositId);
     if (d == null) throw ArgumentError('Unknown deposit.');
-    final deducted = depositDeductions.where((x) => x.depositId == depositId).fold<int>(0, (s, x) => s + x.paise);
-    final returned = depositRefunds.where((x) => x.depositId == depositId).fold<int>(0, (s, x) => s + x.paise);
+    final deducted = depositDeductions
+        .where((x) => x.depositId == depositId)
+        .fold<int>(0, (s, x) => s + x.paise);
+    final returned = depositRefunds
+        .where((x) => x.depositId == depositId)
+        .fold<int>(0, (s, x) => s + x.paise);
     return d.paise - deducted - returned;
   }
 
   /// Keeps part of a deposit, with a reason. Cannot be more than the deposit still holds.
   FeePlan addDepositDeduction(FeeDepositDeduction deduction) {
-    if (deduction.reason.trim().isEmpty) throw ArgumentError('Give a reason for the deduction.');
-    if (deduction.paise <= 0) throw ArgumentError('Deduction must be more than zero.');
+    if (deduction.reason.trim().isEmpty)
+      throw ArgumentError('Give a reason for the deduction.');
+    if (deduction.paise <= 0)
+      throw ArgumentError('Deduction must be more than zero.');
     if (deduction.paise > depositBalanceOf(deduction.depositId)) {
       throw ArgumentError('More than this deposit has left.');
     }
@@ -669,8 +719,10 @@ class FeePlan {
 
   /// Gives back part or all of what the deposit still holds.
   FeePlan addDepositRefund(FeeDepositRefund refund) {
-    if (refund.payeeName.trim().isEmpty) throw ArgumentError('Who receives the refund?');
-    if (refund.paise <= 0) throw ArgumentError('Refund must be more than zero.');
+    if (refund.payeeName.trim().isEmpty)
+      throw ArgumentError('Who receives the refund?');
+    if (refund.paise <= 0)
+      throw ArgumentError('Refund must be more than zero.');
     if (refund.paise > depositBalanceOf(refund.depositId)) {
       throw ArgumentError('More than this deposit has left.');
     }
@@ -728,7 +780,8 @@ class FeePlan {
     deposits: deposits ?? this.deposits,
     depositDeductions: depositDeductions ?? this.depositDeductions,
     depositRefunds: depositRefunds ?? this.depositRefunds,
-    academicYearStartMonth: academicYearStartMonth ?? this.academicYearStartMonth,
+    academicYearStartMonth:
+        academicYearStartMonth ?? this.academicYearStartMonth,
   );
 
   Map<String, dynamic> toJson() => {
@@ -751,24 +804,37 @@ class FeePlan {
 
   factory FeePlan.fromJson(Map<String, dynamic> j) {
     List<Map<String, dynamic>> maps(String key) => [
-      for (final m in (j[key] as List? ?? const [])) Map<String, dynamic>.from(m as Map),
+      for (final m in (j[key] as List? ?? const []))
+        Map<String, dynamic>.from(m as Map),
     ];
     return FeePlan(
       id: j['id'] as String,
       name: j['name'] as String,
       students: [for (final m in maps('students')) FeeStudent.fromJson(m)],
       items: [for (final m in maps('items')) FeeItem.fromJson(m)],
-      adjustments: [for (final m in maps('adjustments')) FeeAdjustment.fromJson(m)],
+      adjustments: [
+        for (final m in maps('adjustments')) FeeAdjustment.fromJson(m),
+      ],
       payments: [for (final m in maps('payments')) FeePayment.fromJson(m)],
       refunds: [for (final m in maps('refunds')) FeeRefund.fromJson(m)],
-      creditUses: [for (final m in maps('creditUses')) FeeCreditUse.fromJson(m)],
-      academicYearStartMonth: (j['academicYearStartMonth'] as num?)?.toInt() ?? 4,
+      creditUses: [
+        for (final m in maps('creditUses')) FeeCreditUse.fromJson(m),
+      ],
+      academicYearStartMonth:
+          (j['academicYearStartMonth'] as num?)?.toInt() ?? 4,
       feeTypes: [for (final m in maps('feeTypes')) FeeType.fromJson(m)],
       schedules: [for (final m in maps('schedules')) FeeSchedule.fromJson(m)],
-      assignments: [for (final m in maps('assignments')) FeeAssignment.fromJson(m)],
+      assignments: [
+        for (final m in maps('assignments')) FeeAssignment.fromJson(m),
+      ],
       deposits: [for (final m in maps('deposits')) FeeDeposit.fromJson(m)],
-      depositDeductions: [for (final m in maps('depositDeductions')) FeeDepositDeduction.fromJson(m)],
-      depositRefunds: [for (final m in maps('depositRefunds')) FeeDepositRefund.fromJson(m)],
+      depositDeductions: [
+        for (final m in maps('depositDeductions'))
+          FeeDepositDeduction.fromJson(m),
+      ],
+      depositRefunds: [
+        for (final m in maps('depositRefunds')) FeeDepositRefund.fromJson(m),
+      ],
     );
   }
 }

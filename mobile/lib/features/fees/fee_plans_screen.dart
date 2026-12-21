@@ -39,10 +39,12 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() {
-        _error = e;
-        _loaded = true;
-      });
+      if (mounted) {
+        setState(() {
+          _error = e;
+          _loaded = true;
+        });
+      }
     }
   }
 
@@ -94,12 +96,21 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                     child: MonovaCard(
                       padding: EdgeInsets.zero,
                       child: ListTile(
-                        title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        title: Text(
+                          p.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                         subtitle: Text(
-                          trf('fee_plan_summary', {'count': p.students.length, 'amount': money(_outstanding(p, today) / 100)}),
+                          trf('fee_plan_summary', {
+                            'count': p.students.length,
+                            'amount': money(_outstanding(p, today) / 100),
+                          }),
                           style: TextStyle(color: c.muted),
                         ),
-                        trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: c.muted,
+                        ),
                         onTap: () => context.push('/fees/${p.id}'),
                       ),
                     ),
@@ -109,6 +120,8 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     );
   }
 
-  int _outstanding(FeePlan p, DateTime today) =>
-      p.students.fold<int>(0, (sum, s) => sum + p.summaryFor(s.id, today).outstandingPaise);
+  int _outstanding(FeePlan p, DateTime today) => p.students.fold<int>(
+    0,
+    (sum, s) => sum + p.summaryFor(s.id, today).outstandingPaise,
+  );
 }
