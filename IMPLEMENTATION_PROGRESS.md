@@ -55,3 +55,13 @@ Written for: the developer, to track each phase.
 - Insight text is English only.
 
 ## Phases 3 to 6: not started (see `MONOVA_MASTER_PLAN.md`).
+
+## Fee model, Phase 1 (local rules and storage)
+**Completed**: `lib/core/fees/fee_plan.dart` (students, fee items, adjustments, payments, refunds, credit), `lib/core/fees/fee_store.dart`. Follows `docs/FEE_MODEL_DESIGN.md` section 5.
+**Tests**: `test/core/fees/fee_plan_test.dart`, 12 passing. Analyzer clean.
+**Outstanding**: screens (plan, students, fees, payments, statement), reminders, sharing, sync. Cloud hosting undecided.
+
+## Business profile, Phase 1 (model and storage)
+**Completed**: `lib/core/business/business_profile.dart` (six profiles, module priority, built flag, saved choice, default Personal).
+**Tests**: `test/core/business/business_profile_test.dart`, 5 passing. Analyzer clean.
+**Outstanding**: profile chooser and Home filtering (Phase 2), billing, stock, tables.

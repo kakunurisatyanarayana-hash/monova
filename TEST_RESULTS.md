@@ -28,3 +28,12 @@ Not run: browser or phone check of Home with real data.
 - Populated-data screens and interactions.
 - Android device checks: lock-screen speed, Drive backup, notification permissions.
 - Web live check of the new intelligence module (not on screens yet).
+
+## Fee model and business profile, Phase 1
+| Command | Result |
+|---|---|
+| `flutter test test/core/fees` | Pass: 12 of 12 |
+| `flutter test test/core/business` | Pass: 5 of 5 |
+| `flutter analyze` on the new folders | No issues |
+
+Failures during the build, all fixed: `firstOrNull` (not in core Dart, replaced with a loop); a `const` call with a non-constant date; two credit tests that expected credit on a payment that exactly covered the fees; and profile modules listed in enum order instead of priority order.
