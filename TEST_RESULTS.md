@@ -1,0 +1,30 @@
+# Test Results
+
+Written for: the developer, to see what has been run and what passed.
+
+## Phase 1 (intelligence core)
+| Command | Result |
+|---|---|
+| `flutter test test/core/intelligence/intelligence_test.dart` | Pass: 12 of 12 |
+| `flutter analyze lib/core/intelligence test/core/intelligence` | No issues |
+
+First run: 11 of 12 passed. The failure was overdue collections sorting ahead of overdue payments. Fixed in `due_watch.dart` (payments rank first). Re-run: all pass.
+
+## Phase 2 (insights on Home)
+| Command | Result |
+|---|---|
+| `flutter test test/core/intelligence test/core/attention_test.dart` | Pass: 21 of 21 |
+| `flutter analyze` on changed files | No errors |
+
+Failure found and fixed during Phase 2: a `final` variable assigned in both try and catch in `attention_card.dart`.
+Not run: browser or phone check of Home with real data.
+
+## Earlier this release cycle (from session)
+- Full-route empty-data sweep: all 76 routes, no page errors.
+- Widget test for rent payment tenant selection: pass.
+- Full test suite: pass (exit 0).
+
+## Not run
+- Populated-data screens and interactions.
+- Android device checks: lock-screen speed, Drive backup, notification permissions.
+- Web live check of the new intelligence module (not on screens yet).

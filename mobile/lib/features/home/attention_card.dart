@@ -5,6 +5,7 @@ import '../../core/attention.dart';
 import '../../core/complaint_store.dart';
 import '../../core/data_revision.dart';
 import '../../core/i18n.dart';
+import '../../core/intelligence/home_insights.dart';
 import '../../core/money_plans.dart';
 import '../../core/sip.dart';
 import '../../core/format.dart';
@@ -46,8 +47,16 @@ class _AttentionCardState extends State<AttentionCard> {
       await PlansStore.runRecurring(now);
       final reminders = (await loadReminderFeed(now: now)).all;
       final complaints = await ComplaintStore.loadComplaints();
+      // Insights are isolated: a problem reading the ledger must not hide the other items.
+      var insightItems = <AttentionItem>[];
+      try {
+        insightItems = insightAttentionItems(await HomeInsights.load(now));
+      } catch (_) {
+        insightItems = [];
+      }
       final items = [
         ...complaintAttentionItems(complaints, book),
+        ...insightItems,
         ...attentionItems(purchases: const [], book: book, today: now),
         ...reminderAttentionItems(reminders, now),
       ];
