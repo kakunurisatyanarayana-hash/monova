@@ -170,6 +170,8 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             const SizedBox(height: 12),
             categories.when(
               data: (list) => DropdownButtonFormField<String>(
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: _categoryId,
                 decoration: InputDecoration(labelText: tr('home_category')),
                 menuMaxHeight: 260,
@@ -196,6 +198,8 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
           if (_kind == _Kind.expense && _onCard)
             cards.when(
               data: (list) => DropdownButtonFormField<String>(
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: _cardId,
                 decoration: InputDecoration(labelText: tr('add_credit_card')),
                 menuMaxHeight: 260,
@@ -209,6 +213,8 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
           else
             accounts.when(
               data: (list) => DropdownButtonFormField<String>(
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: _accountId,
                 decoration: InputDecoration(labelText: _kind == _Kind.transfer ? tr('home_from_account') : (isMoneyIn ? tr('home_receive_into') : tr('home_account'))),
                 menuMaxHeight: 260,
@@ -223,6 +229,8 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             const SizedBox(height: 12),
             accounts.maybeWhen(
               data: (list) => DropdownButtonFormField<String>(
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: _toAccountId,
                 decoration: InputDecoration(labelText: tr('home_to_account')),
                 menuMaxHeight: 260,

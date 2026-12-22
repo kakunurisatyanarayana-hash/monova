@@ -67,13 +67,13 @@ class _BirthdaysScreenState extends State<BirthdaysScreen> {
       ..sort((a, b) => a.month != b.month ? a.month.compareTo(b.month) : a.day.compareTo(b.day));
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('bd_title'))),
-      floatingActionButton: _loaded && _all.isNotEmpty
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.cake_outlined), label: Text(tr('bd_add')))
+      bottomNavigationBar: _loaded && _all.isNotEmpty
+          ? PageActionBar(onPressed: _add, icon: const Icon(Icons.cake_outlined), label: Text(tr('bd_add')))
           : null,
       body: !_loaded
           ? const LoadingBox()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 if (_all.isEmpty)
                   EmptyState(

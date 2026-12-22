@@ -73,9 +73,9 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
       appBar: AppBar(
         title: MonovaPageTitle(student?.name ?? tr('fee_student')),
       ),
-      floatingActionButton: plan == null || student == null
+      bottomNavigationBar: plan == null || student == null
           ? null
-          : FloatingActionButton.extended(
+          : PageActionBar(
               onPressed: () async => _applied(
                 await FeeFlows.recordPayment(context, plan.id, student),
               ),
@@ -93,17 +93,30 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
               message: tr('fee_not_found_msg'),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 _SummaryCard(plan: plan, studentId: student.id, today: today),
                 const SizedBox(height: 16),
-                SectionTitle(tr('fee_fees')),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SectionTitle(tr('fee_fees')),
+                    TextButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: Text(tr('fee_add_fee')),
+                      onPressed: () async => _applied(
+                        await FeeFlows.addFee(context, plan.id, student),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 if (plan.items.where((i) => i.studentId == student.id).isEmpty)
                   MonovaCard(
                     padding: const EdgeInsets.all(14),
                     child: Text(
-                      tr('fee_no_fees_here'),
+                      tr('fee_no_fees_short'),
                       style: TextStyle(color: c.muted),
                     ),
                   ),

@@ -680,6 +680,8 @@ class _BackupSetupState extends State<_BackupSetup> {
       ],
       if (_step == 1) ...[
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _mode,
           decoration: InputDecoration(labelText: tr('auto_schedule')),
           items: [
@@ -696,6 +698,8 @@ class _BackupSetupState extends State<_BackupSetup> {
         if (_mode == 'hours') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(
+            isExpanded: true,
+            itemHeight: null,
             key: const ValueKey('backup-hours'),
             initialValue: _hours,
             decoration: InputDecoration(labelText: tr('ux_backup_hours_label')),
@@ -712,6 +716,8 @@ class _BackupSetupState extends State<_BackupSetup> {
         if (_mode == 'weekly') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: _weekday,
             decoration: InputDecoration(labelText: tr('auto_weekday')),
             items: [
@@ -724,6 +730,8 @@ class _BackupSetupState extends State<_BackupSetup> {
         if (_mode == 'monthly') ...[
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: _monthDay,
             decoration: InputDecoration(labelText: tr('auto_monthday')),
             items: [

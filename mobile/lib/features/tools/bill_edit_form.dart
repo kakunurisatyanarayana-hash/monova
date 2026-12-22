@@ -100,6 +100,8 @@ class _BillEditFormState extends State<BillEditForm> {
         const SizedBox(height: 12),
         if (names.length >= 2)
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: payerValue,
             menuMaxHeight: 260,
             decoration: InputDecoration(labelText: tr('fin_bill_who_paid')),

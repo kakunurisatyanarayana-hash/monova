@@ -70,6 +70,7 @@ class _IncomeTaxScreenState extends State<IncomeTaxScreen> {
         CalcCard(
           title: tr('fin_tax_year'),
           child: DropdownButtonFormField<TaxYear>(
+            itemHeight: null,
             initialValue: _year,
             isExpanded: true,
             menuMaxHeight: 260,

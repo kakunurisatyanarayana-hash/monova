@@ -57,6 +57,8 @@ void main() {
     expect(saved.amounts.received, 120500);
     final day = DiningDay([saved], date);
     expect(day.tips, 5000);
+    expect(day.tipsFor(Tender.cash), 5000);
+    expect(day.tipsFor(Tender.card), 0);
     expect(day.collected, 115500);
     expect(day.billed, 115500);
   });

@@ -89,8 +89,8 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
 
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('fee_title_plans'))),
-      floatingActionButton: _loaded && _plans.isNotEmpty && _error == null
-          ? FloatingActionButton.extended(
+      bottomNavigationBar: _loaded && _plans.isNotEmpty && _error == null
+          ? PageActionBar(
               onPressed: _create,
               icon: const Icon(Icons.add_rounded),
               label: Text(tr('fee_new_plan')),
@@ -109,7 +109,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
               onAction: _create,
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 MonovaCard(
                   child: Column(

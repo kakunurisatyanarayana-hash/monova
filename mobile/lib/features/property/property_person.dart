@@ -257,6 +257,8 @@ class _PersonFormState extends State<PersonForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _role,
           decoration: InputDecoration(labelText: tr('prop_person_role')),
           items: [
@@ -270,6 +272,8 @@ class _PersonFormState extends State<PersonForm> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: _idType,
                 decoration: InputDecoration(
                   labelText: tr('prop_person_id_opt'),

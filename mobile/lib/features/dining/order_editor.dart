@@ -304,6 +304,7 @@ class _OrderEditorState extends State<_OrderEditor> {
         if (!invalid)
           for (final row in _breakdown(
             charges.on(lines.fold<int>(0, (n, l) => n + l.amount)),
+            preview: true,
           ))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),

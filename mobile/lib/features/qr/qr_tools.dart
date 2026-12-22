@@ -208,8 +208,8 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
   final _cardKey = GlobalKey();
   String? _error;
   void _clearError() {
-    if (_error != null) {
-      setState(() => _error = null);
+    if (_error != null || _payload != null) {
+      setState(() { _error = null; _payload=null; });
     }
   }
   String? _payload;
@@ -315,6 +315,8 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
           if (_kind == 'Wi-Fi') ...[
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: _security,
               decoration: InputDecoration(labelText: tr('grp_qr_security')),
               items: [
@@ -322,7 +324,7 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
                 DropdownMenuItem(value: 'WEP', child: Text(tr('grp_qr_sec_wep'))),
                 DropdownMenuItem(value: 'nopass', child: Text(tr('grp_qr_sec_open'))),
               ],
-              onChanged: (v) => setState(() => _security = v ?? _security),
+              onChanged: (v) => setState(() { _security = v ?? _security; _payload=null; _error=null; }),
             ),
           ],
           if (_kind == 'Payment link')
@@ -338,7 +340,7 @@ class _MakeQrScreenState extends State<MakeQrScreen> {
           FormErrorLine(_error, gap: 10),
           if (_payload != null) ...[
             const SizedBox(height: 16),
-            QrCard(payload: _payload!, boundaryKey: _cardKey, title: _kind, subtitle: '', size: 220),
+            QrCard(payload: _payload!, boundaryKey: _cardKey, title: _kindLabel(_kind), subtitle: '', size: 220),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () async {

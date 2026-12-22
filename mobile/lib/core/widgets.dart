@@ -597,3 +597,42 @@ class FormErrorLine extends StatelessWidget {
     );
   }
 }
+
+/// Reserve space for the primary action so it cannot cover a row or its menu.
+class PageActionBar extends StatelessWidget {
+  const PageActionBar({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+
+  final VoidCallback? onPressed;
+  final Widget icon;
+  final Widget label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return const SizedBox.shrink();
+    }
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onPressed,
+              icon: icon,
+              label: label,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

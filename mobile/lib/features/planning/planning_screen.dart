@@ -270,6 +270,8 @@ class _CategoryBudgetFormState extends ConsumerState<_CategoryBudgetForm> {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => Text(tr('ledger_plan_cats_err')),
             data: (list) => DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: _categoryId,
               decoration: InputDecoration(labelText: tr('ledger_category')),
               menuMaxHeight: 260,
@@ -411,6 +413,8 @@ class _ContributeFormState extends ConsumerState<_ContributeForm> {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: _accountId,
               decoration: InputDecoration(labelText: _withdraw ? tr('ledger_plan_return_acc') : tr('ledger_plan_take_acc')),
               menuMaxHeight: 260,

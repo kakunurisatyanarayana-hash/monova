@@ -672,6 +672,8 @@ class _CardEditorState extends State<_CardEditor> {
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
+                isExpanded: true,
+                itemHeight: null,
 
                 key: ValueKey('month-$_month'),
                 initialValue: _month,
@@ -684,6 +686,8 @@ class _CardEditorState extends State<_CardEditor> {
             const SizedBox(width: 12),
             Expanded(
               child: DropdownButtonFormField<int>(
+                isExpanded: true,
+                itemHeight: null,
 
                 key: ValueKey('year-$_year'),
                 initialValue: _years.contains(_year) ? _year : _years.first,

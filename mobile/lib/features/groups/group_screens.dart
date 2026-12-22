@@ -49,7 +49,7 @@ class GroupsScreen extends ConsumerWidget {
     final groups = ref.watch(groupsProvider);
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('nav_groups'))),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => FormSheet.show<void>(context, title: tr('grp_new_group'), child: const _NewGroupForm()),
@@ -62,7 +62,7 @@ class GroupsScreen extends ConsumerWidget {
           loading: () => const LoadingBox(),
           error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(groupsProvider)),
           data: (list) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             children: [
               if (list.isEmpty)
                 EmptyState(
@@ -215,8 +215,8 @@ class GroupDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: detail.maybeWhen(
-        data: (d) => FloatingActionButton.extended(
+      bottomNavigationBar: detail.maybeWhen(
+        data: (d) => PageActionBar(
           backgroundColor: c.accentStart,
           foregroundColor: c.onAccent,
           onPressed: () => FormSheet.show<void>(context, title: tr('grp_split_expense'), child: _GroupExpenseForm(groupId: id, members: d.members)),
@@ -228,7 +228,7 @@ class GroupDetailScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async => refreshAll(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           children: [
             balances.when(
               loading: () => const LoadingBox(),

@@ -41,7 +41,7 @@ class RecurringScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => FormSheet.show<void>(context, title: tr('ledger_recurring_new_title'), child: const _RecurringForm()),
@@ -54,7 +54,7 @@ class RecurringScreen extends ConsumerWidget {
           loading: () => const LoadingBox(),
           error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(recurringProvider)),
           data: (list) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             children: [
               if (list.isEmpty)
                 EmptyState(

@@ -583,7 +583,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('prop_complaints'))),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         onPressed: () => _register(property),
         icon: const Icon(Icons.add_rounded),
         label: Text(tr('prop_register')),
@@ -870,6 +870,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<Room>(
+          itemHeight: null,
           key: ValueKey('room-${_room?.id}'),
           initialValue: _room,
           isExpanded: true,
@@ -904,6 +905,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          itemHeight: null,
           initialValue: _category,
           isExpanded: true,
           decoration: InputDecoration(labelText: tr('prop_category')),
@@ -927,6 +929,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          itemHeight: null,
           initialValue: _source,
           isExpanded: true,
           decoration: InputDecoration(labelText: tr('prop_how_arrived')),
@@ -1289,7 +1292,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         : rated.fold<int>(0, (t, r) => t + r) / rated.length;
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('prop_reviews_suggestions'))),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         onPressed: () => _record(property),
         icon: const Icon(Icons.add_rounded),
         label: Text(tr('prop_record')),
@@ -1461,6 +1464,7 @@ class _FeedbackFormState extends State<_FeedbackForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<FeedbackKind>(
+          itemHeight: null,
           initialValue: _kind,
           isExpanded: true,
           decoration: InputDecoration(labelText: tr('prop_type')),

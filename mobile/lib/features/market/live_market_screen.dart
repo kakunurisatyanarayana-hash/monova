@@ -1360,6 +1360,7 @@ class _MandiTabState extends State<_MandiTab> {
         const SizedBox(height: 12),
         // Pick the state from the list; the rows reload for that state.
         DropdownButtonFormField<String>(
+          itemHeight: null,
           key: ValueKey('mandi-state-${_state.text}'),
           initialValue: _mandiStates.contains(_state.text) ? _state.text : _mandiStates.first,
           isExpanded: true,

@@ -226,8 +226,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     ]..sort((a, b) => b.dueAt.compareTo(a.dueAt));
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('reminders_title'))),
-      floatingActionButton: _loaded
-          ? FloatingActionButton.extended(
+      bottomNavigationBar: _loaded
+          ? PageActionBar(
               onPressed: _add,
               icon: Icon(Icons.add_alarm_rounded),
               label: Text(tr('ux_add_own')),
@@ -238,7 +238,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           : _failed
           ? ErrorState(error: StateError('reminders'), onRetry: _load)
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 if (!reminderAlertsSupported)
                   MonovaCard(
@@ -546,6 +546,8 @@ class _ReminderFormState extends State<_ReminderForm> {
           tilePadding: EdgeInsets.zero,
           children: [
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: _repeat,
               decoration: InputDecoration(labelText: tr('rem_how_often')),
               items: [
@@ -563,6 +565,8 @@ class _ReminderFormState extends State<_ReminderForm> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: _route,
               decoration: InputDecoration(labelText: tr('rem_open_record')),
               items: [

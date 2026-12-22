@@ -129,8 +129,8 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('prop_title_rooms'))),
       // With no property yet, the empty state has its own add button; a floating one would cover its text.
-      floatingActionButton: _loaded && _error == null && _book.properties.isNotEmpty
-          ? FloatingActionButton.extended(
+      bottomNavigationBar: _loaded && _error == null && _book.properties.isNotEmpty
+          ? PageActionBar(
               onPressed: _addProperty,
               icon: const Icon(Icons.add_rounded),
               label: Text(tr('prop_add_property')),
@@ -145,7 +145,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
               message: tr('prop_err_nothing_changed'),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 OnboardingCard(book: _book, onAddProperty: _addProperty),
                 const SizedBox(height: 12),
@@ -1460,6 +1460,8 @@ class _CheckInFormState extends State<_CheckInForm> {
         const SizedBox(height: 12),
         if (!room.wholeRoomRental)
           DropdownButtonFormField<int>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: _bed,
             decoration: InputDecoration(labelText: tr('prop_bed')),
             items: [
@@ -1772,6 +1774,7 @@ class _RoomFormState extends State<_RoomForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
+          itemHeight: null,
           key: ValueKey('room-floor-$_floorValue'),
           initialValue: _floorValue,
           isExpanded: true,

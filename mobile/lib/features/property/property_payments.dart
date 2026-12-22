@@ -138,25 +138,27 @@ class _PaymentFormState extends State<PaymentForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _kind,
           decoration: InputDecoration(labelText: tr('prop_pay_what_for')),
           items: [
-            if (!widget.expenseOnly || isExpense)
+            if (!widget.expenseOnly)
               DropdownMenuItem(
                 value: 'rent',
                 child: Text(tr('prop_pay_rent_received')),
               ),
-            if (!widget.expenseOnly || isExpense)
+            if (!widget.expenseOnly)
               DropdownMenuItem(
                 value: 'advance',
                 child: Text(tr('prop_pay_advance_received')),
               ),
-            if (!widget.expenseOnly || isExpense)
+            if (!widget.expenseOnly)
               DropdownMenuItem(
                 value: 'deposit',
                 child: Text(tr('prop_pay_deposit_sep')),
               ),
-            if (!widget.expenseOnly || isExpense)
+            if (!widget.expenseOnly)
               DropdownMenuItem(
                 value: 'refund',
                 child: Text(tr('prop_pay_deposit_refunded')),
@@ -172,6 +174,8 @@ class _PaymentFormState extends State<PaymentForm> {
         const SizedBox(height: 12),
         if (widget.initial == null && _kind == 'rent' && widget.tenants.length > 1) ...[
           DropdownButtonFormField<Tenancy>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: _tenant,
             decoration: InputDecoration(labelText: tr('prop_pay_rent_from')),
             items: [
@@ -187,6 +191,8 @@ class _PaymentFormState extends State<PaymentForm> {
         ],
         if (isExpense) ...[
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: _category,
             decoration: InputDecoration(labelText: tr('prop_pay_expense_type')),
             items: [
@@ -220,12 +226,14 @@ class _PaymentFormState extends State<PaymentForm> {
             controller: _period,
             decoration: InputDecoration(
               labelText: tr('prop_pay_period'),
-              hintText: 'Dec 2026',
+              hintText: '${tr('fee_month_${_date.month}')} ${_date.year}',
             ),
           ),
           const SizedBox(height: 12),
         ],
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _method,
           decoration: InputDecoration(labelText: tr('prop_pay_how')),
           items: [

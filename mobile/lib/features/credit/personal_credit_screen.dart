@@ -101,8 +101,8 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
     ];
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('ledger_pc_title'))),
-      floatingActionButton: _loaded
-          ? FloatingActionButton.extended(
+      bottomNavigationBar: _loaded
+          ? PageActionBar(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded),
               label: Text(tr('nav_add')),
@@ -111,7 +111,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
       body: !_loaded
           ? const LoadingBox()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 MonovaCard(
                   gradient: c.hero,

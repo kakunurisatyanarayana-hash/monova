@@ -122,9 +122,9 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
           ),
         ],
       ),
-      floatingActionButton: plan == null || plan.students.isEmpty
+      bottomNavigationBar: plan == null || plan.students.isEmpty
           ? null
-          : FloatingActionButton.extended(
+          : PageActionBar(
               onPressed: () async =>
                   _applied(await FeeFlows.addStudent(context, plan.id)),
               icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -150,7 +150,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                   _applied(await FeeFlows.addStudent(context, plan.id)),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 Wrap(
                   spacing: 6,

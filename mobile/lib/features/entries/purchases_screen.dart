@@ -125,15 +125,15 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final open = openWarranties(_items, today);
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('ledger_purchases_title'))),
-      floatingActionButton: _loaded && _items.isNotEmpty && _error == null
-          ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('nav_add')))
+      bottomNavigationBar: _loaded && _items.isNotEmpty && _error == null
+          ? PageActionBar(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('nav_add')))
           : null,
       body: !_loaded
           ? const LoadingBox()
           : _error != null
               ? EmptyState(icon: Icons.error_outline_rounded, title: tr('ledger_purchases_open_err'), message: tr('ledger_purchases_open_msg'))
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
                     if (_items.isNotEmpty) ...[
                       MonovaCard(

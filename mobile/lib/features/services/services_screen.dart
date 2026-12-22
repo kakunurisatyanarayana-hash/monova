@@ -61,7 +61,7 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
   ),
   ServiceSection(
     tr('fee_title_plans'),
-    subtitle: 'Schools, colleges and other fees: students, fees, payments and refunds',
+    subtitle: "${tr('fee_students')} · ${tr('fee_fees')} · ${tr('fee_payments')} · ${tr('actv_refunds')}",
     [
       ServiceItem(title: tr('fee_title_plans'), icon: Icons.school_outlined, route: '/fees'),
     ],

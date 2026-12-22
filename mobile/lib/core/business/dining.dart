@@ -137,6 +137,7 @@ class DiningDay {
       bills.where((t) => t.tender == method).fold(0, (sum, t) => sum + t.total);
   int get collected =>
       amount(Tender.cash) + amount(Tender.upi) + amount(Tender.card);
+  int tipsFor(Tender method) => bills.where((t) => t.tender == method).fold<int>(0, (sum, t) => sum + t.amounts.tip);
   int get tips => bills.fold(0, (sum, t) => sum + t.amounts.tip);
   int get billed => collected + amount(Tender.credit);
 }

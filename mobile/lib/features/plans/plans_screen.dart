@@ -613,6 +613,8 @@ class _RecurringFormState extends State<_RecurringForm> {
         TextField(onChanged: (_) => _clearError(), controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: amountFormatters, decoration: InputDecoration(labelText: tr('ledger_plans_amount_month'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _day,
           decoration: InputDecoration(labelText: tr('ledger_plans_day')),
           items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('$d'))],

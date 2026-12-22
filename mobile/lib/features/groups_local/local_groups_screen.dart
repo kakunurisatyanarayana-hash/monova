@@ -506,9 +506,9 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
             IconButton(tooltip: tr('grp_local_delete_group'), icon: Icon(Icons.delete_outline_rounded, color: c.expense), onPressed: _deleteGroup),
         ],
       ),
-      floatingActionButton: group == null
+      bottomNavigationBar: group == null
           ? null
-          : FloatingActionButton.extended(
+          : PageActionBar(
               onPressed: _addExpense,
               icon: const Icon(Icons.add_rounded),
               label: Text(tr('grp_local_add_expense')),
@@ -518,7 +518,7 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
           : group == null
               ? EmptyState(icon: Icons.groups_rounded, title: tr('grp_local_not_found'), message: tr('grp_may_be_deleted'))
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
                     MonovaCard(
                       padding: const EdgeInsets.all(18),
@@ -810,6 +810,8 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _paidBy,
           decoration: InputDecoration(labelText: tr('grp_local_who_paid')),
           menuMaxHeight: 260,

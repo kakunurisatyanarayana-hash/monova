@@ -39,7 +39,7 @@ class _LendingScreenState extends ConsumerState<LendingScreen> with SingleTicker
           tabs: [Tab(text: tr('fin_i_owe')), Tab(text: tr('fin_owed_to_me'))],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => _tabs.index == 0
@@ -469,7 +469,7 @@ class LoansScreen extends ConsumerWidget {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('nav_loans'))),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => FormSheet.show<void>(context, title: tr('fin_new_loan'), child: const _LoanForm()),

@@ -412,6 +412,7 @@ class _AccountDialogState extends State<_AccountDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DropdownButtonFormField<MoneyAccountKind>(
+              itemHeight: null,
               initialValue: _kind,
               isExpanded: true,
               menuMaxHeight: 320,

@@ -79,8 +79,8 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
     final monthly = open.fold<int>(0, (s, l) => s + l.emiCents);
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('money_loans'))),
-      floatingActionButton: _loaded && _loans.isNotEmpty
-          ? FloatingActionButton.extended(
+      bottomNavigationBar: _loaded && _loans.isNotEmpty
+          ? PageActionBar(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded),
               label: Text(tr('fin_loans_add')),
@@ -89,7 +89,7 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
       body: !_loaded
           ? const LoadingBox()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 if (_loans.isNotEmpty) ...[
                   MonovaCard(
@@ -433,9 +433,9 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
           ),
         ],
       ),
-      floatingActionButton: loan.finished
+      bottomNavigationBar: loan.finished
           ? null
-          : FloatingActionButton.extended(
+          : PageActionBar(
               onPressed: _recordPayment,
               icon: const Icon(Icons.payments_rounded),
               label: Text(
@@ -445,7 +445,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
               ),
             ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [
           MonovaCard(
             gradient: c.hero,

@@ -162,6 +162,7 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
       orElse: () => starts.first,
     );
     return DropdownButtonFormField<DateTime>(
+      itemHeight: null,
       key: ValueKey('period-$_period'),
       initialValue: current,
       isExpanded: true,

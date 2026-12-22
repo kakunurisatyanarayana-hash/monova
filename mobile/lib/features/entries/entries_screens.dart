@@ -8,6 +8,7 @@ import '../../core/ui/monova_components.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/entry_store.dart';
+import '../../core/data_revision.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -141,7 +142,7 @@ Future<void> showLocalMoneyEntry(
   final messenger = ScaffoldMessenger.of(context);
   final entry = await FormSheet.show<MoneyEntry>(
     context,
-    title: income ? tr('ledger_ent_record_income') : tr('ledger_ent_record_spend'),
+    title: tr('ledger_ent_add_title'),
     child: _EntryForm(income: income),
   );
   if (entry == null) return;
@@ -177,7 +178,14 @@ class _EntriesScreenState extends State<EntriesScreen> {
   @override
   void initState() {
     super.initState();
+    dataRevision.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    dataRevision.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -185,6 +193,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
       final list = await EntryStore.loadEntries();
       if (mounted)
         setState(() {
+          _error = null;
           _entries = list;
           _loaded = true;
         });
@@ -199,9 +208,9 @@ class _EntriesScreenState extends State<EntriesScreen> {
   }
 
   Future<void> _save(List<MoneyEntry> updated) async {
-    setState(() => _entries = updated);
     try {
       await EntryStore.saveEntries(updated);
+      if (mounted) setState(() => _entries = updated);
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -251,7 +260,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(tr('ledger_ent_del_title')),
         content: Text(trf('ledger_ent_del_msg', {
-          'title': e.title,
+          'title': e.title == e.category ? _cat(e.category) : e.title,
           'amount': money(e.cents / 100),
         })),
         actions: [
@@ -450,8 +459,8 @@ class _EntriesScreenState extends State<EntriesScreen> {
                     children: [
                       for (final e in shown)
                         MonovaRecordRow(
-                          letter: e.title.isEmpty ? '?' : e.title[0],
-                          title: e.title,
+                          letter: e.title.isEmpty ? '?' : (e.title == e.category ? _cat(e.category) : e.title).characters.first,
+                          title: e.title == e.category ? _cat(e.category) : e.title,
                           subtitle: '${_cat(e.category)} · ${_dmy(e.date)}',
                           amount:
                               '${e.income ? '+' : '-'} ${money(e.cents / 100)}',
@@ -600,6 +609,7 @@ class _EntryFormState extends State<_EntryForm> {
               : tr('ledger_ent_details')),
           subtitle: Text(_dmy(_date)),
           tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.symmetric(vertical: 12),
           initiallyExpanded: widget.initial != null,
           children: [
             DateSelector(

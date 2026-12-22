@@ -91,13 +91,13 @@ class _SipScreenState extends State<SipScreen> {
     final dueThisMonth = _plans.fold<int>(0, (s, p) => s + (sipStateFor(p, now) == SipState.paid ? 0 : p.monthlyCents));
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('ledger_svc_sip'))),
-      floatingActionButton: _loaded && _plans.isNotEmpty
-          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('ledger_sip_add_btn')))
+      bottomNavigationBar: _loaded && _plans.isNotEmpty
+          ? PageActionBar(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('ledger_sip_add_btn')))
           : null,
       body: !_loaded
           ? const LoadingBox()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 if (_plans.isNotEmpty) ...[
                   MonovaCard(
@@ -314,6 +314,8 @@ class _SipFormState extends State<_SipForm> {
         TextField(onChanged: (_) => _clearError(), controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('ledger_sip_amount_label'), prefixText: '₹ ')),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
+          isExpanded: true,
+          itemHeight: null,
           initialValue: _day,
           decoration: InputDecoration(label: MonovaFieldLabel(tr('ledger_sip_day_label'))),
           items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('$d'))],

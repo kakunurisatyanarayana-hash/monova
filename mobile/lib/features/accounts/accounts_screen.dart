@@ -30,7 +30,7 @@ class AccountsScreen extends ConsumerWidget {
         title: MonovaPageTitle(tr('ledger_acc_title')),
         actions: [IconButton(tooltip: tr('nav_credit_cards'), icon: const Icon(Icons.credit_card_rounded), onPressed: () => context.push('/cards'))],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => FormSheet.show<void>(context, title: tr('ledger_acc_new_account'), child: const _AccountForm()),
@@ -45,7 +45,7 @@ class AccountsScreen extends ConsumerWidget {
           data: (list) {
             final total = list.where((a) => a.isActive).fold<double>(0, (s, a) => s + a.currentBalance);
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 MonovaCard(
                   gradient: c.hero,
@@ -158,6 +158,8 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
           TextFormField(controller: _bank, decoration: InputDecoration(labelText: tr('ledger_acc_bank'))),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            itemHeight: null,
             initialValue: _type,
             decoration: InputDecoration(labelText: tr('ledger_acc_type')),
             menuMaxHeight: 260,
@@ -259,7 +261,7 @@ class CardsScreen extends ConsumerWidget {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('nav_credit_cards'))),
-      floatingActionButton: FloatingActionButton.extended(
+      bottomNavigationBar: PageActionBar(
         backgroundColor: c.accentStart,
         foregroundColor: c.onAccent,
         onPressed: () => FormSheet.show<void>(context, title: tr('ledger_acc_add_card_title'), child: const _CardForm()),
@@ -272,7 +274,7 @@ class CardsScreen extends ConsumerWidget {
           loading: () => const LoadingBox(),
           error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(cardsProvider)),
           data: (list) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             children: [
               if (list.isEmpty)
                 EmptyState(
@@ -497,6 +499,8 @@ class _PayCardFormState extends ConsumerState<_PayCardForm> {
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => Text(tr('ledger_acc_load_err')),
             data: (list) => DropdownButtonFormField<String>(
+              isExpanded: true,
+              itemHeight: null,
               initialValue: _accountId,
               decoration: InputDecoration(labelText: tr('ledger_acc_pay_from')),
               menuMaxHeight: 260,

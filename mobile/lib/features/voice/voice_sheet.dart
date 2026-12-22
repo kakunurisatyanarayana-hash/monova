@@ -476,7 +476,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
           _busy = false;
           _notice = _telugu
               ? 'ధర, జీఎస్‌టీ శాతం రెండూ చెప్పండి.'
-              : 'Include the GST rate and price. Try “GST 18% on 1000”.';
+              : '${_label('fin_gst_rate')} + ${_label('fin_gst_price')} · GST 18% 1000';
         });
         return;
       }
@@ -497,8 +497,8 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             toolName: 'calculate_gst',
             toolArgs: gst,
             confirmationMessage: gst['mode'] == 'inclusive'
-                ? 'Remove GST'
-                : 'Add GST',
+                ? _label('fin_gst_remove')
+                : _label('fin_gst_add'),
           );
         } else if (special) {
           action = utility;
@@ -554,7 +554,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                       ? 'జీఎస్‌టీ లెక్కించాలా?'
                       : _label('voice_check_before')
                 else
-                  action.confirmationMessage ?? 'Review this command',
+                  action.confirmationMessage ?? _label('voice_check_before'),
                 ...args.entries.map((entry) {
                   if (!_telugu) return '${entry.key}: ${entry.value}';
                   final field =
@@ -589,7 +589,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             _busy = false;
             _plan = VoicePlan(
               problem:
-                  action.confirmationMessage ?? 'Please try another command.',
+                  action.confirmationMessage ?? _label('voice_check_failed'),
             );
           });
           return;
@@ -885,6 +885,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
+                itemHeight: null,
                 key: ValueKey(_language),
                 initialValue: _language,
                 isExpanded: true,

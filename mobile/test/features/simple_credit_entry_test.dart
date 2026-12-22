@@ -1,3 +1,4 @@
+import 'package:monova_app/core/widgets.dart' show PageActionBar;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +28,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(PageActionBar), findsNothing);
       final firstLoan = find.text(tr('fin_loans_add_first'));
       expect(firstLoan, findsOneWidget);
       await tester.tap(firstLoan);
@@ -58,7 +59,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byType(PageActionBar));
     await tester.pumpAndSettle();
     expect(find.byType(RatePresets), findsNothing);
     await tester.ensureVisible(find.text(tr('safe_interest')));

@@ -156,8 +156,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           GoRoute(
             path: '/activity',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Activity',
+            builder: (_, __) => RequiresAccount(
+              title: tr('nav_activity'),
               child: ActivityScreen(),
             ),
           ),
@@ -182,14 +182,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) => ApiConfig.offline
                 ? LocalGroupDetailScreen(id: s.pathParameters['id']!)
                 : RequiresAccount(
-                    title: 'Group',
+                    title: tr('farm_kind_group'),
                     child: GroupDetailScreen(id: s.pathParameters['id']!),
                   ),
           ),
           GoRoute(
             path: '/insights',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Insights',
+            builder: (_, __) => RequiresAccount(
+              title: tr('nav_insights'),
               child: InsightsScreen(),
             ),
           ),
@@ -200,7 +200,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/accounts/:id',
             builder: (_, s) => RequiresAccount(
-              title: 'Account',
+              title: tr('nav_accounts'),
               child: AccountDetailScreen(id: s.pathParameters['id']!),
             ),
           ),
@@ -210,22 +210,22 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/lending',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Lending & borrowing',
+            builder: (_, __) => RequiresAccount(
+              title: tr('nav_lending'),
               child: LendingScreen(),
             ),
           ),
           GoRoute(
             path: '/planning',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Budgets & savings',
+            builder: (_, __) => RequiresAccount(
+              title: tr('nav_budgets'),
               child: PlanningScreen(),
             ),
           ),
           GoRoute(
             path: '/recurring',
-            builder: (_, __) => const RequiresAccount(
-              title: 'Recurring',
+            builder: (_, __) => RequiresAccount(
+              title: tr('nav_recurring'),
               child: RecurringScreen(),
             ),
           ),

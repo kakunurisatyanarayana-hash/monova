@@ -15,7 +15,7 @@ part 'order_editor.dart';
 
 String _rate(int n) =>
     n == 0 ? '' : (n / 100).toString().replaceFirst(RegExp(r'\.0$'), '');
-List<String> _breakdown(BillAmounts a) => [
+List<String> _breakdown(BillAmounts a, {bool preview = false}) => [
   if (a.rates.ac > 0 || a.rates.gst > 0)
     '${tr('trade_base')}  ${_money(a.subtotal)}',
   if (a.rates.ac > 0)
@@ -28,7 +28,7 @@ List<String> _breakdown(BillAmounts a) => [
   '${tr('fin_lc_total')}  ${_money(a.billed)}',
   if (a.rates.tip > 0) ...[
     '${tr('trade_tip')} ${_rate(a.rates.tip)}%  ${_money(a.tip)}',
-    '${tr('trade_received')}  ${_money(a.received)}',
+    '${preview ? tr('fin_lc_total') + ' + ' + tr('trade_tip') : tr('trade_received')}  ${_money(a.received)}',
   ],
 ];
 String _money(int p) => money(p / 100);
@@ -389,6 +389,9 @@ class _DiningScreenState extends State<DiningScreen> {
                         total(tr('trade_paid'), report.collected),
                         if (report.tips > 0) ...[
                           total(tr('trade_tip'), report.tips),
+                          for (final method in [Tender.cash, Tender.upi, Tender.card])
+                            if (report.tipsFor(method) > 0)
+                              total('${_method(method)} + ${tr('trade_tip')}', report.amount(method) + report.tipsFor(method)),
                           total(
                             tr('trade_received'),
                             report.collected + report.tips,

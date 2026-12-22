@@ -343,6 +343,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             const SizedBox(height: 22),
             if (_rooms.isNotEmpty)
               DropdownButtonFormField<String>(
+                itemHeight: null,
                 key: ValueKey('room-$_room'),
                 initialValue: _room.isEmpty ? null : _room,
                 isExpanded: true,
@@ -370,6 +371,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
               ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              itemHeight: null,
               initialValue: _category,
               isExpanded: true,
               decoration: InputDecoration(

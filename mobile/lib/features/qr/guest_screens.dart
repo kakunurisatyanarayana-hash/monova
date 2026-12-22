@@ -97,8 +97,8 @@ class _GuestListScreenState extends State<GuestListScreen> {
     final s = attendanceFor(_all, widget.eventId);
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(_title ?? tr('grp_guest_list_title'))),
-      floatingActionButton: _loaded
-          ? FloatingActionButton.extended(
+      bottomNavigationBar: _loaded
+          ? PageActionBar(
               onPressed: () => context.push('/qr/scan/${widget.eventId}'),
               icon: const Icon(Icons.qr_code_scanner_rounded),
               label: Text(tr('grp_guest_checkin')),
@@ -107,7 +107,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
       body: !_loaded
           ? const LoadingBox()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 MonovaCard(
                   gradient: c.hero,

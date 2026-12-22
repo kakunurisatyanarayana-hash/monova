@@ -475,6 +475,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
   Widget _dropdown<T>(MonovaColors c, String label, T value, List<T> options, void Function(T) onChanged, {String? suffix}) =>
       DropdownButtonFormField<T>(
+        itemHeight: null,
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: label, suffixText: suffix),
