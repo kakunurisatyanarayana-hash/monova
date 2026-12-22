@@ -75,6 +75,39 @@ void main() {
       hasLength(2),
     );
   });
+  test('editing a student keeps payments and class totals in sync', () {
+    final date = DateTime(2026, 12, 22);
+    final plan =
+        const FeePlan(
+              id: 'p',
+              name: 'School',
+              students: [FeeStudent(id: 's', name: 'Asha')],
+            )
+            .addItem(
+              FeeItem(
+                id: 'i',
+                studentId: 's',
+                title: 'Tuition',
+                amountPaise: 50000,
+                dueDate: DateTime(2026, 12, 1),
+              ),
+            )
+            .recordPayment(
+              id: 'r',
+              studentId: 's',
+              payerName: 'Parent',
+              paise: 10000,
+              date: date,
+              at: date,
+            )
+            .editStudent(
+              const FeeStudent(id: 's', name: 'Asha', group: '5 B', roll: '7'),
+            );
+    final summary = plan.summariesFor(date)['s']!;
+    expect(summary.overduePaise, 40000);
+    expect(summary.paidPaise, plan.summaryFor('s', date).paidPaise);
+    expect(plan.students.single.displayName, 'Asha · 5 B · #7');
+  });
   test('backup captures both business record types', () async {
     await FeeStore.savePlans([const FeePlan(id: 'p', name: 'School')]);
     await DiningStore.save(order);

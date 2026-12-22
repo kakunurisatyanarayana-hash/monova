@@ -61,6 +61,8 @@ const appScreens = <(String, String, Set<String>)>[
   ('Profile', '/profile', {'profile', 'name', 'ప్రొఫైల్', 'प्रोफाइल'}),
   ('Activity', '/activity', {'activityfeed', 'feed', 'కార్యకలాపం', 'गतिविधि'}),
   ('Groups', '/groups', {'groups', 'group', 'గ్రూపులు', 'समूह'}),
+  ('Billing', '/billing', {'billing', 'checkout', 'receipts', 'బిల్లింగ్', 'बिलिंग'}),
+  ('Tables', '/tables', {'tables', 'table', 'restaurant', 'టేబుల్', 'టేబుల్స్', 'टेबल'}),
   ('Fee plans', '/fees', {'fees', 'fee', 'school', 'college', 'tuition'}),
   ('Budgets, goals and recurring', '/plans', {'plans', 'goals', 'goal'}),
 ];

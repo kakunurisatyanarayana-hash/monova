@@ -71,6 +71,22 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final today = DateTime.now();
+    final received = _plans
+        .expand((p) => p.payments)
+        .where((p) => DateUtils.isSameDay(today, p.date))
+        .fold<int>(0, (v, p) => v + p.paise);
+    final returned = _plans
+        .expand((p) => p.refunds)
+        .where((r) => DateUtils.isSameDay(today, r.at.toLocal()))
+        .fold<int>(0, (v, r) => v + r.paise);
+    final balances = {
+      for (final p in _plans)
+        p.id: p
+            .summariesFor(today)
+            .values
+            .fold<int>(0, (v, s) => v + s.outstandingPaise),
+    };
+
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('fee_title_plans'))),
       floatingActionButton: _loaded && _plans.isNotEmpty && _error == null
@@ -95,6 +111,26 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
+                MonovaCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Net fees collected today',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        money((received - returned) / 100),
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      Text(
+                        'Payments ${money(received / 100)} · Refunds ${money(returned / 100)}',
+                      ),
+                      const Text('All plans · Excludes refundable deposits'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 for (final p in _plans)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -106,10 +142,12 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          trf('fee_plan_summary', {
-                            'count': p.students.length,
-                            'amount': money(_outstanding(p, today) / 100),
-                          }),
+                          currentLang == AppLang.en && p.students.length == 1
+                              ? '1 student · outstanding ${money(balances[p.id]! / 100)}'
+                              : trf('fee_plan_summary', {
+                                  'count': p.students.length,
+                                  'amount': money(balances[p.id]! / 100),
+                                }),
                           style: TextStyle(color: c.muted),
                         ),
                         trailing: Icon(
@@ -124,9 +162,4 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
             ),
     );
   }
-
-  int _outstanding(FeePlan p, DateTime today) => p.students.fold<int>(
-    0,
-    (sum, s) => sum + p.summaryFor(s.id, today).outstandingPaise,
-  );
 }

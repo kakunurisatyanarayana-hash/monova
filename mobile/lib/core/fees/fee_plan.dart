@@ -419,8 +419,40 @@ class FeePlan {
     return received > 0 ? FeeStatus.partial : FeeStatus.unpaid;
   }
 
-  FeeStudentSummary summaryFor(String studentId, DateTime today) {
+  FeeStudentSummary summaryFor(String studentId, DateTime today) =>
+      _summary(studentId, today, paidByItem(), items, payments);
+
+  /// Build each index once for a class list, instead of scanning the entire
+  /// school's payment history for every student.
+  Map<String, FeeStudentSummary> summariesFor(DateTime today) {
     final paid = paidByItem();
+    final charges = <String, List<FeeItem>>{};
+    final receipts = <String, List<FeePayment>>{};
+    for (final i in items) {
+      (charges[i.studentId] ??= []).add(i);
+    }
+    for (final p in payments) {
+      (receipts[p.studentId] ??= []).add(p);
+    }
+    return {
+      for (final s in students)
+        s.id: _summary(
+          s.id,
+          today,
+          paid,
+          charges[s.id] ?? const [],
+          receipts[s.id] ?? const [],
+        ),
+    };
+  }
+
+  FeeStudentSummary _summary(
+    String studentId,
+    DateTime today,
+    Map<String, int> paid,
+    List<FeeItem> items,
+    List<FeePayment> payments,
+  ) {
     var due = 0, received = 0, outstanding = 0, overdue = 0;
     for (final item in items) {
       if (item.studentId != studentId) continue;

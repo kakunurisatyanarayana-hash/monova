@@ -291,6 +291,8 @@ class _DiningScreenState extends State<DiningScreen> {
                                       Text(
                                         t.pending
                                             ? 'Retry credit'
+                                            : t.guests == 1
+                                            ? '1 guest'
                                             : '${t.guests} guests',
                                       ),
                                       Text(
@@ -300,11 +302,16 @@ class _DiningScreenState extends State<DiningScreen> {
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                    ] else
+                                    ] else ...[
+                                      const Icon(
+                                        Icons.table_restaurant_outlined,
+                                        size: 18,
+                                      ),
                                       Text(
                                         'Free',
                                         style: TextStyle(color: c.income),
                                       ),
+                                    ],
                                   ],
                                 ),
                               ),

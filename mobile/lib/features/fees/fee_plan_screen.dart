@@ -79,9 +79,10 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
             .toList() ??
         <FeeStudent>[];
     final ids = students.map((s) => s.id).toSet();
-    final summaries = {
-      for (final s in students) s.id: plan!.summaryFor(s.id, today),
-    };
+    final summaries =
+        plan?.summariesFor(today) ?? <String, FeeStudentSummary>{};
+    summaries.removeWhere((id, _) => !ids.contains(id));
+    final overdue = summaries.values.fold<int>(0, (v, s) => v + s.overduePaise);
     final payments =
         plan?.payments.where((p) => ids.contains(p.studentId)).toList() ??
         <FeePayment>[];
@@ -173,7 +174,9 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        '${students.length} students',
+                        students.length == 1
+                            ? '1 student'
+                            : '${students.length} students',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
@@ -188,8 +191,10 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                         }),
                       ),
                       Text(
-                        'Overdue  ${money(summaries.values.fold<int>(0, (v, s) => v + s.overduePaise) / 100)}',
-                        style: TextStyle(color: c.expense),
+                        'Overdue  ${money(overdue / 100)}',
+                        style: TextStyle(
+                          color: overdue > 0 ? c.expense : c.muted,
+                        ),
                       ),
                       const Divider(),
                       TextButton.icon(
