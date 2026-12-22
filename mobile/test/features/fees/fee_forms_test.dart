@@ -1,9 +1,77 @@
 import 'package:flutter/material.dart';
+import 'package:monova_app/core/fees/fee_plan.dart';
+import 'package:monova_app/core/format.dart';
+import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/features/fees/fee_forms.dart';
 
 void main() {
+  test(
+    'generated terms follow the selected language, manual titles stay intact',
+    () {
+      final original = currentLang;
+      addTearDown(() => currentLang = original);
+      currentLang = AppLang.te;
+      FeeItem sample(String? schedule) => FeeItem(
+        id: 'i',
+        studentId: 's',
+        title: 'Tuition Term 2, 2026-27',
+        amountPaise: 250000,
+        dueDate: DateTime(2026, 9),
+        period: 'AY2026-T2',
+        scheduleId: schedule,
+      );
+      expect(feeItemLabel(sample('a')), 'Tuition · టర్మ్ 2, 2026-27');
+      expect(feeItemLabel(sample(null)), 'Tuition Term 2, 2026-27');
+    },
+  );
+
+  test('date labels switch language without changing stored dates', () {
+    final original = currentLang;
+    addTearDown(() => currentLang = original);
+    final date = DateTime(2026, 12, 23);
+    for (final lang in AppLang.values) {
+      currentLang = lang;
+      expect(dayLabel(date), isNotEmpty);
+      expect(ymd(date), '2026-12-23');
+    }
+    currentLang = AppLang.te;
+    expect(dayLabel(date), isNot(contains('Dec')));
+    currentLang = AppLang.en;
+    expect(dayLabel(date), '23 Dec 2026');
+  });
+  testWidgets('over-limit refund stays editable', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showFeeForm(
+                ctx,
+                title: 'Refund',
+                fields: const [
+                  FeeField('amount', 'Amount', number: true, maxPaise: 40000),
+                ],
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), '401');
+    await t.tap(find.text(tr('fee_save')));
+    await t.pumpAndSettle();
+    expect(find.text(tr('trade_limit')), findsOneWidget);
+    await t.enterText(find.byType(TextField), '400');
+    await t.tap(find.text(tr('fee_save')));
+    await t.pumpAndSettle();
+    expect(find.text('Refund'), findsNothing);
+  });
   test('rupees are converted to paise', () {
     expect(rupeesToPaise('12.5'), 1250);
     expect(rupeesToPaise('1,200'), 120000);

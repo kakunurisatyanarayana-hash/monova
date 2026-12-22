@@ -198,28 +198,37 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                           color: overdue > 0 ? c.expense : c.muted,
                         ),
                       ),
-                      const Divider(),
-                      TextButton.icon(
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text(dayLabel(date)),
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: date,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime(2100),
-                          );
-                          if (picked != null && mounted)
-                            setState(() => date = picked);
-                        },
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          "${tr('trade_net')}  ${money((received - refunds) / 100)}",
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(dayLabel(date)),
+                        children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.calendar_today_outlined),
+                            label: Text(tr('fee_date')),
+                            onPressed: () async {
+                              final picked = await showDatePicker(
+                                context: context,
+                                initialDate: date,
+                                firstDate: DateTime(2000),
+                                lastDate: DateTime(2100),
+                              );
+                              if (picked != null && mounted)
+                                setState(() => date = picked);
+                            },
+                          ),
+                          Text(
+                            '${tr('fee_payments')}  ${money(received / 100)}',
+                          ),
+                          Text(
+                            '${tr('actv_refunds')}  ${money(refunds / 100)}',
+                          ),
+                          Text(tr('trade_exclude')),
+                        ],
                       ),
-                      Text('${tr('fee_payments')}  ${money(received / 100)}'),
-                      Text('${tr('actv_refunds')}  ${money(refunds / 100)}'),
-                      Text(
-                        '${tr('trade_net')}  ${money((received - refunds) / 100)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(tr('trade_exclude')),
                     ],
                   ),
                 ),

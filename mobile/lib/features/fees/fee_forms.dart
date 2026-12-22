@@ -13,6 +13,7 @@ class FeeField {
     this.key,
     this.label, {
     this.number = false,
+    this.maxPaise,
     this.date = false,
     this.optional = false,
     this.initial = '',
@@ -24,6 +25,7 @@ class FeeField {
 
   /// Amount in rupees; must be more than zero when filled in.
   final bool number;
+  final int? maxPaise;
 
   /// Shows a date picker. The value is returned as yyyy-mm-dd.
   final bool date;
@@ -123,6 +125,12 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
         setState(() => _error = trf('fee_positive', {'field': f.label}));
         return;
       }
+      if (f.maxPaise != null &&
+          v.isNotEmpty &&
+          (rupeesToPaise(v) ?? 0) > f.maxPaise!) {
+        setState(() => _error = tr('trade_limit'));
+        return;
+      }
       out[f.key] = v;
     }
     Navigator.of(context).pop(out);
@@ -183,6 +191,12 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
                               )
                             : TextInputType.text,
                         decoration: InputDecoration(
+                          helperText: f.maxPaise == null
+                              ? null
+                              : trf('trade_maximum', {
+                                  'amount': money(f.maxPaise! / 100),
+                                }),
+                          helperMaxLines: 3,
                           prefixText: f.number ? '₹ ' : null,
                         ),
                       ),
@@ -379,15 +393,21 @@ class FeeFlows {
     String planId,
     FeeItem item, {
     required FeeAdjustmentKind kind,
+    required int maxPaise,
   }) async {
     final label = kind == FeeAdjustmentKind.waiver
         ? tr('fee_waive_part_of')
         : tr('fee_discount');
     final m = await showFeeForm(
       context,
-      title: '$label: ${item.title}',
+      title: '$label: ${feeItemLabel(item)}',
       fields: [
-        FeeField('amount', tr('fee_amount_reduce'), number: true),
+        FeeField(
+          'amount',
+          tr('fee_amount_reduce'),
+          number: true,
+          maxPaise: maxPaise,
+        ),
         FeeField('reason', tr('fee_reason_scholarship'), optional: true),
       ],
     );
@@ -414,13 +434,19 @@ class FeeFlows {
   static Future<FeePlan?> refund(
     BuildContext context,
     String planId,
-    FeePayment payment,
-  ) async {
+    FeePayment payment, {
+    required int maxPaise,
+  }) async {
     final m = await showFeeForm(
       context,
       title: trf('fee_refund_payment_of', {'payer': payment.payerName}),
       fields: [
-        FeeField('amount', tr('fee_amount_refund'), number: true),
+        FeeField(
+          'amount',
+          tr('fee_amount_refund'),
+          number: true,
+          maxPaise: maxPaise,
+        ),
         FeeField('reason', tr('fee_reason'), optional: true),
       ],
     );
@@ -442,7 +468,32 @@ class FeeFlows {
   }
 }
 
-/// Plain labels for each status. English for now; see KNOWN_ISSUES.md.
+/// Keep manual names and stored period identifiers unchanged.
+String feeItemLabel(FeeItem item) {
+  final period = item.period;
+  if (period == null || item.scheduleId == null) return item.title;
+  String replaceSuffix(String suffix, String label) {
+    if (!item.title.endsWith(' $suffix')) return item.title;
+    return '${item.title.substring(0, item.title.length - suffix.length - 1)} \u00b7 $label';
+  }
+
+  if (period == 'once') return replaceSuffix(period, tr('fee_once'));
+  final term = RegExp(r'^AY(\d{4})-T([1-3])$').firstMatch(period);
+  if (term != null) {
+    final year = int.parse(term[1]!);
+    final range = '$year-${(year + 1) % 100}';
+    return replaceSuffix(
+      'Term ${term[2]}, $range',
+      "${trf('trade_term', {'n': term[2]})}, $range",
+    );
+  }
+  final date = DateTime.tryParse('$period-01');
+  return date == null
+      ? item.title
+      : replaceSuffix(period, monthLabel(date.year, date.month));
+}
+
+/// Localized labels for each fee status.
 String feeStatusLabel(FeeStatus s) => switch (s) {
   FeeStatus.waived => tr('fee_waived'),
   FeeStatus.paid => tr('fee_paid'),

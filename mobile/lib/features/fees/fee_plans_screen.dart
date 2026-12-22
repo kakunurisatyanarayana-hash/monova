@@ -142,8 +142,10 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          currentLang == AppLang.en && p.students.length == 1
-                              ? '1 student · outstanding ${money(balances[p.id]! / 100)}'
+                          p.students.length == 1
+                              ? currentLang == AppLang.en
+                                    ? '1 student · outstanding ${money(balances[p.id]! / 100)}'
+                                    : "1 ${tr('fee_student')} · ${trf('fee_outstanding', {'amount': money(balances[p.id]! / 100)})}"
                               : trf('fee_plan_summary', {
                                   'count': p.students.length,
                                   'amount': money(balances[p.id]! / 100),

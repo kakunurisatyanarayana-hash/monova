@@ -230,7 +230,7 @@ class _NetWorthLine extends StatelessWidget {
               getTitlesWidget: (v, _) {
                 final i = v.toInt();
                 if (i < 0 || i >= points.length) return const SizedBox.shrink();
-                return Text(monthLabel(points[i].asOf.year, points[i].asOf.month).substring(0, 3), style: TextStyle(color: c.muted, fontSize: 11));
+                return Text(shortMonth(points[i].asOf), style: TextStyle(color: c.muted, fontSize: 11));
               },
             ),
           ),

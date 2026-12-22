@@ -5,6 +5,33 @@ import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/features/services/services_screen.dart';
 
 void main() {
+  testWidgets('school and restaurant search works across languages', (
+    tester,
+  ) async {
+    final original = currentLang;
+    addTearDown(() => currentLang = original);
+    currentLang = AppLang.te;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.light),
+        home: const ServicesScreen(),
+      ),
+    );
+    for (final query in [
+      'fees',
+      'school fees',
+      'students',
+      'स्कूल की फीस',
+      'school',
+    ]) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pump();
+      expect(find.text(tr('fee_title_plans')), findsWidgets, reason: query);
+    }
+    await tester.enterText(find.byType(TextField), 'scan menu');
+    await tester.pump();
+    expect(find.text(tr('trade_menu')), findsOneWidget);
+  });
   for (final language in AppLang.values) {
     testWidgets(
       'owner search in English and Telugu with ${language.name} labels',

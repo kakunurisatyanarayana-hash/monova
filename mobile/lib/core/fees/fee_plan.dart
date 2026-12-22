@@ -805,7 +805,7 @@ class FeePlan {
   }
 
   /// Due and paid for each fee type across the plan. Fees made by hand are grouped as "Other fees".
-  List<FeeTypeTotals> totalsByFeeType() {
+  List<FeeTypeTotals> totalsByFeeType({String otherLabel = 'Other fees'}) {
     final paid = paidByItem();
     final due = <String, int>{};
     final got = <String, int>{};
@@ -817,7 +817,7 @@ class FeePlan {
     final out = [
       for (final key in due.keys)
         FeeTypeTotals(
-          name: feeTypeById(key)?.name ?? 'Other fees',
+          name: feeTypeById(key)?.name ?? otherLabel,
           duePaise: due[key]!,
           paidPaise: got[key] ?? 0,
         ),

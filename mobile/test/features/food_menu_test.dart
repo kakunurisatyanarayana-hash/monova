@@ -68,6 +68,11 @@ void main() {
     );
     await t.pumpAndSettle();
     await tap(tr('trade_new'));
+    expect(find.text(tr('trade_manualDish')), findsOneWidget);
+    expect(find.text(tr('trade_unit')), findsNothing);
+    await tap(tr('trade_manualDish'));
+    expect(find.text(tr('trade_unit')), findsOneWidget);
+    await tap(tr('trade_manualDish'));
     await tap(tr('trade_menu'));
     await tap('Masala Dosa');
     expect(find.byType(FoodMenuScreen), findsNothing);

@@ -336,11 +336,21 @@ Map<String, Set<String>> _indexServiceLabels() {
       for (final item in section.items) {
         final route = item.route;
         if (route == null) continue;
-        (labels[route] ??= <String>{}).add(item.title.toLowerCase());
+        final index = labels[route] ??= <String>{};
+        index.addAll([
+          item.title.toLowerCase(),
+          section.title.toLowerCase(),
+          if (section.subtitle != null) section.subtitle!.toLowerCase(),
+        ]);
+        if (route == '/fees') {
+          for (final key in ['bp_org', 'trade_schoolFees', 'fee_student']) {
+            index.add(translatedLabel(key, language).toLowerCase());
+          }
+        }
         if (const {'/menu', '/billing', '/tables'}.contains(route)) {
-          labels[route]!.addAll([section.title.toLowerCase(), 'tiffin']);
+          index.add('tiffin');
           if (route == '/menu') {
-            labels[route]!.add(translatedLabel('trade_scanMenu', language).toLowerCase());
+            index.add(translatedLabel('trade_scanMenu', language).toLowerCase());
           }
         }
       }

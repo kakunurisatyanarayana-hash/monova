@@ -134,6 +134,9 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
                           context,
                           plan.id,
                           item,
+                          maxPaise:
+                              plan.dueOf(item) -
+                              (plan.paidByItem()[item.id] ?? 0),
                           kind: FeeAdjustmentKind.waiver,
                         ),
                       ),
@@ -142,6 +145,9 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
                           context,
                           plan.id,
                           item,
+                          maxPaise:
+                              plan.dueOf(item) -
+                              (plan.paidByItem()[item.id] ?? 0),
                           kind: FeeAdjustmentKind.discount,
                         ),
                       ),
@@ -168,8 +174,14 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
                     child: _PaymentTile(
                       plan: plan,
                       payment: p,
-                      onRefund: () async =>
-                          _applied(await FeeFlows.refund(context, plan.id, p)),
+                      onRefund: () async => _applied(
+                        await FeeFlows.refund(
+                          context,
+                          plan.id,
+                          p,
+                          maxPaise: p.paise - plan.refundedFor(p.id),
+                        ),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -275,29 +287,45 @@ class _FeeTile extends StatelessWidget {
     final status = plan.statusOf(item, today);
     final due = plan.dueOf(item);
     final paid = plan.paidByItem()[item.id] ?? 0;
+    final reductions = [
+      if (due != item.amountPaise)
+        "${tr('trade_originalFee')} · ${money(item.amountPaise / 100)}",
+      for (final change in plan.adjustments.where(
+        (a) => a.feeItemId == item.id,
+      ))
+        "${tr(change.kind == FeeAdjustmentKind.discount ? 'fee_discount' : 'fee_waive_part')} · −${money(change.paise / 100)}",
+    ];
     return MonovaCard(
       padding: EdgeInsets.zero,
       child: ListTile(
         title: Text(
-          item.title,
+          feeItemLabel(item),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${trf('fee_status_due', {'status': feeStatusLabel(status), 'date': ymd(item.dueDate)})}\n${trf('fee_line_summary', {'due': money(due / 100), 'paid': money(paid / 100), 'left': money((due - paid) / 100)})}',
+          '${reductions.isEmpty ? "" : "${reductions.join("\n")}\n"}${trf('fee_status_due', {'status': feeStatusLabel(status), 'date': dayLabel(item.dueDate)})}\n${trf('fee_line_summary', {'due': money(due / 100), 'paid': money(paid / 100), 'left': money((due - paid) / 100)})}',
           style: TextStyle(
             color: status == FeeStatus.overdue ? c.expense : c.muted,
             height: 1.4,
           ),
         ),
         isThreeLine: true,
-        trailing: PopupMenuButton<String>(
-          tooltip: tr('fee_actions'),
-          onSelected: (v) => v == 'waive' ? onWaive() : onDiscount(),
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'waive', child: Text(tr('fee_waive_part'))),
-            PopupMenuItem(value: 'discount', child: Text(tr('fee_discount'))),
-          ],
-        ),
+        trailing: due <= paid
+            ? null
+            : PopupMenuButton<String>(
+                tooltip: tr('fee_actions'),
+                onSelected: (v) => v == 'waive' ? onWaive() : onDiscount(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'waive',
+                    child: Text(tr('fee_waive_part')),
+                  ),
+                  PopupMenuItem(
+                    value: 'discount',
+                    child: Text(tr('fee_discount')),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -329,16 +357,18 @@ class _PaymentTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${ymd(payment.date)}${refunded > 0 ? ' · ${trf('fee_refunded_part', {'amount': money(refunded / 100)})}' : ''}',
+          '${dayLabel(payment.date)}${refunded > 0 ? ' · ${trf('fee_refunded_part', {'amount': money(refunded / 100)})}' : ''}',
           style: TextStyle(color: c.muted),
         ),
-        trailing: PopupMenuButton<String>(
-          tooltip: tr('fee_actions'),
-          onSelected: (_) => onRefund(),
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'refund', child: Text(tr('fee_refund'))),
-          ],
-        ),
+        trailing: refunded >= payment.paise
+            ? null
+            : PopupMenuButton<String>(
+                tooltip: tr('fee_actions'),
+                onSelected: (_) => onRefund(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'refund', child: Text(tr('fee_refund'))),
+                ],
+              ),
       ),
     );
   }

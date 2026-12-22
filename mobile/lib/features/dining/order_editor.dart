@@ -137,8 +137,47 @@ class _OrderEditorState extends State<_OrderEditor> {
     }
   }
 
+  Widget manualEntry() => Column(
+    children: [
+      TextField(
+        controller: name,
+        decoration: InputDecoration(label: MonovaFieldLabel(tr('trade_item'))),
+        textInputAction: TextInputAction.next,
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: price,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: amountFormatters,
+              decoration: InputDecoration(
+                label: MonovaFieldLabel(tr('trade_unit')),
+                prefixText: '₹ ',
+              ),
+            ),
+          ),
+          IconButton.filled(
+            tooltip: tr('trade_add'),
+            onPressed: () {
+              add(name.text, rupeesToPaise(price.text));
+              if (error == null) {
+                name.clear();
+                price.clear();
+              }
+            },
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+    ],
+  );
+
   void finish(bool pay) {
-    if (name.text.isNotEmpty || price.text.isNotEmpty) {
+    if (name.text.trim().isNotEmpty || price.text.trim().isNotEmpty) {
       setState(() => error = tr('trade_add'));
       return;
     }
@@ -258,40 +297,17 @@ class _OrderEditorState extends State<_OrderEditor> {
           ),
         ],
         const SizedBox(height: 12),
-        TextField(
-          controller: name,
-          decoration: InputDecoration(labelText: tr('trade_item')),
-          textInputAction: TextInputAction.next,
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: price,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: amountFormatters,
-                decoration: InputDecoration(
-                  labelText: tr('trade_unit'),
-                  prefixText: '₹ ',
-                ),
-              ),
-            ),
-            IconButton.filled(
-              tooltip: tr('trade_add'),
-              onPressed: () {
-                add(name.text, rupeesToPaise(price.text));
-                if (error == null) {
-                  name.clear();
-                  price.clear();
-                }
-              },
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
+        if (savedMenu?.isNotEmpty == true)
+          ExpansionTile(
+            key: const ValueKey('manualDish'),
+            tilePadding: EdgeInsets.zero,
+            maintainState: true,
+            initiallyExpanded: name.text.isNotEmpty || price.text.isNotEmpty,
+            title: Text(tr('trade_manualDish')),
+            children: [manualEntry()],
+          )
+        else
+          manualEntry(),
         for (final (i, l) in lines.indexed) ...[
           const Divider(),
           Text(

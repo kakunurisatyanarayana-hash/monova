@@ -1,11 +1,19 @@
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import 'i18n.dart' show currentLang, tr;
 
 /// Indian-rupee formatting. Display only: values come from the server.
 final _money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2);
 final _moneyCompact = NumberFormat.compactCurrency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
-final _day = DateFormat('d MMM yyyy');
-final _dayShort = DateFormat('d MMM');
-final _month = DateFormat('MMM yyyy');
+// The bundled intl data registers synchronously, including in isolates
+// which format reminders before a MaterialApp has been built.
+final _dates = <(String, String), DateFormat>{};
+DateFormat _displayDate(String pattern) {
+  if (_dates.isEmpty) initializeDateFormatting();
+  final code = currentLang.code;
+  return _dates.putIfAbsent((code, pattern), () => DateFormat(pattern, code));
+}
 
 String money(double value) => _money.format(value);
 
@@ -13,11 +21,13 @@ String moneyCompact(double value) => _moneyCompact.format(value);
 
 String moneySigned(double value) => '${value < 0 ? '−' : '+'}${_money.format(value.abs())}';
 
-String dayLabel(DateTime d) => _day.format(d);
+String dayLabel(DateTime d) => _displayDate('d MMM yyyy').format(d);
 
-String dayShort(DateTime d) => _dayShort.format(d);
+String dayShort(DateTime d) => _displayDate('d MMM').format(d);
 
-String monthLabel(int year, int month) => _month.format(DateTime(year, month));
+String monthLabel(int year, int month) => _displayDate('MMM yyyy').format(DateTime(year, month));
+
+String shortMonth(DateTime date) => _displayDate('MMM').format(date);
 
 /// Rounds a user-entered amount to two decimals and rejects anything that is not a positive amount.
 double? parseAmount(String text) {
@@ -39,7 +49,7 @@ String relativeDay(DateTime d) {
   final today = DateTime(now.year, now.month, now.day);
   final that = DateTime(d.year, d.month, d.day);
   final diff = today.difference(that).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
+  if (diff == 0) return tr('mcal_today');
+  if (diff == 1) return tr('trade_yesterday');
   return dayLabel(d);
 }

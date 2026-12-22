@@ -10,7 +10,7 @@ import '../../core/widgets.dart';
 import 'fee_forms.dart';
 import '../../core/i18n.dart';
 
-/// Plain labels. English for now; see KNOWN_ISSUES.md.
+/// Fee schedule labels in the selected language.
 String frequencyLabel(FeeFrequency f) => switch (f) {
   FeeFrequency.once => tr('fee_once'),
   FeeFrequency.perTerm => tr('fee_per_term'),
@@ -284,7 +284,7 @@ class _TotalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final totals = plan.totalsByFeeType();
+    final totals = plan.totalsByFeeType(otherLabel: tr('trade_otherFees'));
     if (totals.isEmpty) {
       return MonovaCard(
         padding: const EdgeInsets.all(14),
@@ -778,7 +778,7 @@ class _AssignBodyState extends State<_AssignBody> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           icon: const Icon(Icons.calendar_today_rounded, size: 18),
-          label: Text(trf('fee_starting', {'date': ymd(_from)})),
+          label: Text(trf('fee_starting', {'date': dayLabel(_from)})),
           onPressed: _pickFrom,
         ),
         const SizedBox(height: 12),
