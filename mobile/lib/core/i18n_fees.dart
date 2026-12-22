@@ -1,7 +1,7 @@
 import 'i18n.dart';
 
 /// Labels for the fee plan screens. Translations are machine-written and await native review.
-/// Values in {braces} are filled in by trf(). The model's own validation messages stay in English.
+/// Values in {braces} are filled in by trf(). Fee forms translate validation messages before display.
 const feesStrings = <String, Map<AppLang, String>>{
   'fee_title_plans': {
     AppLang.en: 'Fee plans',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/business/dining.dart';
+import 'package:monova_app/core/credit_ledger.dart';
+import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/fees/fee_plan.dart';
 import 'package:monova_app/core/fees/fee_store.dart';
 import 'package:monova_app/core/format.dart';
@@ -187,6 +189,81 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets(
+    'long customer labels wrap and phone search selects the right account',
+    (t) async {
+      const title = 'Satya Narayana General Stores and Tiffins';
+      const customer = CreditAccount(
+        id: 'shop',
+        name: title,
+        phone: '9999999999',
+        annualRatePercent: 0,
+        compound: false,
+        bills: [],
+        payments: [],
+      );
+      String? id;
+      await show(
+        t,
+        Scaffold(
+          body: SafeArea(
+            child: CustomerPicker(
+              customers: const [customer],
+              selectedId: 'shop',
+              onSelected: (value) => id = value,
+            ),
+          ),
+        ),
+      );
+      final name = find.textContaining(title);
+      expect(t.getSize(name).height, greaterThan(30));
+      await t.tap(name);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), '1234');
+      await t.pumpAndSettle();
+      expect(find.text(tr('trade_none')), findsOneWidget);
+      await t.enterText(find.byType(TextField), '9999');
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byType(ListTile), matching: name));
+      await t.pumpAndSettle();
+      expect(id, 'shop');
+    },
+  );
+  testWidgets('restaurant controls fit 13 languages with enlarged text', (
+    t,
+  ) async {
+    final lang = currentLang;
+    addTearDown(() => currentLang = lang);
+    t.view.physicalSize = const Size(340, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    for (final l in AppLang.values) {
+      currentLang = l;
+      await t.pumpWidget(
+        MaterialApp(
+          key: ValueKey(l),
+          theme: MonovaTheme.build(Brightness.light),
+          builder: (ctx, child) => MediaQuery(
+            data: MediaQuery.of(ctx)
+                .copyWith(textScaler: TextScaler.linear(1.25)),
+            child: child!,
+          ),
+          home: const DiningScreen(),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text(tr('trade_new')));
+      await t.pumpAndSettle();
+      final extras = find.text(tr('trade_extras'));
+      await t.ensureVisible(extras);
+      await t.pumpAndSettle();
+      await t.tap(extras);
+      await t.pumpAndSettle();
+      expect(find.text(tr('trade_ac')), findsOneWidget);
+      expect(t.takeException(), isNull, reason: l.code);
+    }
+  });
   testWidgets('credit manager net includes loans', (t) async {
     await LoanStore.save([
       Loan(

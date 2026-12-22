@@ -206,11 +206,43 @@ Future<FeePlan?> runFeeChange(
   try {
     return await FeeStore.update(planId, change);
   } on ArgumentError catch (e) {
-    _say(context, e.message == 'This roll number is already in this group.' ? tr('trade_duplicate') : '${e.message}');
+    _say(context, feeRuleMessage('${e.message}'));
   } on StateError catch (e) {
-    _say(context, e.message);
+    _say(
+      context,
+      e.message == 'This fee plan was not found.'
+          ? tr('fee_plan_not_found')
+          : tr('trade_check'),
+    );
   }
   return null;
+}
+
+String feeRuleMessage(String message) {
+  if (currentLang == AppLang.en) return message;
+  if (message.contains('already')) {
+    return tr(
+      message.contains('roll number') ? 'trade_duplicate' : 'trade_exists',
+    );
+  }
+  if (message.contains('more than zero') || message.contains('negative'))
+    return trf('fee_positive', {'field': tr('fee_amount')});
+  if (message.contains('more than the amount') || message.contains('has left'))
+    return tr('trade_limit');
+  if (message.contains('Refund the payment first')) return tr('trade_refund');
+  if (message.contains('student'))
+    return tr(
+      message.startsWith('Choose')
+          ? 'fee_choose_student'
+          : 'fee_student_not_found',
+    );
+  if (message.contains('24 months')) return tr('fee_months_error');
+  if (message.contains('at least one fee')) return tr('fee_add_fee');
+  if (message.contains('reason'))
+    return trf('fee_required', {'field': tr('fee_reason')});
+  if (message.contains('receives'))
+    return trf('fee_required', {'field': tr('fee_paid_to')});
+  return tr('trade_check');
 }
 
 void _say(BuildContext context, String message) {

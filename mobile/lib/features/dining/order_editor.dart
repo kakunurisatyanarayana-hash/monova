@@ -203,31 +203,13 @@ class _OrderEditorState extends State<_OrderEditor> {
         ),
         const SizedBox(height: 12),
         if (customers.isNotEmpty || customerId.isNotEmpty)
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            itemHeight: null,
-            initialValue: customerId,
-            decoration: InputDecoration(labelText: tr('farm_sec_customer')),
-            items: [
-              DropdownMenuItem(value: '', child: Text(tr('trade_walk'))),
-              if (customerId.isNotEmpty &&
-                  !customers.any((c) => c.id == customerId))
-                DropdownMenuItem(
-                  value: customerId,
-                  child: Text(widget.initial?.customer ?? '…'),
-                ),
-              for (final c in customers)
-                DropdownMenuItem(
-                  value: c.id,
-                  child: Text(
-                    [c.name, if (c.phone.isNotEmpty) c.phone].join(' · '),
-                  ),
-                ),
-            ],
-            onChanged: (v) => setState(() {
-              customerId = v ?? '';
-              if (customerId.isEmpty && method == Tender.credit)
-                method = Tender.cash;
+          CustomerPicker(
+            customers: customers,
+            selectedId: customerId,
+            fallback: widget.initial?.customer,
+            onSelected: (id) => setState(() {
+              customerId = id;
+              if (id.isEmpty && method == Tender.credit) method = Tender.cash;
             }),
           ),
         if (widget.menu.isNotEmpty) ...[
@@ -378,6 +360,112 @@ class _OrderEditorState extends State<_OrderEditor> {
         if (widget.initial != null)
           TextButton(onPressed: cancel, child: Text(tr('trade_cancel'))),
       ],
+    );
+  }
+}
+
+/// Keep the entire customer identity visible, even with a large system font.
+class CustomerPicker extends StatelessWidget {
+  const CustomerPicker({
+    super.key,
+    required this.customers,
+    required this.selectedId,
+    required this.onSelected,
+    this.fallback,
+  });
+  final List<CreditAccount> customers;
+  final String selectedId;
+  final String? fallback;
+  final ValueChanged<String> onSelected;
+  String label(CreditAccount c) =>
+      [c.name, if (c.phone.isNotEmpty) c.phone].join(' · ');
+  @override
+  Widget build(BuildContext context) {
+    final selected = customers.where((c) => c.id == selectedId).firstOrNull;
+    final title = tr('farm_sec_customer');
+    final walk = tr('trade_walk');
+    return InkWell(
+      onTap: () async {
+        var query = '';
+        final id = await showDialog<String>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, update) {
+              final matches = customers
+                  .where((c) => label(c).toLowerCase().contains(query))
+                  .toList();
+              return AlertDialog(
+                title: Text(title),
+                content: SizedBox(
+                  width: 420,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        decoration: InputDecoration(
+                          label: MonovaFieldLabel(tr('prop_map_search')),
+                          prefixIcon: const Icon(Icons.search),
+                        ),
+                        onChanged: (v) =>
+                            update(() => query = v.trim().toLowerCase()),
+                      ),
+                      Flexible(
+                        child: SizedBox(
+                          height: 320,
+                          child: ListView.builder(
+                            itemCount: matches.length + 1,
+                            itemBuilder: (context, index) {
+                              if (index == 0 && query.isNotEmpty)
+                                return matches.isEmpty
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: Text(tr('trade_none')),
+                                      )
+                                    : const SizedBox.shrink();
+                              final account = index == 0
+                                  ? null
+                                  : matches[index - 1];
+                              final value = account?.id ?? '';
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                selected: value == selectedId,
+                                title: Text(
+                                  account == null ? walk : label(account),
+                                ),
+                                onTap: () => Navigator.pop(ctx, value),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text(tr('common_cancel')),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+        if (context.mounted && id != null) onSelected(id);
+      },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          label: MonovaFieldLabel(title),
+          suffixIcon: const Icon(Icons.expand_more),
+        ),
+        child: Text(
+          selectedId.isEmpty
+              ? walk
+              : selected == null
+              ? fallback ?? '…'
+              : label(selected),
+        ),
+      ),
     );
   }
 }

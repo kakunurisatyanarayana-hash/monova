@@ -285,7 +285,9 @@ class _InterestCalculatorScreenState extends State<InterestCalculatorScreen> {
             child: DropdownButtonFormField<String>(
               key: ValueKey(_frequency),
               initialValue: _frequency,
-              isExpanded:true,itemHeight:null,decoration: InputDecoration(label: MonovaFieldLabel(tr('trade_compound'))),
+              isExpanded: true,
+              itemHeight: null,
+              decoration: InputDecoration(label: MonovaFieldLabel(tr('trade_compound'))),
               items: [
                 DropdownMenuItem(value: 'monthly', child: Text(tr('fee_monthly'))),
                 DropdownMenuItem(value: 'quarterly', child: Text(tr('trade_quarter'))),

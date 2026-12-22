@@ -174,7 +174,9 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        students.length == 1
+                        currentLang == AppLang.en && students.length == 1
+                            ? '1 student'
+                            : students.length == 1
                             ? "1 ${tr('fee_student')}"
                             : "${students.length} ${tr('fee_students')}",
                         style: Theme.of(context).textTheme.titleMedium,
