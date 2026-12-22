@@ -7,6 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/features/fees/fee_forms.dart';
 
 void main() {
+  test('suggested amount gets one optional marker in each language', () {
+    for (final language in AppLang.values) {
+      final label = translatedLabel('fee_suggested_hint', language);
+      final wrapper = translatedLabel('fee_optional_label', language);
+      final suffix = wrapper.replaceAll('{label}', '').trim();
+      expect(suffix, isNotEmpty);
+      expect(label.contains(suffix), isFalse, reason: language.code);
+    }
+  });
+
   test(
     'generated terms follow the selected language, manual titles stay intact',
     () {
