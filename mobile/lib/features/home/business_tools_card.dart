@@ -76,6 +76,18 @@ class _BusinessToolsCardState extends State<BusinessToolsCard> {
             spacing: 10,
             runSpacing: 10,
             children: [
+              if (!_modules.take(6).contains(AppModule.billing))
+                ActionChip(
+                  avatar: Icon(Icons.restaurant, size: 18, color: c.muted),
+                  label: Text(tr('trade_hotel')),
+                  onPressed: () => context.push('/billing'),
+                )
+              else
+                ActionChip(
+                  avatar: Icon(Icons.restaurant_menu, size: 18, color: c.muted),
+                  label: Text(tr('trade_menu')),
+                  onPressed: () => context.push('/menu'),
+                ),
               for (final m in _modules.take(6))
                 ActionChip(
                   avatar: Icon(businessModuleIcon(m), size: 18, color: c.muted),

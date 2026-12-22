@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/business/dining.dart';
+import '../../core/business/menu.dart';
+import 'food_menu_screen.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/local_store.dart';
 import '../../core/format.dart';
@@ -259,6 +261,16 @@ class _DiningScreenState extends State<DiningScreen> {
                   onSelectionChanged: (s) => setState(() => board = s.first),
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const FoodMenuScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.restaurant_menu),
+                  label: Text("${tr('trade_menu')} · ${tr('trade_scanMenu')}"),
+                ),
+                const SizedBox(height: 12),
                 if (board) ...[
                   MonovaCard(
                     child: Column(
@@ -389,9 +401,16 @@ class _DiningScreenState extends State<DiningScreen> {
                         total(tr('trade_paid'), report.collected),
                         if (report.tips > 0) ...[
                           total(tr('trade_tip'), report.tips),
-                          for (final method in [Tender.cash, Tender.upi, Tender.card])
+                          for (final method in [
+                            Tender.cash,
+                            Tender.upi,
+                            Tender.card,
+                          ])
                             if (report.tipsFor(method) > 0)
-                              total('${_method(method)} + ${tr('trade_tip')}', report.amount(method) + report.tipsFor(method)),
+                              total(
+                                '${_method(method)} + ${tr('trade_tip')}',
+                                report.amount(method) + report.tipsFor(method),
+                              ),
                           total(
                             tr('trade_received'),
                             report.collected + report.tips,

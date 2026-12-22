@@ -602,11 +602,15 @@ class FormErrorLine extends StatelessWidget {
 class PageActionBar extends StatelessWidget {
   const PageActionBar({
     super.key,
+    this.backgroundColor,
+    this.foregroundColor,
     required this.onPressed,
     required this.icon,
     required this.label,
   });
 
+  final Color? backgroundColor;
+  final Color? foregroundColor;
   final VoidCallback? onPressed;
   final Widget icon;
   final Widget label;
@@ -626,6 +630,10 @@ class PageActionBar extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: backgroundColor,
+                foregroundColor: foregroundColor,
+              ),
               onPressed: onPressed,
               icon: icon,
               label: label,

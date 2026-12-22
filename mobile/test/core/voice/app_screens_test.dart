@@ -30,6 +30,8 @@ void main() {
   });
 
   test('a screen name opens its screen', () {
+    expect(findAppScreen(['hotel']), ('Billing', '/billing'));
+    expect(findAppScreen(['మెనూ']), ('Menu', '/menu'));
     expect(findAppScreen(['billing']), ('Billing', '/billing'));
     expect(findAppScreen(['restaurant', 'tables']), ('Tables', '/tables'));
     expect(findAppScreen(['టేబుల్']), ('Tables', '/tables'));

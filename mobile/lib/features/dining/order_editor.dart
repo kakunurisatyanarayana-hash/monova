@@ -65,7 +65,18 @@ class _OrderEditorState extends State<_OrderEditor> {
   @override
   void initState() {
     super.initState();
+    loadMenu();
     _load();
+  }
+
+  List<OrderLine>? savedMenu;
+  Future<void> loadMenu() async {
+    try {
+      final saved = await FoodMenuStore.load();
+      if (mounted) setState(() => savedMenu = saved);
+    } catch (_) {
+      if (mounted) setState(() => error = tr('trade_load'));
+    }
   }
 
   Future<void> _load() async {
@@ -192,6 +203,11 @@ class _OrderEditorState extends State<_OrderEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final quick = savedMenu == null
+        ? const <OrderLine>[]
+        : savedMenu!.isEmpty
+        ? widget.menu
+        : savedMenu!.take(8);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -212,13 +228,28 @@ class _OrderEditorState extends State<_OrderEditor> {
               if (id.isEmpty && method == Tender.credit) method = Tender.cash;
             }),
           ),
-        if (widget.menu.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final selected = await Navigator.of(context).push<OrderLine>(
+              MaterialPageRoute(
+                builder: (_) => const FoodMenuScreen(pick: true),
+              ),
+            );
+            if (!mounted) return;
+            if (selected != null) add(selected.name, selected.price);
+            await loadMenu();
+          },
+          icon: const Icon(Icons.restaurant_menu),
+          label: Text(tr('trade_menu')),
+        ),
+        if (quick.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(tr('trade_recent')),
+          if (savedMenu!.isEmpty) Text(tr('trade_recent')),
           Wrap(
             spacing: 6,
             children: [
-              for (final l in widget.menu)
+              for (final l in quick)
                 ActionChip(
                   label: Text('${l.name} · ${_money(l.price)}'),
                   onPressed: () => add(l.name, l.price),

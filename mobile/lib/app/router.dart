@@ -1,4 +1,5 @@
 import '../features/dining/dining_screen.dart';
+import '../features/dining/food_menu_screen.dart';
 import '../features/voice/voice_search_screen.dart';
 import '../features/voice/voice_widget_screen.dart';
 
@@ -161,6 +162,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: ActivityScreen(),
             ),
           ),
+          GoRoute(path: '/menu', builder: (_, __) => const FoodMenuScreen()),
           GoRoute(path: '/billing', builder: (_, __) => const DiningScreen()),
           GoRoute(path: '/tables', builder: (_, __) => const DiningScreen(tables: true)),
           GoRoute(path: '/fees', builder: (_, __) => const FeePlansScreen()),

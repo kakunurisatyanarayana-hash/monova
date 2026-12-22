@@ -52,10 +52,11 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
     ],
   ),
   ServiceSection(
-    "${tr('trade_billing')} · ${tr('trade_tables')}",
-    subtitle: tr('trade_daily'),
+    tr('trade_hotel'),
+    subtitle: "${tr('trade_billing')} · ${tr('trade_tables')} · ${tr('trade_daily')}",
     [
       ServiceItem(title: tr('trade_billing'), icon: Icons.receipt_long_outlined, route: '/billing'),
+      ServiceItem(title: tr('trade_menu'), icon: Icons.restaurant_menu, route: '/menu'),
       ServiceItem(title: tr('trade_tables'), icon: Icons.table_restaurant_outlined, route: '/tables'),
     ],
   ),
@@ -336,6 +337,12 @@ Map<String, Set<String>> _indexServiceLabels() {
         final route = item.route;
         if (route == null) continue;
         (labels[route] ??= <String>{}).add(item.title.toLowerCase());
+        if (const {'/menu', '/billing', '/tables'}.contains(route)) {
+          labels[route]!.addAll([section.title.toLowerCase(), 'tiffin']);
+          if (route == '/menu') {
+            labels[route]!.add(translatedLabel('trade_scanMenu', language).toLowerCase());
+          }
+        }
       }
     }
   }
