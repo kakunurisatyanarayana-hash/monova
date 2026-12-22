@@ -40,8 +40,13 @@ void main() {
     await tester.scrollUntilVisible(find.text('More options (deductions, etc.)'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('More options (deductions, etc.)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile).first);
-    await tester.pump(const Duration(milliseconds: 300));
+    final metro = find.byType(SwitchListTile).first;
+    await tester.ensureVisible(metro);
+    await tester.pumpAndSettle();
+    final before = tester.widget<SwitchListTile>(metro).value;
+    await tester.tap(metro.hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(metro).value, !before);
     expect(tester.takeException(), isNull);
   });
 

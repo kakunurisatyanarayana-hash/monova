@@ -62,7 +62,10 @@ void main() {
     await _render(tester, const PropertyDashboardScreen(id: 'p1'));
     expect(tester.takeException(), isNull, reason: 'Rooms tab');
     for (final tab in ['People', 'Money', 'History', 'Rooms']) {
-      await tester.tap(find.text(tab).first);
+      final target = find.text(tab).first;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target.hitTestable());
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull, reason: '$tab tab');
     }
@@ -70,11 +73,15 @@ void main() {
 
   testWidgets('a room opens from the dashboard and its detail renders', (tester) async {
     await _render(tester, const PropertyDashboardScreen(id: 'p1'));
-    await tester.tap(find.textContaining('101').first);
+    final room = find.textContaining('101').first;
+    await tester.ensureVisible(room);
+    await tester.pumpAndSettle();
+    await tester.tap(room.hitTestable());
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(tester.takeException(), isNull, reason: 'room detail');
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 
   testWidgets('the hostel hub renders', (tester) async {
