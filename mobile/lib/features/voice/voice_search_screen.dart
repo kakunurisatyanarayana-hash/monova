@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/credit_ledger.dart';
 import '../../core/theme.dart';
+import '../../core/i18n.dart';
+import '../services/services_screen.dart' show allServiceSections;
 import '../../core/entry_store.dart';
 import '../../core/vault_store.dart';
 import '../../core/voice/app_screens.dart';
@@ -36,7 +38,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
         if (person.name.toLowerCase().contains(q))
           result.add((
             title: person.name,
-            section: 'Customers and suppliers',
+            section: tr('ux_people'),
             route: '/ledger/${Uri.encodeComponent(person.id)}',
           ));
       }
@@ -46,7 +48,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
         if ('${entry.title} ${entry.category}'.toLowerCase().contains(q))
           result.add((
             title: entry.title,
-            section: entry.income ? 'Income' : 'Spending',
+            section: entry.income ? tr('money_in') : tr('money_out'),
             route: '/entries',
           ));
       }
@@ -57,16 +59,28 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
             entry.title.toLowerCase().contains(q)) {
           result.add((
             title: entry.title,
-            section: 'Passwords and notes',
+            section: tr('nav_vault'),
             route: '/vault',
           ));
         }
       }
     }
     if (scope == 'all' || scope == 'tools') {
+      final labels = {
+        for (final section in allServiceSections)
+          for (final item in section.items)
+            if (item.route != null) item.route!: item.title,
+      };
       for (final screen in appScreens) {
-        if ('${screen.$1} ${screen.$3.join(' ')}'.toLowerCase().contains(q)) {
-          result.add((title: screen.$1, section: 'Services', route: screen.$2));
+        final label = labels[screen.$2] ?? screen.$1;
+        if ('$label ${screen.$1} ${screen.$3.join(' ')}'.toLowerCase().contains(
+          q,
+        )) {
+          result.add((
+            title: label,
+            section: tr('nav_all_services'),
+            route: screen.$2,
+          ));
         }
       }
     }
@@ -81,7 +95,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const MonovaPageTitle('Search on this device')),
+    appBar: AppBar(title: MonovaPageTitle(tr('prop_map_search'))),
     body: Column(
       children: [
         Padding(
@@ -89,7 +103,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
           child: TextField(
             controller: _text,
             decoration: InputDecoration(
-              labelText: 'Search',
+              labelText: tr('prop_map_search'),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.search),
                 onPressed: () => setState(() => _results = _load()),
@@ -107,12 +121,10 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Unable to read saved records. Please try again.',
-                      ),
+                      Text(tr('trade_load')),
                       TextButton(
                         onPressed: () => setState(() => _results = _load()),
-                        child: const Text('Retry'),
+                        child: Text(tr('trade_retry')),
                       ),
                     ],
                   ),
@@ -120,10 +132,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
               if (!snapshot.hasData)
                 return const Center(child: CircularProgressIndicator());
               final results = snapshot.data!;
-              if (results.isEmpty)
-                return const Center(
-                  child: Text('No matching records or services.'),
-                );
+              if (results.isEmpty) return Center(child: Text(tr('trade_none')));
               return ListView.builder(
                 itemCount: results.length,
                 itemBuilder: (context, index) {

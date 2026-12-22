@@ -14,6 +14,35 @@ class OrderLine {
   factory OrderLine.read(Map j) => OrderLine(j['name'], j['price'], j['qty']);
 }
 
+// Rates are hundredths of a percent. Use integer paise on Android and web.
+class BillCharges {
+  const BillCharges({this.ac = 0, this.gst = 0, this.tip = 0});
+  final int ac, gst, tip;
+  bool get valid => [ac, gst, tip].every((n) => n >= 0 && n <= 10000);
+  bool get enabled => ac != 0 || gst != 0 || tip != 0;
+  BillAmounts on(int subtotal) => BillAmounts(subtotal, this);
+  Map<String, int> json() => {'ac': ac, 'gst': gst, 'tip': tip};
+  factory BillCharges.read(Map? j) =>
+      BillCharges(ac: j?['ac'] ?? 0, gst: j?['gst'] ?? 0, tip: j?['tip'] ?? 0);
+}
+
+class BillAmounts {
+  BillAmounts(this.subtotal, this.rates);
+  final int subtotal;
+  final BillCharges rates;
+  // Round each half of GST independently to the nearest paise.
+  static int _part(int base, int rate, [int divisor = 10000]) =>
+      base ~/ divisor * rate +
+      ((base % divisor) * rate + divisor ~/ 2) ~/ divisor;
+  late final ac = _part(subtotal, rates.ac);
+  late final taxable = subtotal + ac;
+  late final cgst = _part(taxable, rates.gst, 20000);
+  int get sgst => cgst;
+  late final billed = taxable + cgst + sgst;
+  late final tip = _part(subtotal, rates.tip);
+  int get received => billed + tip;
+}
+
 class Ticket {
   const Ticket({
     required this.id,
@@ -25,6 +54,7 @@ class Ticket {
     this.tender,
     this.closed,
     this.pending = false,
+    this.charges = const BillCharges(),
   });
   final String id, table, customer, customerId;
   final int guests;
@@ -32,10 +62,20 @@ class Ticket {
   final Tender? tender;
   final DateTime? closed;
   final bool pending;
-  int get total => lines.fold(0, (v, l) => v + l.amount);
+  final BillCharges charges;
+  BillAmounts get amounts =>
+      charges.on(lines.fold<int>(0, (v, l) => v + l.amount));
+  int get total => amounts.billed;
+  bool get validCharges =>
+      charges.valid &&
+      amounts.received <= 9007199254740991 &&
+      (charges.tip == 0 || (tender != null && tender != Tender.credit));
   bool get open => closed == null;
   Ticket checkout(Tender method, DateTime now) {
-    if (!open ||
+    if (!charges.valid ||
+        amounts.received > 9007199254740991 ||
+        (method == Tender.credit && charges.tip != 0) ||
+        !open ||
         lines.isEmpty ||
         total <= 0 ||
         lines.any((l) => l.price <= 0 || l.qty <= 0 || l.name.trim().isEmpty))
@@ -52,6 +92,7 @@ class Ticket {
       tender: method,
       closed: now,
       pending: method == Tender.credit,
+      charges: charges,
     );
   }
 
@@ -65,6 +106,7 @@ class Ticket {
     'tender': tender?.name,
     'closed': closed?.toIso8601String(),
     'pending': pending,
+    'charges': charges.json(),
   };
   factory Ticket.read(Map j) => Ticket(
     id: j['id'],
@@ -76,6 +118,7 @@ class Ticket {
     tender: j['tender'] == null ? null : Tender.values.byName(j['tender']),
     closed: DateTime.tryParse(j['closed'] ?? ''),
     pending: j['pending'] == true,
+    charges: BillCharges.read(j['charges']),
   );
 }
 
@@ -94,6 +137,7 @@ class DiningDay {
       bills.where((t) => t.tender == method).fold(0, (sum, t) => sum + t.total);
   int get collected =>
       amount(Tender.cash) + amount(Tender.upi) + amount(Tender.card);
+  int get tips => bills.fold(0, (sum, t) => sum + t.amounts.tip);
   int get billed => collected + amount(Tender.credit);
 }
 
@@ -113,7 +157,8 @@ class DiningStore {
               t.id != next.id && t.table == next.table && (t.open || t.pending),
         ))
       throw StateError('This table already has an order.');
-    if (next.lines.isEmpty ||
+    if (!next.validCharges ||
+        next.lines.isEmpty ||
         next.guests < 1 ||
         next.lines.any(
           (l) => l.name.trim().isEmpty || l.price < 1 || l.qty < 1,

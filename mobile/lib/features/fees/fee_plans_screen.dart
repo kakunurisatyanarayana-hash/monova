@@ -116,7 +116,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Net fees collected today',
+                        '${tr('mcal_today')} · ${tr('trade_net')}',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
@@ -124,9 +124,9 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        'Payments ${money(received / 100)} · Refunds ${money(returned / 100)}',
+                        '${tr('fee_payments')} ${money(received / 100)} · ${tr('actv_refunds')} ${money(returned / 100)}',
                       ),
-                      const Text('All plans · Excludes refundable deposits'),
+                      Text(tr('trade_exclude')),
                     ],
                   ),
                 ),

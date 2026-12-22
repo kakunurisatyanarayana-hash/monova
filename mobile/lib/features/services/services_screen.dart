@@ -52,11 +52,11 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
     ],
   ),
   ServiceSection(
-    'Billing and tables',
-    subtitle: 'Orders, guests, receipts and daily collections',
+    "${tr('trade_billing')} · ${tr('trade_tables')}",
+    subtitle: tr('trade_daily'),
     [
-      ServiceItem(title: 'Billing', icon: Icons.receipt_long_outlined, route: '/billing'),
-      ServiceItem(title: 'Tables', icon: Icons.table_restaurant_outlined, route: '/tables'),
+      ServiceItem(title: tr('trade_billing'), icon: Icons.receipt_long_outlined, route: '/billing'),
+      ServiceItem(title: tr('trade_tables'), icon: Icons.table_restaurant_outlined, route: '/tables'),
     ],
   ),
   ServiceSection(

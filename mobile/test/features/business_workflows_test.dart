@@ -23,6 +23,56 @@ void main() {
     customerId: 'c',
     lines: [OrderLine('Tea', 1250, 3), OrderLine('Dosa', 6000, 1)],
   );
+  test('AC is based on items, GST splits equally and tips stay outside tax and credit', () async {
+    final date = DateTime(2026, 8, 1);
+    const rates = BillCharges(ac: 1000, gst: 500, tip: 500);
+    final ticket = Ticket(
+      id: 'sale-200',
+      table: '2',
+      customerId: 'c',
+      guests: 2,
+      lines: const [OrderLine('Meals', 50000, 2)],
+      charges: rates,
+    );
+    final amounts = ticket.amounts;
+    expect(
+      [
+        amounts.subtotal,
+        amounts.ac,
+        amounts.taxable,
+        amounts.cgst,
+        amounts.sgst,
+        amounts.billed,
+        amounts.tip,
+        amounts.received,
+      ],
+      [100000, 10000, 110000, 2750, 2750, 115500, 5000, 120500],
+    );
+    expect(() => ticket.checkout(Tender.credit, date), throwsStateError);
+    await expectLater(DiningStore.save(ticket), throwsStateError);
+    await DiningStore.save(ticket.checkout(Tender.cash, date));
+    final saved = (await DiningStore.load()).single;
+    expect(saved.amounts.received, 120500);
+    final day = DiningDay([saved], date);
+    expect(day.tips, 5000);
+    expect(day.collected, 115500);
+    expect(day.billed, 115500);
+  });
+  test('legacy, open and fractional-rate bills survive reload', () async {
+    final legacy = Ticket.read(order.json()..remove('charges'));
+    expect(legacy.total, 9750);
+    expect(legacy.charges.enabled, isFalse);
+    final withTax = Ticket.read(
+      order.json()..['charges'] = const BillCharges(ac: 250, gst: 500).json(),
+    );
+    await DiningStore.save(withTax);
+    final reopened = (await DiningStore.load()).single;
+    expect(reopened.amounts.ac, 244);
+    expect(reopened.amounts.cgst, 250);
+    expect(reopened.checkout(Tender.credit, DateTime.now()).total, 10494);
+    expect(const BillCharges(gst: 10001).valid, isFalse);
+    expect(const BillCharges(tip: -1).valid, isFalse);
+  });
   test('only paid bills count as collections for that day', () {
     final date = DateTime(2026, 12, 5);
     final report = DiningDay([
@@ -158,13 +208,38 @@ void main() {
     await t.enterText(find.byType(TextField).at(2), '60');
     await t.tap(find.byTooltip('Add item'));
     await t.pumpAndSettle();
+    final extras = find.text('GST and optional charges');
+    await t.ensureVisible(extras);
+    await t.pumpAndSettle();
+    await t.tap(extras);
+    await t.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await t.enterText(fields.at(3), '10');
+    await t.enterText(fields.at(4), '5');
+    await t.enterText(fields.at(5), '101');
+    await t.pumpAndSettle();
     final confirm = find.text('Confirm Cash payment');
+    expect(
+      t
+          .widget<FilledButton>(
+            find.ancestor(of: confirm, matching: find.byType(FilledButton)),
+          )
+          .onPressed,
+      isNull,
+    );
+    await t.enterText(fields.at(5), '5');
+    await t.pumpAndSettle();
+    expect(find.textContaining('CGST 2.5%'), findsOneWidget);
+    expect(find.textContaining('SGST 2.5%'), findsOneWidget);
     await t.ensureVisible(confirm);
     await t.pumpAndSettle();
     await t.tap(confirm.hitTestable());
     await t.pumpAndSettle();
     expect(find.text('Bill details'), findsOneWidget);
-    expect((await DiningStore.load()).single.total, 6000);
+    final bill = (await DiningStore.load()).single;
+    expect(bill.total, 6930);
+    expect(bill.amounts.received, 7230);
+    expect(find.textContaining('CGST 2.5%'), findsOneWidget);
   });
   testWidgets('group filter and fee collection use the right student', (
     t,

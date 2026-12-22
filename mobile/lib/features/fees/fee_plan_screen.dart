@@ -156,13 +156,13 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                   spacing: 6,
                   children: [
                     ChoiceChip(
-                      label: const Text('All groups'),
+                      label: Text(tr('trade_groups')),
                       selected: group == null,
                       onSelected: (_) => setState(() => group = null),
                     ),
                     for (final g in plan.students.map((s) => s.group).toSet())
                       ChoiceChip(
-                        label: Text(g.isEmpty ? 'Unassigned' : g),
+                        label: Text(g.isEmpty ? tr('fin_tools_no_group') : g),
                         selected: group == g,
                         onSelected: (v) => setState(() => group = v ? g : null),
                       ),
@@ -175,8 +175,8 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                     children: [
                       Text(
                         students.length == 1
-                            ? '1 student'
-                            : '${students.length} students',
+                            ? "1 ${tr('fee_student')}"
+                            : "${students.length} ${tr('fee_students')}",
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
@@ -191,7 +191,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                         }),
                       ),
                       Text(
-                        'Overdue  ${money(overdue / 100)}',
+                        '${tr('fee_overdue')}  ${money(overdue / 100)}',
                         style: TextStyle(
                           color: overdue > 0 ? c.expense : c.muted,
                         ),
@@ -211,21 +211,21 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                             setState(() => date = picked);
                         },
                       ),
-                      Text('Payments  ${money(received / 100)}'),
-                      Text('Refunds  ${money(refunds / 100)}'),
+                      Text('${tr('fee_payments')}  ${money(received / 100)}'),
+                      Text('${tr('actv_refunds')}  ${money(refunds / 100)}'),
                       Text(
-                        'Net fees collected  ${money((received - refunds) / 100)}',
+                        '${tr('trade_net')}  ${money((received - refunds) / 100)}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      const Text('Refundable deposits are separate.'),
+                      Text(tr('trade_exclude')),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Name or roll number',
+                    label: MonovaFieldLabel(tr('trade_find')),
                   ),
                   onChanged: (s) =>
                       setState(() => query = s.trim().toLowerCase()),
@@ -238,8 +238,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                     onSelected: (v) => setState(() => overdueOnly = v),
                   ),
                 ),
-                if (visible.isEmpty)
-                  const Text('No students match these filters.'),
+                if (visible.isEmpty) Text(tr('trade_none')),
                 for (final s in visible)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -310,7 +309,7 @@ class _StudentTile extends StatelessWidget {
               ? onAddFee()
               : onPay(),
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'edit', child: Text('Edit student')),
+            PopupMenuItem(value: 'edit', child: Text(tr('trade_edit'))),
             PopupMenuItem(value: 'fee', child: Text(tr('fee_add_fee'))),
             PopupMenuItem(value: 'pay', child: Text(tr('fee_record_payment'))),
           ],

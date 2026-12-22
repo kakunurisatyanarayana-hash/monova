@@ -5,6 +5,7 @@ import '../../core/business/dining.dart';
 import '../../core/credit_ledger.dart';
 import '../../core/local_store.dart';
 import '../../core/format.dart';
+import '../../core/i18n.dart';
 import '../../core/input_rules.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -12,14 +13,33 @@ import '../fees/fee_forms.dart' show rupeesToPaise;
 
 part 'order_editor.dart';
 
+String _rate(int n) =>
+    n == 0 ? '' : (n / 100).toString().replaceFirst(RegExp(r'\.0$'), '');
+List<String> _breakdown(BillAmounts a) => [
+  if (a.rates.ac > 0 || a.rates.gst > 0)
+    '${tr('trade_base')}  ${_money(a.subtotal)}',
+  if (a.rates.ac > 0)
+    '${tr('trade_ac')} ${_rate(a.rates.ac)}%  ${_money(a.ac)}',
+  if (a.rates.gst > 0) ...[
+    '${tr('trade_taxable')}  ${_money(a.taxable)}',
+    'CGST ${a.rates.gst / 200}%  ${_money(a.cgst)}',
+    'SGST ${a.rates.gst / 200}%  ${_money(a.sgst)}',
+  ],
+  '${tr('fin_lc_total')}  ${_money(a.billed)}',
+  if (a.rates.tip > 0) ...[
+    '${tr('trade_tip')} ${_rate(a.rates.tip)}%  ${_money(a.tip)}',
+    '${tr('trade_received')}  ${_money(a.received)}',
+  ],
+];
 String _money(int p) => money(p / 100);
 String _method(Tender t) => switch (t) {
-  Tender.cash => 'Cash',
+  Tender.cash => tr('ledger_acc_type_cash'),
   Tender.upi => 'UPI',
-  Tender.card => 'Card',
-  Tender.credit => 'Customer credit',
+  Tender.card => tr('shell_card'),
+  Tender.credit => tr('trade_credit'),
 };
-String _place(Ticket t) => t.table.isEmpty ? 'Counter' : 'Table ${t.table}';
+String _place(Ticket t) =>
+    t.table.isEmpty ? tr('trade_counter') : '${tr('trade_table')} ${t.table}';
 String _time(DateTime d) =>
     '${dayLabel(d)}  ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 const _tableKey = 'monova.dining.tables';
@@ -70,13 +90,8 @@ class _DiningScreenState extends State<DiningScreen> {
       await fn();
     } catch (_) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not finish saving. Check the order before retrying.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(tr('trade_failed'))));
     }
     if (mounted) await _load();
   }
@@ -87,27 +102,29 @@ class _DiningScreenState extends State<DiningScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, update) => AlertDialog(
-          title: const Text('Add tables'),
+          scrollable: true,
+          title: Text(tr('trade_addTables')),
           content: TextField(
             autofocus: true,
             keyboardType: TextInputType.number,
             inputFormatters: wholeNumberFormatters,
             decoration: InputDecoration(
-              labelText: 'How many tables?',
-              helperText: '1 to 100 · Starts at table ${tables.length + 1}',
+              label: MonovaFieldLabel(tr('trade_count')),
+              helperMaxLines: 3,
+              helperText: '1-100 · ${tr('trade_table')} #${tables.length + 1}',
             ),
             onChanged: (s) => update(() => count = int.tryParse(s) ?? 0),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(tr('common_cancel')),
             ),
             FilledButton(
               onPressed: count < 1 || count > 100
                   ? null
                   : () => Navigator.pop(ctx, count),
-              child: const Text('Add tables'),
+              child: Text(tr('trade_addTables')),
             ),
           ],
         ),
@@ -134,7 +151,7 @@ class _DiningScreenState extends State<DiningScreen> {
     }
     final result = await FormSheet.show<Ticket>(
       context,
-      title: table.isEmpty ? 'Counter order' : 'Table $table',
+      title: table.isEmpty ? tr('trade_new') : '${tr('trade_table')} $table',
       child: _OrderEditor(
         table: table,
         initial: ticket,
@@ -154,22 +171,22 @@ class _DiningScreenState extends State<DiningScreen> {
 
   void _receipt(Ticket t) {
     final text = [
-      'Bill #${t.id.replaceFirst('sale-', '')}',
+      '${tr('ledger_act_kind_bill')} #${t.id.replaceFirst('sale-', '')}',
       _time(t.closed!),
-      '${_place(t)} · ${t.guests} guests',
+      '${_place(t)} · ${tr('trade_guests')} ${t.guests}',
       if (t.customer.isNotEmpty) t.customer,
       '',
       for (final l in t.lines)
         '${l.name}\n${l.qty} × ${_money(l.price)}    ${_money(l.amount)}',
       '',
-      'Total   ${_money(t.total)}',
+      ..._breakdown(t.amounts),
       t.tender == Tender.credit
-          ? 'On credit · Payment due'
-          : 'Paid by ${_method(t.tender!)}',
+          ? tr('trade_credit')
+          : '${tr('fee_paid')} · ${_method(t.tender!)}',
     ].join('\n');
     FormSheet.show<void>(
       context,
-      title: 'Bill details',
+      title: tr('ledger_led_bill_details'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -182,14 +199,11 @@ class _DiningScreenState extends State<DiningScreen> {
                 await SharePlus.instance.share(ShareParams(text: text));
               } catch (_) {
                 if (mounted)
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Select and copy the receipt to share it.'),
-                    ),
-                  );
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(tr('trade_retry'))));
               }
             },
-            label: const Text('Share bill'),
+            label: Text(tr('trade_share')),
           ),
         ],
       ),
@@ -220,18 +234,26 @@ class _DiningScreenState extends State<DiningScreen> {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(board ? 'Tables' : 'Billing')),
+      appBar: AppBar(
+        title: MonovaPageTitle(
+          board ? tr('trade_tables') : tr('trade_billing'),
+        ),
+      ),
       body: busy
           ? const LoadingBox()
           : failed
-          ? ErrorState(error: 'Orders could not be loaded', onRetry: _load)
+          ? ErrorState(error: tr('trade_load'), onRetry: _load)
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 60),
               children: [
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('Tables')),
-                    ButtonSegment(value: false, label: Text('Billing')),
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr('trade_tables'))),
+                    ButtonSegment(
+                      value: false,
+                      label: Text(tr('trade_billing')),
+                    ),
                   ],
                   selected: {board},
                   onSelectionChanged: (s) => setState(() => board = s.first),
@@ -243,25 +265,23 @@ class _DiningScreenState extends State<DiningScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${tables.length - occupied.length} free  ·  ${occupied.length} occupied',
+                          '${tables.length - occupied.length} ${tr('trade_free')}  ·  ${occupied.length} ${tr('trade_busy')}',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text(
-                          '${occupied.values.fold<int>(0, (s, t) => s + t.guests)} guests seated',
+                          '${occupied.values.fold<int>(0, (s, t) => s + t.guests)} ${tr('trade_guests')}',
                         ),
                         TextButton.icon(
                           onPressed: _addTables,
                           icon: const Icon(Icons.add),
-                          label: const Text('Add tables'),
+                          label: Text(tr('trade_addTables')),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
-                  if (tables.isEmpty)
-                    const Text(
-                      'Add the tables in your dining room. Tap a free table to take an order.',
-                    ),
+                  if (tables.isNotEmpty && occupied.length < tables.length)
+                    Text(tr('trade_choose')),
                   LayoutBuilder(
                     builder: (context, box) {
                       final cols =
@@ -282,7 +302,7 @@ class _DiningScreenState extends State<DiningScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Table $table',
+                                      '${tr('trade_table')} $table',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -290,10 +310,8 @@ class _DiningScreenState extends State<DiningScreen> {
                                     if (occupied[table] case final t?) ...[
                                       Text(
                                         t.pending
-                                            ? 'Retry credit'
-                                            : t.guests == 1
-                                            ? '1 guest'
-                                            : '${t.guests} guests',
+                                            ? tr('trade_retry')
+                                            : '${tr('trade_guests')} · ${t.guests}',
                                       ),
                                       Text(
                                         _money(t.total),
@@ -308,7 +326,7 @@ class _DiningScreenState extends State<DiningScreen> {
                                         size: 18,
                                       ),
                                       Text(
-                                        'Free',
+                                        tr('trade_free'),
                                         style: TextStyle(color: c.income),
                                       ),
                                     ],
@@ -324,17 +342,17 @@ class _DiningScreenState extends State<DiningScreen> {
                   FilledButton.icon(
                     onPressed: () => _order(''),
                     icon: const Icon(Icons.add),
-                    label: const Text('New counter order'),
+                    label: Text(tr('trade_new')),
                   ),
                   if (open.isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    const SectionTitle('Open orders'),
+                    SectionTitle(tr('trade_open')),
                     for (final t in open)
                       ListTile(
                         title: Text('${_place(t)} · ${_money(t.total)}'),
                         subtitle: Text(
                           t.pending
-                              ? 'Credit pending · Tap to retry'
+                              ? '${tr('trade_credit')} · ${tr('trade_retry')}'
                               : t.lines
                                     .map((l) => '${l.qty} × ${l.name}')
                                     .join(', '),
@@ -347,7 +365,7 @@ class _DiningScreenState extends State<DiningScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SectionTitle('Daily collections'),
+                        SectionTitle(tr('trade_daily')),
                         TextButton.icon(
                           onPressed: () async {
                             final d = await showDatePicker(
@@ -362,16 +380,55 @@ class _DiningScreenState extends State<DiningScreen> {
                           label: Text(dayLabel(day)),
                         ),
                         total(
-                          'Billed · ${report.bills.length} bills',
+                          '${tr('ledger_led_bills')} · ${report.bills.length}',
                           report.billed,
                         ),
                         for (final t in Tender.values)
                           total(_method(t), report.amount(t)),
                         const Divider(),
-                        total('Collected at checkout', report.collected),
-                        const Text(
-                          'Excludes credit sales and later repayments.',
-                        ),
+                        total(tr('trade_paid'), report.collected),
+                        if (report.tips > 0) ...[
+                          total(tr('trade_tip'), report.tips),
+                          total(
+                            tr('trade_received'),
+                            report.collected + report.tips,
+                          ),
+                        ],
+                        if (report.bills.any((t) => t.charges.enabled))
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: Text(tr('trade_extras')),
+                            children: [
+                              total(
+                                tr('trade_base'),
+                                report.bills.fold<int>(
+                                  0,
+                                  (v, t) => v + t.amounts.subtotal,
+                                ),
+                              ),
+                              total(
+                                tr('trade_ac'),
+                                report.bills.fold<int>(
+                                  0,
+                                  (v, t) => v + t.amounts.ac,
+                                ),
+                              ),
+                              total(
+                                'CGST',
+                                report.bills.fold<int>(
+                                  0,
+                                  (v, t) => v + t.amounts.cgst,
+                                ),
+                              ),
+                              total(
+                                'SGST',
+                                report.bills.fold<int>(
+                                  0,
+                                  (v, t) => v + t.amounts.sgst,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),

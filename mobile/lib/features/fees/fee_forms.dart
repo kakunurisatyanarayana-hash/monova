@@ -206,7 +206,7 @@ Future<FeePlan?> runFeeChange(
   try {
     return await FeeStore.update(planId, change);
   } on ArgumentError catch (e) {
-    _say(context, '${e.message}');
+    _say(context, e.message == 'This roll number is already in this group.' ? tr('trade_duplicate') : '${e.message}');
   } on StateError catch (e) {
     _say(context, e.message);
   }
@@ -230,18 +230,18 @@ class FeeFlows {
   }) async {
     final m = await showFeeForm(
       context,
-      title: initial == null ? tr('fee_add_student') : 'Edit student',
+      title: initial == null ? tr('fee_add_student') : tr('trade_edit'),
       fields: [
         FeeField('name', tr('fee_student_name'), initial: initial?.name ?? ''),
         FeeField(
           'group',
-          'Class and section or group',
+          tr('trade_group'),
           optional: true,
           initial: initial?.group ?? '',
         ),
         FeeField(
           'roll',
-          'Roll number or member ID',
+          tr('trade_roll'),
           optional: true,
           initial: initial?.roll ?? '',
         ),

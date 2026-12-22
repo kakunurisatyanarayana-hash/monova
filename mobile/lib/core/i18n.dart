@@ -35,6 +35,7 @@ import 'i18n_property.dart';
 import 'i18n_screens.dart';
 import 'local_store.dart';
 import 'i18n_fees.dart';
+import 'i18n_trade.dart';
 
 const langKey = 'monova.lang';
 
@@ -149,6 +150,7 @@ const mainStrings = _strings;
 const screenTables = <Map<String, Map<AppLang, String>>>[
   businessStrings,
   feesStrings,
+  tradeStrings,
   usabilityStrings,
   biometricStrings,
   calendarDigitsStrings,

@@ -16,8 +16,8 @@ String businessModuleLabel(AppModule m) => switch (m) {
   AppModule.vault => tr('nav_vault'),
   AppModule.tools => tr('nav_calculators'),
   AppModule.fees => tr('fee_title_plans'),
-  AppModule.billing => 'Billing',
-  AppModule.tables => 'Tables',
+  AppModule.billing => tr('trade_billing'),
+  AppModule.tables => tr('trade_tables'),
   _ => '',
 };
 
