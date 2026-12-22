@@ -211,6 +211,10 @@ class _DashboardViewState extends State<DashboardView> {
         gridData: const FlGridData(show: false),
         borderData: FlBorderData(show: false),
         titlesData: const FlTitlesData(
+          // Do not force adjacent end labels such as 30 and 31.
+          bottomTitles: AxisTitles(sideTitles: SideTitles(
+            showTitles: true, interval: 7, maxIncluded: false, reservedSize: 32,
+          )),
           topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
           leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),

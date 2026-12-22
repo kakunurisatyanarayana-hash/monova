@@ -66,6 +66,8 @@
             "/profile",
             "/activity",
             "/groups",
+            "/billing",
+            "/tables",
             "/fees",
             "/plans"
           ]

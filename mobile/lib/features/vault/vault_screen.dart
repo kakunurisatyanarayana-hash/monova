@@ -128,14 +128,15 @@ class _VaultScreenState extends State<VaultScreen> {
         title: MonovaPageTitle(tr('ledger_vault_title')),
         actions: [
           // Icon-only so the long title keeps its room; the label stays as the tooltip.
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: IconButton.filled(
-              tooltip: tr('ledger_vault_new'),
-              onPressed: !_loaded || _loadError != null ? null : _add,
-              icon: const Icon(Icons.add_rounded),
+          if (_entries.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton.filled(
+                tooltip: tr('ledger_vault_new'),
+                onPressed: !_loaded || _loadError != null ? null : _add,
+                icon: const Icon(Icons.add_rounded),
+              ),
             ),
-          ),
         ],
       ),
       body: !_loaded
@@ -151,31 +152,33 @@ class _VaultScreenState extends State<VaultScreen> {
               children: [
                 _StorageNotice(encrypted: VaultStore.encrypted),
                 const SizedBox(height: 16),
-                TextField(textInputAction: TextInputAction.next,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: tr('ledger_vault_search'),
-                    prefixIcon: const Icon(Icons.search_rounded),
+                if (_entries.isNotEmpty) ...[
+                  TextField(textInputAction: TextInputAction.next,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: tr('ledger_vault_search'),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    _FilterChipTile(label: tr('ledger_vault_all'), selected: _filter == null, onTap: () => setState(() => _filter = null)),
-                    _FilterChipTile(
-                      label: tr('ledger_vault_passwords'),
-                      selected: _filter == VaultKind.password,
-                      onTap: () => setState(() => _filter = VaultKind.password),
-                    ),
-                    _FilterChipTile(
-                      label: tr('ledger_vault_notes'),
-                      selected: _filter == VaultKind.note,
-                      onTap: () => setState(() => _filter = VaultKind.note),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      _FilterChipTile(label: tr('ledger_vault_all'), selected: _filter == null, onTap: () => setState(() => _filter = null)),
+                      _FilterChipTile(
+                        label: tr('ledger_vault_passwords'),
+                        selected: _filter == VaultKind.password,
+                        onTap: () => setState(() => _filter = VaultKind.password),
+                      ),
+                      _FilterChipTile(
+                        label: tr('ledger_vault_notes'),
+                        selected: _filter == VaultKind.note,
+                        onTap: () => setState(() => _filter = VaultKind.note),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (_entries.isEmpty)
                   EmptyState(
                     icon: Icons.lock_rounded,

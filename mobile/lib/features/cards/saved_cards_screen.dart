@@ -127,14 +127,15 @@ class _SavedCardsScreenState extends State<SavedCardsScreen> {
       appBar: AppBar(
         title: MonovaPageTitle(tr('ledger_card_title')),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: IconButton.filled(
-              tooltip: tr('ledger_acc_add_card'),
-              onPressed: _loaded && _loadError == null ? _add : null,
-              icon: const Icon(Icons.add_rounded),
+          if (_cards.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton.filled(
+                tooltip: tr('ledger_acc_add_card'),
+                onPressed: _loaded && _loadError == null ? _add : null,
+                icon: const Icon(Icons.add_rounded),
+              ),
             ),
-          ),
         ],
       ),
       body: !_loaded
