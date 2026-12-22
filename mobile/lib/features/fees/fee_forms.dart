@@ -225,27 +225,46 @@ class FeeFlows {
 
   static Future<FeePlan?> addStudent(
     BuildContext context,
-    String planId,
-  ) async {
+    String planId, {
+    FeeStudent? initial,
+  }) async {
     final m = await showFeeForm(
       context,
-      title: tr('fee_add_student'),
+      title: initial == null ? tr('fee_add_student') : 'Edit student',
       fields: [
-        FeeField('name', tr('fee_student_name')),
-        FeeField('contact', tr('fee_contact'), optional: true),
+        FeeField('name', tr('fee_student_name'), initial: initial?.name ?? ''),
+        FeeField(
+          'group',
+          'Class and section or group',
+          optional: true,
+          initial: initial?.group ?? '',
+        ),
+        FeeField(
+          'roll',
+          'Roll number or member ID',
+          optional: true,
+          initial: initial?.roll ?? '',
+        ),
+        FeeField(
+          'contact',
+          tr('fee_contact'),
+          optional: true,
+          initial: initial?.contact ?? '',
+        ),
       ],
     );
     if (m == null || !context.mounted) return null;
+    final student = FeeStudent(
+      id: initial?.id ?? FeeStore.newId('stu'),
+      name: m['name']!,
+      group: m['group']!,
+      roll: m['roll']!,
+      contact: m['contact']!,
+    );
     return runFeeChange(
       context,
       planId,
-      (p) => p.addStudent(
-        FeeStudent(
-          id: FeeStore.newId('stu'),
-          name: m['name']!,
-          contact: m['contact']!,
-        ),
-      ),
+      (p) => initial == null ? p.addStudent(student) : p.editStudent(student),
     );
   }
 

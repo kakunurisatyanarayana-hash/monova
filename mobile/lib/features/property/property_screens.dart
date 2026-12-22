@@ -235,48 +235,14 @@ class PropertyDashboardScreen extends StatefulWidget {
       _PropertyDashboardScreenState();
 }
 
+enum _RoomFilter { available, occupied, partial, reserved, maintenance, freeBeds }
+
 class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   PropertyBook _book = const PropertyBook();
   bool _loaded = false;
   Object? _error;
-  int? _floor;
-  RoomStatus? _status;
-  String? _type;
-  String _vacancy = 'All rooms';
-  String _search = '';
-
-  /// The summary tile whose filter is on, so the room list can say what it is showing.
-  String? _quick;
-
-  /// Every complaint on this phone, used to mark rooms that have an open one.
+  _RoomFilter? _quick;
   List<Complaint> _complaints = const [];
-
-  /// Tapping a summary tile sets the filter that matches it. Tiles without a room filter show every room.
-  void _applyTile(String tile) {
-    setState(() {
-      _floor = null;
-      _status = null;
-      _type = null;
-      _vacancy = 'All rooms';
-      _quick = tile;
-      switch (tile) {
-        case 'Available rooms':
-          _status = RoomStatus.available;
-        case 'Partially occupied':
-          _status = RoomStatus.partiallyOccupied;
-        case 'Reserved rooms':
-          _status = RoomStatus.reserved;
-        case 'Occupied rooms':
-          _vacancy = 'Occupied rooms';
-        case 'Under maintenance':
-          _vacancy = 'Under maintenance';
-        case 'Available beds':
-          _vacancy = 'Rooms with vacant beds';
-        default:
-          _quick = null;
-      }
-    });
-  }
 
   @override
   void initState() {
@@ -387,27 +353,6 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     await _apply(withPerson(_book, person));
   }
 
-  Future<void> _editRoomHere(Room room) async {
-    final next = await editRoomFlow(context, _book, room);
-    if (next != null) await _apply(next);
-  }
-
-  Future<void> _deleteRoomHere(Room room) async {
-    final next = await deleteRoomFlow(context, _book, room);
-    if (next != null) await _apply(next);
-  }
-
-  Future<void> _toggleMaintenanceHere(Room room) async {
-    await _apply(
-      _book.copyWith(
-        rooms: [
-          for (final r in _book.rooms)
-            r.id == room.id ? r.copyWith(maintenance: !room.maintenance) : r,
-        ],
-      ),
-    );
-  }
-
   Future<void> _openRoom(Room room) async {
     await FormSheet.show<void>(
       context,
@@ -417,31 +362,15 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     await _load();
   }
 
-  bool _matches(RoomSnapshot s) {
-    if (_floor != null && s.room.floor != _floor) return false;
-    if (_status != null && s.status != _status) return false;
-    if (_type != null && s.room.type != _type) return false;
-    // Vacancy is checked separately from status, because a shared room can have vacant beds and still be occupied.
-    switch (_vacancy) {
-      case 'Vacant rooms':
-        if (s.hasOccupants || s.room.maintenance || s.room.unavailable)
-          return false;
-      case 'Rooms with vacant beds':
-        if (s.availableBeds <= 0) return false;
-      case 'Occupied rooms':
-        if (!s.hasOccupants) return false;
-      case 'Fully occupied':
-        if (s.status != RoomStatus.fullyOccupied) return false;
-      case 'Reserved':
-        if (s.status != RoomStatus.reserved) return false;
-      case 'Under maintenance':
-        if (!s.room.maintenance) return false;
-    }
-    if (_search.trim().isNotEmpty &&
-        !s.room.number.toLowerCase().contains(_search.trim().toLowerCase()))
-      return false;
-    return true;
-  }
+  bool _matches(RoomSnapshot room) => switch (_quick) {
+    _RoomFilter.available => room.status == RoomStatus.available,
+    _RoomFilter.partial => room.status == RoomStatus.partiallyOccupied,
+    _RoomFilter.reserved => room.status == RoomStatus.reserved,
+    _RoomFilter.occupied => room.hasOccupants,
+    _RoomFilter.maintenance => room.room.maintenance,
+    _RoomFilter.freeBeds => room.availableBeds > 0,
+    null => true,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -511,10 +440,10 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
           ),
         );
 
-    Widget filterChip(String label, int count, String tile) => FilterChip(
+    Widget filterChip(String label, int count, _RoomFilter tile) => FilterChip(
           label: Text('$label · $count'),
           selected: _quick == tile,
-          onSelected: (_) => _applyTile(tile),
+          onSelected: (selected) => setState(() => _quick = selected ? tile : null),
         );
 
     Widget roomsTab() => ListView(
@@ -536,27 +465,29 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                filterChip(tr('prop_f_available'), summary.availableRooms, 'Available rooms'),
-                filterChip(tr('prop_f_occupied'), summary.occupiedRooms, 'Occupied rooms'),
-                filterChip(tr('prop_f_partly'), summary.partiallyOccupiedRooms, 'Partially occupied'),
-                filterChip(tr('prop_f_reserved'), summary.reservedRooms, 'Reserved rooms'),
-                filterChip(tr('prop_f_maint'), summary.maintenanceRooms, 'Under maintenance'),
-                filterChip(tr('prop_f_beds_free'), summary.availableBeds, 'Available beds'),
+                filterChip(tr('prop_f_available'), summary.availableRooms, _RoomFilter.available),
+                filterChip(tr('prop_f_occupied'), summary.occupiedRooms, _RoomFilter.occupied),
+                filterChip(tr('prop_f_partly'), summary.partiallyOccupiedRooms, _RoomFilter.partial),
+                filterChip(tr('prop_f_reserved'), summary.reservedRooms, _RoomFilter.reserved),
+                filterChip(tr('prop_f_maint'), summary.maintenanceRooms, _RoomFilter.maintenance),
+                filterChip(tr('prop_f_beds_free'), summary.availableBeds, _RoomFilter.freeBeds),
                 if (_quick != null)
-                  ActionChip(label: Text(tr('prop_show_all_rooms')), onPressed: () => _applyTile('Total rooms')),
+                  ActionChip(label: Text(tr('prop_show_all_rooms')), onPressed: () => setState(() => _quick = null)),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _addRoom(property),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(tr('prop_add_room_short')),
+                if (summary.rooms.isNotEmpty) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _addRoom(property),
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(tr('prop_add_room_short')),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => context.push('/property/${property.id}/complaints'),
@@ -577,7 +508,8 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               )
             else
               _VacancyBoard(
-                rooms: summary.rooms,
+                key: ValueKey(_quick),
+                rooms: summary.rooms.where(_matches).toList(),
                 openByRoom: openByRoom,
                 onOpen: (room) => _openRoom(room),
               ),
@@ -772,118 +704,6 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.label,
-    required this.value,
-    this.onHero = false,
-    this.selected = false,
-    this.alert = false,
-    this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final bool onHero;
-
-  /// Solid red tile, used for complaints that still need action.
-  final bool alert;
-
-  /// Outlines the tile while its filter is on.
-  final bool selected;
-
-  /// Tapping the tile filters the room list to match it. Null when the tile has no room filter.
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final fg = alert ? Colors.white : (onHero ? c.onAccent : c.ink);
-    final tile = Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: alert
-            ? c.expense
-            : (onHero ? c.onAccent.withValues(alpha: 0.14) : c.raised),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: selected ? c.onAccent : Colors.transparent,
-          width: 2,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: fg,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              color: onHero ? c.onAccent.withValues(alpha: 0.9) : c.muted,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-    if (onTap == null) return tile;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: tile,
-      ),
-    );
-  }
-}
-
-class _FilterBox<T> extends StatelessWidget {
-  const _FilterBox({
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.labelOf,
-    required this.onChanged,
-  });
-
-  final String label;
-  final T? value;
-  final List<T> items;
-  final String Function(T) labelOf;
-  final ValueChanged<T?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 170,
-      child: DropdownButtonFormField<T?>(
-        itemHeight: null,
-        initialValue: value,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label),
-        items: [
-          DropdownMenuItem<T?>(value: null, child: Text(tr('prop_all'))),
-          for (final i in items)
-            DropdownMenuItem<T?>(
-              value: i,
-              child: Text(labelOf(i)),
-            ),
-        ],
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
-
 /// Edits a room: its number, floor, sharing, rent and type. Returns the updated book, or null when cancelled or refused.
 /// Changing a whole-room rental to per-bed moves the people in it to beds, when they fit.
 Future<PropertyBook?> editRoomFlow(
@@ -963,139 +783,11 @@ Future<PropertyBook?> deleteRoomFlow(
   );
 }
 
-class _RoomTile extends StatelessWidget {
-  const _RoomTile({
-    required this.snapshot,
-    required this.onTap,
-    this.openComplaints = 0,
-    this.onEdit,
-    this.onMaintenance,
-    this.onDelete,
-  });
-
-  final RoomSnapshot snapshot;
-  final VoidCallback onTap;
-
-  /// Open complaints for this room. Any number above zero shows the room in red.
-  final int openComplaints;
-  final VoidCallback? onEdit;
-  final VoidCallback? onMaintenance;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final room = snapshot.room;
-    final color = openComplaints > 0
-        ? c.expense
-        : _statusColor(c, snapshot.status);
-    final bedLine = room.wholeRoomRental
-        ? (snapshot.hasOccupants ? tr('prop_whole_let') : tr('prop_whole_free'))
-        : trf('prop_beds_free_sharing', {'free': snapshot.availableBeds, 'total': room.beds, 'sharing': room.beds});
-    final names = [for (final t in snapshot.occupants) t.name].join(', ');
-    return MonovaCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              room.number,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: color, fontWeight: FontWeight.w800),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${floorLabel(room.floor)} · ${propLabel(room.type)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(bedLine, style: TextStyle(color: c.muted, fontSize: 12)),
-                if (names.isNotEmpty)
-                  Text(
-                    names,
-                    style: TextStyle(color: c.muted, fontSize: 12),
-                  ),
-                if (openComplaints > 0)
-                  Text(
-                    openComplaints == 1 ? tr('prop_open_complaint_one') : trf('prop_open_complaints_n', {'n': openComplaints}),
-                    style: TextStyle(
-                      color: c.expense,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              propLabel(roomStatusLabel(snapshot.status)),
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: tr('prop_room_options'),
-            icon: Icon(Icons.more_vert_rounded, color: c.muted),
-            onSelected: (v) {
-              switch (v) {
-                case 'edit':
-                  onEdit?.call();
-                case 'maintenance':
-                  onMaintenance?.call();
-                case 'delete':
-                  onDelete?.call();
-              }
-            },
-            itemBuilder: (_) => [
-              if (onEdit != null)
-                PopupMenuItem(value: 'edit', child: Text(tr('prop_edit_room'))),
-              if (onMaintenance != null)
-                PopupMenuItem(
-                  value: 'maintenance',
-                  child: Text(
-                    room.maintenance
-                        ? tr('prop_finish_maint')
-                        : tr('prop_mark_maint'),
-                  ),
-                ),
-              if (onDelete != null)
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(tr('prop_delete_room')),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Vacancy on the dashboard: a sharing filter and a vacancy filter at the top, then one tile per room.
 /// A tile shows the room's free beds and status, is red while it has an open complaint, and opens the room.
 class _VacancyBoard extends StatefulWidget {
   const _VacancyBoard({
+    super.key,
     required this.rooms,
     required this.openByRoom,
     required this.onOpen,

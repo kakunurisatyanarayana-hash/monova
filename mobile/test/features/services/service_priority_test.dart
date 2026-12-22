@@ -11,7 +11,9 @@ void main() {
   test('built modules have a route prefix and unbuilt ones do not', () {
     expect(AppModule.ledger.routePrefix, '/ledger');
     expect(AppModule.tools.routePrefix, '/tools');
-    expect(AppModule.billing.routePrefix, isNull);
+    expect(AppModule.billing.routePrefix, '/billing');
+    expect(AppModule.stock.routePrefix, isNull);
+    expect(AppModule.tables.routePrefix, '/tables');
     expect(AppModule.fees.routePrefix, '/fees');
   });
 

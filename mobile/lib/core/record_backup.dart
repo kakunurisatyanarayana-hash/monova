@@ -1,3 +1,4 @@
+import 'fees/fee_store.dart';
 import 'dart:convert';
 
 import '../data/db/drift_ledger_repository.dart';
@@ -30,6 +31,9 @@ import 'sip.dart';
 const recordKeys = <String>[
   // Finance, purchases, plans and reminders.
   entriesKey,
+  FeeStore.storageKey,
+  'monova.dining.v1',
+  'monova.dining.tables',
   purchasesKey,
   productCodesKey,
   groupsKey,

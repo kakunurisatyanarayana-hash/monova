@@ -20,7 +20,6 @@ bool _validPhone(String s) => s.replaceAll(RegExp(r'\D'), '').length >= 10;
 
 /// Opens the phone's contacts and returns the one chosen, or null if nothing was picked.
 Future<PickedContact?> pickOneContact(BuildContext context) async {
-  final messenger = ScaffoldMessenger.of(context);
   final List<PickedContact> contacts;
   try {
     contacts = await loadContacts();
@@ -189,7 +188,6 @@ class _PersonFormState extends State<PersonForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

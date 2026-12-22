@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import '../../core/bill_store.dart';
 import '../../core/finance_calc.dart';
 import '../../core/i18n.dart';
-import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
 /// Changes a saved bill: what it was for, the amount, who paid, who shared it, and notes.
@@ -80,7 +79,6 @@ class _BillEditFormState extends State<BillEditForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     final names = _names;
     final payerValue = names.contains(_payer) ? _payer : (names.isEmpty ? null : names.first);
     return Column(

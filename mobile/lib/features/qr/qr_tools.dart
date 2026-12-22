@@ -84,12 +84,6 @@ class _LocationQrScreenState extends State<LocationQrScreen> {
   LatLng? _point;
   bool _mapLink = true;
   String? _error;
-  void _clearError() {
-    if (_error != null) {
-      setState(() => _error = null);
-    }
-  }
-
   @override
   void dispose() {
     _name.dispose();

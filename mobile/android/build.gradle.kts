@@ -31,6 +31,10 @@ subprojects {
     if (name == "file_picker" && providers.gradleProperty("android.builtInKotlin").orNull == "false") {
         pluginManager.withPlugin("com.android.library") {
             pluginManager.apply("org.jetbrains.kotlin.android")
+            // file_picker sets Java 17 but skips its own Kotlin block under AGP 9.
+            tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            }
         }
     }
 }

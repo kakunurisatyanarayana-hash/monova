@@ -476,49 +476,6 @@ class _EntriesScreenState extends State<EntriesScreen> {
   }
 }
 
-class _Figure extends StatelessWidget {
-  const _Figure({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: c.muted,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _EntryForm extends StatefulWidget {
   const _EntryForm({this.initial, this.income = false});
 
@@ -587,7 +544,6 @@ class _EntryFormState extends State<_EntryForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     final categories = _income ? incomeCategories : spendingCategories;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

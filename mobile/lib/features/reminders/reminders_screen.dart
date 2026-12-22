@@ -517,7 +517,6 @@ class _ReminderFormState extends State<_ReminderForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -52,10 +52,18 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
     ],
   ),
   ServiceSection(
-    'Fee plans',
+    'Billing and tables',
+    subtitle: 'Orders, guests, receipts and daily collections',
+    [
+      ServiceItem(title: 'Billing', icon: Icons.receipt_long_outlined, route: '/billing'),
+      ServiceItem(title: 'Tables', icon: Icons.table_restaurant_outlined, route: '/tables'),
+    ],
+  ),
+  ServiceSection(
+    tr('fee_title_plans'),
     subtitle: 'Schools, colleges and other fees: students, fees, payments and refunds',
     [
-      ServiceItem(title: 'Fee plans', icon: Icons.school_outlined, route: '/fees'),
+      ServiceItem(title: tr('fee_title_plans'), icon: Icons.school_outlined, route: '/fees'),
     ],
   ),
   ServiceSection(tr('ledger_svc_sec_qr'), subtitle: tr('ledger_svc_qr_sub'), [

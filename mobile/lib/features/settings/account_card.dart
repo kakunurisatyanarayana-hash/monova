@@ -78,7 +78,9 @@ class _AccountCardState extends State<AccountCard> {
           ? ListTile(
               leading: Icon(Icons.account_circle_outlined, color: c.accentStart),
               title: Text(tr('acct_google_title')),
-              subtitle: Text(tr('acct_google_sub')),
+              subtitle: _error == null
+                  ? Text(tr('acct_google_sub'))
+                  : Text(_error!, style: TextStyle(color: c.expense)),
               trailing: _busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.chevron_right_rounded),

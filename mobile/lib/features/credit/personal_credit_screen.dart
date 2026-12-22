@@ -127,7 +127,7 @@ class _PersonalCreditScreenState extends State<PersonalCreditScreen> {
                         ),
                       ),
                       Text(
-                        money(t.net / 100),
+                        money((t.net - loansOwedCents) / 100),
                         style: TextStyle(
                           color: c.onAccent,
                           fontSize: 30,
@@ -383,7 +383,6 @@ class _PersonalFormState extends State<_PersonalForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -701,7 +700,6 @@ class _RepaymentFormState extends State<_RepaymentForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,

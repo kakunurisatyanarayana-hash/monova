@@ -11,9 +11,9 @@ Future<List<PickedContact>> loadContacts() async {
   final contacts = await FlutterContacts.getContacts(withProperties: true, withPhoto: false);
   final picked = [
     for (final c in contacts)
-      if ((c.displayName ?? '').trim().isNotEmpty)
+      if (c.displayName.trim().isNotEmpty)
         PickedContact(
-          name: c.displayName!.trim(),
+          name: c.displayName.trim(),
           phone: c.phones.isEmpty ? '' : c.phones.first.number,
         ),
   ];

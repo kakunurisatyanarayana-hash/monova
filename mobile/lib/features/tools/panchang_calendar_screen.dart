@@ -8,7 +8,6 @@ import '../../core/notify.dart';
 import '../../core/reminders.dart';
 import '../../core/panchang/calendar.dart';
 import '../../core/panchang/daily.dart';
-import '../../core/panchang/elements.dart';
 import '../../core/panchang/festivals/archive.dart';
 import '../../core/panchang/festivals/engine.dart';
 import '../../core/panchang/festivals/logos.dart';

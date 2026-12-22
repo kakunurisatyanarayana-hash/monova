@@ -65,7 +65,7 @@ class _LocalGroupsScreenState extends State<LocalGroupsScreen> {
       appBar: AppBar(
         title: MonovaPageTitle(tr('nav_groups')),
         actions: [
-          Padding(
+          if (_groups.isNotEmpty) Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
               onPressed: _loaded && _error == null ? _create : null,
@@ -180,7 +180,6 @@ class _GroupFormState extends State<_GroupForm> {
 
   /// Adds people picked from the phone's contacts to the list, separated by commas.
   Future<void> _pickFromContacts() async {
-    final messenger = ScaffoldMessenger.of(context);
     final List<PickedContact> contacts;
     try {
       contacts = await loadContacts();
@@ -250,7 +249,6 @@ class _GroupFormState extends State<_GroupForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -490,7 +488,6 @@ class _LocalGroupDetailScreenState extends State<LocalGroupDetailScreen> {
     if (choice == 'settle') {
       await _settleAll();
     }
-    final ok = true;
     final all = await GroupStore.load();
     await GroupStore.save(all.where((g) => g.id != group.id).toList());
     if (mounted) context.pop();

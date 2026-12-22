@@ -9,7 +9,6 @@ import '../../shared/calendar_nav.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/bill_scanner.dart';
 import '../../core/contacts_picker.dart';
 import '../tools/contact_picker_sheet.dart';
 import '../../core/credit_ledger.dart';
@@ -354,111 +353,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 }
 
-class _CustomerTile extends StatelessWidget {
-  const _CustomerTile({
-    required this.account,
-    required this.today,
-    required this.onTap,
-    required this.onDelete,
-  });
-
-  final CreditAccount account;
-  final DateTime today;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final s = computeStatement(account, today);
-    final total = accountTotalCents(account, today);
-    return MonovaCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              gradient: c.aurora,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Center(
-              child: Text(
-                account.name.isEmpty ? '?' : account.name[0].toUpperCase(),
-                style: TextStyle(
-                  color: c.onAccent,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  account.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  account.annualRatePercent == 0
-                      ? '${account.iOwe ? tr('ledger_led_supplier') : tr('ledger_led_customer')} · ${tr('ledger_pc_no_interest')}'
-                      : trf('ledger_led_tile_line', {
-                          'kind': account.iOwe
-                              ? tr('ledger_led_supplier')
-                              : tr('ledger_led_customer'),
-                          'billed': money(s.totalBilledCents / 100),
-                          'paid': money(s.totalPaidCents / 100),
-                          'interest': money(s.interestCents / 100),
-                        }),
-                  style: TextStyle(color: c.muted, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                money(total / 100),
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: total > 0 ? c.expense : c.income,
-                ),
-              ),
-              Text(
-                total > 0
-                    ? (account.iOwe
-                          ? tr('ledger_led_to_pay')
-                          : tr('ledger_led_to_receive'))
-                    : (total < 0
-                          ? (account.iOwe
-                                ? tr('ledger_led_extra_paid')
-                                : tr('ledger_led_advance'))
-                          : tr('ledger_led_settled_word')),
-                style: TextStyle(color: c.muted, fontSize: 11),
-              ),
-            ],
-          ),
-          IconButton(
-            tooltip: tr('ledger_led_del_customer'),
-            icon: Icon(Icons.delete_outline_rounded, color: c.muted),
-            onPressed: () => onDelete(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AccountForm extends StatefulWidget {
   const _AccountForm({this.initial, this.name = '', this.supplier = false});
   final String name;
@@ -476,7 +370,6 @@ class _AccountFormState extends State<_AccountForm> {
 
   /// Fills the name and phone from one of the phone's contacts.
   Future<void> _pickContact() async {
-    final messenger = ScaffoldMessenger.of(context);
     final List<PickedContact> contacts;
     try {
       contacts = await loadContacts();
@@ -1563,81 +1456,6 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     );
   }
 
-  /// Opens a bill or payment so its notes can be read, changed, or the entry deleted.
-  Future<void> _editNotes(
-    CreditAccount account, {
-    CreditBill? bill,
-    CreditPayment? payment,
-  }) async {
-    final initial = bill?.notes ?? payment?.note ?? '';
-    final result = await FormSheet.show<({String notes, bool delete})>(
-      context,
-      title: bill != null
-          ? tr('ledger_led_bill_notes')
-          : tr('ledger_led_payment_note_title'),
-      child: _NotesForm(initial: initial, isBill: bill != null),
-    );
-    if (result == null) return;
-    if (result.delete) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(tr('ledger_ent_del_title')),
-          content: Text(tr('ledger_led_del_stmt')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(tr('common_cancel')),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: context.monova.expense,
-              ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(tr('common_delete')),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-      if (bill != null) {
-        await _save(
-          account.copyWith(
-            bills: account.bills.where((b) => b.id != bill.id).toList(),
-          ),
-        );
-      } else if (payment != null) {
-        await _save(
-          account.copyWith(
-            payments: account.payments
-                .where((p) => p.id != payment.id)
-                .toList(),
-          ),
-        );
-      }
-      return;
-    }
-    if (bill != null) {
-      await _save(
-        account.copyWith(
-          bills: [
-            for (final b in account.bills)
-              b.id == bill.id ? b.copyWith(notes: result.notes) : b,
-          ],
-        ),
-      );
-    } else if (payment != null) {
-      await _save(
-        account.copyWith(
-          payments: [
-            for (final p in account.payments)
-              p.id == payment.id ? p.copyWith(note: result.notes) : p,
-          ],
-        ),
-      );
-    }
-  }
-
   /// Asks for a reason, then deletes nothing itself: returns true when the owner confirms.
   /// The deletion is written to the activity log with the reason, who did it, and when.
   Future<bool> _confirmDelete(
@@ -1958,7 +1776,6 @@ class _PaymentFormState extends State<_PaymentForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2022,67 +1839,6 @@ class _PaymentFormState extends State<_PaymentForm> {
         FilledButton(
           onPressed: _save,
           child: Text(tr('ledger_led_record_payment')),
-        ),
-      ],
-    );
-  }
-}
-
-/// Notes for a bill or payment: read, change, or delete.
-class _NotesForm extends StatefulWidget {
-  const _NotesForm({required this.initial, required this.isBill});
-
-  final String initial;
-  final bool isBill;
-
-  @override
-  State<_NotesForm> createState() => _NotesFormState();
-}
-
-class _NotesFormState extends State<_NotesForm> {
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _controller,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 8,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: widget.isBill
-                ? tr('ledger_led_notes_for_bill')
-                : tr('ledger_led_note_for_payment'),
-            alignLabelWithHint: true,
-            hintText: tr('ledger_led_remember_hint'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(context)
-                  .pop((notes: _controller.text.trim(), delete: false)),
-          child: Text(tr('ledger_led_save_notes')),
-        ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () => Navigator.of(context).pop((notes: '', delete: true)),
-          icon: Icon(Icons.delete_outline_rounded, color: c.expense),
-          label: Text(
-            tr('ledger_led_del_entry_btn'),
-            style: TextStyle(color: c.expense),
-          ),
         ),
       ],
     );

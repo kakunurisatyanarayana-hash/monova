@@ -1,4 +1,5 @@
-﻿import '../features/tools/calculator_screen.dart' show calcHistoryKey;
+import 'fees/fee_store.dart';
+import '../features/tools/calculator_screen.dart' show calcHistoryKey;
 import '../features/tools/saved_loan_scenarios.dart' show loanScenariosKey;
 import 'bill_store.dart';
 import 'card_store.dart';
@@ -6,7 +7,6 @@ import 'credit_ledger.dart';
 import 'groups_store.dart';
 import 'local_store.dart';
 import 'entry_store.dart';
-import 'property_money.dart';
 import 'property_store.dart';
 import 'notify.dart';
 import 'reminders.dart';
@@ -21,6 +21,9 @@ Future<void> eraseLocalData() async {
   await GroupStore.save([]);
   await CreditLedgerStore.save([]);
   final store = await LocalStore.open();
+  await FeeStore.savePlans([]);
+  await store.writeList('monova.dining.v1', []);
+  await store.writeList('monova.dining.tables', []);
   await store.writeList(loanScenariosKey, []);
   await store.writeList(calcHistoryKey, []);
   await store.writeList(propertiesKey, []);

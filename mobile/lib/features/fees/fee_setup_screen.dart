@@ -534,7 +534,7 @@ class FeeSetupFlows {
         FeeField(
           'student',
           tr('fee_student'),
-          choices: {for (final s in plan.students) s.id: s.name},
+          choices: {for (final s in plan.students) s.id: s.displayName},
           initial: studentId ?? plan.students.first.id,
         ),
         FeeField('payer', tr('fee_paid_by'), initial: tr('fee_parent')),
@@ -803,6 +803,31 @@ class _AssignBodyState extends State<_AssignBody> {
         ),
         const SizedBox(height: 12),
         Text(tr('fee_students'), style: TextStyle(fontWeight: FontWeight.w700)),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final group in {
+              for (final s in plan.students)
+                if (s.group.isNotEmpty) s.group,
+            })
+              FilterChip(
+                label: Text(group),
+                selected: plan.students
+                    .where((s) => s.group == group)
+                    .every((s) => _picked.contains(s.id)),
+                onSelected: (selected) => setState(() {
+                  final ids = plan.students
+                      .where((s) => s.group == group)
+                      .map((s) => s.id);
+                  if (selected) {
+                    _picked.addAll(ids);
+                  } else {
+                    _picked.removeAll(ids);
+                  }
+                }),
+              ),
+          ],
+        ),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 280),
           child: ListView(
@@ -813,7 +838,7 @@ class _AssignBodyState extends State<_AssignBody> {
                   dense: true,
                   value: _picked.contains(s.id),
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(s.name),
+                  title: Text(s.displayName),
                   onChanged: (v) => setState(() {
                     if (v == true) {
                       _picked.add(s.id);

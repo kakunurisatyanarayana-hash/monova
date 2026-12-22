@@ -23,7 +23,6 @@ import '../../core/voice/voice_input.dart';
 import '../../core/voice/voice_speak.dart';
 import '../../core/voice/voice_confirmation.dart';
 import '../../core/voice/voice_script.dart';
-import '../../core/local_store.dart';
 import '../../core/cloud.dart';
 import '../../services/voice_action_service.dart' as gemini;
 import '../../services/app_action_registry.dart';

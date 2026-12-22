@@ -18,7 +18,7 @@ void main() {
       CropPeriod(id: 'p1', customerId: 'c1', fieldId: 'f1', crop: 'Paddy', startDate: DateTime(2026, 10, 1), lots: [lot]),
     ]);
     // The screen reads from the same storage the test saved to.
-    AgriStore.testStorage = store.storage as AgriStorage?;
+    AgriStore.testStorage = store.storage;
 
     await tester.pumpWidget(MaterialApp(
       theme: MonovaTheme.build(Brightness.light),

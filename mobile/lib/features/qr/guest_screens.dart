@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/format.dart';
 import '../../core/qr_parts.dart';
 import '../../core/qr_payloads.dart';
 import '../../core/qr_store.dart';
@@ -248,7 +247,6 @@ class _GuestFormState extends State<_GuestForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

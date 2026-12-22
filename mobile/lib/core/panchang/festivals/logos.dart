@@ -11,11 +11,9 @@ final _linga = _svg('<path d="M26 8h12v30c4 4 4 8 4 10H22c0-2 4-6 4-10z"/><ellip
 final _bull = _svg(
     '<path d="M16 20h32c2 0 4 2 4 4v12c0 10-7 18-20 18S12 46 12 36V24c0-2 2-4 4-4z M16 20c-6-2-10-8-8-12M48 20c6-2 10-8 8-12 M26 46h12"/><circle cx="26" cy="32" r="3" fill="currentColor"/><circle cx="38" cy="32" r="3" fill="currentColor"/>');
 final _conch = _svg('<path d="M12 46c0-16 10-30 24-30 10 0 16 8 14 16-2 6-8 8-12 4-3-3 0-8 4-7"/>');
-final _discus = _svg('<circle cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="6"/><path d="M32 12v8M32 44v8M12 32h8M44 32h8"/>');
 final _kalash = _svg('<path d="M20 32h24c0 12-5 20-12 20s-12-8-12-20z"/><path d="M18 32h28"/><path d="M26 32c0-8 0-12 6-16 6 4 6 8 6 16"/><path d="M26 16c-4-4-10-6-14-4 4 4 8 6 14 4M38 16c4-4 10-6 14-4-4 4-8 6-14 4"/>');
 final _diya = _svg('<path d="M14 36h36c0 10-8 16-18 16s-18-6-18-16z"/><path d="M32 36V26"/><path d="M32 12c3 4 4 7 4 10a4 4 0 01-8 0c0-3 1-6 4-10z"/>');
 final _flute = _svg('<path d="M8 44L56 24"/><circle cx="26" cy="36" r="3" fill="currentColor"/><circle cx="34" cy="32" r="3" fill="currentColor"/><circle cx="42" cy="28" r="3" fill="currentColor"/>');
-final _feather = _svg('<path d="M32 58C18 44 16 26 32 6c16 20 14 38 0 52z"/><circle cx="32" cy="26" r="6"/>');
 final _bow = _svg('<path d="M16 8c14 16 14 32 0 48"/><path d="M16 8v48"/><path d="M12 32h42M46 26l8 6-8 6"/>');
 final _sword = _svg('<path d="M32 6v40M24 40h16M32 46v8M28 54h8"/>');
 final _lion = _svg(

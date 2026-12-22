@@ -370,7 +370,7 @@ Map<String, int> openComplaintsByRoom(List<Complaint> complaints) {
 }
 
 /// Vacancies on the hub: filter chips and the matching rooms. Tapping a room opens it on the property page.
-class _VacancyPanel extends StatefulWidget {
+class _VacancyPanel extends StatelessWidget {
   const _VacancyPanel({
     required this.propertyId,
     required this.rooms,
@@ -382,38 +382,10 @@ class _VacancyPanel extends StatefulWidget {
   final Map<String, int> openByRoom;
 
   @override
-  State<_VacancyPanel> createState() => _VacancyPanelState();
-}
-
-class _VacancyPanelState extends State<_VacancyPanel> {
-  static const _filters = [
-    'All rooms',
-    'Vacant rooms',
-    'Rooms with vacant beds',
-    'Occupied rooms',
-    'Fully occupied',
-    'Reserved',
-    'Under maintenance',
-  ];
-  String _filter = 'All rooms';
-  int? _floor;
-
-  static bool _matches(RoomSnapshot s, String f) => switch (f) {
-    'Vacant rooms' =>
-      !s.hasOccupants && !s.room.maintenance && !s.room.unavailable,
-    'Rooms with vacant beds' => s.availableBeds > 0,
-    'Occupied rooms' => s.hasOccupants,
-    'Fully occupied' => s.status == RoomStatus.fullyOccupied,
-    'Reserved' => s.status == RoomStatus.reserved,
-    'Under maintenance' => s.room.maintenance,
-    _ => true,
-  };
-
-  @override
   Widget build(BuildContext context) {
     final c = context.monova;
     // Room numbers only, grouped by floor. Tapping a number opens the room on the property page.
-    final rooms = [...widget.rooms]
+    final rooms = [...this.rooms]
       ..sort((a, b) => a.room.floor != b.room.floor
           ? a.room.floor.compareTo(b.room.floor)
           : a.room.number.compareTo(b.room.number));
@@ -428,14 +400,14 @@ class _VacancyPanelState extends State<_VacancyPanel> {
             for (final s in rooms)
               InkWell(
                 borderRadius: BorderRadius.circular(10),
-                onTap: () => context.push('/property/${widget.propertyId}'),
+                onTap: () => context.push('/property/$propertyId'),
                 child: Container(
                   width: 64,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color:
-                        (((widget.openByRoom[s.room.number] ?? 0) > 0)
+                        (((openByRoom[s.room.number] ?? 0) > 0)
                                 ? c.expense
                                 : (s.availableBeds > 0 ? c.income : c.muted))
                             .withValues(alpha: 0.14),
@@ -444,7 +416,7 @@ class _VacancyPanelState extends State<_VacancyPanel> {
                   child: Text(
                     s.room.number,
                     style: TextStyle(
-                      color: (widget.openByRoom[s.room.number] ?? 0) > 0
+                      color: (openByRoom[s.room.number] ?? 0) > 0
                           ? c.expense
                           : (s.availableBeds > 0 ? c.income : c.muted),
                       fontWeight: FontWeight.w800,
@@ -461,32 +433,6 @@ class _VacancyPanelState extends State<_VacancyPanel> {
           style: TextStyle(color: c.muted, fontSize: 11),
         ),
       ],
-    );
-  }
-}
-
-class _CountRow extends StatelessWidget {
-  const _CountRow({required this.label, required this.value, required this.c});
-
-  final String label;
-  final int value;
-  final MonovaColors c;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: TextStyle(color: c.ink)),
-          ),
-          Text(
-            '$value',
-            style: TextStyle(color: c.ink, fontWeight: FontWeight.w800),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -633,7 +579,6 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       if (_floor != null && x.floor != _floor) return false;
       return true;
     }).toList();
-    final counts = ComplaintCounts.of(mine);
     final floors = {for (final x in mine) x.floor}.toList()..sort();
 
     return Scaffold(
@@ -914,7 +859,6 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     final rooms = [...widget.rooms]
       ..sort(
         (a, b) => a.floor != b.floor

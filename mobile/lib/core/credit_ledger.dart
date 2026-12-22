@@ -3,7 +3,6 @@ import 'sync/sync_config.dart';
 import '../data/db/open_db.dart';
 import 'entry_store.dart';
 import 'data_revision.dart';
-import 'local_store.dart';
 import 'i18n.dart' show tr;
 
 const ledgerKey = 'monova.ledger';
@@ -825,7 +824,7 @@ List<SettlementStep> billDateSettlement(CreditAccount account, DateTime asOf) {
 
   void accrueTo(DateTime d, String label) {
     if (last == null) return;
-    final days = d.difference(last!).inDays;
+    final days = d.difference(last).inDays;
     final base = principal + interest;
     if (days <= 0 || base <= 0) return;
     final accrued = base * rate * days;
@@ -844,7 +843,7 @@ List<SettlementStep> billDateSettlement(CreditAccount account, DateTime asOf) {
   for (final e in events) {
     accrueTo(
       e.date,
-      'Interest from ${last == null ? '' : _shortDate(last!)} to ${_shortDate(e.date)}',
+      'Interest from ${last == null ? '' : _shortDate(last)} to ${_shortDate(e.date)}',
     );
     last = e.date;
     final item = e.item;

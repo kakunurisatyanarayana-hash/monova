@@ -518,11 +518,6 @@ class ComplaintStatusPage extends StatefulWidget {
 class _ComplaintStatusPageState extends State<ComplaintStatusPage> {
   Map<String, dynamic>? _data;
   String? _error;
-  void _clearError() {
-    if (_error != null) {
-      setState(() => _error = null);
-    }
-  }
   bool _loading = true;
 
   @override

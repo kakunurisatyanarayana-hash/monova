@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monova_app/core/fatigue_assessment.dart';
 import 'package:monova_app/core/health_report.dart';
 import 'package:monova_app/core/health_summary.dart';
 

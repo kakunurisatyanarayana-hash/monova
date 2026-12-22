@@ -9,7 +9,6 @@ import 'package:printing/printing.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/format.dart';
-import '../../core/qr_parts.dart';
 import '../../core/qr_payloads.dart';
 import '../../core/qr_store.dart';
 import '../../core/theme.dart';
@@ -463,7 +462,6 @@ class _InvitationFormState extends State<InvitationForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

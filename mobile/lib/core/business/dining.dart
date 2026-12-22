@@ -1,0 +1,162 @@
+import '../local_store.dart';
+import '../credit_ledger.dart';
+
+const diningKey = 'monova.dining.v1';
+
+enum Tender { cash, upi, card, credit }
+
+class OrderLine {
+  const OrderLine(this.name, this.price, this.qty);
+  final String name;
+  final int price, qty;
+  int get amount => price * qty;
+  Map<String, dynamic> json() => {'name': name, 'price': price, 'qty': qty};
+  factory OrderLine.read(Map j) => OrderLine(j['name'], j['price'], j['qty']);
+}
+
+class Ticket {
+  const Ticket({
+    required this.id,
+    required this.table,
+    required this.guests,
+    required this.lines,
+    this.customer = '',
+    this.customerId = '',
+    this.tender,
+    this.closed,
+    this.pending = false,
+  });
+  final String id, table, customer, customerId;
+  final int guests;
+  final List<OrderLine> lines;
+  final Tender? tender;
+  final DateTime? closed;
+  final bool pending;
+  int get total => lines.fold(0, (v, l) => v + l.amount);
+  bool get open => closed == null;
+  Ticket checkout(Tender method, DateTime now) {
+    if (!open ||
+        lines.isEmpty ||
+        total <= 0 ||
+        lines.any((l) => l.price <= 0 || l.qty <= 0 || l.name.trim().isEmpty))
+      throw StateError('Check the items before billing.');
+    if (method == Tender.credit && customerId.isEmpty)
+      throw StateError('Select a customer for credit.');
+    return Ticket(
+      id: id,
+      table: table,
+      guests: guests,
+      lines: lines,
+      customer: customer,
+      customerId: customerId,
+      tender: method,
+      closed: now,
+      pending: method == Tender.credit,
+    );
+  }
+
+  Map<String, dynamic> json() => {
+    'id': id,
+    'table': table,
+    'guests': guests,
+    'customer': customer,
+    'customerId': customerId,
+    'lines': lines.map((l) => l.json()).toList(),
+    'tender': tender?.name,
+    'closed': closed?.toIso8601String(),
+    'pending': pending,
+  };
+  factory Ticket.read(Map j) => Ticket(
+    id: j['id'],
+    table: j['table'],
+    guests: j['guests'],
+    customer: j['customer'],
+    customerId: j['customerId'],
+    lines: [for (final l in j['lines']) OrderLine.read(l)],
+    tender: j['tender'] == null ? null : Tender.values.byName(j['tender']),
+    closed: DateTime.tryParse(j['closed'] ?? ''),
+    pending: j['pending'] == true,
+  );
+}
+
+class DiningDay {
+  DiningDay(Iterable<Ticket> all, DateTime date)
+    : bills = all.where((t) {
+        final d = t.closed?.toLocal();
+        return !t.pending &&
+            d != null &&
+            d.year == date.year &&
+            d.month == date.month &&
+            d.day == date.day;
+      }).toList();
+  final List<Ticket> bills;
+  int amount(Tender method) =>
+      bills.where((t) => t.tender == method).fold(0, (sum, t) => sum + t.total);
+  int get collected =>
+      amount(Tender.cash) + amount(Tender.upi) + amount(Tender.card);
+  int get billed => collected + amount(Tender.credit);
+}
+
+class DiningStore {
+  static Future<List<Ticket>> load() async => [
+    for (final j in (await LocalStore.open()).readList(diningKey, strict: true))
+      Ticket.read(j),
+  ];
+
+  static Future<void> save(Ticket next) async {
+    final all = await load();
+    if (all.any((t) => t.id == next.id && !t.open))
+      throw StateError('Bill already issued. Refresh to view it.');
+    if (next.table.isNotEmpty &&
+        all.any(
+          (t) =>
+              t.id != next.id && t.table == next.table && (t.open || t.pending),
+        ))
+      throw StateError('This table already has an order.');
+    if (next.lines.isEmpty ||
+        next.guests < 1 ||
+        next.lines.any(
+          (l) => l.name.trim().isEmpty || l.price < 1 || l.qty < 1,
+        ) ||
+        next.total > 9007199254740991)
+      throw StateError('Check quantity and price.');
+    await _write([next, ...all.where((t) => t.id != next.id)]);
+    if (next.pending) await postCredit(next);
+  }
+
+  static Future<void> _write(List<Ticket> all) async =>
+      (await LocalStore.open()).writeList(diningKey, [
+        for (final t in all) t.json(),
+      ]);
+  static Future<void> cancel(String id) async {
+    final all = await load();
+    await _write(all.where((t) => t.id != id || !t.open).toList());
+  }
+
+  // Persist the pending ticket first. If interrupted, retry with the same ledger ID.
+  static Future<void> postCredit(Ticket ticket) async {
+    final all = await load();
+    final index = all.indexWhere((t) => t.id == ticket.id && t.pending);
+    if (index < 0) return;
+    final t = all[index];
+    final accounts = await CreditLedgerStore.load();
+    final i = accounts.indexWhere((a) => a.id == t.customerId && !a.iOwe);
+    if (i < 0)
+      throw StateError('Customer unavailable. Check the customer book.');
+    final account = accounts[i];
+    if (!account.bills.any((b) => b.id == t.id)) {
+      final bill = CreditBill(
+        id: t.id,
+        date: t.closed!,
+        billerName: account.name,
+        description: t.lines.map((l) => '${l.qty} x ${l.name}').join(', '),
+        amountCents: t.total,
+        finalCents: t.total,
+      );
+      accounts[i] = account.copyWith(bills: [...account.bills, bill]);
+      await CreditLedgerStore.save(accounts);
+    }
+    all[index] = Ticket.read(t.json()..['pending'] = false);
+    await _write(all);
+  }
+}

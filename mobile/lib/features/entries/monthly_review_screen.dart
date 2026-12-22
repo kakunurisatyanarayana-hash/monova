@@ -53,11 +53,6 @@ class _MonthlyReviewScreenState extends State<MonthlyReviewScreen> {
 
   bool _inPeriod(DateTime d) => d.year == _anchor.year && d.month >= _startMonth && d.month <= _endMonth;
 
-  void _move(int dir) {
-    final step = _period == 'quarter' ? 3 : (_period == 'year' ? 12 : 1);
-    setState(() => _anchor = DateTime(_anchor.year, _anchor.month + dir * step));
-  }
-
   String get _periodWord => _period == 'quarter' ? tr('ledger_review_word_quarter') : (_period == 'year' ? tr('ledger_review_word_year') : tr('ledger_review_word_month'));
 
   String get _periodLabel {

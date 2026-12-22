@@ -915,7 +915,6 @@ class _PaymentFormState extends State<_PaymentForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

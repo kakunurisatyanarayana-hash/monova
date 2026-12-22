@@ -176,7 +176,6 @@ class _BirthdayDialogState extends State<_BirthdayDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     final d = _date;
     return AlertDialog(
       title: Text(tr('bd_add')),

@@ -16,7 +16,6 @@ import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/profile_store.dart';
 import '../../core/ui/profile_avatar.dart';
-import '../../core/test_backend.dart';
 import '../../core/theme.dart';
 import '../../core/ui/monova_components.dart';
 import 'dashboard_view.dart';
@@ -26,10 +25,8 @@ import 'separate_section_card.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
-import '../tools/bill_balance_card.dart';
 import 'business_tools_card.dart';
 import 'recent_activity_card.dart';
-import 'money_overview_card.dart';
 import '../tools/tools_screens.dart';
 
 /// Home: the daily answer to "where do I stand?" The Halo shows liquid cash at the centre, card use on the inner ring,
@@ -41,7 +38,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(workspaceProvider).asData?.value;
     if (role == null) return const Center(child: CircularProgressIndicator());
-    final actions = role.destinations;
     return Column(children: [
       ListTile(
         leading: Icon(role.icon),
@@ -837,150 +833,7 @@ class _HomeHero extends StatelessWidget {
   }
 }
 
-/// Four one-tap shortcuts, styled like the action row in banking apps.
-class _QuickActions extends StatelessWidget {
-  const _QuickActions();
 
-  @override
-  Widget build(BuildContext context) {
-    // The shortcuts sit together at the left with small gaps, so they take only the room they need.
-    return Wrap(
-      spacing: 22,
-      runSpacing: 8,
-      children: [
-        _ActionCircle(
-          icon: Icons.menu_book_rounded,
-          label: tr('nav_credit_book'),
-          onTap: () => context.push('/ledger'),
-        ),
-        _ActionCircle(
-          icon: Icons.account_balance_wallet_rounded,
-          label: tr('shell_credit_manager'),
-          onTap: () => context.push('/credit-manager'),
-        ),
-        _ActionCircle(
-          icon: Icons.lock_rounded,
-          label: tr('shell_vault'),
-          onTap: () => context.push('/vault-hub'),
-        ),
-      ],
-    );
-  }
-}
-
-class _ActionCircle extends StatelessWidget {
-  const _ActionCircle({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    // The ripple belongs to the circle only, so it centres on the icon and does not spread over the label.
-    return Column(
-      children: [
-        // Material owns the circle and its ripple, so the background is always painted where the layout puts it.
-        Material(
-          color: c.accentStart.withValues(alpha: 0.14),
-          shape: CircleBorder(
-            side: BorderSide(color: c.accentStart.withValues(alpha: 0.35)),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 62,
-              height: 62,
-              child: Center(child: Icon(icon, color: c.accentStart, size: 26)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: TextStyle(
-            color: c.ink,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Every free tool on one page, so people do not have to search for them in All services.
-class _FreeToolsGrid extends StatelessWidget {
-  const _FreeToolsGrid();
-
-  static List<({IconData icon, String label, String route})> get _tools => [
-    (icon: Icons.calculate_rounded, label: tr('home_tool_emi'), route: '/tools/emi'),
-    (icon: Icons.percent_rounded, label: tr('home_tool_interest'), route: '/tools/interest'),
-    (icon: Icons.receipt_long_rounded, label: tr('home_tool_gst'), route: '/tools/gst'),
-    (
-      icon: Icons.request_quote_rounded,
-      label: tr('home_tool_tax'),
-      route: '/tools/tax',
-    ),
-    (
-      icon: Icons.calculate_outlined,
-      label: tr('home_tool_scientific'),
-      route: '/tools/calculator',
-    ),
-    (icon: Icons.cake_rounded, label: tr('home_tool_age'), route: '/tools/age'),
-    (icon: Icons.house_rounded, label: tr('home_tool_rent'), route: '/tools/rent'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return EqualTileGrid(
-      minTileWidth: 120,
-      tileHeight: 96,
-      children: [
-        for (final t in _tools)
-          _ToolCard(
-            icon: t.icon,
-            label: t.label,
-            onTap: () => context.push(t.route),
-          ),
-      ],
-    );
-  }
-}
-
-class _ToolCard extends StatelessWidget {
-  const _ToolCard({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    return MonovaCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-      child: Column(
-        children: [
-          Icon(icon, color: c.accentStart, size: 28),
-          const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}
 
 class _HomeSkeleton extends StatelessWidget {
   const _HomeSkeleton();

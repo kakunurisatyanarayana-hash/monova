@@ -221,7 +221,7 @@ class _PurchaseTile extends StatelessWidget {
                   children: [
                     if (until != null)
                       _Chip(
-                        text: left! >= 0 ? trf('ledger_purchases_days_left', {'days': left!}) : trf('ledger_purchases_ended', {'date': _dmy(until)}),
+                        text: left! >= 0 ? trf('ledger_purchases_days_left', {'days': left}) : trf('ledger_purchases_ended', {'date': _dmy(until)}),
                         color: left >= 0 ? c.income : c.muted,
                       ),
                     if (returnOpen) _Chip(text: trf('ledger_purchases_return_by', {'date': _dmy(returnBy)}), color: c.warning),
@@ -325,7 +325,6 @@ class _PurchaseFormState extends State<_PurchaseForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

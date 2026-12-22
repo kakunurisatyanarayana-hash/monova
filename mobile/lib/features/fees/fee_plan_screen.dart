@@ -21,6 +21,11 @@ class FeePlanScreen extends StatefulWidget {
 
 class _FeePlanScreenState extends State<FeePlanScreen> {
   FeePlan? _plan;
+  String? group;
+  String query = '';
+  bool overdueOnly = false;
+  DateTime date = DateTime.now();
+
   bool _loaded = false;
   Object? _error;
 
@@ -56,7 +61,11 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
 
   /// Replaces the shown plan with the one a flow saved.
   void _applied(FeePlan? updated) {
-    if (updated != null && mounted) setState(() => _plan = updated);
+    if (updated != null && mounted)
+      setState(() {
+        _plan = updated;
+        if (!updated.students.any((s) => s.group == group)) group = null;
+      });
   }
 
   @override
@@ -64,6 +73,38 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
     final c = context.monova;
     final plan = _plan;
     final today = DateTime.now();
+    final students =
+        plan?.students
+            .where((s) => group == null || s.group == group)
+            .toList() ??
+        <FeeStudent>[];
+    final ids = students.map((s) => s.id).toSet();
+    final summaries = {
+      for (final s in students) s.id: plan!.summaryFor(s.id, today),
+    };
+    final payments =
+        plan?.payments.where((p) => ids.contains(p.studentId)).toList() ??
+        <FeePayment>[];
+    final paymentIds = payments.map((p) => p.id).toSet();
+    final received = payments
+        .where((p) => DateUtils.isSameDay(date, p.date))
+        .fold<int>(0, (v, p) => v + p.paise);
+    final refunds =
+        plan?.refunds
+            .where(
+              (r) =>
+                  paymentIds.contains(r.paymentId) &&
+                  DateUtils.isSameDay(date, r.at.toLocal()),
+            )
+            .fold<int>(0, (v, r) => v + r.paise) ??
+        0;
+    final visible = students
+        .where(
+          (s) =>
+              (!overdueOnly || summaries[s.id]!.overduePaise > 0) &&
+              s.displayName.toLowerCase().contains(query),
+        )
+        .toList();
     return Scaffold(
       appBar: AppBar(
         title: MonovaPageTitle(plan?.name ?? tr('fee_title_plan')),
@@ -73,7 +114,10 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
             icon: const Icon(Icons.tune_rounded),
             onPressed: plan == null
                 ? null
-                : () => context.push('/fees/${plan.id}/setup'),
+                : () async {
+                    await context.push('/fees/${plan.id}/setup');
+                    if (mounted) await _reload();
+                  },
           ),
         ],
       ),
@@ -107,40 +151,109 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
-                MonovaCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(
-                    trf('fee_outstanding_all', {
-                      'amount': money(
-                        plan.students.fold<int>(
-                              0,
-                              (s, st) =>
-                                  s +
-                                  plan
-                                      .summaryFor(st.id, today)
-                                      .outstandingPaise,
-                            ) /
-                            100,
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('All groups'),
+                      selected: group == null,
+                      onSelected: (_) => setState(() => group = null),
+                    ),
+                    for (final g in plan.students.map((s) => s.group).toSet())
+                      ChoiceChip(
+                        label: Text(g.isEmpty ? 'Unassigned' : g),
+                        selected: group == g,
+                        onSelected: (v) => setState(() => group = v ? g : null),
                       ),
-                    }),
-                    style: TextStyle(color: c.muted),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 10),
-                for (final s in plan.students)
+                MonovaCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '${students.length} students',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        trf('fee_outstanding_all', {
+                          'amount': money(
+                            summaries.values.fold<int>(
+                                  0,
+                                  (v, s) => v + s.outstandingPaise,
+                                ) /
+                                100,
+                          ),
+                        }),
+                      ),
+                      Text(
+                        'Overdue  ${money(summaries.values.fold<int>(0, (v, s) => v + s.overduePaise) / 100)}',
+                        style: TextStyle(color: c.expense),
+                      ),
+                      const Divider(),
+                      TextButton.icon(
+                        icon: const Icon(Icons.calendar_today_outlined),
+                        label: Text(dayLabel(date)),
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: date,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                          );
+                          if (picked != null && mounted)
+                            setState(() => date = picked);
+                        },
+                      ),
+                      Text('Payments  ${money(received / 100)}'),
+                      Text('Refunds  ${money(refunds / 100)}'),
+                      Text(
+                        'Net fees collected  ${money((received - refunds) / 100)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const Text('Refundable deposits are separate.'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Name or roll number',
+                  ),
+                  onChanged: (s) =>
+                      setState(() => query = s.trim().toLowerCase()),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilterChip(
+                    label: Text(tr('fee_overdue')),
+                    selected: overdueOnly,
+                    onSelected: (v) => setState(() => overdueOnly = v),
+                  ),
+                ),
+                if (visible.isEmpty)
+                  const Text('No students match these filters.'),
+                for (final s in visible)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _StudentTile(
-                      plan: plan,
+                      summary: summaries[s.id]!,
+                      onEdit: () async => _applied(
+                        await FeeFlows.addStudent(context, plan.id, initial: s),
+                      ),
                       student: s,
-                      today: today,
+
                       onAddFee: () async =>
                           _applied(await FeeFlows.addFee(context, plan.id, s)),
                       onPay: () async => _applied(
                         await FeeFlows.recordPayment(context, plan.id, s),
                       ),
-                      onOpen: () =>
-                          context.push('/fees/${plan.id}/student/${s.id}'),
+                      onOpen: () async {
+                        await context.push('/fees/${plan.id}/student/${s.id}');
+                        if (mounted) await _reload();
+                      },
                     ),
                   ),
               ],
@@ -151,17 +264,19 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
 
 class _StudentTile extends StatelessWidget {
   const _StudentTile({
-    required this.plan,
+    required this.summary,
+    required this.onEdit,
     required this.student,
-    required this.today,
+
     required this.onAddFee,
     required this.onPay,
     required this.onOpen,
   });
 
-  final FeePlan plan;
+  final FeeStudentSummary summary;
+  final VoidCallback onEdit;
   final FeeStudent student;
-  final DateTime today;
+
   final VoidCallback onAddFee;
   final VoidCallback onPay;
   final VoidCallback onOpen;
@@ -169,13 +284,13 @@ class _StudentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final s = plan.summaryFor(student.id, today);
+    final s = summary;
     return MonovaCard(
       padding: EdgeInsets.zero,
       child: ListTile(
         onTap: onOpen,
         title: Text(
-          student.name,
+          student.displayName,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
@@ -184,8 +299,13 @@ class _StudentTile extends StatelessWidget {
         ),
         trailing: PopupMenuButton<String>(
           tooltip: tr('fee_actions'),
-          onSelected: (v) => v == 'fee' ? onAddFee() : onPay(),
+          onSelected: (v) => v == 'edit'
+              ? onEdit()
+              : v == 'fee'
+              ? onAddFee()
+              : onPay(),
           itemBuilder: (_) => [
+            const PopupMenuItem(value: 'edit', child: Text('Edit student')),
             PopupMenuItem(value: 'fee', child: Text(tr('fee_add_fee'))),
             PopupMenuItem(value: 'pay', child: Text(tr('fee_record_payment'))),
           ],

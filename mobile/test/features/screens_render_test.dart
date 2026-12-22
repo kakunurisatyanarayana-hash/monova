@@ -71,6 +71,22 @@ void main() {
     }
   });
 
+  testWidgets('maintenance filters the room tiles and can be cleared', (tester) async {
+    await _render(tester, const PropertyDashboardScreen(id: 'p1'));
+    final maintenance = find.textContaining('Maintenance').first;
+    await tester.ensureVisible(maintenance);
+    await tester.pumpAndSettle();
+    await tester.tap(maintenance.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('102'), findsWidgets);
+    expect(find.textContaining('101'), findsNothing);
+    expect(find.textContaining('201'), findsNothing);
+    await tester.tap(maintenance.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('101'), findsWidgets);
+    expect(find.textContaining('201'), findsWidgets);
+  });
+
   testWidgets('a room opens from the dashboard and its detail renders', (tester) async {
     await _render(tester, const PropertyDashboardScreen(id: 'p1'));
     final room = find.textContaining('101').first;

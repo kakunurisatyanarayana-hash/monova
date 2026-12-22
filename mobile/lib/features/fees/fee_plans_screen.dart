@@ -59,7 +59,12 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     final plan = FeePlan(id: FeeStore.newId('plan'), name: name);
     await FeeStore.savePlans([..._plans, plan]);
     await _reload();
-    if (mounted) context.push('/fees/${plan.id}');
+    if (mounted) await _open(plan.id);
+  }
+
+  Future<void> _open(String id) async {
+    await context.push('/fees/$id');
+    if (mounted) await _reload();
   }
 
   @override
@@ -111,7 +116,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                           Icons.chevron_right_rounded,
                           color: c.muted,
                         ),
-                        onTap: () => context.push('/fees/${p.id}'),
+                        onTap: () => _open(p.id),
                       ),
                     ),
                   ),

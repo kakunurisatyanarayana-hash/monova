@@ -6,7 +6,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../panchang/daily.dart';
 import '../panchang/festivals/engine.dart';
-import '../panchang/festivals/rules.dart';
 import '../time_calc.dart';
 
 /// Names people say that are not a zone's city name, mapped to a zone. Telugu and Hindi spellings are included.

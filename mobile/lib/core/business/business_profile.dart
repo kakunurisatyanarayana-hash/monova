@@ -11,7 +11,8 @@ extension AppModuleStatus on AppModule {
   /// True when the module has working screens. Unbuilt modules are never shown, whatever the profile.
   bool get built => switch (this) {
     AppModule.ledger || AppModule.loans || AppModule.property || AppModule.groups || AppModule.farm || AppModule.vault || AppModule.tools || AppModule.fees => true,
-    AppModule.billing || AppModule.stock || AppModule.tables => false,
+    AppModule.billing || AppModule.tables => true,
+    AppModule.stock => false,
   };
 }
 
@@ -26,7 +27,9 @@ extension AppModuleRoute on AppModule {
     AppModule.vault => '/vault',
     AppModule.tools => '/tools',
     AppModule.fees => '/fees',
-    AppModule.billing || AppModule.stock || AppModule.tables => null,
+    AppModule.billing => '/billing',
+    AppModule.tables => '/tables',
+    AppModule.stock => null,
   };
 }
 
@@ -34,7 +37,7 @@ extension AppModuleRoute on AppModule {
 const Map<BusinessKind, List<AppModule>> _modulesByKind = {
   BusinessKind.personal: [AppModule.ledger, AppModule.loans, AppModule.groups, AppModule.farm, AppModule.vault, AppModule.tools],
   BusinessKind.propertyOwner: [AppModule.property, AppModule.ledger, AppModule.loans, AppModule.farm, AppModule.vault, AppModule.tools],
-  BusinessKind.hotel: [AppModule.property, AppModule.ledger, AppModule.billing, AppModule.vault, AppModule.tools],
+  BusinessKind.hotel: [AppModule.property, AppModule.ledger, AppModule.billing, AppModule.tables, AppModule.vault, AppModule.tools],
   BusinessKind.restaurant: [AppModule.billing, AppModule.tables, AppModule.stock, AppModule.ledger, AppModule.tools],
   BusinessKind.shop: [AppModule.billing, AppModule.stock, AppModule.ledger, AppModule.tools],
   BusinessKind.organisation: [AppModule.fees, AppModule.groups, AppModule.ledger, AppModule.vault, AppModule.tools],

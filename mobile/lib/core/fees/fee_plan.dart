@@ -19,19 +19,39 @@ enum FeeStatus { waived, paid, partial, overdue, unpaid }
 enum FeeAdjustmentKind { waiver, discount }
 
 class FeeStudent {
-  const FeeStudent({required this.id, required this.name, this.contact = ''});
+  const FeeStudent({
+    required this.id,
+    required this.name,
+    this.contact = '',
+    this.group = '',
+    this.roll = '',
+  });
 
   final String id;
   final String name;
 
   /// Optional. Stored only when the owner wants reminders sent to them.
   final String contact;
+  final String group, roll;
+  String get displayName => [
+    name,
+    if (group.isNotEmpty) group,
+    if (roll.isNotEmpty) '#$roll',
+  ].join(' · ');
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'contact': contact};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'contact': contact,
+    'group': group,
+    'roll': roll,
+  };
 
   factory FeeStudent.fromJson(Map<String, dynamic> j) => FeeStudent(
     id: j['id'] as String,
     name: j['name'] as String,
+    group: j['group'] as String? ?? '',
+    roll: j['roll'] as String? ?? '',
     contact: (j['contact'] as String?) ?? '',
   );
 }
@@ -484,7 +504,30 @@ class FeePlan {
   FeePlan addStudent(FeeStudent student) {
     if (studentById(student.id) != null)
       throw ArgumentError('Student already in this plan.');
+    _checkRoll(student);
     return _copy(students: [...students, student]);
+  }
+
+  FeePlan editStudent(FeeStudent student) {
+    if (studentById(student.id) == null)
+      throw ArgumentError('Student not found.');
+    _checkRoll(student);
+    return _copy(
+      students: [for (final s in students) s.id == student.id ? student : s],
+    );
+  }
+
+  void _checkRoll(FeeStudent student) {
+    if (student.roll.isNotEmpty &&
+        students.any(
+          (s) =>
+              s.id != student.id &&
+              s.group.trim().toLowerCase() ==
+                  student.group.trim().toLowerCase() &&
+              s.roll.trim().toLowerCase() == student.roll.trim().toLowerCase(),
+        )) {
+      throw ArgumentError('This roll number is already in this group.');
+    }
   }
 
   /// Adds a fee and applies any credit the student already has.

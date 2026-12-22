@@ -4,7 +4,6 @@ import 'package:printing/printing.dart';
 import '../../core/fatigue_assessment.dart';
 import '../../core/health_assessment.dart';
 import '../../core/health_history.dart';
-import '../../core/health_measures.dart';
 import '../../core/health_plan.dart';
 import '../../core/health_report.dart';
 import '../../core/health_summary.dart';
@@ -13,7 +12,6 @@ import '../../core/widgets.dart';
 import '../../data/db/outbox_repository.dart' show newEventId;
 import 'body_figure.dart';
 import 'bmi_gauge.dart';
-import 'health_visuals.dart';
 import '../../core/i18n.dart';
 
 /// The result on one screen: a summary strip, a Now vs Goal panel, and four tabs. Returns true when a check is saved.

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/agri/agri_model.dart';
 import 'package:monova_app/core/agri/agri_store.dart';
 import 'package:monova_app/core/agri/farm_store_json.dart';
-import 'package:monova_app/core/agri/labour.dart';
 import 'package:monova_app/core/agri/labour_entry.dart';
 
 void main() {

@@ -15,7 +15,6 @@ class FakeVoice implements VoiceInput {
   FakeVoice(this.words, {this.isSupported = true});
   final String words;
   final bool isSupported;
-  void Function(String, bool)? _onText;
 
   @override
   bool get supported => isSupported;
@@ -27,7 +26,6 @@ class FakeVoice implements VoiceInput {
     required void Function(String text, bool finalResult) onText,
     required void Function(String message) onError,
   }) async {
-    _onText = onText;
     onText(words, true);
   }
 

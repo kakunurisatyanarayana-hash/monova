@@ -4,13 +4,11 @@ import '../../core/fatigue_assessment.dart';
 import '../../core/health_history.dart';
 import '../../core/health_assessment.dart';
 import '../../core/health_measures.dart';
-import '../../core/health_plan.dart';
 import '../../core/health_summary.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'health_result_view.dart';
-import 'health_visuals.dart';
 import 'body_figure.dart';
 import 'weight_chart.dart';
 

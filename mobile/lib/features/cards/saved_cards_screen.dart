@@ -1,5 +1,4 @@
 import '../../core/scan_suggestion.dart';
-import 'package:monova_app/core/input_rules.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -201,31 +200,6 @@ class _StorageNotice extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Shows the card photo if there is one, otherwise a gradient placeholder.
-class _CardThumb extends StatelessWidget {
-  const _CardThumb({required this.card, required this.width, required this.height});
-
-  final CardRecord card;
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.monova;
-    final child = card.hasPhoto
-        ? Image.memory(base64Decode(card.photoBase64), fit: BoxFit.cover, gaplessPlayback: true)
-        : Container(
-            decoration: BoxDecoration(gradient: c.aurora),
-            alignment: Alignment.center,
-            child: Icon(Icons.credit_card_rounded, color: c.onAccent, size: height * 0.5),
-          );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(width: width, height: height, child: child),
     );
   }
 }

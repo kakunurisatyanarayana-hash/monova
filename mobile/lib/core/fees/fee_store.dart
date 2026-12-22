@@ -5,16 +5,16 @@ import 'fee_plan.dart';
 class FeeStore {
   FeeStore._();
 
-  static const _key = 'monova.fee_plans';
+  static const storageKey = 'monova.fee_plans';
 
   static Future<List<FeePlan>> loadPlans() async {
     final store = await LocalStore.open();
-    return [for (final m in store.readList(_key)) FeePlan.fromJson(m)];
+    return [for (final m in store.readList(storageKey, strict: true)) FeePlan.fromJson(m)];
   }
 
   static Future<void> savePlans(List<FeePlan> plans) async {
     final store = await LocalStore.open();
-    await store.writeList(_key, [for (final p in plans) p.toJson()]);
+    await store.writeList(storageKey, [for (final p in plans) p.toJson()]);
   }
 
   /// Loads one plan, applies [change], saves, and returns the updated plan.
