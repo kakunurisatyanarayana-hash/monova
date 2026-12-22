@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/fees/fee_plan.dart';
 import '../../core/fees/fee_store.dart';
 import '../../core/widgets.dart';
+import '../../core/format.dart';
+import '../../core/input_rules.dart';
 import '../../core/i18n.dart';
 
 /// One input in a fee form.
@@ -35,7 +37,9 @@ class FeeField {
 /// Rupees typed by the user, as paise. Null when the text is not a positive amount.
 int? rupeesToPaise(String text) {
   final v = double.tryParse(text.trim().replaceAll(',', ''));
-  if (v == null || v <= 0) return null;
+  if (v == null || !v.isFinite || v < 0.01 || v * 100 > 9007199254740991) {
+    return null;
+  }
   return (v * 100).round();
 }
 
@@ -96,7 +100,7 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (picked != null) setState(() => _dates[key] = picked);
+    if (picked != null && mounted) setState(() => _dates[key] = picked);
   }
 
   void _save() {
@@ -133,36 +137,57 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
         for (final f in widget.fields)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: f.choices.isNotEmpty
-                ? DropdownButtonFormField<String>(
-                    initialValue: _choice[f.key],
-                    decoration: InputDecoration(labelText: f.label),
-                    items: [
-                      for (final e in f.choices.entries)
-                        DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => _choice[f.key] = v);
-                    },
-                  )
-                : f.date
-                ? OutlinedButton.icon(
-                    icon: const Icon(Icons.calendar_today_rounded, size: 18),
-                    label: Text('${f.label}: ${ymd(_dates[f.key]!)}'),
-                    onPressed: () => _pickDate(f.key),
-                  )
-                : TextField(
-                    controller: _text[f.key],
-                    keyboardType: f.number
-                        ? const TextInputType.numberWithOptions(decimal: true)
-                        : TextInputType.text,
-                    decoration: InputDecoration(
-                      labelText: f.optional
-                          ? trf('fee_optional_label', {'label': f.label})
-                          : f.label,
-                      prefixText: f.number ? '₹ ' : null,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!f.date) ...[
+                  Text(
+                    f.optional
+                        ? trf('fee_optional_label', {'label': f.label})
+                        : f.label,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
+                  const SizedBox(height: 6),
+                ],
+                f.choices.isNotEmpty
+                    ? DropdownButtonFormField<String>(
+                        initialValue: _choice[f.key],
+                        isExpanded: true,
+                        itemHeight: null,
+                        items: [
+                          for (final e in f.choices.entries)
+                            DropdownMenuItem(
+                              value: e.key,
+                              child: Text(e.value),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setState(() => _choice[f.key] = v);
+                        },
+                      )
+                    : f.date
+                    ? OutlinedButton.icon(
+                        icon: const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 18,
+                        ),
+                        label: Text('${f.label} · ${dayLabel(_dates[f.key]!)}'),
+                        onPressed: () => _pickDate(f.key),
+                      )
+                    : TextField(
+                        controller: _text[f.key],
+                        inputFormatters: f.number ? amountFormatters : null,
+                        keyboardType: f.number
+                            ? const TextInputType.numberWithOptions(
+                                decimal: true,
+                              )
+                            : TextInputType.text,
+                        decoration: InputDecoration(
+                          prefixText: f.number ? '₹ ' : null,
+                        ),
+                      ),
+              ],
+            ),
           ),
         FormErrorLine(_error),
         const SizedBox(height: 8),

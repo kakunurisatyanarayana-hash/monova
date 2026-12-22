@@ -91,7 +91,7 @@ class _SipScreenState extends State<SipScreen> {
     final dueThisMonth = _plans.fold<int>(0, (s, p) => s + (sipStateFor(p, now) == SipState.paid ? 0 : p.monthlyCents));
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('ledger_svc_sip'))),
-      floatingActionButton: _loaded
+      floatingActionButton: _loaded && _plans.isNotEmpty
           ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('ledger_sip_add_btn')))
           : null,
       body: !_loaded
@@ -99,21 +99,23 @@ class _SipScreenState extends State<SipScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
-                MonovaCard(
-                  gradient: c.hero,
-                  padding: const EdgeInsets.all(18),
-                  child: Wrap(
-                    spacing: 18,
-                    runSpacing: 12,
-                    children: [
-                      _Figure(label: tr('ledger_sip_due_month'), value: money(dueThisMonth / 100)),
-                      _Figure(label: tr('ledger_sip_unpaid'), value: money(pending / 100)),
-                      _Figure(label: tr('ledger_sip_total_invested'), value: money(invested / 100)),
-                      _Figure(label: tr('ledger_sip_value_noted'), value: value == 0 ? '—' : money(value / 100)),
-                    ],
+                if (_plans.isNotEmpty) ...[
+                  MonovaCard(
+                    gradient: c.hero,
+                    padding: const EdgeInsets.all(18),
+                    child: Wrap(
+                      spacing: 18,
+                      runSpacing: 12,
+                      children: [
+                        _Figure(label: tr('ledger_sip_due_month'), value: money(dueThisMonth / 100)),
+                        _Figure(label: tr('ledger_sip_unpaid'), value: money(pending / 100)),
+                        _Figure(label: tr('ledger_sip_total_invested'), value: money(invested / 100)),
+                        _Figure(label: tr('ledger_sip_value_noted'), value: value == 0 ? '—' : money(value / 100)),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 14),
+                ],
                 if (_plans.isEmpty)
                   EmptyState(
                     icon: Icons.trending_up_rounded,

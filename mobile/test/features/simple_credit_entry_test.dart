@@ -27,7 +27,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(tr('fin_loans_add')).first);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      final firstLoan = find.text(tr('fin_loans_add_first'));
+      expect(firstLoan, findsOneWidget);
+      await tester.tap(firstLoan);
       await tester.pumpAndSettle();
       expect(find.byType(RateInput), findsNothing);
       expect(find.text(tr('fin_loans_months_req')), findsNothing);

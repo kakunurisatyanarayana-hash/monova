@@ -125,7 +125,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final open = openWarranties(_items, today);
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('ledger_purchases_title'))),
-      floatingActionButton: _loaded && _error == null
+      floatingActionButton: _loaded && _items.isNotEmpty && _error == null
           ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('nav_add')))
           : null,
       body: !_loaded
@@ -135,26 +135,28 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                   children: [
-                    MonovaCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Icon(Icons.verified_user_outlined, color: c.accentStart),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              open.isEmpty
-                                  ? tr('ledger_purchases_none_running')
-                                  : open.length == 1
-                                      ? trf('ledger_purchases_running_one', {'date': _dmy(open.first.warrantyUntil!)})
-                                      : trf('ledger_purchases_running_many', {'count': open.length, 'date': _dmy(open.first.warrantyUntil!)}),
-                              style: TextStyle(color: c.ink, height: 1.4),
+                    if (_items.isNotEmpty) ...[
+                      MonovaCard(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Icon(Icons.verified_user_outlined, color: c.accentStart),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                open.isEmpty
+                                    ? tr('ledger_purchases_none_running')
+                                    : open.length == 1
+                                        ? trf('ledger_purchases_running_one', {'date': _dmy(open.first.warrantyUntil!)})
+                                        : trf('ledger_purchases_running_many', {'count': open.length, 'date': _dmy(open.first.warrantyUntil!)}),
+                                style: TextStyle(color: c.ink, height: 1.4),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
+                      const SizedBox(height: 14),
+                    ],
                     if (_items.isEmpty)
                       EmptyState(
                         icon: Icons.receipt_long_rounded,

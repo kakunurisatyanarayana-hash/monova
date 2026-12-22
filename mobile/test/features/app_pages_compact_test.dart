@@ -1,3 +1,5 @@
+import 'package:monova_app/features/fees/fee_plans_screen.dart';
+import 'package:monova_app/core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +55,7 @@ void main() {
     AgriStore.testStorage = MemoryAgriStorage();
   });
   final pages = <String, Widget Function()>{
+    'FeePlansScreen': () => const FeePlansScreen(),
     'EntriesScreen': () => const EntriesScreen(),
     'MonthlyReviewScreen': () => const MonthlyReviewScreen(),
     'PurchasesScreen': () => const PurchasesScreen(),
@@ -95,25 +98,42 @@ void main() {
     'OwnerAccountScreen': () => const OwnerAccountScreen(),
     'ReportScreen': () => const ReportScreen(),
   };
-  for (final entry in pages.entries) {
-    testWidgets('${entry.key} fits a compact phone', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: MonovaTheme.build(Brightness.light),
-            home: entry.value(),
+  for (final (size, scale, language, brightness) in const [
+    (Size(360, 800), 1.0, AppLang.en, Brightness.light),
+    (Size(320, 640), 1.35, AppLang.en, Brightness.light),
+    (Size(360, 720), 1.25, AppLang.te, Brightness.dark),
+    (Size(1024, 660), 1.2, AppLang.hi, Brightness.light),
+  ]) {
+    for (final entry in pages.entries) {
+      testWidgets('${entry.key} fits $size ${language.name} at $scale', (
+        tester,
+      ) async {
+        final original = currentLang;
+        addTearDown(() => currentLang = original);
+        currentLang = language;
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              theme: MonovaTheme.build(brightness),
+              home: entry.value(),
+            ),
           ),
-        ),
-      );
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      expect(tester.takeException(), isNull, reason: entry.key);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
+        );
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(tester.takeException(), isNull, reason: entry.key);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   }
 }

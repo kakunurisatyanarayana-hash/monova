@@ -4,6 +4,7 @@ import '../../core/fees/fee_plan.dart';
 import '../../core/fees/fee_store.dart';
 import '../../core/fees/fee_structure.dart';
 import '../../core/format.dart';
+import '../../core/input_rules.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'fee_forms.dart';
@@ -297,14 +298,14 @@ class _TotalsCard extends StatelessWidget {
           for (final t in totals)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      t.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                  Text(
+                    t.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     trf('fee_setup_totals', {
                       'due': money(t.duePaise / 100),
@@ -763,6 +764,8 @@ class _AssignBodyState extends State<_AssignBody> {
       children: [
         DropdownButtonFormField<String>(
           initialValue: _scheduleId,
+          isExpanded: true,
+          itemHeight: null,
           decoration: InputDecoration(labelText: tr('fee_schedule_label')),
           items: [
             for (final s in plan.schedules)
@@ -779,24 +782,24 @@ class _AssignBodyState extends State<_AssignBody> {
           onPressed: _pickFrom,
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _months,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: tr('fee_months_hint')),
-              ),
+        MonovaFieldPair(
+          first: TextField(
+            controller: _months,
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumberFormatters,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              label: MonovaFieldLabel(tr('fee_months_hint')),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: _dueDay,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: tr('fee_due_day_hint')),
-              ),
+          ),
+          second: TextField(
+            controller: _dueDay,
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumberFormatters,
+            decoration: InputDecoration(
+              label: MonovaFieldLabel(tr('fee_due_day_hint')),
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
         Text(tr('fee_students'), style: TextStyle(fontWeight: FontWeight.w700)),

@@ -79,7 +79,7 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
     final monthly = open.fold<int>(0, (s, l) => s + l.emiCents);
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('money_loans'))),
-      floatingActionButton: _loaded
+      floatingActionButton: _loaded && _loans.isNotEmpty
           ? FloatingActionButton.extended(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded),
@@ -91,36 +91,38 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
-                MonovaCard(
-                  gradient: c.hero,
-                  padding: const EdgeInsets.all(18),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _Figure(
-                          label: tr('fin_loans_still_repay'),
-                          value: money(owed / 100),
-                          onHero: true,
+                if (_loans.isNotEmpty) ...[
+                  MonovaCard(
+                    gradient: c.hero,
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _Figure(
+                            label: tr('fin_loans_still_repay'),
+                            value: money(owed / 100),
+                            onHero: true,
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: _Figure(
-                          label: tr('fin_loans_each_month'),
-                          value: money(monthly / 100),
-                          onHero: true,
+                        Expanded(
+                          child: _Figure(
+                            label: tr('fin_loans_each_month'),
+                            value: money(monthly / 100),
+                            onHero: true,
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: _Figure(
-                          label: tr('fin_loans_overdue_count'),
-                          value: '$overdue',
-                          onHero: true,
+                        Expanded(
+                          child: _Figure(
+                            label: tr('fin_loans_overdue_count'),
+                            value: '$overdue',
+                            onHero: true,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 14),
+                ],
                 if (_loans.isEmpty)
                   EmptyState(
                     icon: Icons.account_balance_outlined,

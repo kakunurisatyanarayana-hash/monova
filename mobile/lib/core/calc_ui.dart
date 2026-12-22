@@ -253,8 +253,9 @@ class CalcSlider extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(minLabel, style: TextStyle(color: c.muted, fontSize: 12)),
-              Text(maxLabel, style: TextStyle(color: c.muted, fontSize: 12)),
+              Flexible(child: Text(minLabel, style: TextStyle(color: c.muted, fontSize: 12))),
+              const SizedBox(width: 8),
+              Flexible(child: Text(maxLabel, textAlign: TextAlign.end, style: TextStyle(color: c.muted, fontSize: 12))),
             ],
           ),
         ],
@@ -289,11 +290,17 @@ class CalcSummaryCard extends StatelessWidget {
           for (final r in rows)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(
-                children: [
-                  Expanded(child: Text(r.$1, style: TextStyle(color: c.muted))),
-                  Text(r.$2, style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-                ],
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(r.$1, style: TextStyle(color: c.muted)),
+                    Text(r.$2, style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
+                  ],
+                ),
               ),
             ),
         ],
@@ -338,7 +345,9 @@ class CalcStatGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     return LayoutBuilder(builder: (context, box) {
-      final tileWidth = (box.maxWidth - 12) / 2;
+      final tileWidth = box.maxWidth < MediaQuery.textScalerOf(context).scale(320)
+          ? box.maxWidth
+          : (box.maxWidth - 12) / 2;
       return Wrap(
         spacing: 12,
         runSpacing: 12,
@@ -474,9 +483,8 @@ class CalcButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 54),
       child: outlined
           ? OutlinedButton(
               onPressed: onTap,

@@ -57,6 +57,32 @@ void _tallView(WidgetTester tester) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('fee totals fit a narrow phone with larger text', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(() => FeeStore.savePlans([_seededPlan()]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MonovaTheme.build(Brightness.dark),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(1.35)),
+          child: child!,
+        ),
+        home: const FeeSetupScreen(id: 'p1'),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Totals by fee type'), 200);
+    expect(find.textContaining('Due \u20b91,000'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'setup screen shows fee types, schedules, totals and held deposit',
     (tester) async {

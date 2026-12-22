@@ -77,7 +77,7 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
     final c = context.monova;
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('grp_qr_wedding_title'))),
-      floatingActionButton: _loaded
+      floatingActionButton: _loaded && _items.isNotEmpty
           ? FloatingActionButton.extended(onPressed: _new, icon: const Icon(Icons.add_rounded), label: Text(tr('grp_invite_new')))
           : null,
       body: !_loaded

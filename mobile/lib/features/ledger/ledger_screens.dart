@@ -185,6 +185,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: MonovaPageTitle(tr('ux_people')),
+        actions: [
+          if (_loaded && _accounts.isEmpty)
+            IconButton(
+              tooltip: tr('ledger_led_activity'),
+              onPressed: () => context.push('/ledger-activity'),
+              icon: const Icon(Icons.history_rounded),
+            ),
+        ],
       ),
       body: !_loaded
           ? const LoadingBox()
@@ -193,102 +201,104 @@ class _LedgerScreenState extends State<LedgerScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: MonovaStatTile(
-                        label: tr('home_to_receive'),
-                        value: money(receivable / 100),
-                        color: c.income,
+                if (_accounts.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MonovaStatTile(
+                          label: tr('home_to_receive'),
+                          value: money(receivable / 100),
+                          color: c.income,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: MonovaStatTile(
-                        label: tr('home_to_pay'),
-                        value: money(payable / 100),
-                        color: c.expense,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: MonovaStatTile(
+                          label: tr('home_to_pay'),
+                          value: money(payable / 100),
+                          color: c.expense,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: MonovaStatTile(
-                        label: tr('ledger_led_pending'),
-                        value: money(pendingCents / 100),
-                        color: c.accentStart,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: MonovaStatTile(
-                        label: tr('ledger_led_overdue'),
-                        value: money(overdueCents / 100),
-                        color: c.expense,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: MonovaStatTile(
-                        label: tr('ledger_led_settled'),
-                        value:
-                            '$settledCount ${settledCount == 1 ? tr('ledger_led_person') : tr('ledger_led_people')}',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                MonovaActionRow(
-                  primary: MonovaAction(
-                    label: tr('ledger_led_add_person'),
-                    icon: Icons.person_add_alt_1_rounded,
-                    onPressed: _loaded ? _newCustomer : null,
+                    ],
                   ),
-                  secondary: [
-                    MonovaAction(
-                      label: tr('ledger_led_activity'),
-                      icon: Icons.history_rounded,
-                      onPressed: () => context.push('/ledger-activity'),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MonovaStatTile(
+                          label: tr('ledger_led_pending'),
+                          value: money(pendingCents / 100),
+                          color: c.accentStart,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: MonovaStatTile(
+                          label: tr('ledger_led_overdue'),
+                          value: money(overdueCents / 100),
+                          color: c.expense,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: MonovaStatTile(
+                          label: tr('ledger_led_settled'),
+                          value:
+                              '$settledCount ${settledCount == 1 ? tr('ledger_led_person') : tr('ledger_led_people')}',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  MonovaActionRow(
+                    primary: MonovaAction(
+                      label: tr('ledger_led_add_person'),
+                      icon: Icons.person_add_alt_1_rounded,
+                      onPressed: _loaded ? _newCustomer : null,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text(tr('ledger_ent_all')),
-                      selected: _filter == null,
-                      onSelected: (_) => setState(() => _filter = null),
-                    ),
-                    for (final s in AccountStatus.values)
+                    secondary: [
+                      MonovaAction(
+                        label: tr('ledger_led_activity'),
+                        icon: Icons.history_rounded,
+                        onPressed: () => context.push('/ledger-activity'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
                       ChoiceChip(
-                        label: Text(accountStatusLabel(s)),
-                        selected: _filter == s,
-                        onSelected: (_) => setState(() => _filter = s),
+                        label: Text(tr('ledger_ent_all')),
+                        selected: _filter == null,
+                        onSelected: (_) => setState(() => _filter = null),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (_accounts.length > 3 || _query.isNotEmpty)
-                  TextField(
-                    controller: _search,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: tr('ledger_led_search'),
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _query.isEmpty ? null : IconButton(
-                        tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
-                        onPressed: () => setState(_search.clear),
-                        icon: const Icon(Icons.clear_rounded),
+                      for (final s in AccountStatus.values)
+                        ChoiceChip(
+                          label: Text(accountStatusLabel(s)),
+                          selected: _filter == s,
+                          onSelected: (_) => setState(() => _filter = s),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_accounts.length > 3 || _query.isNotEmpty)
+                    TextField(
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: tr('ledger_led_search'),
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _query.isEmpty ? null : IconButton(
+                          tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                          onPressed: () => setState(_search.clear),
+                          icon: const Icon(Icons.clear_rounded),
+                        ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                ],
                 if (_accounts.isEmpty)
                   EmptyState(
                     icon: Icons.menu_book_rounded,

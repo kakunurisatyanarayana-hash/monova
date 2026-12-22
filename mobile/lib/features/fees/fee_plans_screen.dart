@@ -68,7 +68,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     final today = DateTime.now();
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('fee_title_plans'))),
-      floatingActionButton: _loaded && _error == null
+      floatingActionButton: _loaded && _plans.isNotEmpty && _error == null
           ? FloatingActionButton.extended(
               onPressed: _create,
               icon: const Icon(Icons.add_rounded),

@@ -77,7 +77,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
           ),
         ],
       ),
-      floatingActionButton: plan == null
+      floatingActionButton: plan == null || plan.students.isEmpty
           ? null
           : FloatingActionButton.extended(
               onPressed: () async =>
