@@ -30,7 +30,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    expect(find.byIcon(Icons.add_rounded), findsNothing);
+    final firstCard = find.text(tr('ledger_card_add_first'));
+    expect(firstCard, findsOneWidget);
+    await tester.tap(firstCard.hitTestable());
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'DEMO BANK');
