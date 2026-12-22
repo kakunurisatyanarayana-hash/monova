@@ -76,6 +76,7 @@ void main() {
     await tap(tr('trade_menu'));
     await tap('Masala Dosa');
     expect(find.byType(FoodMenuScreen), findsNothing);
+    expect(find.textContaining('Masala Dosa · 1 × '), findsOneWidget);
     expect(find.textContaining('Masala Dosa'), findsAtLeastNWidgets(2));
     expect(t.takeException(), isNull);
   });

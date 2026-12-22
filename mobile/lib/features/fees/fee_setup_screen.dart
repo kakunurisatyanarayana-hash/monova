@@ -507,7 +507,7 @@ class FeeSetupFlows {
     );
     if (req == null || !context.mounted) return null;
     final now = DateTime.now();
-    return runFeeChange(
+    final updated = await runFeeChange(
       context,
       plan.id,
       (p) => p.assignSchedule(
@@ -519,6 +519,19 @@ class FeeSetupFlows {
         at: now,
       ),
     );
+    if (updated != null && context.mounted) {
+      final added = updated.items.length - plan.items.length;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            added > 0
+                ? trf('trade_feesAdded', {'n': added})
+                : tr('trade_noFeesAdded'),
+          ),
+        ),
+      );
+    }
+    return updated;
   }
 
   static Future<FeePlan?> addDeposit(

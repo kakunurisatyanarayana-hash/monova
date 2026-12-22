@@ -310,9 +310,7 @@ class _OrderEditorState extends State<_OrderEditor> {
           manualEntry(),
         for (final (i, l) in lines.indexed) ...[
           const Divider(),
-          Text(
-            '${l.name} · ${trf('fin_tools_each', {'amount': _money(l.price)})}',
-          ),
+          Text('${l.name} · ${l.qty} × ${_money(l.price)}'),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
