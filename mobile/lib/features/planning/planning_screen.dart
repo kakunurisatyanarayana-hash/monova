@@ -271,6 +271,7 @@ class _CategoryBudgetFormState extends ConsumerState<_CategoryBudgetForm> {
             error: (_, __) => Text(tr('ledger_plan_cats_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
+              isDense: false,
               itemHeight: null,
               initialValue: _categoryId,
               decoration: InputDecoration(labelText: tr('ledger_category')),
@@ -414,6 +415,7 @@ class _ContributeFormState extends ConsumerState<_ContributeForm> {
             error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
+              isDense: false,
               itemHeight: null,
               initialValue: _accountId,
               decoration: InputDecoration(labelText: _withdraw ? tr('ledger_plan_return_acc') : tr('ledger_plan_take_acc')),

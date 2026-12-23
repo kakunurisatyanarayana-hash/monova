@@ -343,6 +343,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             const SizedBox(height: 22),
             if (_rooms.isNotEmpty)
               DropdownButtonFormField<String>(
+                isDense: false,
                 itemHeight: null,
                 key: ValueKey('room-$_room'),
                 initialValue: _room.isEmpty ? null : _room,

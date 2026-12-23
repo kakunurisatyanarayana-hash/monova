@@ -778,6 +778,7 @@ class _AssignBodyState extends State<_AssignBody> {
         DropdownButtonFormField<String>(
           initialValue: _scheduleId,
           isExpanded: true,
+          isDense: false,
           itemHeight: null,
           decoration: InputDecoration(labelText: tr('fee_schedule_label')),
           items: [

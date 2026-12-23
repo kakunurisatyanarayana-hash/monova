@@ -500,6 +500,7 @@ class _PayCardFormState extends ConsumerState<_PayCardForm> {
             error: (_, __) => Text(tr('ledger_acc_load_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
+              isDense: false,
               itemHeight: null,
               initialValue: _accountId,
               decoration: InputDecoration(labelText: tr('ledger_acc_pay_from')),

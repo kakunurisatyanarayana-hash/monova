@@ -784,6 +784,7 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       DropdownButtonFormField<String>(
+                        isDense: false,
                         itemHeight: null,
                         key: const ValueKey('group-picker'),
                         initialValue: _billGroupId,

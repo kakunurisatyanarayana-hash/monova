@@ -589,6 +589,7 @@ class _EntryFormState extends State<_EntryForm> {
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           key: ValueKey('cat-$_income'),
+          isDense: false,
           itemHeight: null,
           isExpanded: true,
           initialValue: categories.contains(_category)

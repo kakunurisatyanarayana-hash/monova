@@ -1798,6 +1798,7 @@ class _PaymentFormState extends State<_PaymentForm> {
             if (widget.bills.length > 1) ...[
               DropdownButtonFormField<String>(
                 isExpanded: true,
+                isDense: false,
                 itemHeight: null,
                 initialValue: _billId,
                 decoration: InputDecoration(
@@ -2143,6 +2144,7 @@ class _PaymentEditFormState extends State<_PaymentEditForm> {
           if (widget.bills.isNotEmpty) ...[
             DropdownButtonFormField<String>(
               isExpanded: true,
+              isDense: false,
               itemHeight: null,
               initialValue: billIds.contains(_billId) ? _billId : '',
               decoration: InputDecoration(

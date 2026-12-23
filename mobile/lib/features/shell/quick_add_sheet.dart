@@ -171,6 +171,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             categories.when(
               data: (list) => DropdownButtonFormField<String>(
                 isExpanded: true,
+                isDense: false,
                 itemHeight: null,
                 initialValue: _categoryId,
                 decoration: InputDecoration(labelText: tr('home_category')),
@@ -199,6 +200,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             cards.when(
               data: (list) => DropdownButtonFormField<String>(
                 isExpanded: true,
+                isDense: false,
                 itemHeight: null,
                 initialValue: _cardId,
                 decoration: InputDecoration(labelText: tr('add_credit_card')),
@@ -214,6 +216,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             accounts.when(
               data: (list) => DropdownButtonFormField<String>(
                 isExpanded: true,
+                isDense: false,
                 itemHeight: null,
                 initialValue: _accountId,
                 decoration: InputDecoration(labelText: _kind == _Kind.transfer ? tr('home_from_account') : (isMoneyIn ? tr('home_receive_into') : tr('home_account'))),
@@ -230,6 +233,7 @@ class _QuickAddFormState extends ConsumerState<QuickAddForm> {
             accounts.maybeWhen(
               data: (list) => DropdownButtonFormField<String>(
                 isExpanded: true,
+                isDense: false,
                 itemHeight: null,
                 initialValue: _toAccountId,
                 decoration: InputDecoration(labelText: tr('home_to_account')),

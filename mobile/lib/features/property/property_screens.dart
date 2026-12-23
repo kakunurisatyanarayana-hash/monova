@@ -1461,6 +1461,7 @@ class _CheckInFormState extends State<_CheckInForm> {
         if (!room.wholeRoomRental)
           DropdownButtonFormField<int>(
             isExpanded: true,
+            isDense: false,
             itemHeight: null,
             initialValue: _bed,
             decoration: InputDecoration(labelText: tr('prop_bed')),
@@ -1774,6 +1775,7 @@ class _RoomFormState extends State<_RoomForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<int>(
+          isDense: false,
           itemHeight: null,
           key: ValueKey('room-floor-$_floorValue'),
           initialValue: _floorValue,

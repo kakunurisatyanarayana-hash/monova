@@ -811,6 +811,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           isExpanded: true,
+          isDense: false,
           itemHeight: null,
           initialValue: _paidBy,
           decoration: InputDecoration(labelText: tr('grp_local_who_paid')),

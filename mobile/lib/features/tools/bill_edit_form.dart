@@ -101,6 +101,7 @@ class _BillEditFormState extends State<BillEditForm> {
         if (names.length >= 2)
           DropdownButtonFormField<String>(
             isExpanded: true,
+            isDense: false,
             itemHeight: null,
             initialValue: payerValue,
             menuMaxHeight: 260,

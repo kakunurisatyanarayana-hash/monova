@@ -161,6 +161,7 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
                     ? DropdownButtonFormField<String>(
                         initialValue: _choice[f.key],
                         isExpanded: true,
+                        isDense: false,
                         itemHeight: null,
                         items: [
                           for (final e in f.choices.entries)

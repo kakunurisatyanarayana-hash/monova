@@ -870,6 +870,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<Room>(
+          isDense: false,
           itemHeight: null,
           key: ValueKey('room-${_room?.id}'),
           initialValue: _room,
@@ -905,6 +906,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isDense: false,
           itemHeight: null,
           initialValue: _category,
           isExpanded: true,
@@ -929,6 +931,7 @@ class _NewComplaintFormState extends State<_NewComplaintForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isDense: false,
           itemHeight: null,
           initialValue: _source,
           isExpanded: true,
@@ -1464,6 +1467,7 @@ class _FeedbackFormState extends State<_FeedbackForm> {
       mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<FeedbackKind>(
+          isDense: false,
           itemHeight: null,
           initialValue: _kind,
           isExpanded: true,

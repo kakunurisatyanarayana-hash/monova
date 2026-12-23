@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:monova_app/core/fees/fee_plan.dart';
 import 'package:monova_app/core/format.dart';
 import 'package:monova_app/core/i18n.dart';
@@ -135,6 +136,16 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.text(name), findsOneWidget);
+    // A finder alone also passes when the selected text is clipped to one line.
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(name));
+    expect(paragraph.didExceedMaxLines, isFalse);
+    final bounds = tester.getRect(find.byType(InputDecorator).first);
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: name.length),
+    );
+    expect(boxes.length, greaterThan(1));
+    final bottom = paragraph.localToGlobal(Offset(0, boxes.last.bottom)).dy;
+    expect(bottom, lessThanOrEqualTo(bounds.bottom));
     expect(tester.takeException(), isNull);
     await tester.tap(find.text(name));
     await tester.pumpAndSettle();

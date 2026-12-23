@@ -175,6 +175,7 @@ class _PaymentFormState extends State<PaymentForm> {
         if (widget.initial == null && _kind == 'rent' && widget.tenants.length > 1) ...[
           DropdownButtonFormField<Tenancy>(
             isExpanded: true,
+            isDense: false,
             itemHeight: null,
             initialValue: _tenant,
             decoration: InputDecoration(labelText: tr('prop_pay_rent_from')),
