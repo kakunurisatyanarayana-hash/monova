@@ -23,35 +23,34 @@ class MonovaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     final content = Padding(padding: padding, child: child);
-    final card = Material(
-      color: gradient == null ? c.cardFill : Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: gradient == null ? c.border : Colors.transparent,
-          ),
-        ),
-        child: onTap == null
-            ? content
-            // A clear highlight on mouse hover and keyboard focus, so the card reads as clickable on the web.
-            : InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: onTap,
-                hoverColor: c.accentStart.withValues(alpha: 0.08),
-                focusColor: c.accentStart.withValues(alpha: 0.12),
-                child: content,
-              ),
+    final radius = BorderRadius.circular(20);
+    final fill = gradient;
+    // Paint the balance background directly, independent of ink effects.
+    // Keep an opaque base under the shader so the text always has contrast.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill == null ? c.cardFill : fill.colors.first,
+        gradient: fill,
+        borderRadius: radius,
+        border: Border.all(color: fill == null ? c.border : Colors.transparent),
       ),
-    );
-    if (gradient != null) return card;
-    // The tinted surface keeps the theme visible without a separate GPU blur
-    // pass for every card in a scrolling list.
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: card,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(1),
+          child: onTap == null
+              ? content
+              : InkWell(
+                  borderRadius: radius,
+                  onTap: onTap,
+                  hoverColor: c.accentStart.withValues(alpha: 0.08),
+                  focusColor: c.accentStart.withValues(alpha: 0.12),
+                  child: content,
+                ),
+        ),
+      ),
     );
   }
 }
