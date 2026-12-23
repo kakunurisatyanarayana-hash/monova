@@ -25,12 +25,14 @@ class MonovaCard extends StatelessWidget {
     final content = Padding(padding: padding, child: child);
     final radius = BorderRadius.circular(20);
     final fill = gradient;
-    // Paint the balance background directly, independent of ink effects.
-    // Keep an opaque base under the shader so the text always has contrast.
+    // Android can drop the entire shader paint, including its base color.
+    // Use a solid accent for balance cards on that renderer.
+    final solid =
+        Theme.of(context).platform == TargetPlatform.android && fill == c.hero;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill == null ? c.cardFill : fill.colors.first,
-        gradient: fill,
+        gradient: solid ? null : fill,
         borderRadius: radius,
         border: Border.all(color: fill == null ? c.border : Colors.transparent),
       ),

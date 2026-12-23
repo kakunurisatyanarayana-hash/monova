@@ -80,7 +80,6 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.monova;
     final plan = _plan;
     final today = DateTime.now();
     final classes = {
