@@ -7,6 +7,8 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'fee_forms.dart';
+import 'fee_setup_screen.dart';
+import 'fee_totals.dart';
 import '../../core/i18n.dart';
 
 /// One fee plan: its students, what each still owes, and the actions for each student.
@@ -21,7 +23,12 @@ class FeePlanScreen extends StatefulWidget {
 
 class _FeePlanScreenState extends State<FeePlanScreen> {
   FeePlan? _plan;
-  String? group;
+  String? group, section;
+  void selectGroup(String? value) {
+    group = value;
+    section = null;
+  }
+
   String query = '';
   bool overdueOnly = false;
   DateTime date = DateTime.now();
@@ -64,7 +71,10 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
     if (updated != null && mounted)
       setState(() {
         _plan = updated;
-        if (!updated.students.any((s) => s.group == group)) group = null;
+        if (!updated.students.any((s) => s.groupKey == group))
+          selectGroup(null);
+        if (!updated.students.any((s) => s.belongsTo(group, section)))
+          section = null;
       });
   }
 
@@ -73,16 +83,22 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
     final c = context.monova;
     final plan = _plan;
     final today = DateTime.now();
+    final classes = {
+      for (final s in plan?.students ?? const <FeeStudent>[])
+        s.groupKey: s.group,
+    };
+    final sections = {
+      for (final s in plan?.students ?? const <FeeStudent>[])
+        if (s.groupKey == group) s.sectionKey: s.section,
+    };
     final students =
-        plan?.students
-            .where((s) => group == null || s.group == group)
-            .toList() ??
+        plan?.students.where((s) => s.belongsTo(group, section)).toList() ??
         <FeeStudent>[];
     final ids = students.map((s) => s.id).toSet();
     final summaries =
         plan?.summariesFor(today) ?? <String, FeeStudentSummary>{};
     summaries.removeWhere((id, _) => !ids.contains(id));
-    final overdue = summaries.values.fold<int>(0, (v, s) => v + s.overduePaise);
+    final totals = FeeTotals(summaries.values);
     final payments =
         plan?.payments.where((p) => ids.contains(p.studentId)).toList() ??
         <FeePayment>[];
@@ -125,8 +141,14 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
       bottomNavigationBar: plan == null || plan.students.isEmpty
           ? null
           : PageActionBar(
-              onPressed: () async =>
-                  _applied(await FeeFlows.addStudent(context, plan.id)),
+              onPressed: () async => _applied(
+                await FeeFlows.addStudent(
+                  context,
+                  plan.id,
+                  group: classes[group] ?? '',
+                  section: sections[section] ?? '',
+                ),
+              ),
               icon: const Icon(Icons.person_add_alt_1_rounded),
               label: Text(tr('fee_add_student')),
             ),
@@ -146,8 +168,14 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
               title: tr('fee_no_students_title'),
               message: tr('fee_no_students_msg'),
               actionLabel: tr('fee_add_student'),
-              onAction: () async =>
-                  _applied(await FeeFlows.addStudent(context, plan.id)),
+              onAction: () async => _applied(
+                await FeeFlows.addStudent(
+                  context,
+                  plan.id,
+                  group: classes[group] ?? '',
+                  section: sections[section] ?? '',
+                ),
+              ),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -156,18 +184,45 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                   spacing: 6,
                   children: [
                     ChoiceChip(
-                      label: Text(tr('trade_groups')),
+                      label: Text(tr('trade_allClasses')),
                       selected: group == null,
-                      onSelected: (_) => setState(() => group = null),
+                      onSelected: (_) => setState(() => selectGroup(null)),
                     ),
-                    for (final g in plan.students.map((s) => s.group).toSet())
+                    for (final entry in classes.entries)
                       ChoiceChip(
-                        label: Text(g.isEmpty ? tr('fin_tools_no_group') : g),
-                        selected: group == g,
-                        onSelected: (v) => setState(() => group = v ? g : null),
+                        label: Text(
+                          entry.key.isEmpty
+                              ? tr('fin_tools_no_group')
+                              : entry.value,
+                        ),
+                        selected: group == entry.key,
+                        onSelected: (v) =>
+                            setState(() => selectGroup(v ? entry.key : null)),
                       ),
                   ],
                 ),
+                if (sections.keys.any((key) => key.isNotEmpty))
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: Text(tr('trade_allSections')),
+                        selected: section == null,
+                        onSelected: (_) => setState(() => section = null),
+                      ),
+                      for (final entry in sections.entries)
+                        ChoiceChip(
+                          label: Text(
+                            entry.key.isEmpty
+                                ? tr('trade_noSection')
+                                : entry.value,
+                          ),
+                          selected: section == entry.key,
+                          onSelected: (v) =>
+                              setState(() => section = v ? entry.key : null),
+                        ),
+                    ],
+                  ),
                 const SizedBox(height: 10),
                 MonovaCard(
                   child: Column(
@@ -181,23 +236,19 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                             : "${students.length} ${tr('fee_students')}",
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      Text(
-                        trf('fee_outstanding_all', {
-                          'amount': money(
-                            summaries.values.fold<int>(
-                                  0,
-                                  (v, s) => v + s.outstandingPaise,
-                                ) /
-                                100,
+                      FeeTotalsView(totals),
+                      if (group != null && plan.schedules.isNotEmpty)
+                        TextButton.icon(
+                          icon: const Icon(Icons.playlist_add_check),
+                          label: Text(tr('fee_assign_title')),
+                          onPressed: () async => _applied(
+                            await FeeSetupFlows.assign(
+                              context,
+                              plan,
+                              selected: ids,
+                            ),
                           ),
-                        }),
-                      ),
-                      Text(
-                        '${tr('fee_overdue')}  ${money(overdue / 100)}',
-                        style: TextStyle(
-                          color: overdue > 0 ? c.expense : c.muted,
                         ),
-                      ),
                       ExpansionTile(
                         tilePadding: EdgeInsets.zero,
                         title: Text(

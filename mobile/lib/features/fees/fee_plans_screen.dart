@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'fee_forms.dart';
+import 'fee_totals.dart';
 import '../../core/i18n.dart';
 
 /// Fee plans kept on this device: a class, a term or a course, each with its students and fees.
@@ -79,13 +80,12 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
         .expand((p) => p.refunds)
         .where((r) => DateUtils.isSameDay(today, r.at.toLocal()))
         .fold<int>(0, (v, r) => v + r.paise);
+    final byPlan = {for (final p in _plans) p.id: p.summariesFor(today).values};
     final balances = {
-      for (final p in _plans)
-        p.id: p
-            .summariesFor(today)
-            .values
-            .fold<int>(0, (v, s) => v + s.outstandingPaise),
+      for (final entry in byPlan.entries)
+        entry.key: FeeTotals(entry.value).remaining,
     };
+    final totals = FeeTotals(byPlan.values.expand((s) => s));
 
     return Scaffold(
       appBar: AppBar(title: MonovaPageTitle(tr('fee_title_plans'))),
@@ -115,6 +115,8 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      FeeTotalsView(totals),
+                      const Divider(),
                       Text(
                         '${tr('mcal_today')} · ${tr('trade_net')}',
                         style: Theme.of(context).textTheme.titleMedium,

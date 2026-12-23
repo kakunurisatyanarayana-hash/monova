@@ -274,6 +274,8 @@ class FeeFlows {
     BuildContext context,
     String planId, {
     FeeStudent? initial,
+    String group = '',
+    String section = '',
   }) async {
     final m = await showFeeForm(
       context,
@@ -282,9 +284,15 @@ class FeeFlows {
         FeeField('name', tr('fee_student_name'), initial: initial?.name ?? ''),
         FeeField(
           'group',
-          tr('trade_group'),
+          tr('trade_className'),
           optional: true,
-          initial: initial?.group ?? '',
+          initial: initial?.group ?? group,
+        ),
+        FeeField(
+          'section',
+          tr('trade_section'),
+          optional: true,
+          initial: initial?.section ?? section,
         ),
         FeeField(
           'roll',
@@ -305,6 +313,7 @@ class FeeFlows {
       id: initial?.id ?? FeeStore.newId('stu'),
       name: m['name']!,
       group: m['group']!,
+      section: m['section']!,
       roll: m['roll']!,
       contact: m['contact']!,
     );

@@ -499,11 +499,15 @@ class FeeSetupFlows {
     );
   }
 
-  static Future<FeePlan?> assign(BuildContext context, FeePlan plan) async {
+  static Future<FeePlan?> assign(
+    BuildContext context,
+    FeePlan plan, {
+    Set<String> selected = const {},
+  }) async {
     final req = await FormSheet.show<_AssignRequest>(
       context,
       title: tr('fee_assign_title'),
-      child: _AssignBody(plan: plan),
+      child: _AssignBody(plan: plan, selected: selected),
     );
     if (req == null || !context.mounted) return null;
     final now = DateTime.now();
@@ -709,7 +713,8 @@ class _AssignRequest {
 }
 
 class _AssignBody extends StatefulWidget {
-  const _AssignBody({required this.plan});
+  const _AssignBody({required this.plan, required this.selected});
+  final Set<String> selected;
 
   final FeePlan plan;
 
@@ -722,7 +727,7 @@ class _AssignBodyState extends State<_AssignBody> {
   DateTime _from = DateTime.now();
   final _months = TextEditingController(text: '12');
   final _dueDay = TextEditingController(text: '10');
-  final _picked = <String>{};
+  late final _picked = <String>{...widget.selected};
   String? _error;
 
   @override
@@ -789,6 +794,13 @@ class _AssignBodyState extends State<_AssignBody> {
             if (v != null) setState(() => _scheduleId = v);
           },
         ),
+        const SizedBox(height: 8),
+        for (final line
+            in plan.schedules.firstWhere((s) => s.id == _scheduleId).lines)
+          if (plan.feeTypeById(line.feeTypeId) case final type?)
+            Text(
+              '${type.name} · ${money(line.paise / 100)} · ${frequencyLabel(type.frequency)}',
+            ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           icon: const Icon(Icons.calendar_today_rounded, size: 18),
@@ -816,22 +828,29 @@ class _AssignBodyState extends State<_AssignBody> {
           ),
         ),
         const SizedBox(height: 12),
-        Text(tr('fee_students'), style: TextStyle(fontWeight: FontWeight.w700)),
+        Text(
+          "${tr('fee_students')} · ${_picked.length}",
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         Wrap(
           spacing: 6,
           children: [
-            for (final group in {
+            for (final entry in {
               for (final s in plan.students)
-                if (s.group.isNotEmpty) s.group,
-            })
+                if (s.group.isNotEmpty || s.section.isNotEmpty)
+                  (s.groupKey, s.sectionKey): [
+                    s.group,
+                    s.section,
+                  ].where((v) => v.isNotEmpty).join(' · '),
+            }.entries)
               FilterChip(
-                label: Text(group),
+                label: Text(entry.value),
                 selected: plan.students
-                    .where((s) => s.group == group)
+                    .where((s) => s.belongsTo(entry.key.$1, entry.key.$2))
                     .every((s) => _picked.contains(s.id)),
                 onSelected: (selected) => setState(() {
                   final ids = plan.students
-                      .where((s) => s.group == group)
+                      .where((s) => s.belongsTo(entry.key.$1, entry.key.$2))
                       .map((s) => s.id);
                   if (selected) {
                     _picked.addAll(ids);

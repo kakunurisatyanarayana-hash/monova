@@ -24,6 +24,7 @@ class FeeStudent {
     required this.name,
     this.contact = '',
     this.group = '',
+    this.section = '',
     this.roll = '',
   });
 
@@ -32,10 +33,16 @@ class FeeStudent {
 
   /// Optional. Stored only when the owner wants reminders sent to them.
   final String contact;
-  final String group, roll;
+  final String group, section, roll;
+  String get groupKey => group.trim().toLowerCase();
+  String get sectionKey => section.trim().toLowerCase();
+  bool belongsTo(String? classKey, String? batchKey) =>
+      (classKey == null || classKey == groupKey) &&
+      (batchKey == null || batchKey == sectionKey);
   String get displayName => [
     name,
     if (group.isNotEmpty) group,
+    if (section.isNotEmpty) section,
     if (roll.isNotEmpty) '#$roll',
   ].join(' · ');
 
@@ -44,6 +51,7 @@ class FeeStudent {
     'name': name,
     'contact': contact,
     'group': group,
+    if (section.isNotEmpty) 'section': section,
     'roll': roll,
   };
 
@@ -51,6 +59,7 @@ class FeeStudent {
     id: j['id'] as String,
     name: j['name'] as String,
     group: j['group'] as String? ?? '',
+    section: j['section'] as String? ?? '',
     roll: j['roll'] as String? ?? '',
     contact: (j['contact'] as String?) ?? '',
   );
@@ -265,6 +274,21 @@ class FeeCreditUse {
     paise: (j['paise'] as num).toInt(),
     at: DateTime.parse(j['at'] as String),
   );
+}
+
+/// Sum each student's own balance. One student's advance must never
+/// offset another student's outstanding fees.
+class FeeTotals {
+  FeeTotals(Iterable<FeeStudentSummary> students) {
+    for (final s in students) {
+      due += s.duePaise;
+      paid += s.paidPaise;
+      remaining += s.outstandingPaise;
+      overdue += s.overduePaise;
+      advance += s.creditPaise;
+    }
+  }
+  int due = 0, paid = 0, remaining = 0, overdue = 0, advance = 0;
 }
 
 class FeeStudentSummary {
@@ -554,8 +578,7 @@ class FeePlan {
         students.any(
           (s) =>
               s.id != student.id &&
-              s.group.trim().toLowerCase() ==
-                  student.group.trim().toLowerCase() &&
+              s.belongsTo(student.groupKey, student.sectionKey) &&
               s.roll.trim().toLowerCase() == student.roll.trim().toLowerCase(),
         )) {
       throw ArgumentError('This roll number is already in this group.');
