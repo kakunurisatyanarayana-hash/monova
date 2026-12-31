@@ -13,11 +13,12 @@ void main() {
     () async {
       var n = 0;
       final result = await retryRegisterLink(() async {
-        if (++n == 1)
+        if (++n == 1) {
           throw FirebaseException(
             plugin: 'cloud_firestore',
             code: 'deadline-exceeded',
           );
+        }
         return false;
       });
       expect(result, isFalse);
