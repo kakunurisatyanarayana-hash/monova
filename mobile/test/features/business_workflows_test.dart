@@ -247,7 +247,7 @@ void main() {
           ),
         ),
       ]);
-      for (final l in [AppLang.en, AppLang.te, AppLang.hi]) {
+      for (final l in AppLang.values) {
         currentLang = l;
         Future<void> open(Widget screen) async {
           await t.pumpWidget(
@@ -259,7 +259,12 @@ void main() {
                     .copyWith(textScaler: TextScaler.linear(1.4)),
                 child: child!,
               ),
-              home: screen,
+              home: Directionality(
+                textDirection: l == AppLang.ur
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: screen,
+              ),
             ),
           );
           await t.pumpAndSettle();

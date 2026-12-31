@@ -1,3 +1,4 @@
+import '../core/voice/record_search.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -770,7 +771,7 @@ class VoiceActionService {
     }
 
     // 2. Search intent
-    final searchQuery = _extractSearchQuery(raw, lower);
+    final searchQuery = localSearchQuery(raw);
     if (searchQuery != null) {
       return VoiceAction(
         type: VoiceActionType.search,
@@ -817,26 +818,6 @@ class VoiceActionService {
         ta: 'மன்னிக்கவும், எனக்குப் புரியவில்லை.',
       ),
     );
-  }
-
-  String? _extractSearchQuery(String raw, String lower) {
-    const prefixes = [
-      'search for ',
-      'search ',
-      'find ',
-      'look up ',
-      'వెతుకు ',
-      'खोजो ',
-      'ढूंढो ',
-      'தேடு ',
-    ];
-    for (final prefix in prefixes) {
-      if (lower.startsWith(prefix)) {
-        final query = raw.substring(prefix.length).trim();
-        if (query.isNotEmpty) return query;
-      }
-    }
-    return null;
   }
 
   bool _matchesAny(String text, List<String> keywords) {

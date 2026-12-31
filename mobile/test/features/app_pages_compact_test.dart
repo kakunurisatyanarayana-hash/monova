@@ -1,3 +1,11 @@
+import 'package:monova_app/features/tools/tools_screens.dart';
+import 'package:monova_app/features/tools/currency_converter_screen.dart';
+import 'package:monova_app/features/dining/dining_screen.dart';
+import 'package:monova_app/features/dining/food_menu_screen.dart';
+import 'package:monova_app/features/setup/setup_screens.dart';
+import 'package:monova_app/features/entries/quick_add_screen.dart';
+import 'package:monova_app/features/vault/vault_screen.dart';
+import 'package:monova_app/features/home/home_screen.dart';
 import 'package:monova_app/features/fees/fee_plans_screen.dart';
 import 'package:monova_app/core/i18n.dart';
 import 'package:flutter/material.dart';
@@ -55,6 +63,20 @@ void main() {
     AgriStore.testStorage = MemoryAgriStorage();
   });
   final pages = <String, Widget Function()>{
+    if (const bool.fromEnvironment('FULL_LAYOUT')) ...{
+      'ToolsScreen': () => const ToolsScreen(),
+      'SplitCalculatorScreen': () => const SplitCalculatorScreen(),
+      'CurrencyConverterScreen': () => const CurrencyConverterScreen(),
+      'DiningScreen': () => const DiningScreen(),
+      'FoodMenuScreen': () => const FoodMenuScreen(),
+      'SetupScreen': () => const SetupScreen(),
+      'QuickAddScreen': () => const QuickAddScreen(),
+      'VaultScreen': () => const VaultScreen(),
+      'HomeScreen': () => const HomeScreen(),
+      'DiningTables': () => const DiningScreen(tables: true),
+      'FarmLabour': () => const FarmHomeScreen(initialIndex: 1),
+      'FarmCrops': () => const FarmHomeScreen(initialIndex: 2),
+    },
     'FeePlansScreen': () => const FeePlansScreen(),
     'EntriesScreen': () => const EntriesScreen(),
     'MonthlyReviewScreen': () => const MonthlyReviewScreen(),
@@ -98,11 +120,20 @@ void main() {
     'OwnerAccountScreen': () => const OwnerAccountScreen(),
     'ReportScreen': () => const ReportScreen(),
   };
-  for (final (size, scale, language, brightness) in const [
-    (Size(360, 800), 1.0, AppLang.en, Brightness.light),
-    (Size(320, 640), 1.35, AppLang.en, Brightness.light),
-    (Size(360, 720), 1.25, AppLang.te, Brightness.dark),
-    (Size(1024, 660), 1.2, AppLang.hi, Brightness.light),
+  for (final (size, scale, language, brightness) in [
+    if (const bool.fromEnvironment('FULL_LAYOUT'))
+      for (final lang in AppLang.values) ...[
+        (const Size(320, 568), 1.4, lang, Brightness.light),
+        (const Size(800, 1280), 1.25, lang, Brightness.dark),
+        (const Size(1024, 640), 1.25, lang, Brightness.light),
+        (const Size(740, 360), 1.25, lang, Brightness.dark),
+      ]
+    else ...const [
+      (Size(360, 800), 1.0, AppLang.en, Brightness.light),
+      (Size(320, 640), 1.35, AppLang.en, Brightness.light),
+      (Size(360, 720), 1.25, AppLang.te, Brightness.dark),
+      (Size(1024, 660), 1.2, AppLang.hi, Brightness.light),
+    ],
   ]) {
     for (final entry in pages.entries) {
       testWidgets('${entry.key} fits $size ${language.name} at $scale', (
@@ -124,7 +155,12 @@ void main() {
                 child: child!,
               ),
               theme: MonovaTheme.build(brightness),
-              home: entry.value(),
+              home: Directionality(
+                textDirection: language == AppLang.ur
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: Material(child: entry.value()),
+              ),
             ),
           ),
         );

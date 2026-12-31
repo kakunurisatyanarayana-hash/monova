@@ -161,7 +161,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     } on FormatException catch (e) {
       _error = true;
       // The engine's messages are English, so show a translated line instead.
-      _result = e.message.contains('divide by zero') ? tr('calc_err_divide_zero') : tr('calc_err_check');
+      _result = e.message.contains('divide by zero')
+          ? tr('calc_err_divide_zero')
+          : tr('calc_err_check');
     }
   }
 
@@ -219,151 +221,167 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         children: [
           Positioned.fill(child: AmbientBackground(colors: c)),
           SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final panel = Column(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                if (_memory != 0)
-                                  Text(
-                                    'M',
-                                    style: TextStyle(
-                                      color: c.accentStart,
-                                      fontWeight: FontWeight.w800,
+                                Row(
+                                  children: [
+                                    if (_memory != 0)
+                                      Text(
+                                        'M',
+                                        style: TextStyle(
+                                          color: c.accentStart,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _scientific
+                                          ? (_engine.degrees ? 'DEG' : 'RAD')
+                                          : '',
+                                      style: TextStyle(
+                                        color: c.muted,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                const SizedBox(width: 8),
+                                  ],
+                                ),
                                 Text(
                                   _scientific
-                                      ? (_engine.degrees ? 'DEG' : 'RAD')
-                                      : '',
-                                  style: TextStyle(
-                                    color: c.muted,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                      ? tr('fin_calc_scientific')
+                                      : tr('fin_calc_basic'),
+                                  style: TextStyle(color: c.muted),
                                 ),
                               ],
                             ),
-                            Text(
-                              _scientific
-                                  ? tr('fin_calc_scientific')
-                                  : tr('fin_calc_basic'),
-                              style: TextStyle(color: c.muted),
+                            const Spacer(),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                _expression.isEmpty ? ' ' : _expression,
+                                style: TextStyle(color: c.muted, fontSize: 20),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                _result,
+                                style: TextStyle(
+                                  color: _error ? c.expense : c.ink,
+                                  fontSize: _error ? 20 : 48,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        const Spacer(),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            _expression.isEmpty ? ' ' : _expression,
-                            style: TextStyle(color: c.muted, fontSize: 20),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            _result,
-                            style: TextStyle(
-                              color: _error ? c.expense : c.ink,
-                              fontSize: _error ? 20 : 48,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      for (final m in ['MC', 'MR', 'M+', 'M-'])
-                        Expanded(
-                          child: TextButton(
-                            onPressed: () => _memoryOp(m),
-                            child: Text(
-                              m,
-                              style: TextStyle(
-                                color: c.accentStart,
-                                fontWeight: FontWeight.w700,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          for (final m in ['MC', 'MR', 'M+', 'M-'])
+                            Expanded(
+                              child: TextButton(
+                                onPressed: () => _memoryOp(m),
+                                child: Text(
+                                  m,
+                                  style: TextStyle(
+                                    color: c.accentStart,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                  child: SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
-                        value: false,
-                        label: Text(tr('fin_calc_basic')),
-                      ),
-                      ButtonSegment(
-                        value: true,
-                        label: Text(tr('fin_calc_scientific')),
-                      ),
-                    ],
-                    selected: {_scientific},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) =>
-                        setState(() => _scientific = s.first),
-                  ),
-                ),
-                if (_scientific)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment(value: 'DEG', label: Text('DEG')),
-                              ButtonSegment(value: 'RAD', label: Text('RAD')),
-                            ],
-                            selected: {_engine.degrees ? 'DEG' : 'RAD'},
-                            showSelectedIcon: false,
-                            onSelectionChanged: (s) => setState(
-                              () => _engine.degrees = s.first == 'DEG',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                // Scrolls on short screens, so the bottom rows are never cut off.
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                      child: Column(
-                        children: [
-                          if (_scientific)
-                            for (final row in scientific)
-                              _keyRow(row, c, science: true),
-                          for (final row in basic) _keyRow(row, c),
                         ],
                       ),
                     ),
-                  ),
-                ),
-              ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                      child: SegmentedButton<bool>(
+                        segments: [
+                          ButtonSegment(
+                            value: false,
+                            label: Text(tr('fin_calc_basic')),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(tr('fin_calc_scientific')),
+                          ),
+                        ],
+                        selected: {_scientific},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (s) =>
+                            setState(() => _scientific = s.first),
+                      ),
+                    ),
+                    if (_scientific)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: SegmentedButton<String>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: 'DEG',
+                                    label: Text('DEG'),
+                                  ),
+                                  ButtonSegment(
+                                    value: 'RAD',
+                                    label: Text('RAD'),
+                                  ),
+                                ],
+                                selected: {_engine.degrees ? 'DEG' : 'RAD'},
+                                showSelectedIcon: false,
+                                onSelectionChanged: (s) => setState(
+                                  () => _engine.degrees = s.first == 'DEG',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    // Scrolls on short screens, so the bottom rows are never cut off.
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                          child: Column(
+                            children: [
+                              if (_scientific)
+                                for (final row in scientific)
+                                  _keyRow(row, c, science: true),
+                              for (final row in basic) _keyRow(row, c),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+                final minHeight = MediaQuery.textScalerOf(context)
+                    .scale(_scientific ? 490 : 425);
+                if (constraints.maxHeight >= minHeight) return panel;
+                return SingleChildScrollView(
+                  child: SizedBox(height: minHeight, child: panel),
+                );
+              },
             ),
           ),
         ],

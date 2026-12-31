@@ -125,7 +125,7 @@ const _catKeys = <String, String>{
   'Other': 'ledger_cat_other',
 };
 
-String _cat(String name) {
+String entryCategoryLabel(String name) {
   final key = _catKeys[name];
   return key == null ? name : tr(key);
 }
@@ -138,12 +138,13 @@ String _dmy(DateTime d) =>
 Future<void> showLocalMoneyEntry(
   BuildContext context, {
   required bool income,
+  MoneyEntry? template,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   final entry = await FormSheet.show<MoneyEntry>(
     context,
     title: tr('ledger_ent_add_title'),
-    child: _EntryForm(income: income),
+    child: _EntryForm(income: income, template: template),
   );
   if (entry == null) return;
   try {
@@ -260,7 +261,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(tr('ledger_ent_del_title')),
         content: Text(trf('ledger_ent_del_msg', {
-          'title': e.title == e.category ? _cat(e.category) : e.title,
+          'title': e.title == e.category ? entryCategoryLabel(e.category) : e.title,
           'amount': money(e.cents / 100),
         })),
         actions: [
@@ -402,7 +403,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Expanded(child: Text(_cat(cat.key))),
+                                      Expanded(child: Text(entryCategoryLabel(cat.key))),
                                       Text(
                                         money(cat.value / 100),
                                         style: const TextStyle(
@@ -459,9 +460,9 @@ class _EntriesScreenState extends State<EntriesScreen> {
                     children: [
                       for (final e in shown)
                         MonovaRecordRow(
-                          letter: e.title.isEmpty ? '?' : (e.title == e.category ? _cat(e.category) : e.title).characters.first,
-                          title: e.title == e.category ? _cat(e.category) : e.title,
-                          subtitle: '${_cat(e.category)} · ${_dmy(e.date)}',
+                          letter: e.title.isEmpty ? '?' : (e.title == e.category ? entryCategoryLabel(e.category) : e.title).characters.first,
+                          title: e.title == e.category ? entryCategoryLabel(e.category) : e.title,
+                          subtitle: '${entryCategoryLabel(e.category)} · ${_dmy(e.date)}',
                           amount:
                               '${e.income ? '+' : '-'} ${money(e.cents / 100)}',
                           amountColor: e.income ? c.income : c.expense,
@@ -486,7 +487,9 @@ class _EntriesScreenState extends State<EntriesScreen> {
 }
 
 class _EntryForm extends StatefulWidget {
-  const _EntryForm({this.initial, this.income = false});
+  const _EntryForm({this.initial, this.template, this.income = false});
+
+  final MoneyEntry? template;
 
   final MoneyEntry? initial;
   final bool income;
@@ -498,15 +501,15 @@ class _EntryForm extends StatefulWidget {
 class _EntryFormState extends State<_EntryForm> {
   late bool _income = widget.initial?.income ?? widget.income;
   late DateTime _date = widget.initial?.date ?? DateTime.now();
-  late final _title = TextEditingController(text: widget.initial?.title ?? '');
+  late final _title = TextEditingController(text: widget.initial?.title ?? widget.template?.title ?? '');
   late final _amount = TextEditingController(
-    text: widget.initial == null
+    text: (widget.initial ?? widget.template) == null
         ? ''
-        : (widget.initial!.cents / 100).toStringAsFixed(2),
+        : ((widget.initial ?? widget.template)!.cents / 100).toStringAsFixed(2),
   );
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
   late String _category =
-      widget.initial?.category ??
+      widget.initial?.category ?? widget.template?.category ??
       (_income ? incomeCategories.first : spendingCategories.first);
   String? _error;
   void _clearError() {
@@ -576,9 +579,9 @@ class _EntryFormState extends State<_EntryForm> {
         const SizedBox(height: 14),
         TextField(onChanged: (_) => _clearError(), 
           controller: _amount,
-          autofocus: widget.initial == null,
+          autofocus: widget.initial == null && widget.template == null,
           textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _save(),
+          onSubmitted: widget.template == null ? (_) => _save() : null,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
           decoration: InputDecoration(
@@ -599,7 +602,7 @@ class _EntryFormState extends State<_EntryForm> {
           decoration: InputDecoration(labelText: tr('ledger_ent_category')),
           items: [
             for (final cat in categories)
-              DropdownMenuItem(value: cat, child: Text(_cat(cat))),
+              DropdownMenuItem(value: cat, child: Text(entryCategoryLabel(cat))),
           ],
           onChanged: (v) => setState(() => _category = v ?? _category),
         ),
@@ -611,7 +614,7 @@ class _EntryFormState extends State<_EntryForm> {
           subtitle: Text(_dmy(_date)),
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.symmetric(vertical: 12),
-          initiallyExpanded: widget.initial != null,
+          initiallyExpanded: widget.initial != null || widget.template != null,
           children: [
             DateSelector(
               label: tr('ledger_ent_date'),

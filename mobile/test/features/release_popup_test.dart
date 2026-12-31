@@ -16,8 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  var viewport = const Size(340, 750);
   Future<void> show(WidgetTester t, Widget child) async {
-    t.view.physicalSize = const Size(340, 750);
+    t.view.physicalSize = viewport;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
@@ -35,39 +36,6 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('school actions reserve space below student rows and deposits', (
-    t,
-  ) async {
-    const name = 'Sri Lakshmi Venkata Satyanarayana';
-    await FeeStore.savePlans([
-      const FeePlan(
-        id: 'p',
-        name: 'Class 5',
-        students: [FeeStudent(id: 's', name: name, group: '5A', roll: '27')],
-      ),
-    ]);
-    for (final page in [
-      const FeePlanScreen(id: 'p'),
-      const StudentFeesScreen(planId: 'p', studentId: 's'),
-    ]) {
-      await show(t, page);
-      final action = find.byType(PageActionBar);
-      final list = find.byType(ListView).first;
-      expect(t.getRect(list).bottom, lessThanOrEqualTo(t.getRect(action).top));
-      if (page is StudentFeesScreen) {
-        final add = find.text(tr('fee_add_fee'));
-        await t.ensureVisible(add);
-        await t.pumpAndSettle();
-        await t.tap(add);
-      } else {
-        await t.tap(find.text(tr('fee_add_student')));
-      }
-      await t.pumpAndSettle();
-      expect(find.text(tr('fee_save')), findsOneWidget);
-      Navigator.of(t.element(find.text(tr('fee_save')))).pop();
-      await t.pumpAndSettle();
-    }
-  });
   testWidgets(
     'Quick add refreshes the open list after a type switch and save',
     (t) async {
@@ -104,37 +72,94 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(QrCard), findsNothing);
   });
-  for (final lang in AppLang.values) {
-    testWidgets('Rent payment and expense fields fit in ${lang.code}', (
-      t,
-    ) async {
-      final old = currentLang;
-      currentLang = lang;
-      addTearDown(() => currentLang = old);
-      for (final expense in [false, true]) {
-        await show(
-          t,
-          Scaffold(
-            body: SingleChildScrollView(
-              child: PaymentForm(
-                key: UniqueKey(),
-                propertyId: 'p',
-                expenseOnly: expense,
+  for (final size in [
+    const Size(340, 750),
+    if (const bool.fromEnvironment('FULL_LAYOUT')) ...[
+      const Size(320, 568),
+      const Size(800, 1280),
+      const Size(1024, 640),
+      const Size(740, 360),
+    ],
+  ]) {
+    for (final lang in AppLang.values) {
+      testWidgets(
+        'school actions reserve space below student rows and deposits $size $lang',
+        (t) async {
+          viewport = size;
+          final old = currentLang;
+          currentLang = lang;
+          addTearDown(() {
+            currentLang = old;
+            viewport = const Size(340, 750);
+          });
+          const name = 'Sri Lakshmi Venkata Satyanarayana';
+          await FeeStore.savePlans([
+            const FeePlan(
+              id: 'p',
+              name: 'Class 5',
+              students: [
+                FeeStudent(id: 's', name: name, group: '5A', roll: '27'),
+              ],
+            ),
+          ]);
+          for (final page in [
+            const FeePlanScreen(id: 'p'),
+            const StudentFeesScreen(planId: 'p', studentId: 's'),
+          ]) {
+            await show(t, page);
+            final action = find.byType(PageActionBar);
+            final list = find.byType(ListView).first;
+            expect(
+              t.getRect(list).bottom,
+              lessThanOrEqualTo(t.getRect(action).top),
+            );
+            if (page is StudentFeesScreen) {
+              final add = find.text(tr('fee_add_fee'));
+              await t.ensureVisible(add);
+              await t.pumpAndSettle();
+              await t.tap(add);
+            } else {
+              await t.tap(find.text(tr('fee_add_student')));
+            }
+            await t.pumpAndSettle();
+            expect(find.text(tr('fee_save')), findsOneWidget);
+            Navigator.of(t.element(find.text(tr('fee_save')))).pop();
+            await t.pumpAndSettle();
+          }
+        },
+      );
+      testWidgets('Rent payment and expense fields fit in ${lang.code} $size', (
+        t,
+      ) async {
+        viewport = size;
+        final old = currentLang;
+        currentLang = lang;
+        addTearDown(() => currentLang = old);
+        for (final expense in [false, true]) {
+          await show(
+            t,
+            Scaffold(
+              body: SingleChildScrollView(
+                child: PaymentForm(
+                  key: UniqueKey(),
+                  propertyId: 'p',
+                  expenseOnly: expense,
+                ),
               ),
             ),
-          ),
-        );
-        expect(t.takeException(), isNull);
-        if (expense) {
-          final picker = t.widget<DropdownButtonFormField<String>>(
-            find.byType(DropdownButtonFormField<String>).first,
           );
-          expect(picker.initialValue, 'expense');
-          await t.tap(find.byType(DropdownButtonFormField<String>).first);
-          await t.pumpAndSettle();
-          expect(find.text(tr('prop_pay_rent_received')), findsNothing);
+          expect(t.takeException(), isNull);
+          if (expense) {
+            final picker = t.widget<DropdownButtonFormField<String>>(
+              find.byType(DropdownButtonFormField<String>).first,
+            );
+            expect(picker.initialValue, 'expense');
+            await t.tap(find.byType(DropdownButtonFormField<String>).first);
+            await t.pumpAndSettle();
+            expect(find.text(tr('prop_pay_rent_received')), findsNothing);
+          }
         }
-      }
-    });
+      });
+    }
   }
 }

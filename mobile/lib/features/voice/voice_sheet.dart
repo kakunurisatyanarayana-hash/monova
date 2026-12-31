@@ -1,3 +1,4 @@
+import '../../core/voice/record_search.dart';
 import 'dart:async';
 
 import '../../core/voice/voice_diagnostics.dart';
@@ -413,6 +414,18 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       }
       final router = GoRouter.maybeOf(context);
       final navigator = Navigator.of(context);
+      final query = localSearchQuery(said);
+      if (router != null && query != null) {
+        _navigating = ModalRoute.of(context) is PopupRoute;
+        if (_navigating) {
+          navigator.pop();
+        } else {
+          setState(() => _busy = false);
+        }
+        unawaited(router.push('/voice-search', extra: query));
+        _say(_label('prop_map_search'));
+        return;
+      }
       final today = widget.today ?? DateTime.now();
       final local = parseVoice(said, today: today);
       if (local.needsLedgerClarification) {
@@ -996,6 +1009,18 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                             });
                         }
                       },
+              ),
+            if (!_busy && !_listening && _saved == null && _text.text.trim().isNotEmpty && _toolAction == null && plan?.canConfirm != true && GoRouter.maybeOf(context) != null)
+              OutlinedButton.icon(
+                onPressed: () {
+                  final router = GoRouter.of(context);
+                  final words = _text.text.trim();
+                  _navigating = ModalRoute.of(context) is PopupRoute;
+                  if (_navigating) Navigator.pop(context);
+                  unawaited(router.push('/voice-search', extra: words));
+                },
+                icon: const Icon(Icons.manage_search),
+                label: Text(tr('prop_map_search')),
               ),
             if (_voiceHint != null) Text(_voiceHint!),
             if (_notice != null) ...[

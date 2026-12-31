@@ -10,7 +10,8 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
 class FoodMenuScreen extends StatefulWidget {
-  const FoodMenuScreen({super.key, this.pick = false});
+  const FoodMenuScreen({super.key, this.pick = false, this.initialQuery = ''});
+  final String initialQuery;
   final bool pick;
   @override
   State<FoodMenuScreen> createState() => _FoodMenuState();
@@ -18,7 +19,7 @@ class FoodMenuScreen extends StatefulWidget {
 
 class _FoodMenuState extends State<FoodMenuScreen> {
   List<OrderLine> items = [];
-  String query = '';
+  late String query = widget.initialQuery;
   bool busy = true, failed = false;
   @override
   void initState() {
@@ -168,7 +169,8 @@ class _FoodMenuState extends State<FoodMenuScreen> {
                         MonovaCard(child: Text(tr('trade_menuHelp')))
                       else ...[
                         const SizedBox(height: 12),
-                        TextField(
+                        TextFormField(
+                          initialValue: widget.initialQuery,
                           decoration: InputDecoration(
                             label: MonovaFieldLabel(tr('prop_map_search')),
                             prefixIcon: const Icon(Icons.search),

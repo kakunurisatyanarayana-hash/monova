@@ -149,7 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/voice-search',
             builder: (_, s) => VoiceSearchScreen(
-              query: s.uri.queryParameters['q'] ?? '',
+              query: s.extra is String ? s.extra! as String : s.uri.queryParameters['q'] ?? '',
               scope: s.uri.queryParameters['scope'] ?? 'all',
               filter: s.uri.queryParameters['filter'],
             ),
@@ -162,7 +162,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: ActivityScreen(),
             ),
           ),
-          GoRoute(path: '/menu', builder: (_, __) => const FoodMenuScreen()),
+          GoRoute(path: '/menu', builder: (_, state) => FoodMenuScreen(initialQuery: state.extra is String ? state.extra! as String : '')),
           GoRoute(path: '/billing', builder: (_, __) => const DiningScreen()),
           GoRoute(path: '/tables', builder: (_, __) => const DiningScreen(tables: true)),
           GoRoute(path: '/fees', builder: (_, __) => const FeePlansScreen()),
