@@ -147,7 +147,7 @@ class _OwnerAccountScreenState extends ConsumerState<OwnerAccountScreen> {
           MonovaCard(
             padding: const EdgeInsets.all(14),
             child: Text(
-              tr('cloud_intro'),
+              "${tr('cloud_intro')}\n\n${tr('bridge_shared')}\n${tr('bridge_notice')}",
               style: TextStyle(color: c.muted, height: 1.45, fontSize: 13),
             ),
           ),
