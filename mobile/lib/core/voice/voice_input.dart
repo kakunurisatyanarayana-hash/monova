@@ -49,6 +49,14 @@ String? pickSpeechLocale(List<String> available, String preferred) {
   return available.first;
 }
 
+String speechRetryMessage(String localeId) {
+  final code = localeId.toLowerCase().split(RegExp('[-_]')).first;
+  final language = AppLang.values.firstWhere(
+    (lang) => lang.code == code, orElse: () => currentLang,
+  );
+  return translatedLabel('voice_retry_speech', language);
+}
+
 /// Uses the device's own recogniser: Google speech services on Android, Siri on iOS, and the browser's
 /// Web Speech API on web (Chrome and Edge; needs the microphone permission and an https or localhost page).
 class DeviceVoiceInput implements VoiceInput {
@@ -57,6 +65,7 @@ class DeviceVoiceInput implements VoiceInput {
   final SpeechToText _speech;
   bool _ready = false;
   String? _initProblem;
+  String _localeId = speechLocaleFor(currentLang.code);
 
   // Callbacks of the listen session in progress. The recogniser reports errors and the end of a session
   // through the callbacks given to initialize, so they are forwarded here.
@@ -109,13 +118,10 @@ class DeviceVoiceInput implements VoiceInput {
           ? 'The microphone is blocked for this site. Click the lock icon in the address bar, set Microphone to Allow, then reload the page. Or type the entry instead.'
           : 'Microphone permission was refused. Allow it in settings, or type the entry instead.';
     }
-    if (code.contains('no_speech') || code.contains('no-speech')) {
-      return 'I did not hear anything. Tap the mic and try again, or type the entry.';
-    }
     if (code.contains('network')) {
       return 'Speech needs an internet connection for this language. Check the connection, or type the entry.';
     }
-    return 'Speech stopped ($code). You can type the entry instead.';
+    return speechRetryMessage(_localeId);
   }
 
   @override
@@ -124,6 +130,7 @@ class DeviceVoiceInput implements VoiceInput {
     required void Function(String text, bool finalResult) onText,
     required void Function(String message) onError,
   }) async {
+    _localeId = localeId;
     if (!await init()) {
       onError(
         _initProblem ??

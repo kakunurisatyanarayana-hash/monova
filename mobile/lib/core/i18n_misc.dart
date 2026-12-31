@@ -2,6 +2,21 @@ import 'i18n.dart';
 
 /// Labels for one group of screens (see the group's keys prefix). Every key lists all 13 languages.
 const miscStrings = <String, Map<AppLang, String>>{
+  'voice_retry_speech': {
+    AppLang.en: 'I couldn’t catch that. Check the speech language, then tap the mic and try again.',
+    AppLang.te: 'సరిగ్గా వినిపించలేదు. మాట్లాడే భాషను చూసి, మైక్ నొక్కి మళ్లీ చెప్పండి.',
+    AppLang.hi: 'ठीक से सुनाई नहीं दिया। भाषा जाँचें और माइक दबाकर फिर बोलें।',
+    AppLang.bn: 'ভালো করে শুনতে পাইনি। ভাষা দেখে মাইক চেপে আবার বলুন।',
+    AppLang.mr: 'नीट ऐकू आले नाही. भाषा तपासा आणि माइक दाबून पुन्हा बोला.',
+    AppLang.ta: 'சரியாகக் கேட்கவில்லை. மொழியைச் சரிபார்த்து மைக்கைத் தட்டி மீண்டும் பேசவும்.',
+    AppLang.kn: 'ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಭಾಷೆ ಪರಿಶೀಲಿಸಿ ಮೈಕ್ ಒತ್ತಿ ಮತ್ತೆ ಹೇಳಿ.',
+    AppLang.ml: 'വ്യക്തമായി കേട്ടില്ല. ഭാഷ പരിശോധിച്ച് മൈക്ക് അമർത്തി വീണ്ടും പറയൂ.',
+    AppLang.gu: 'બરાબર સંભળાયું નહીં. ભાષા તપાસો અને માઇક દબાવી ફરી બોલો.',
+    AppLang.pa: 'ਚੰਗੀ ਤਰ੍ਹਾਂ ਸੁਣਿਆ ਨਹੀਂ। ਭਾਸ਼ਾ ਜਾਂਚੋ ਤੇ ਮਾਈਕ ਦਬਾ ਕੇ ਫਿਰ ਬੋਲੋ।',
+    AppLang.or: 'ଠିକ୍ ଶୁଣି ପାରିଲି ନାହିଁ। ଭାଷା ଯାଞ୍ଚ କରି ମାଇକ୍ ଦବାଇ ପୁଣି କୁହନ୍ତୁ।',
+    AppLang.ur: 'صاف سنائی نہیں دیا۔ زبان چیک کریں اور مائیک دبا کر دوبارہ بولیں۔',
+    AppLang.as: 'ভালদৰে শুনা নাপালোঁ। ভাষা চাই মাইক টিপি আকৌ কওক।',
+  },
   'voice_ledger_clarify': {
     AppLang.en: 'Is this a bill or a payment? Please specify the action, name and one amount.',
     AppLang.hi: 'बिल या भुगतान? काम, नाम और एक राशि बताइए।',

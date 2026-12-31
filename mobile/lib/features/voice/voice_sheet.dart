@@ -352,7 +352,7 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
             );
             if (done) {
               _listening = false;
-              _notice = words.trim().isEmpty ? tr('voice_no_speech') : null;
+              _notice = words.trim().isEmpty ? speechRetryMessage(_language) : null;
             }
           });
           if (done && words.trim().isNotEmpty && widget.autoStart)

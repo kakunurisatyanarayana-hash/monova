@@ -519,7 +519,16 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
       needsLedgerClarification: true,
     );
   }
-  // A bare amount with a category or a currency word ("food 500", "₹500 medicine") is spending.
+  // Speech recognition can drop both the customer and action. A currency
+  // amount alone is insufficient evidence for a personal expense.
+  if (moneyAmount != null && moneyWords.every((word) =>
+      _currencyWords.contains(word) || num.tryParse(word) != null)) {
+    return const VoiceCommand(
+      action: VoiceAction.unknown,
+      needsLedgerClarification: true,
+    );
+  }
+  // A category or description provides context ("food 500", "₹500 medicine").
   if (!hasBags && moneyAmount != null) {
     final hasCurrency =
         text.contains('₹') || moneyWords.any(_currencyWords.contains);
