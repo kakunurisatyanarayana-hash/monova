@@ -197,6 +197,55 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('hotel starts with a name and opens daily room setup', (t) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const PropertiesScreen()),
+        GoRoute(
+          path: '/property/:pid',
+          builder: (_, state) =>
+              PropertyDashboardScreen(id: state.pathParameters['pid']!),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(360, 780);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        theme: MonovaTheme.build(Brightness.light),
+      ),
+    );
+    await t.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f.first);
+      await t.pumpAndSettle();
+      await t.tap(f.first);
+      await t.pumpAndSettle();
+    }
+
+    await tap(find.text(tr('prop_add_first_property')));
+    await t.enterText(find.byType(TextField).first, 'Sunrise');
+    await t.enterText(find.byType(TextField).last, '750.50');
+    expect(find.text(tr('prop_owner_name_req')), findsNothing);
+    await tap(find.text(tr('prop_save_property')));
+    final p = (await stays.PropertyStore.load()).properties.single;
+    expect(p.name, 'Sunrise');
+    expect(p.ownerPhone, isEmpty);
+    expect(p.defaultRentCents, 75050);
+    await tap(find.text(tr('prop_add_room')));
+    expect(find.text('750.50'), findsOneWidget);
+    expect(
+      t.widget<SwitchListTile>(find.byType(SwitchListTile).first).value,
+      isTrue,
+    );
+    expect(find.text('Daily'), findsWidgets);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'long customer labels wrap and phone search selects the right account',
     (t) async {

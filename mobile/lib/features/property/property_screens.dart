@@ -104,7 +104,12 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
     final next = _book.copyWith(properties: [..._book.properties, property]);
     setState(() => _book = next);
     await PropertyStore.save(next);
-    if (!direct || !mounted) return;
+    if (!mounted) return;
+    if (!direct) {
+      await context.push('/property/${property.id}');
+      if (mounted) await _load();
+      return;
+    }
     // Turn on direct complaints now. It needs the owner account, so say so if it can't be done yet.
     try {
       await HostelPublish.publish(propertyId: property.id, name: property.name);
@@ -358,6 +363,8 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
         propertyId: p.id,
         existingNumbers: existing,
         propertyFloors: p.floors,
+        hotel: p.category == 'Hotel' || p.category == 'Lodge',
+        defaultRent: p.defaultRentCents,
       ),
     );
     if (result == null) return;
@@ -1790,11 +1797,15 @@ class _RoomForm extends StatefulWidget {
     required this.propertyId,
     required this.existingNumbers,
     required this.propertyFloors,
+    this.hotel = false,
+    this.defaultRent = 0,
     this.initial,
   });
 
   /// The total floors registered for the property. The floor dropdown offers only these.
   final int propertyFloors;
+  final bool hotel;
+  final int defaultRent;
 
   final String propertyId;
   final Set<String> existingNumbers;
@@ -1812,10 +1823,9 @@ class _RoomFormState extends State<_RoomForm> {
   late final _moreCtrl = TextEditingController(
     text: (widget.initial?.beds ?? 0) > 6 ? '${widget.initial!.beds}' : '7',
   );
+  late final int _startingRent = widget.initial?.rentCents ?? widget.defaultRent;
   late final _rent = TextEditingController(
-    text: (widget.initial?.rentCents ?? 0) > 0
-        ? (widget.initial!.rentCents / 100).toStringAsFixed(0)
-        : '',
+    text: _startingRent > 0 ? (_startingRent / 100).toStringAsFixed(_startingRent % 100 == 0 ? 0 : 2) : '',
   );
   late final _amenities = TextEditingController(
     text: widget.initial?.amenities ?? '',
@@ -1823,8 +1833,8 @@ class _RoomFormState extends State<_RoomForm> {
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
   late int _beds = widget.initial?.beds ?? 1;
   late bool _more = (widget.initial?.beds ?? 1) > 6;
-  late bool _whole = widget.initial?.wholeRoomRental ?? false;
-  late String _billing = widget.initial?.billing ?? billingTypes.first;
+  late bool _whole = widget.initial?.wholeRoomRental ?? widget.hotel;
+  late String _billing = widget.initial?.billing ?? (widget.hotel ? 'Daily' : billingTypes.first);
   String? _error;
   void _clearError() {
     if (_error != null) {
@@ -2040,6 +2050,7 @@ class _PropertyForm extends StatefulWidget {
 class _PropertyFormState extends State<_PropertyForm> {
   /// Only used when adding a property: turn on direct complaints for the hostel straight away.
   bool _directComplaints = false;
+  bool _details = false;
 
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
   late final _address = TextEditingController(
@@ -2071,7 +2082,7 @@ class _PropertyFormState extends State<_PropertyForm> {
   );
   late final _rent = TextEditingController(
     text: (widget.initial?.defaultRentCents ?? 0) > 0
-        ? (widget.initial!.defaultRentCents / 100).toStringAsFixed(0)
+        ? (widget.initial!.defaultRentCents / 100).toStringAsFixed(widget.initial!.defaultRentCents % 100 == 0 ? 0 : 2)
         : '',
   );
   late final _notes = TextEditingController(text: widget.initial?.notes ?? '');
@@ -2201,14 +2212,17 @@ class _PropertyFormState extends State<_PropertyForm> {
             lng < -180 ||
             lng > 180)) {
       problem = tr('prop_err_latlng');
-    } else if (_ownerName.text.trim().isEmpty ||
-        !_validPhone(_ownerPhone.text)) {
+    } else if ((_directComplaints || _ownerPhone.text.trim().isNotEmpty) &&
+        (_ownerName.text.trim().isEmpty || !_validPhone(_ownerPhone.text))) {
       problem = tr('prop_err_owner');
-    } else if (_ownerAddress.text.trim().isEmpty) {
+    } else if (_directComplaints && _ownerAddress.text.trim().isEmpty) {
       problem = tr('prop_err_owner_addr');
     }
     if (problem != null) {
-      setState(() => _error = problem);
+      setState(() {
+        _error = problem;
+        if (name.isNotEmpty && floors != null && floors > 0 && floors <= 200) _details = true;
+      });
       return;
     }
     final saved = Property(
@@ -2248,22 +2262,17 @@ class _PropertyFormState extends State<_PropertyForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          tr('prop_kind_q'),
-          style: TextStyle(color: c.muted, fontSize: 12),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final cat in propertyCategories)
-              ChoiceChip(
-                label: Text(propLabel(cat)),
-                selected: _category == cat,
-                onSelected: (_) => setState(() => _category = cat),
-              ),
+        DropdownButtonFormField<String>(
+          initialValue: _category,
+          isDense: false,
+          isExpanded: true,
+          itemHeight: null,
+          decoration: InputDecoration(label: MonovaFieldLabel(tr('prop_kind_q'))),
+          items: [
+            for (final cat in {...propertyCategories, _category})
+              DropdownMenuItem(value: cat, child: Text(propLabel(cat))),
           ],
+          onChanged: (value) => setState(() => _category = value ?? _category),
         ),
         const SizedBox(height: 14),
         TextField(onChanged: (_) => _clearError(), 
@@ -2273,139 +2282,6 @@ class _PropertyFormState extends State<_PropertyForm> {
           decoration: InputDecoration(labelText: tr('prop_name_req')),
         ),
         const SizedBox(height: 14),
-        Text(
-          tr('prop_address'),
-          style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _pickOnMap,
-          icon: const Icon(Icons.map_rounded, size: 18),
-          label: Text(
-            hasPoint ? tr('prop_change_loc') : tr('prop_pick_loc'),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          hasPoint
-              ? trf('prop_loc_saved', {'lat': _lat.text.trim(), 'lng': _lng.text.trim()})
-              : tr('prop_loc_optional'),
-          style: TextStyle(color: c.muted, fontSize: 12),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _address,
-          onChanged: (_) => setState(() {}),
-          textCapitalization: TextCapitalization.sentences,
-          maxLines: 2,
-          decoration: InputDecoration(labelText: tr('prop_full_address')),
-        ),
-        if (_foundAddress != null && _address.text.trim() != _foundAddress) ...[
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  trf('prop_found_on_map', {'addr': _foundAddress}),
-                  style: TextStyle(color: c.muted, fontSize: 12),
-                ),
-              ),
-              TextButton(
-                onPressed: () => setState(() => _address.text = _foundAddress!),
-                child: Text(tr('prop_use_it')),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(onChanged: (_) => _clearError(), 
-                controller: _cityVillage,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: tr('prop_city_village')),
-              ),
-            const SizedBox(height: 12),
-            TextField(onChanged: (_) => _clearError(), 
-                controller: _mandal,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: tr('prop_mandal'),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _district,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: tr('prop_district')),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(onChanged: (_) => _clearError(), 
-                controller: _state,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: tr('prop_state')),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _pin,
-          keyboardType: TextInputType.number,
-          inputFormatters: wholeNumberFormatters,
-          decoration: InputDecoration(
-            labelText: tr('prop_pin'),
-            helperText: tr('prop_six_digits'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(onChanged: (_) => _clearError(), 
-                controller: _lat,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
-                ),
-                inputFormatters: signedDecimalFormatters,
-                decoration: InputDecoration(
-                  labelText: tr('prop_lat_opt'),
-                ),
-              ),
-            const SizedBox(height: 12),
-            TextField(onChanged: (_) => _clearError(), 
-                controller: _lng,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
-                ),
-                inputFormatters: signedDecimalFormatters,
-                decoration: InputDecoration(
-                  labelText: tr('prop_lng_opt'),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(tr('prop_show_exact')),
-          subtitle: Text(
-            tr('prop_show_exact_sub'),
-          ),
-          value: _exact,
-          onChanged: hasPoint ? (v) => setState(() => _exact = v) : null,
-        ),
-        const SizedBox(height: 12),
         MonovaFieldPair(
           first: TextField(onChanged: (_) => _clearError(),
             controller: _phone,
@@ -2421,7 +2297,7 @@ class _PropertyFormState extends State<_PropertyForm> {
           ),
         ),
         const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
+        TextField(onChanged: (_) => _clearError(),
           controller: _rent,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
@@ -2431,70 +2307,210 @@ class _PropertyFormState extends State<_PropertyForm> {
           ),
         ),
         const SizedBox(height: 18),
-        Text(
-          tr('prop_owner'),
-          style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
+        TextButton.icon(
+          onPressed: () => setState(() => _details = !_details),
+          icon: Icon(_details ? Icons.expand_less : Icons.expand_more),
+          label: Text("${tr('prop_tip_more')} · ${tr('prop_address')} · ${tr('prop_owner')}"),
         ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _pickOwner,
-          icon: const Icon(Icons.contacts_rounded, size: 18),
-          label: Text(tr('prop_pick_owner')),
-        ),
-        const SizedBox(height: 10),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _ownerName,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: tr('prop_owner_name_req')),
-        ),
-        const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _ownerPhone,
-          keyboardType: TextInputType.phone,
-          inputFormatters: phoneFormatters,
-          decoration: InputDecoration(labelText: tr('prop_owner_mobile_req')),
-        ),
-        const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _ownerEmail,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            label: MonovaFieldLabel(tr('prop_owner_email_opt')),
+        if (_details) ...[
+          Text(
+            tr('prop_address'),
+            style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
           ),
-        ),
-        const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _ownerAddress,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: tr('prop_owner_address_req')),
-        ),
-        const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _description,
-          decoration: InputDecoration(
-            labelText: tr('prop_desc_opt'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
-          controller: _notes,
-          decoration: InputDecoration(labelText: tr('prop_notes_opt')),
-        ),
-        FormErrorLine(_error, gap: 10),
-        if (widget.initial == null) ...[
           const SizedBox(height: 8),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _directComplaints,
-            onChanged: (v) => setState(() => _directComplaints = v ?? false),
-            title: Text(tr('prop_accept_direct')),
-            subtitle: Text(
-              tr('prop_accept_direct_sub'),
-              style: TextStyle(color: c.muted, fontSize: 12),
+          OutlinedButton.icon(
+            onPressed: _pickOnMap,
+            icon: const Icon(Icons.map_rounded, size: 18),
+            label: Text(
+              hasPoint ? tr('prop_change_loc') : tr('prop_pick_loc'),
             ),
           ),
+          const SizedBox(height: 4),
+          Text(
+            hasPoint
+                ? trf('prop_loc_saved', {'lat': _lat.text.trim(), 'lng': _lng.text.trim()})
+                : tr('prop_loc_optional'),
+            style: TextStyle(color: c.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _address,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.sentences,
+            maxLines: 2,
+            decoration: InputDecoration(labelText: tr('prop_full_address')),
+          ),
+          if (_foundAddress != null && _address.text.trim() != _foundAddress) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    trf('prop_found_on_map', {'addr': _foundAddress}),
+                    style: TextStyle(color: c.muted, fontSize: 12),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _address.text = _foundAddress!),
+                  child: Text(tr('prop_use_it')),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(onChanged: (_) => _clearError(),
+                  controller: _cityVillage,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: tr('prop_city_village')),
+                ),
+              const SizedBox(height: 12),
+              TextField(onChanged: (_) => _clearError(),
+                  controller: _mandal,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: tr('prop_mandal'),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(onChanged: (_) => _clearError(),
+                  controller: _district,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: tr('prop_district')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(onChanged: (_) => _clearError(),
+                  controller: _state,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: tr('prop_state')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _pin,
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumberFormatters,
+            decoration: InputDecoration(
+              labelText: tr('prop_pin'),
+              helperText: tr('prop_six_digits'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(onChanged: (_) => _clearError(),
+                  controller: _lat,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  inputFormatters: signedDecimalFormatters,
+                  decoration: InputDecoration(
+                    labelText: tr('prop_lat_opt'),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              TextField(onChanged: (_) => _clearError(),
+                  controller: _lng,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  inputFormatters: signedDecimalFormatters,
+                  decoration: InputDecoration(
+                    labelText: tr('prop_lng_opt'),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr('prop_show_exact')),
+            subtitle: Text(
+              tr('prop_show_exact_sub'),
+            ),
+            value: _exact,
+            onChanged: hasPoint ? (v) => setState(() => _exact = v) : null,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            tr('prop_owner'),
+            style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _pickOwner,
+            icon: const Icon(Icons.contacts_rounded, size: 18),
+            label: Text(tr('prop_pick_owner')),
+          ),
+          const SizedBox(height: 10),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _ownerName,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(labelText: _directComplaints ? tr('prop_owner_name_req') : tr('prop_owner_name_req').replaceAll('*', '').trim()),
+          ),
+          const SizedBox(height: 12),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _ownerPhone,
+            keyboardType: TextInputType.phone,
+            inputFormatters: phoneFormatters,
+            decoration: InputDecoration(labelText: _directComplaints ? tr('prop_owner_mobile_req') : tr('prop_owner_mobile_req').replaceAll('*', '').trim()),
+          ),
+          const SizedBox(height: 12),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _ownerEmail,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              label: MonovaFieldLabel(tr('prop_owner_email_opt')),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _ownerAddress,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: _directComplaints ? tr('prop_owner_address_req') : tr('prop_owner_address_req').replaceAll('*', '').trim()),
+          ),
+          const SizedBox(height: 12),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _description,
+            decoration: InputDecoration(
+              labelText: tr('prop_desc_opt'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(onChanged: (_) => _clearError(),
+            controller: _notes,
+            decoration: InputDecoration(labelText: tr('prop_notes_opt')),
+          ),
+          if (widget.initial == null) ...[
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _directComplaints,
+              onChanged: (v) => setState(() => _directComplaints = v ?? false),
+              title: Text(tr('prop_accept_direct')),
+              subtitle: Text(
+                tr('prop_accept_direct_sub'),
+                style: TextStyle(color: c.muted, fontSize: 12),
+              ),
+            ),
+          ],
         ],
+        FormErrorLine(_error, gap: 10),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _save,
