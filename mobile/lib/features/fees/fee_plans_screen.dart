@@ -118,7 +118,10 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     final totals = FeeTotals(byPlan.values.expand((s) => s));
 
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(tr('fee_title_plans'))),
+      appBar: AppBar(
+        actions: [IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=fees'))],
+        title: MonovaPageTitle(tr('fee_title_plans')),
+      ),
       bottomNavigationBar: _loaded && _plans.isNotEmpty && _error == null
           ? PageActionBar(
               onPressed: _create,

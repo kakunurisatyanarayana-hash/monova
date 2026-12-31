@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -262,6 +263,7 @@ class _DiningScreenState extends State<DiningScreen> {
     );
     return Scaffold(
       appBar: AppBar(
+        actions: [IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=tables'))],
         title: MonovaPageTitle(
           board ? tr('trade_tables') : tr('trade_billing'),
         ),

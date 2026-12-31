@@ -1,4 +1,6 @@
 import '../features/dining/dining_screen.dart';
+import '../features/desk/desk_screen.dart';
+import '../core/business/operations.dart';
 import '../features/dining/food_menu_screen.dart';
 import '../features/voice/voice_search_screen.dart';
 import '../features/voice/voice_widget_screen.dart';
@@ -164,6 +166,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: ActivityScreen(),
             ),
           ),
+          GoRoute(path: '/register', builder: (_, state) => DeskScreen(initial: Desk.values.firstWhere((d)=>d.name==state.uri.queryParameters['desk'],orElse:()=>Desk.stock))),
           GoRoute(path: '/menu', builder: (_, state) => FoodMenuScreen(initialQuery: state.extra is String ? state.extra! as String : '')),
           GoRoute(path: '/billing', builder: (_, _) => const DiningScreen()),
           GoRoute(path: '/tables', builder: (_, _) => const DiningScreen(tables: true)),

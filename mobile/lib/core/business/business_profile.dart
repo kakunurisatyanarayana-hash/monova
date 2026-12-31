@@ -12,7 +12,7 @@ extension AppModuleStatus on AppModule {
   bool get built => switch (this) {
     AppModule.ledger || AppModule.loans || AppModule.property || AppModule.groups || AppModule.farm || AppModule.vault || AppModule.tools || AppModule.fees => true,
     AppModule.billing || AppModule.tables => true,
-    AppModule.stock => false,
+    AppModule.stock => true,
   };
 }
 
@@ -29,7 +29,7 @@ extension AppModuleRoute on AppModule {
     AppModule.fees => '/fees',
     AppModule.billing => '/billing',
     AppModule.tables => '/tables',
-    AppModule.stock => null,
+    AppModule.stock => '/register',
   };
 }
 

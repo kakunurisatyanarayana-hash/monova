@@ -134,7 +134,10 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   Widget build(BuildContext context) {
     final today = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(tr('prop_title_rooms'))),
+      appBar: AppBar(
+        actions: [IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=rooms'))],
+        title: MonovaPageTitle(tr('prop_title_rooms')),
+      ),
       // With no property yet, the empty state has its own add button; a floating one would cover its text.
       bottomNavigationBar: _loaded && _error == null && _book.properties.isNotEmpty
           ? PageActionBar(

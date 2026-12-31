@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import '../../shared/product_scan.dart';
 import 'package:monova_app/core/input_rules.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,7 +129,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
     final today = DateTime.now();
     final open = openWarranties(_items, today);
     return Scaffold(
-      appBar: AppBar(title: MonovaPageTitle(tr('ledger_purchases_title'))),
+      appBar: AppBar(
+        actions: [IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=stock'))],
+        title: MonovaPageTitle(tr('ledger_purchases_title')),
+      ),
       bottomNavigationBar: _loaded && _items.isNotEmpty && _error == null
           ? PageActionBar(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(tr('nav_add')))
           : null,

@@ -51,6 +51,12 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
       ),
     ],
   ),
+  ServiceSection(tr('desk_title'),[
+    ServiceItem(title:tr('desk_stock'),icon:Icons.inventory_2_outlined,route:'/register'),
+    ServiceItem(title:tr('desk_fees'),icon:Icons.school_outlined,route:'/register?desk=fees'),
+    ServiceItem(title:tr('desk_tables'),icon:Icons.restaurant_outlined,route:'/register?desk=tables'),
+    ServiceItem(title:tr('desk_rooms'),icon:Icons.bed_outlined,route:'/register?desk=rooms'),
+  ]),
   ServiceSection(
     tr('trade_hotel'),
     subtitle: "${tr('trade_billing')} · ${tr('trade_tables')} · ${tr('trade_daily')}",

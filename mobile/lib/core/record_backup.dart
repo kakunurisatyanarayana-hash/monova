@@ -33,6 +33,7 @@ const recordKeys = <String>[
   entriesKey,
   FeeStore.storageKey,
   'monova.dining.v1',
+  'monova.operations.v1',
   'monova.dining.tables',
   'monova.dining.menu.v1',
   purchasesKey,

@@ -37,7 +37,7 @@ class _BusinessTypeRowState extends State<BusinessTypeRow> {
     final picked = await FormSheet.show<BusinessKind>(
       context,
       title: tr('bp_pick_title'),
-      child: _Chooser(current: _kind ?? BusinessKind.personal),
+      child: BusinessChooser(current: _kind ?? BusinessKind.personal),
     );
     if (picked == null) return;
     await BusinessProfileStore.save(picked);
@@ -62,8 +62,8 @@ class _BusinessTypeRowState extends State<BusinessTypeRow> {
   }
 }
 
-class _Chooser extends StatelessWidget {
-  const _Chooser({required this.current});
+class BusinessChooser extends StatelessWidget {
+  const BusinessChooser({super.key, required this.current});
 
   final BusinessKind current;
 

@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// MONOVA shared store. Resident names, phone numbers, emails and financial records are never stored here
+// Public complaint records exclude resident contacts and financial records.
+// Private business desks below are separate and require explicit enrollment.
 // (see mobile/lib/core/cloud_docs.dart and public_complaints.dart).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -80,6 +81,95 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['hostel', 'kind', 'rating', 'text', 'createdAt', 'ownerUid']);
       allow read: if verifiedOwner() && resource.data.ownerUid == request.auth.uid;
       allow update, delete: if false;
+    }
+
+
+    // A separate private register. Ownership is the verified Firebase UID.
+    // Only the owner can grant or revoke individual module access.
+    match /businessDesks/{owner} {
+      function owns() {
+        return verifiedOwner() && request.auth.uid == owner;
+      }
+      function allowed(section, writing) {
+        let member = /databases/$(database)/documents/businessDesks/$(owner)/members/$(request.auth.uid);
+        return verifiedOwner() && section in ['stock','fees','tables','rooms']
+          && (owns() || (exists(member) && get(member).data.section == section
+             && (get(member).data.role == 'operator' || (!writing && get(member).data.role == 'viewer'))));
+      }
+      match /members/{uid} {
+        allow get: if owns() || (verifiedOwner() && request.auth.uid == uid);
+        allow list: if owns();
+        allow create, update: if owns() && uid != owner
+          && request.resource.data.keys().hasOnly(['section','role','at'])
+          && request.resource.data.section in ['stock','fees','tables','rooms']
+          && request.resource.data.role in ['operator','viewer','revoked']
+          && request.resource.data.at == request.time;
+      }
+      function validFields(d, section, key) {
+        return d.keys().hasOnly(['id','desk','label','key','actor','at','task','units','amount','pay','note','state','balance','paid','delta','rev','prior'])
+          && d.actor == request.auth.uid && d.at == request.time && d.desk == section
+          && d.key == key && key.matches('[A-Za-z0-9_-]{1,600}')
+          && d.id.matches('[A-Za-z0-9_-]{12,90}')
+          && d.label is string && d.label.size() > 0 && d.label.size() <= 100
+          && d.note is string && d.note.size() <= 300
+          && d.units is int && d.units >= 0 && d.units <= 999999
+          && d.amount is int && d.amount >= 0 && d.amount <= 9999999999
+          && d.balance is int && d.balance >= 0 && d.balance <= 9999999999
+          && d.paid is int && d.paid >= 0 && d.paid <= 9999999999
+          && d.delta is int && d.rev is int
+          && (d.task in ['cancel','refund','order','arrive','reserve'] ? d.note.size()>0 : true)
+          && (d.task in ['cancel','serve','arrive','reserve'] ? d.amount == 0 : (d.task=='count' || d.amount>0))
+          && (d.task in ['charge','order','serve','cancel','arrive','reserve'] ? d.pay=='none' : d.pay in ['cash','upi','card']);
+      }
+      function validChange(d,b,p,s) {
+        let a=d.amount;
+        let u=d.units;
+        let t=d.task;
+        return (t=='count' && d.rev==1 && d.state=='count' && d.pay=='cash'
+            && d.balance==0 && d.paid==0 && u==0 && d.delta==0)
+          || (d.desk=='stock' && u>0 && d.state=='free'
+            && ((t=='receive' && d.balance==b+u && d.paid==p && d.delta== -a)
+             || (t=='sell' && d.balance==b-u && d.paid==p+u && d.delta==a)
+             || (t=='customerReturn' && d.balance==b+u && d.paid==p-u && d.delta== -a)
+             || (t=='vendorReturn' && d.balance==b-u && d.paid==p && d.delta==a)))
+          || (d.desk=='fees' && u==0 && d.state=='free'
+            && ((t=='charge' && d.balance==b+a && d.paid==p && d.delta==0)
+             || (t=='collect' && d.balance==b-a && d.paid==p+a && d.delta==a)
+             || (t=='refund' && d.balance==b+a && d.paid==p-a && d.delta== -a)))
+          || (u==0 && d.paid==0 && d.desk=='tables'
+            && ((t=='order' && d.balance==b+a && d.delta==0 && d.state=='open')
+             || (t=='serve' && s=='open' && d.balance==b && d.delta==0 && d.state=='served')
+             || (t=='checkout' && s!='free' && d.state=='free' && a==b && d.delta==a && d.balance==0)
+             || (t=='cancel' && s!='free' && d.state=='free' && d.balance==0 && d.delta==0)))
+          || (u==0 && d.paid==0 && d.balance==0 && d.desk=='rooms'
+            && ((t=='reserve' && s=='free' && d.state=='reserved' && d.delta==0)
+             || (t=='cancel' && s=='reserved' && d.state=='free' && d.delta==0)
+             || (t=='arrive' && s in ['free','reserved'] && d.state=='occupied' && d.delta==0)
+             || (t=='depart' && s=='occupied' && d.state=='free' && d.delta==a)));
+      }
+      function linked(d,section) {
+        let log=/databases/$(database)/documents/businessDesks/$(owner)/$(section)/log/events/$(d.id);
+        return !exists(log) && getAfter(log).data == d;
+      }
+      match /{section}/current/items/{key} {
+        allow read: if allowed(section,false);
+        allow create: if allowed(section,true) && validFields(request.resource.data,section,key)
+          && request.resource.data.rev==1 && request.resource.data.prior==''
+          && validChange(request.resource.data,0,0,'free') && linked(request.resource.data,section);
+        allow update: if allowed(section,true) && validFields(request.resource.data,section,key)
+          && resource.data.state!='count'
+          && request.resource.data.label==resource.data.label
+          && request.resource.data.rev==resource.data.rev+1
+          && request.resource.data.prior==resource.data.id
+          && validChange(request.resource.data,resource.data.balance,resource.data.paid,resource.data.state)
+          && linked(request.resource.data,section);
+      }
+      match /{section}/log/events/{event} {
+        allow read: if allowed(section,false);
+        allow create: if allowed(section,true) && request.resource.data.id==event
+          && request.resource.data.at==request.time
+          && getAfter(/databases/$(database)/documents/businessDesks/$(owner)/$(section)/current/items/$(request.resource.data.key)).data == request.resource.data;
+      }
     }
 
     // Everything else is closed.
