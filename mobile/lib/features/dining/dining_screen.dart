@@ -191,7 +191,7 @@ class _DiningScreenState extends State<DiningScreen> {
               'id': id,
               'name': m['name'],
               'area': m['area'],
-              if (seats != null) 'seats': seats,
+              'seats': ?seats,
             }
           else
             r,
@@ -464,7 +464,7 @@ class _DiningScreenState extends State<DiningScreen> {
                                         "${tr('staff_seats')} ${settings[table]!['seats']}",
                                       ),
                                     IconButton(
-                                      tooltip: tr('trade_edit'),
+                                      tooltip: tr('voice_edit'),
                                       icon: const Icon(Icons.edit_outlined),
                                       onPressed: () =>
                                           _configure(table, occupied[table]),

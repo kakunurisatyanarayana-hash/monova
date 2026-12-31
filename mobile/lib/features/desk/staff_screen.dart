@@ -45,7 +45,7 @@ class _StaffState extends State<StaffScreen> {
   Future<void> profile([RowData? row]) async {
     final m = await showFeeForm(
       context,
-      title: tr('staff_title'),
+      title: row == null ? tr('staff_add') : tr('voice_edit'),
       fields: [
         FeeField('name', tr('staff_name'), initial: row?['name'] ?? ''),
         FeeField('code', tr('staff_code'), initial: row?['code'] ?? ''),
@@ -84,7 +84,7 @@ class _StaffState extends State<StaffScreen> {
   Future<void> adjust(PayMonth pay) async {
     final m = await showFeeForm(
       context,
-      title: tr('staff_title'),
+      title: tr('staff_adjust'),
       fields: [
         FeeField(
           'base',
@@ -250,15 +250,21 @@ class _StaffState extends State<StaffScreen> {
                   onPressed: () => setState(
                     () => date = DateTime(date.year, date.month - 1),
                   ),
+                  tooltip: MaterialLocalizations.of(context)
+                      .previousMonthTooltip,
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
-                  child: Text(monthKey(date), textAlign: TextAlign.center),
+                  child: Text(
+                    MaterialLocalizations.of(context).formatMonthYear(date),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 IconButton(
                   onPressed: () => setState(
                     () => date = DateTime(date.year, date.month + 1),
                   ),
+                  tooltip: MaterialLocalizations.of(context).nextMonthTooltip,
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
@@ -273,12 +279,15 @@ class _StaffState extends State<StaffScreen> {
               icon: const Icon(Icons.person_add_alt_1),
               label: Text(tr('staff_add')),
             ),
-            if (all.isNotEmpty)
+            if (all.isNotEmpty) ...[
+              const SizedBox(height: 16),
               TextField(
                 decoration: InputDecoration(labelText: tr('prop_map_search')),
                 onChanged: (s) =>
                     setState(() => query = s.toLowerCase().trim()),
               ),
+              const SizedBox(height: 12),
+            ],
             for (final p in all.where(
               (p) => [
                 'name',
@@ -296,16 +305,18 @@ class _StaffState extends State<StaffScreen> {
                   childrenPadding: const EdgeInsets.all(12),
                   children: [
                     summary(p),
+                    const SizedBox(height: 10),
                     for (final d in p.leave.keys.toList()..sort())
                       Text(
                         "$d / ${tr(p.leave[d]['paid'] ? 'staff_paid' : 'staff_unpaid')} / ${p.leave[d]['note']}",
                       ),
                     Wrap(
                       spacing: 6,
+                      runSpacing: 8,
                       children: [
                         TextButton(
                           onPressed: () => profile(p.staff),
-                          child: Text(tr('trade_edit')),
+                          child: Text(tr('voice_edit')),
                         ),
                         if (!p.closed) ...[
                           OutlinedButton(
@@ -314,7 +325,7 @@ class _StaffState extends State<StaffScreen> {
                           ),
                           OutlinedButton(
                             onPressed: () => adjust(p),
-                            child: Text(tr('staff_title')),
+                            child: Text(tr('staff_adjust')),
                           ),
                           FilledButton(
                             onPressed: p.net < 0 ? null : () => settle(p),
