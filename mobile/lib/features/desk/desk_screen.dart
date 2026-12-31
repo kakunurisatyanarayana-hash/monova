@@ -168,34 +168,50 @@ class _DeskState extends State<DeskScreen> {
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                   child: Column(
                     children: [
-                      if (role == 'owner')
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final d in Desk.values)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 6,
-                                  ),
-                                  child: ChoiceChip(
-                                    label: Text(_title(d)),
-                                    avatar: Icon(_icons[d.index], size: 16),
-                                    selected: d == section,
-                                    onSelected: saving
-                                        ? null
-                                        : (_) => switchTo(
-                                            d,
-                                            team: owner,
-                                            access: role,
-                                          ),
-                                  ),
+                      if (role != 'owner')
+                        Text(_title(section))
+                      else if (MediaQuery.sizeOf(context).width < 680 ||
+                          MediaQuery.textScalerOf(context).scale(14) > 17)
+                        DropdownButton<Desk>(
+                          isExpanded: true,
+                          value: section,
+                          itemHeight: null,
+                          onChanged: saving
+                              ? null
+                              : (d) {
+                                  if (d != null && d != section)
+                                    switchTo(d, team: owner);
+                                },
+                          items: [
+                            for (final d in Desk.values)
+                              DropdownMenuItem(
+                                value: d,
+                                child: Row(
+                                  children: [
+                                    Icon(_icons[d.index], size: 20),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: Text(_title(d))),
+                                  ],
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         )
                       else
-                        Text(_title(section)),
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            for (final d in Desk.values)
+                              ChoiceChip(
+                                label: Text(_title(d)),
+                                avatar: Icon(_icons[d.index], size: 16),
+                                selected: d == section,
+                                showCheckmark: false,
+                                onSelected: saving
+                                    ? null
+                                    : (_) => switchTo(d, team: owner),
+                              ),
+                          ],
+                        ),
                       Row(
                         children: [
                           Icon(
