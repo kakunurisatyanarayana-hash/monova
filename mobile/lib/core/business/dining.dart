@@ -49,6 +49,7 @@ class Ticket {
     required this.table,
     required this.guests,
     required this.lines,
+    this.pickup = 0,
     this.customer = '',
     this.customerId = '',
     this.tender,
@@ -58,6 +59,7 @@ class Ticket {
   });
   final String id, table, customer, customerId;
   final int guests;
+  final int pickup;
   final List<OrderLine> lines;
   final Tender? tender;
   final DateTime? closed;
@@ -86,6 +88,7 @@ class Ticket {
       id: id,
       table: table,
       guests: guests,
+      pickup: pickup,
       lines: lines,
       customer: customer,
       customerId: customerId,
@@ -100,6 +103,7 @@ class Ticket {
     'id': id,
     'table': table,
     'guests': guests,
+    if (pickup > 0) 'pickup': pickup,
     'customer': customer,
     'customerId': customerId,
     'lines': lines.map((l) => l.json()).toList(),
@@ -112,6 +116,7 @@ class Ticket {
     id: j['id'],
     table: j['table'],
     guests: j['guests'],
+    pickup: j['pickup'] as int? ?? 0,
     customer: j['customer'],
     customerId: j['customerId'],
     lines: [for (final l in j['lines']) OrderLine.read(l)],
@@ -137,7 +142,9 @@ class DiningDay {
       bills.where((t) => t.tender == method).fold(0, (sum, t) => sum + t.total);
   int get collected =>
       amount(Tender.cash) + amount(Tender.upi) + amount(Tender.card);
-  int tipsFor(Tender method) => bills.where((t) => t.tender == method).fold<int>(0, (sum, t) => sum + t.amounts.tip);
+  int tipsFor(Tender method) => bills
+      .where((t) => t.tender == method)
+      .fold<int>(0, (sum, t) => sum + t.amounts.tip);
   int get tips => bills.fold(0, (sum, t) => sum + t.amounts.tip);
   int get billed => collected + amount(Tender.credit);
 }
@@ -152,6 +159,11 @@ class DiningStore {
     final all = await load();
     if (all.any((t) => t.id == next.id && !t.open))
       throw StateError('Bill already issued. Refresh to view it.');
+    if (next.pickup > 0 &&
+        (next.table.isNotEmpty ||
+            all.any((t) => t.id != next.id && t.pickup == next.pickup))) {
+      throw StateError('Pickup number is already in use.');
+    }
     if (next.table.isNotEmpty &&
         all.any(
           (t) =>

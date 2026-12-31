@@ -45,6 +45,11 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
     _load();
   }
 
+  Future<void> _visit(String path) async {
+    await context.push(path);
+    if (mounted) await _load();
+  }
+
   Future<void> _load() async {
     try {
       final book = await PropertyStore.load();
@@ -212,12 +217,12 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
               _Action(
                 icon: Icons.apartment_rounded,
                 label: tr('prop_floors_rooms'),
-                onTap: () => context.push('/property/${property.id}'),
+                onTap: () => _visit('/property/${property.id}'),
               ),
               _Action(
                 icon: Icons.person_add_alt_rounded,
                 label: tr('prop_add_resident'),
-                onTap: () => context.push('/property/${property.id}'),
+                onTap: () => _visit('/property/${property.id}?admit=1'),
               ),
               _Action(
                 icon: Icons.report_problem_outlined,
@@ -226,12 +231,12 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
                     : tr('prop_complaints'),
                 alert: counts.pending > 0,
                 onTap: () =>
-                    context.push('/property/${property.id}/complaints'),
+                    _visit('/property/${property.id}/complaints'),
               ),
               _Action(
                 icon: Icons.rate_review_outlined,
                 label: tr('prop_reviews_suggestions'),
-                onTap: () => context.push('/property/${property.id}/feedback'),
+                onTap: () => _visit('/property/${property.id}/feedback'),
               ),
               _Action(
                 icon: Icons.qr_code_2_rounded,
@@ -244,7 +249,7 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
           SectionTitle(tr('prop_vacancies')),
           const SizedBox(height: 8),
           _VacancyPanel(
-            propertyId: property.id,
+            onRoom: (room) => _visit('/property/${property.id}?room=${Uri.encodeQueryComponent(room.id)}'),
             rooms: summary.rooms,
             openByRoom: openComplaintsByRoom(mine),
           ),
@@ -372,12 +377,12 @@ Map<String, int> openComplaintsByRoom(List<Complaint> complaints) {
 /// Vacancies on the hub: filter chips and the matching rooms. Tapping a room opens it on the property page.
 class _VacancyPanel extends StatelessWidget {
   const _VacancyPanel({
-    required this.propertyId,
+    required this.onRoom,
     required this.rooms,
     required this.openByRoom,
   });
 
-  final String propertyId;
+  final ValueChanged<Room> onRoom;
   final List<RoomSnapshot> rooms;
   final Map<String, int> openByRoom;
 
@@ -400,9 +405,9 @@ class _VacancyPanel extends StatelessWidget {
             for (final s in rooms)
               InkWell(
                 borderRadius: BorderRadius.circular(10),
-                onTap: () => context.push('/property/$propertyId'),
+                onTap: () => onRoom(s.room),
                 child: Container(
-                  width: 64,
+                  width: 135,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -414,7 +419,9 @@ class _VacancyPanel extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    s.room.number,
+                    '${trf('prop_room_n', {'n': s.room.number})}\n'
+                    '${trf('prop_beds_free_of', {'free': s.availableBeds, 'total': s.room.beds})}',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: (openByRoom[s.room.number] ?? 0) > 0
                           ? c.expense

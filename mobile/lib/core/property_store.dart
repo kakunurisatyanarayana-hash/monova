@@ -625,7 +625,7 @@ class PropertySummary {
   int get occupiedRooms => rooms.where((r) => r.hasOccupants).length;
   int get partiallyOccupiedRooms => rooms.where((r) => r.status == RoomStatus.partiallyOccupied).length;
   int get fullyOccupiedRooms => rooms.where((r) => r.status == RoomStatus.fullyOccupied).length;
-  int get reservedRooms => rooms.where((r) => r.status == RoomStatus.reserved).length;
+  int get reservedRooms => rooms.where((r) => r.bookings.isNotEmpty).length;
   int get maintenanceRooms => rooms.where((r) => r.room.maintenance).length;
   int get totalBeds => rooms.fold(0, (sum, r) => sum + r.beds);
   int get occupiedBeds => rooms.fold(0, (sum, r) => sum + r.occupiedBeds);
@@ -658,6 +658,20 @@ PropertySummary summarizeProperty(String propertyId, PropertyBook book, DateTime
   return PropertySummary(rooms: rooms, upcomingVacancies: vacancies);
 }
 
+/// Local calendar days, independent of daylight-saving changes.
+int stayNights(DateTime start, DateTime end) =>
+    DateTime.utc(end.year, end.month, end.day)
+        .difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+
+List<int> bedsForStay(Room room, List<Tenancy> stays, DateTime start, DateTime end) {
+  final first = room.wholeRoomRental ? 0 : 1;
+  final last = room.wholeRoomRental ? 0 : room.beds;
+  return [
+    for (int bed = first; bed <= last; bed++)
+      if (_allocationProblem(room, stays, bed, start, end) == null) bed,
+  ];
+}
+
 bool _overlaps(DateTime aStart, DateTime? aEnd, DateTime bStart, DateTime? bEnd) =>
     (aEnd == null || bStart.isBefore(aEnd)) && (bEnd == null || aStart.isBefore(bEnd));
 
@@ -672,6 +686,10 @@ String? checkInProblem({
   DateTime? expectedCheckout,
 }) {
   if (name.trim().isEmpty) return tr('cprop_err_name');
+  return _allocationProblem(room, tenancies, bed, checkIn, expectedCheckout);
+}
+
+String? _allocationProblem(Room room, List<Tenancy> tenancies, int bed, DateTime checkIn, DateTime? expectedCheckout) {
   if (room.archived) return tr('cprop_err_room_deleted');
   if (room.maintenance) return tr('cprop_err_room_maint');
   if (room.unavailable) return tr('cprop_err_room_unavail');
@@ -680,9 +698,12 @@ String? checkInProblem({
   if (end != null && !end.isAfter(start)) return tr('cprop_err_checkout_after');
   final whole = room.wholeRoomRental;
   if (!whole && (bed < 1 || bed > room.beds)) return trf('cprop_err_bed_range', {'max': room.beds});
+  final today = dayOnly(DateTime.now());
   for (final t in tenancies) {
     if (t.roomId != room.id) continue;
-    if (!_overlaps(start, end, t.checkIn, t.rangeEnd)) continue;
+    // An overdue guest still holds the bed today until checkout is recorded.
+    final holdsToday = !start.isAfter(today) && (end == null || end.isAfter(today)) && t.isActiveOn(today);
+    if (!holdsToday && !_overlaps(start, end, t.checkIn, t.rangeEnd)) continue;
     final sameBed = whole || t.wholeRoom || t.bed == bed;
     if (sameBed) {
       return trf('cprop_err_bed_taken', {'name': t.name, 'unit': tr(whole ? 'cprop_unit_room' : 'cprop_unit_bed')});

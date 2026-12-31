@@ -226,7 +226,9 @@ class _PropertyTile extends StatelessWidget {
 
 /// One property's dashboard: Room Availability, people, vacancies and recent movements.
 class PropertyDashboardScreen extends StatefulWidget {
-  const PropertyDashboardScreen({super.key, required this.id});
+  const PropertyDashboardScreen({super.key, required this.id, this.initialRoomId, this.admit = false});
+  final String? initialRoomId;
+  final bool admit;
 
   final String id;
 
@@ -242,6 +244,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   bool _loaded = false;
   Object? _error;
   _RoomFilter? _quick;
+  bool _openedShortcut = false;
   List<Complaint> _complaints = const [];
 
   @override
@@ -260,6 +263,20 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
           _complaints = complaints;
           _loaded = true;
         });
+      if (!mounted || _openedShortcut) return;
+      _openedShortcut = true;
+      final property = book.propertyById(widget.id);
+      if (property == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        final id = widget.initialRoomId;
+        if (id != null) {
+          final room = book.roomById(id);
+          if (room != null && room.propertyId == property.id) _openRoom(room);
+        } else if (widget.admit) {
+          _addPerson(property);
+        }
+      });
     } catch (e) {
       debugPrint('Property load failed: $e');
       if (mounted)
@@ -353,6 +370,47 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     await _apply(withPerson(_book, person));
   }
 
+  Future<void> _reserve(List<RoomSnapshot> rooms) async {
+    final now = DateTime.now();
+    final dates = await showDateRangePicker(context: context, firstDate: dayOnly(now),
+      lastDate: DateTime(now.year + 5, 12, 31), helpText: tr('stay_book'));
+    if (!mounted || dates == null) return;
+    final nights = stayNights(dates.start, dates.end);
+    if (nights <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('cprop_err_checkout_after'))));
+      return;
+    }
+    final choices = [
+      for (final s in rooms)
+        for (final bed in bedsForStay(s.room, _book.tenancies, dates.start, dates.end))
+          (room: s.room, bed: bed),
+    ];
+    if (choices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('prop_no_room_match'))));
+      return;
+    }
+    final choice = await FormSheet.show<({Room room, int bed})>(context,
+      title: '${dayLabel(dates.start)} – ${dayLabel(dates.end)}',
+      child: Builder(builder: (sheet) => Column(children: [
+        for (final option in choices)
+          ListTile(
+            title: Text(option.bed == 0 ? trf('prop_room_n', {'n': option.room.number}) :
+              trf('prop_room_bed', {'n': option.room.number, 'b': option.bed})),
+            subtitle: Text('${floorLabel(option.room.floor)} · ${propLabel(option.room.billing)} · ${money(option.room.rentCents/100)}'),
+            onTap: () => Navigator.pop(sheet, option),
+          ),
+      ])));
+    if (!mounted || choice == null) return;
+    final person = await addPersonFlow(context, _book, choice.room.propertyId);
+    if (!mounted || person == null) return;
+    final stay = await FormSheet.show<Tenancy>(context,
+      title: trf('prop_checkin_name', {'name': person.name}),
+      child: _CheckInForm(room: choice.room, tenancies: _book.tenancies,
+        person: person, initialBed: choice.bed, dates: dates));
+    if (!mounted || stay == null) return;
+    await _apply(withPerson(_book, person).copyWith(tenancies: [..._book.tenancies, stay]));
+  }
+
   Future<void> _openRoom(Room room) async {
     await FormSheet.show<void>(
       context,
@@ -365,7 +423,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   bool _matches(RoomSnapshot room) => switch (_quick) {
     _RoomFilter.available => room.status == RoomStatus.available,
     _RoomFilter.partial => room.status == RoomStatus.partiallyOccupied,
-    _RoomFilter.reserved => room.status == RoomStatus.reserved,
+    _RoomFilter.reserved => room.bookings.isNotEmpty,
     _RoomFilter.occupied => room.hasOccupants,
     _RoomFilter.maintenance => room.room.maintenance,
     _RoomFilter.freeBeds => room.availableBeds > 0,
@@ -446,6 +504,32 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
           onSelected: (selected) => setState(() => _quick = selected ? tile : null),
         );
 
+    final dueOut = stays.where((s) => !s.vacated && s.expectedCheckout != null &&
+        !dayOnly(s.expectedCheckout!).isAfter(dayOnly(today))).toList()
+      ..sort((a,b) => a.expectedCheckout!.compareTo(b.expectedCheckout!));
+    final dueIn = stays.where((s) => !s.vacated && DateUtils.isSameDay(s.checkIn,today)).toList();
+    final future = stays.where((s) => s.isBookedAfter(dayOnly(today))).toList()
+      ..sort((a,b) => a.checkIn.compareTo(b.checkIn));
+
+    Widget desk(String label, List<Tenancy> list, {bool leaving = false}) => ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text('$label · ${list.length}'),
+      children: [
+        for (final stay in list)
+          if (_book.roomById(stay.roomId) case final room?)
+            ListTile(
+              title: Text(stay.name),
+              subtitle: Text([
+                trf('prop_room_n', {'n': room.number}),
+                if (!stay.wholeRoom) trf('prop_bed_n', {'b': stay.bed}),
+                dayLabel(leaving ? stay.expectedCheckout! : stay.checkIn),
+              ].join(' · ')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openRoom(room),
+            ),
+      ],
+    );
+
     Widget roomsTab() => ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           children: [
@@ -476,6 +560,12 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               ],
             ),
             const SizedBox(height: 12),
+            if (dueIn.isNotEmpty) desk('${tr('mcal_today')} · ${tr('prop_checkin_date')}', dueIn),
+            if (dueOut.isNotEmpty) desk(tr('prop_expected_checkout'), dueOut, leaving: true),
+            if (future.isNotEmpty) desk(tr('prop_person_booked'), future),
+            if (summary.rooms.isNotEmpty)
+              FilledButton.icon(onPressed: () => _reserve(summary.rooms),
+                icon: const Icon(Icons.date_range), label: Text(tr('stay_book'))),
             Row(
               children: [
                 if (summary.rooms.isNotEmpty) ...[
@@ -1125,7 +1215,7 @@ class _RoomDetailState extends State<_RoomDetail> {
     final result = await FormSheet.show<Tenancy>(
       context,
       title: trf('prop_checkout_name', {'name': stay.name}),
-      child: _CheckOutForm(stay: stay),
+      child: _CheckOutForm(stay: stay, daily: _book.roomById(stay.roomId)?.billing == 'Daily'),
     );
     if (result == null) return;
     _set(
@@ -1308,6 +1398,13 @@ class _RoomDetailState extends State<_RoomDetail> {
           ],
         ),
         const SizedBox(height: 14),
+        if (snap.bookings.isNotEmpty) ...[
+          SectionTitle(tr('prop_person_booked')),
+          for (final stay in ([...snap.bookings]..sort((a,b) => a.checkIn.compareTo(b.checkIn))))
+            ListTile(contentPadding: EdgeInsets.zero,
+              title: Text(stay.wholeRoom ? stay.name : '${stay.name} · ${trf('prop_bed_n', {'b': stay.bed})}'),
+              subtitle: Text([dayLabel(stay.checkIn), if (stay.expectedCheckout != null) dayLabel(stay.expectedCheckout!)].join(' – '))),
+        ],
         ...rows,
         const SizedBox(height: 6),
         SwitchListTile(
@@ -1351,6 +1448,22 @@ class _RoomDetailState extends State<_RoomDetail> {
   }
 }
 
+class _NightlyCost extends StatelessWidget {
+  const _NightlyCost({required this.start, required this.end, required this.rate});
+  final DateTime start, end;
+  final int rate;
+
+  @override
+  Widget build(BuildContext context) {
+    final nights = stayNights(start, end);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text('${tr('stay_cost')} · ${tr('stay_nights')} $nights × ${money(rate/100)} = ${money(rate*nights/100)}',
+        style: Theme.of(context).textTheme.titleSmall),
+    );
+  }
+}
+
 /// Allocates a person to a bed (or the whole room) for a stay: dates, rent, advance and deposit.
 class _CheckInForm extends StatefulWidget {
   const _CheckInForm({
@@ -1358,12 +1471,14 @@ class _CheckInForm extends StatefulWidget {
     required this.tenancies,
     required this.person,
     required this.initialBed,
+    this.dates,
   });
 
   final Room room;
   final List<Tenancy> tenancies;
   final Person person;
   final int initialBed;
+  final DateTimeRange? dates;
 
   @override
   State<_CheckInForm> createState() => _CheckInFormState();
@@ -1388,8 +1503,12 @@ class _CheckInFormState extends State<_CheckInForm> {
   @override
   void initState() {
     super.initState();
-    if (widget.room.rentCents > 0)
-      _rent.text = (widget.room.rentCents / 100).toStringAsFixed(0);
+    _checkIn = widget.dates?.start ?? dayOnly(DateTime.now());
+    _useExpected = widget.dates != null || widget.room.billing == 'Daily';
+    _expected = widget.dates?.end ?? DateTime(_checkIn.year, _checkIn.month, _checkIn.day + (widget.room.billing == 'Daily' ? 1 : 30));
+    if (widget.room.rentCents > 0) {
+      _rent.text = (widget.room.rentCents / 100).toStringAsFixed(widget.room.rentCents % 100 == 0 ? 0 : 2);
+    }
   }
 
   @override
@@ -1450,7 +1569,8 @@ class _CheckInFormState extends State<_CheckInForm> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${widget.person.name} · ${widget.person.phone}',
+                  [widget.person.name, if (widget.person.phone.isNotEmpty) widget.person.phone,
+                    trf('prop_room_n', {'n': room.number})].join(' · '),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -1476,7 +1596,10 @@ class _CheckInFormState extends State<_CheckInForm> {
           label: tr('prop_checkin_date'),
           value: _checkIn,
           firstYear: 2020,
-          onChanged: (d) => setState(() => _checkIn = d),
+          onChanged: (d) => setState(() {
+            _checkIn = d;
+            if (!_expected.isAfter(d)) _expected = DateTime(d.year,d.month,d.day + 1);
+          }),
         ),
         const SizedBox(height: 8),
         SwitchListTile(
@@ -1493,7 +1616,7 @@ class _CheckInFormState extends State<_CheckInForm> {
             onChanged: (d) => setState(() => _expected = d),
           ),
         const SizedBox(height: 12),
-        TextField(onChanged: (_) => _clearError(), 
+        TextField(onChanged: (_) => setState(() => _error = null),
           controller: _rent,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: amountFormatters,
@@ -1502,6 +1625,8 @@ class _CheckInFormState extends State<_CheckInForm> {
             prefixText: '₹ ',
           ),
         ),
+        if (room.billing == 'Daily' && _useExpected && _expected.isAfter(_checkIn))
+          _NightlyCost(start: _checkIn, end: _expected, rate: _cents(_rent.text)),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -1548,7 +1673,8 @@ class _CheckInFormState extends State<_CheckInForm> {
 }
 
 class _CheckOutForm extends StatefulWidget {
-  const _CheckOutForm({required this.stay});
+  const _CheckOutForm({required this.stay, required this.daily});
+  final bool daily;
 
   final Tenancy stay;
 
@@ -1608,6 +1734,8 @@ class _CheckOutFormState extends State<_CheckOutForm> {
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
               const SizedBox(height: 4),
+              if (widget.daily && stayNights(stay.checkIn, _on) > 0)
+                _NightlyCost(start: stay.checkIn, end: _on, rate: stay.rentCents),
               Text('${tr('prop_pay_deposit_received')}: ${money(stay.depositCents / 100)}'),
               Text('${tr('prop_pay_advance_received')}: ${money(stay.advanceCents / 100)}'),
             ],

@@ -40,8 +40,11 @@ String _method(Tender t) => switch (t) {
   Tender.card => tr('shell_card'),
   Tender.credit => tr('trade_credit'),
 };
-String _place(Ticket t) =>
-    t.table.isEmpty ? tr('trade_counter') : '${tr('trade_table')} ${t.table}';
+String _place(Ticket t) => t.pickup > 0
+    ? '${tr('trade_takeaway')} #${t.pickup}'
+    : t.table.isEmpty
+    ? tr('trade_counter')
+    : '${tr('trade_table')} ${t.table}';
 String _time(DateTime d) =>
     '${dayLabel(d)}  ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 const _tableKey = 'monova.dining.tables';
@@ -140,7 +143,16 @@ class _DiningScreenState extends State<DiningScreen> {
     );
   }
 
-  Future<void> _order(String table, [Ticket? ticket]) async {
+  Future<void> _order(
+    String table, [
+    Ticket? ticket,
+    bool takeaway = false,
+  ]) async {
+    final pickup =
+        ticket?.pickup ??
+        (takeaway
+            ? all.fold<int>(0, (n, t) => n > t.pickup ? n : t.pickup) + 1
+            : 0);
     if (ticket?.pending == true) {
       await _save(() => DiningStore.postCredit(ticket!));
       return;
@@ -153,8 +165,13 @@ class _DiningScreenState extends State<DiningScreen> {
     }
     final result = await FormSheet.show<Ticket>(
       context,
-      title: table.isEmpty ? tr('trade_new') : '${tr('trade_table')} $table',
+      title: pickup > 0
+          ? '${tr('trade_takeaway')} #$pickup'
+          : table.isEmpty
+          ? tr('trade_new')
+          : '${tr('trade_table')} $table',
       child: _OrderEditor(
+        pickup: pickup,
         table: table,
         initial: ticket,
         menu: menu.values.take(16).toList(),
@@ -175,7 +192,10 @@ class _DiningScreenState extends State<DiningScreen> {
     final text = [
       '${tr('ledger_act_kind_bill')} #${t.id.replaceFirst('sale-', '')}',
       _time(t.closed!),
-      '${_place(t)} · ${tr('trade_guests')} ${t.guests}',
+      if (t.pickup > 0)
+        _place(t)
+      else
+        '${_place(t)} · ${tr('trade_guests')} ${t.guests}',
       if (t.customer.isNotEmpty) t.customer,
       '',
       for (final l in t.lines)
@@ -355,6 +375,12 @@ class _DiningScreenState extends State<DiningScreen> {
                     onPressed: () => _order(''),
                     icon: const Icon(Icons.add),
                     label: Text(tr('trade_new')),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _order('', null, true),
+                    icon: const Icon(Icons.takeout_dining_outlined),
+                    label: Text(tr('trade_takeaway')),
                   ),
                   if (open.isNotEmpty) ...[
                     const SizedBox(height: 14),

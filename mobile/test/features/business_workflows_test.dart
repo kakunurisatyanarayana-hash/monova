@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/business/dining.dart';
+import 'package:monova_app/core/business/menu.dart';
+import 'package:monova_app/core/property_store.dart' as stays;
+import 'package:monova_app/features/property/property_screens.dart';
+import 'package:monova_app/features/property/hostel_screens.dart';
+import 'package:go_router/go_router.dart';
 import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/fees/fee_plan.dart';
@@ -13,6 +18,7 @@ import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/features/credit/personal_credit_screen.dart';
 import 'package:monova_app/features/dining/dining_screen.dart';
 import 'package:monova_app/features/fees/fee_plan_screen.dart';
+import 'package:monova_app/features/fees/fee_plans_screen.dart';
 import 'package:monova_app/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -278,6 +284,154 @@ void main() {
     ]);
     await show(t, const PersonalCreditScreen());
     expect(find.text(money(-250000)), findsOneWidget);
+  });
+  testWidgets('room shortcut opens selected bed board and upcoming bookings', (
+    t,
+  ) async {
+    const room = stays.Room(
+      id: 'r',
+      propertyId: 'p',
+      number: '204',
+      billing: 'Daily',
+      beds: 2,
+    );
+    await stays.PropertyStore.save(
+      stays.PropertyBook(
+        properties: const [
+          stays.Property(id: 'p', name: 'Lake View', category: 'Hostel'),
+        ],
+        rooms: const [room],
+        tenancies: [
+          stays.Tenancy(
+            id: 't',
+            propertyId: 'p',
+            roomId: 'r',
+            bed: 2,
+            name: 'Ravi Kumar',
+            checkIn: DateTime.now().add(const Duration(days: 5)),
+          ),
+        ],
+      ),
+    );
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const HostelHubScreen(id: 'p'),
+        ),
+        GoRoute(
+          path: '/property/p',
+          builder: (_, s) => PropertyDashboardScreen(
+            id: 'p',
+            initialRoomId: s.uri.queryParameters['room'],
+            admit: s.uri.queryParameters['admit'] == '1',
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(340, 780);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        theme: MonovaTheme.build(Brightness.light),
+      ),
+    );
+    await t.pumpAndSettle();
+    final tile = find.textContaining('204');
+    await t.scrollUntilVisible(
+      tile,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+    await t.tap(tile.first);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Ravi Kumar'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    Navigator.of(t.element(find.textContaining('Ravi Kumar'))).pop();
+    await t.pumpAndSettle();
+    expect(find.text(tr('stay_book')), findsOneWidget);
+    router.pop();
+    await t.pumpAndSettle();
+    final admit = find.text(tr('prop_add_resident'));
+    await t.ensureVisible(admit);
+    await t.pumpAndSettle();
+    await t.tap(admit);
+    await t.pumpAndSettle();
+    expect(find.text(tr('prop_person_add_title')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets(
+    'search beyond the first eight saved dishes without leaving the order',
+    (t) async {
+      await FoodMenuStore.save([
+        for (int i = 1; i <= 12; i++) OrderLine('Dosa $i', 6000, 1),
+      ]);
+      await show(t, const DiningScreen());
+      await t.tap(find.text(tr('trade_takeaway')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).first, 'dosa 12');
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Dosa 12').first);
+      await t.pumpAndSettle();
+      expect(find.textContaining('1 ×'), findsOneWidget);
+    },
+  );
+
+  testWidgets('find a student across plans with the same roll number', (
+    t,
+  ) async {
+    await FeeStore.savePlans([
+      for (final group in ['A', 'B'])
+        FeePlan(id: group, name: 'Term $group').addStudent(
+          FeeStudent(
+            id: '1',
+            name: group == 'A' ? 'Latha' : 'Meena',
+            roll: '27',
+            section: group,
+          ),
+        ),
+    ]);
+    await show(t, const FeePlansScreen());
+    await t.enterText(find.byType(TextField).first, '27');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Meena'), findsOneWidget);
+    expect(find.textContaining('Latha'), findsOneWidget);
+    await t.enterText(find.byType(TextField).first, 'mee');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Latha'), findsNothing);
+    await t.tap(find.byTooltip(tr('fee_record_payment')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Meena'), findsWidgets);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('takeaway order keeps pickup number on payment and reload', (
+    t,
+  ) async {
+    await show(t, const DiningScreen());
+    await t.tap(find.text(tr('trade_takeaway')));
+    await t.pumpAndSettle();
+    expect(find.text('${tr('trade_takeaway')} #1'), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(0), 'Dosa');
+    await t.enterText(find.byType(TextField).at(1), '60');
+    await t.tap(find.byTooltip('Add item'));
+    await t.pumpAndSettle();
+    final confirm = find.text('Confirm Cash payment');
+    await t.ensureVisible(confirm);
+    await t.pumpAndSettle();
+    await t.tap(confirm.hitTestable());
+    await t.pumpAndSettle();
+    final saved = (await DiningStore.load()).single;
+    expect(saved.pickup, 1);
+    expect(saved.table, isEmpty);
+    expect(saved.total, 6000);
+    expect(Ticket.read(order.json()).pickup, 0);
   });
   testWidgets('counter order can be entered, billed and reopened', (t) async {
     await show(t, const DiningScreen());

@@ -15,6 +15,19 @@ void main() {
   final today = DateTime(2026, 11, 27);
   final room = Room(id: 'r1', propertyId: 'p1', number: '101', floor: 1, beds: 3, type: 'Triple sharing');
 
+  test('booking checks the entire stay and counts reservations in occupied rooms', () {
+    final start = DateTime(2034, 2, 27);
+    final end = DateTime(2034, 3, 2);
+    final stays = [_stay('a',1,start), _stay('b',2,DateTime(2034,3,1),expected:end)];
+    expect(stayNights(start,end),3);
+    expect(bedsForStay(room,stays,start,end),[3]);
+    expect(bedsForStay(room,stays,start,DateTime(2034,3,1)),[2,3]);
+    expect(bedsForStay(room,stays,end,DateTime(2034,3,3)),[2,3]);
+    final summary = summarizeProperty('p1',PropertyBook(rooms:[room],tenancies:stays),start);
+    expect(summary.reservedRooms,1);
+    expect(summary.occupiedRooms,1);
+  });
+
   test('a shared room shows bed-level availability and partial status', () {
     final stays = [_stay('a', 1, DateTime(2026, 11, 1)), _stay('b', 2, DateTime(2026, 11, 1))];
     final s = snapshotRoom(room, stays, today);

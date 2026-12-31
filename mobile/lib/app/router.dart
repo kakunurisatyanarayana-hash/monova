@@ -328,7 +328,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/property/:id',
             builder: (_, s) =>
-                PropertyDashboardScreen(id: s.pathParameters['id']!),
+                PropertyDashboardScreen(
+                  id: s.pathParameters['id']!,
+                  initialRoomId: s.uri.queryParameters['room'],
+                  admit: s.uri.queryParameters['admit'] == '1',
+                ),
           ),
           GoRoute(
             path: '/notifications',

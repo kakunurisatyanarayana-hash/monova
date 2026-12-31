@@ -21,6 +21,17 @@ class FeePlansScreen extends StatefulWidget {
 class _FeePlansScreenState extends State<FeePlansScreen> {
   List<FeePlan> _plans = const [];
   bool _loaded = false;
+  final _search = TextEditingController();
+  bool _overdue = false;
+  DateTime? _summaryDay;
+  Map<String, Map<String, FeeStudentSummary>> _summaries = const {};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   Object? _error;
 
   @override
@@ -35,6 +46,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
       if (mounted) {
         setState(() {
           _plans = plans;
+          _summaryDay = null;
           _loaded = true;
           _error = null;
         });
@@ -80,7 +92,25 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
         .expand((p) => p.refunds)
         .where((r) => DateUtils.isSameDay(today, r.at.toLocal()))
         .fold<int>(0, (v, r) => v + r.paise);
-    final byPlan = {for (final p in _plans) p.id: p.summariesFor(today).values};
+    // Do not reallocate the entire school's payments on each search keystroke.
+    if (!DateUtils.isSameDay(today, _summaryDay)) {
+      _summaries = {for (final p in _plans) p.id: p.summariesFor(today)};
+      _summaryDay = today;
+    }
+    final summaries = _summaries;
+    final byPlan = {for (final p in _plans) p.id: summaries[p.id]!.values};
+    final query = _search.text.trim().toLowerCase();
+    final filtering = query.isNotEmpty || _overdue;
+    final matches = [
+      if (filtering)
+        for (final p in _plans)
+          for (final s in p.students)
+            if ((!_overdue || summaries[p.id]![s.id]!.overduePaise > 0) &&
+                '${s.displayName} ${s.contact} ${p.name}'
+                    .toLowerCase()
+                    .contains(query))
+              (plan: p, student: s, summary: summaries[p.id]![s.id]!),
+    ];
     final balances = {
       for (final entry in byPlan.entries)
         entry.key: FeeTotals(entry.value).remaining,
@@ -108,58 +138,141 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
               actionLabel: tr('fee_new_plan'),
               onAction: _create,
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                MonovaCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FeeTotalsView(totals),
-                      const Divider(),
-                      Text(
-                        '${tr('mcal_today')} · ${tr('trade_net')}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        money((received - returned) / 100),
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(
-                        '${tr('fee_payments')} ${money(received / 100)} · ${tr('actv_refunds')} ${money(returned / 100)}',
-                      ),
-                      Text(tr('trade_exclude')),
-                    ],
+          : CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: _search,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            label: MonovaFieldLabel(tr('trade_find')),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: MaterialLocalizations.of(context)
+                                        .clearButtonTooltip,
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () => setState(_search.clear),
+                                  ),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        FilterChip(
+                          label: Text(tr('fee_overdue')),
+                          selected: _overdue,
+                          onSelected: (v) => setState(() => _overdue = v),
+                        ),
+                        if (filtering && matches.isEmpty)
+                          Text(tr('trade_none')),
+                        if (matches.isNotEmpty)
+                          MonovaCard(
+                            child: FeeTotalsView(
+                              FeeTotals(matches.map((m) => m.summary)),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                for (final p in _plans)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: MonovaCard(
-                      padding: EdgeInsets.zero,
-                      child: ListTile(
-                        title: Text(
-                          p.name,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
+                if (filtering)
+                  SliverList.builder(
+                    itemCount: matches.length,
+                    itemBuilder: (context, i) {
+                      final m = matches[i];
+                      return ListTile(
+                        title: Text(m.student.displayName),
                         subtitle: Text(
-                          p.students.length == 1
-                              ? currentLang == AppLang.en
-                                    ? '1 student · outstanding ${money(balances[p.id]! / 100)}'
-                                    : "1 ${tr('fee_student')} · ${trf('fee_outstanding', {'amount': money(balances[p.id]! / 100)})}"
-                              : trf('fee_plan_summary', {
-                                  'count': p.students.length,
-                                  'amount': money(balances[p.id]! / 100),
-                                }),
-                          style: TextStyle(color: c.muted),
+                          '${m.plan.name}\n${trf('fee_outstanding', {'amount': money(m.summary.outstandingPaise / 100)})}',
                         ),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: c.muted,
+                        trailing: IconButton(
+                          tooltip: tr('fee_record_payment'),
+                          icon: const Icon(Icons.payments_outlined),
+                          onPressed: () async {
+                            await FeeFlows.recordPayment(
+                              context,
+                              m.plan.id,
+                              m.student,
+                            );
+                            if (mounted) await _reload();
+                          },
                         ),
-                        onTap: () => _open(p.id),
-                      ),
+                        onTap: () async {
+                          await context.push(
+                            '/fees/${m.plan.id}/student/${m.student.id}',
+                          );
+                          if (mounted) await _reload();
+                        },
+                      );
+                    },
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    sliver: SliverList.list(
+                      children: [
+                        MonovaCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FeeTotalsView(totals),
+                              const Divider(),
+                              Text(
+                                '${tr('mcal_today')} · ${tr('trade_net')}',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              Text(
+                                money((received - returned) / 100),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
+                              ),
+                              Text(
+                                '${tr('fee_payments')} ${money(received / 100)} · ${tr('actv_refunds')} ${money(returned / 100)}',
+                              ),
+                              Text(tr('trade_exclude')),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        for (final p in _plans)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: MonovaCard(
+                              padding: EdgeInsets.zero,
+                              child: ListTile(
+                                title: Text(
+                                  p.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  p.students.length == 1
+                                      ? currentLang == AppLang.en
+                                            ? '1 student · outstanding ${money(balances[p.id]! / 100)}'
+                                            : "1 ${tr('fee_student')} · ${trf('fee_outstanding', {'amount': money(balances[p.id]! / 100)})}"
+                                      : trf('fee_plan_summary', {
+                                          'count': p.students.length,
+                                          'amount': money(
+                                            balances[p.id]! / 100,
+                                          ),
+                                        }),
+                                  style: TextStyle(color: c.muted),
+                                ),
+                                trailing: Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: c.muted,
+                                ),
+                                onTap: () => _open(p.id),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],

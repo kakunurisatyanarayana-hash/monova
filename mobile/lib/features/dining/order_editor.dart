@@ -3,10 +3,12 @@ part of 'dining_screen.dart';
 class _OrderEditor extends StatefulWidget {
   const _OrderEditor({
     required this.table,
+    required this.pickup,
     required this.initial,
     required this.menu,
   });
   final String table;
+  final int pickup;
   final Ticket? initial;
   final List<OrderLine> menu;
   @override
@@ -70,6 +72,7 @@ class _OrderEditorState extends State<_OrderEditor> {
   }
 
   List<OrderLine>? savedMenu;
+  String dishQuery = '';
   Future<void> loadMenu() async {
     try {
       final saved = await FoodMenuStore.load();
@@ -203,6 +206,7 @@ class _OrderEditorState extends State<_OrderEditor> {
       id: widget.initial?.id ?? 'sale-${now.microsecondsSinceEpoch}',
       table: widget.table,
       guests: count,
+      pickup: widget.pickup,
       customerId: customerId,
       customer: customer?.name ?? '',
       charges: charges,
@@ -246,16 +250,19 @@ class _OrderEditorState extends State<_OrderEditor> {
         ? const <OrderLine>[]
         : savedMenu!.isEmpty
         ? widget.menu
-        : savedMenu!.take(8);
+        : savedMenu!
+              .where((l) => l.name.toLowerCase().contains(dishQuery))
+              .take(8);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: guests,
-          keyboardType: TextInputType.number,
-          inputFormatters: wholeNumberFormatters,
-          decoration: InputDecoration(labelText: tr('trade_guests')),
-        ),
+        if (widget.pickup == 0)
+          TextField(
+            controller: guests,
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumberFormatters,
+            decoration: InputDecoration(labelText: tr('trade_guests')),
+          ),
         const SizedBox(height: 12),
         if (customers.isNotEmpty || customerId.isNotEmpty)
           CustomerPicker(
@@ -282,6 +289,18 @@ class _OrderEditorState extends State<_OrderEditor> {
           icon: const Icon(Icons.restaurant_menu),
           label: Text(tr('trade_menu')),
         ),
+        if ((savedMenu?.length ?? 0) > 8) ...[
+          const SizedBox(height: 10),
+          TextField(
+            decoration: InputDecoration(
+              labelText: tr('prop_map_search'),
+              prefixIcon: const Icon(Icons.search),
+            ),
+            onChanged: (value) =>
+                setState(() => dishQuery = value.trim().toLowerCase()),
+          ),
+          if (quick.isEmpty) Text(tr('trade_none')),
+        ],
         if (quick.isNotEmpty) ...[
           const SizedBox(height: 12),
           if (savedMenu!.isEmpty) Text(tr('trade_recent')),
