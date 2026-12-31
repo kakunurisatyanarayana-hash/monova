@@ -39,8 +39,18 @@ async function run(){
  await check(staff,writes(b),200,'partial payment')
  await check(staff,writes({...b,id:'receipt000003'}),403,'stale counter rejected')
  await check(owner,[{delete:root+'/'+event(b)}],403,'receipt cannot be deleted')
+ const link=path+'/fees/links/records/record1'
+ const ref=update(link,{label:'Class 4',value:2000,other:3000,status:'student'})
+ await check(owner,[ref],200,'owner links existing source')
+ await check(staff,link,200,'assigned staff can read link')
+ await check(other,link,403,'other organization cannot read link')
+ await check(staff,[ref],403,'operator cannot overwrite source')
+ await check(staff,[{delete:root+'/'+link}],403,'operator cannot unlink')
+ await check(staff,writes({...b,originalAt:1000,id:'receipt000003',amount:1000,balance:1000,delta:1000,paid:4000,rev:3,prior:b.id}),403,'operator cannot backdate')
  await check(owner,grant('revoked'),200,'access revoked')
  await check(staff,event(b),403,'revoked access blocked')
+ await check(staff,link,403,'revoked link read blocked')
+ await check(owner,[{delete:root+'/'+link}],200,'owner can unlink')
  for(const [desk,task,amount,units,balance,delta,pay,state] of [['stock','receive',100,4,4,-100,'upi','free'],['rooms','reserve',0,0,0,0,'none','reserved'],['tables','order',100,0,100,0,'none','open']]){
  const row={...a,actor:owner,desk,task,amount,units,balance,delta,pay,state}
  await check(owner,writes(row),200,desk+' owner transaction')

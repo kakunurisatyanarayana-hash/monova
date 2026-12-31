@@ -61,7 +61,9 @@ class DeskEvent {
   String get actor => data['actor'];
   Pay get pay => Pay.values.byName(data['pay']);
   String get state => data['state'];
-  DateTime get time => data['at'] is Timestamp
+  DateTime get time => data['originalAt'] is int
+      ? DateTime.fromMillisecondsSinceEpoch(data['originalAt'])
+      : data['at'] is Timestamp
       ? (data['at'] as Timestamp).toDate().toLocal()
       : DateTime.fromMillisecondsSinceEpoch(data['at']);
   List<Task> get next => switch (desk) {
@@ -268,12 +270,13 @@ class DeskBook {
 
 class DeskStore {
   DeskStore(this.desk, {this.owner});
+  FirebaseFirestore get db => FirebaseFirestore.instance;
   final Desk desk;
   final String? owner;
   bool get shared => owner != null;
   static bool _writing = false;
   DocumentReference<RowData> get org =>
-      FirebaseFirestore.instance.collection('businessDesks').doc(owner!);
+      db.collection('businessDesks').doc(owner!);
   CollectionReference<RowData> get _base => org.collection(desk.name);
   String get actor =>
       shared ? FirebaseAuth.instance.currentUser!.uid : 'device';
@@ -321,7 +324,7 @@ class DeskStore {
     }
     final head = _base.doc('current').collection('items').doc(e.key);
     final event = _base.doc('log').collection('events').doc(e.id);
-    await FirebaseFirestore.instance.runTransaction((tx) async {
+    await db.runTransaction((tx) async {
       final current = (await tx.get(head)).data();
       if ((current?['id'] ?? '') != e.data['prior']) throw StateError('stale');
       final data = {...e.data, 'at': FieldValue.serverTimestamp()};

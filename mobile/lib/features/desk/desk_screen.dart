@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart' show mapEquals;
+
+import '../../core/business/register_links.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -94,7 +98,7 @@ class _DeskState extends State<DeskScreen> {
       if (!mounted) return;
       if (!cloudReady ||
           FirebaseAuth.instance.currentUser?.emailVerified != true) {
-        message('Sign in with a verified account to share records.');
+        message(tr('sign_in'));
         return;
       }
     }
@@ -135,8 +139,8 @@ class _DeskState extends State<DeskScreen> {
     } catch (e) {
       message(
         e is StateError && e.message == 'stale'
-            ? 'This record changed. Review the latest balance and try again.'
-            : 'Could not save. Check access and connection, then refresh.',
+            ? tr('bridge_retry')
+            : tr('trade_load'),
       );
     } finally {
       if (mounted) setState(() => saving = false);
@@ -152,7 +156,7 @@ class _DeskState extends State<DeskScreen> {
         actions: [
           if (shared)
             IconButton(
-              tooltip: 'Return to this device',
+              tooltip: tr('desk_local'),
               onPressed: saving ? null : () => switchTo(section),
               icon: const Icon(Icons.phone_android),
             ),
@@ -223,7 +227,7 @@ class _DeskState extends State<DeskScreen> {
                           Expanded(
                             child: Text(
                               shared
-                                  ? 'Shared · $role · ${owner!.substring(0, min(8, owner!.length))}'
+                                  ? '${tr('bridge_shared')} · ${tr('bridge_$role')} · ${owner!.substring(0, min(8, owner!.length))}'
                                   : tr('desk_local'),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -266,8 +270,7 @@ class _DeskState extends State<DeskScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const CircularProgressIndicator(),
-                              if (shared)
-                                const Text('Waiting for a secure connection'),
+                              if (shared) Text(tr('bridge_shared')),
                             ],
                           ),
                         );
@@ -334,14 +337,12 @@ class _DeskState extends State<DeskScreen> {
                   runSpacing: 8,
                   children: [
                     for (final p in Pay.values.skip(1))
-                      Text(
-                        '${p.name.toUpperCase()}  ${_price(b.total(date, p))}',
-                      ),
+                      Text('${_status(p.name)}  ${_price(b.total(date, p))}'),
                   ],
                 ),
                 if (counts.isNotEmpty)
                   Text(
-                    'Last cash count ${_price(counts.first.amount)} · Difference ${_price(counts.first.amount - cash)}',
+                    '${tr('desk_count')} ${_price(counts.first.amount)} · ${tr('bridge_diff')} ${_price(counts.first.amount - cash)}',
                   ),
                 if (can && today)
                   TextButton.icon(
@@ -353,7 +354,16 @@ class _DeskState extends State<DeskScreen> {
             ),
           ),
         ),
-        if (owner == null) _OriginalSummary(section, date),
+        if (owner == null)
+          _OriginalSummary(section, date)
+        else
+          _LinkedRecords(
+            store,
+            role == 'owner',
+            b,
+            message,
+            key: ObjectKey(store),
+          ),
         if (today) ...[
           if (can)
             Wrap(
@@ -392,11 +402,12 @@ class _DeskState extends State<DeskScreen> {
                 title: Text(e.label),
                 subtitle: Text(switch (section) {
                   Desk.stock =>
-                    '${tr('desk_stock')} · ${e.balance}  ·  Sold ${e.paid}',
+                    '${tr('desk_stock')} · ${e.balance}  ·  ${tr('bridge_sold')} ${e.paid}',
                   Desk.fees =>
-                    'Due ${_price(e.balance)} · Paid ${_price(e.paid)}',
-                  Desk.tables => '${e.state} · ${_price(e.balance)}',
-                  Desk.rooms => '${e.state} ${e.state == 'free' ? '' : e.note}',
+                    '${tr('fin_loans_due')} ${_price(e.balance)} · ${tr('fee_paid')} ${_price(e.paid)}',
+                  Desk.tables => '${_status(e.state)} · ${_price(e.balance)}',
+                  Desk.rooms =>
+                    '${_status(e.state)} ${e.state == 'free' ? '' : e.note}',
                 }),
                 children: [
                   if (can)
@@ -434,18 +445,21 @@ class _DeskState extends State<DeskScreen> {
   Widget history(DeskEvent e) {
     final time = TimeOfDay.fromDateTime(e.time).format(context);
     final receipt =
-        '${_verb(e.task)} · ${e.label}\n${dayLabel(e.time)} $time\n#${e.id}\n${e.note}\n${e.units > 0 ? '${tr('trade_qty')} ${e.units} · ' : ''}${e.pay == Pay.none ? '' : e.pay.name.toUpperCase()} ${_price(e.amount)}';
+        '${_verb(e.task)} · ${e.label}\n${dayLabel(e.time)} $time\n#${e.id}\n${e.note}\n${e.units > 0 ? '${tr('trade_qty')} ${e.units} · ' : ''}${e.pay == Pay.none ? '' : _status(e.pay.name)} ${_price(e.amount)}';
     return ListTile(
       title: Text('${_verb(e.task)} · ${e.label}'),
       subtitle: Text(
-        '$time · #${e.id.substring(0, 10)} · ${e.actor}\n${e.note.isEmpty ? '' : '${e.note} · '}${e.units > 0 ? '${tr('trade_qty')} ${e.units} · ' : ''}${e.pay == Pay.none ? '' : e.pay.name.toUpperCase()} ${_price(e.amount)}',
+        '$time · #${e.id.substring(0, 10)} · ${e.actor == 'device' ? tr('desk_local') : e.actor}\n${e.note.isEmpty ? '' : '${e.note} · '}${e.units > 0 ? '${tr('trade_qty')} ${e.units} · ' : ''}${e.pay == Pay.none ? '' : _status(e.pay.name)} ${_price(e.amount)}',
       ),
       trailing: IconButton(
-        tooltip: 'Copy receipt',
+        tooltip: tr('prop_copy'),
         icon: const Icon(Icons.copy_outlined),
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: receipt));
-          message('Copied');
+          message(
+            tr('ledger_vault_copied')
+                .replaceAll('{what}', tr('doc_name_receipt')),
+          );
         },
       ),
     );
@@ -520,7 +534,7 @@ class _EditorState extends State<_Editor> {
   void initState() {
     super.initState();
     name.text = widget.prior?.label ?? '';
-    if (task == Task.count) name.text = 'Cash · ${widget.id}';
+    if (task == Task.count) name.text = '${tr('bridge_cash')} · ${widget.id}';
     if (task == Task.collect || task == Task.checkout) {
       amount.text = (widget.prior!.balance / 100).toStringAsFixed(2);
     }
@@ -542,7 +556,7 @@ class _EditorState extends State<_Editor> {
       final label = name.text.trim();
       final prior = widget.prior;
       if (prior == null && widget.book.heads.containsKey(resourceKey(label))) {
-        setState(() => error = 'Already listed. Select the existing record.');
+        setState(() => error = tr('bridge_duplicate'));
         return;
       }
       final next = change(
@@ -569,8 +583,8 @@ class _EditorState extends State<_Editor> {
       setState(
         () => error = switch (e.message) {
           'limit' => tr('trade_limit'),
-          'note' => 'Add a reference or reason.',
-          _ => 'Check the name, amount and quantity.',
+          'note' => tr('ledger_led_reason_req_dlg'),
+          _ => tr('bridge_check'),
         },
       );
     }
@@ -595,9 +609,7 @@ class _EditorState extends State<_Editor> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: DropdownButtonFormField<String>(
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Use a saved name or item',
-                  ),
+                  decoration: InputDecoration(labelText: tr('ux_from_records')),
                   items: [
                     for (final key in s.data!.keys)
                       DropdownMenuItem(
@@ -632,10 +644,10 @@ class _EditorState extends State<_Editor> {
                     ? ProductScanButton(controller: name)
                     : null,
                 labelText: switch (desk) {
-                  Desk.stock => 'Product or SKU',
-                  Desk.fees => 'Class · section · roll number',
-                  Desk.tables => 'Table or takeaway number',
-                  Desk.rooms => 'Property · room or bed',
+                  Desk.stock => "${tr('ledger_purchases_item')} / SKU",
+                  Desk.fees => "${tr('fee_group_class')} · ${tr('trade_roll')}",
+                  Desk.tables => tr('trade_table'),
+                  Desk.rooms => tr('prop_room_word'),
                 },
               ),
             ),
@@ -657,8 +669,8 @@ class _EditorState extends State<_Editor> {
               ),
               decoration: InputDecoration(
                 labelText: counting
-                    ? 'Cash in drawer (exclude opening float)'
-                    : 'Total amount',
+                    ? tr('bridge_drawer')
+                    : tr('fin_bill_total_amount'),
                 prefixText: '₹ ',
               ),
             ),
@@ -669,7 +681,7 @@ class _EditorState extends State<_Editor> {
             children: [
               for (final p in Pay.values.skip(1))
                 ChoiceChip(
-                  label: Text(p.name.toUpperCase()),
+                  label: Text(_status(p.name)),
                   selected: p == method,
                   onSelected: (_) => setState(() => method = p),
                 ),
@@ -682,12 +694,14 @@ class _EditorState extends State<_Editor> {
           maxLines: 2,
           decoration: InputDecoration(
             labelText: switch (task) {
-              Task.order => 'Items and quantities',
-              Task.reserve || Task.arrive => 'Booking code and dates',
-              Task.refund || Task.cancel => 'Reason and receipt reference',
-              Task.receive ||
-              Task.vendorReturn => 'Vendor or invoice reference',
-              _ => 'Note or reference (optional)',
+              Task.order =>
+                "${tr('ledger_purchases_item')} · ${tr('trade_qty')}",
+              Task.reserve || Task.arrive =>
+                "${tr('prop_checkin_date')} / ${tr('prop_checkout_date')}",
+              Task.refund || Task.cancel => tr('ledger_led_reason_req_dlg'),
+              Task.receive || Task.vendorReturn =>
+                "${tr('ws_vendor')} / ${tr('doc_name_receipt')}",
+              _ => tr('ledger_led_note_opt'),
             },
           ),
         ),
@@ -733,10 +747,10 @@ class _Summary extends State<_OriginalSummary> {
             .expand((p) => p.refunds)
             .where((p) => DateUtils.isSameDay(p.at.toLocal(), date))
             .fold<int>(0, (s, p) => s + p.paise);
-        return '${tr('fee_payments')} ${_price(received)} · ${tr('actv_refunds')} ${_price(refunds)} · Net ${_price(received - refunds)}';
+        return '${tr('fee_payments')} ${_price(received)} · ${tr('actv_refunds')} ${_price(refunds)} · ${tr('desk_net')} ${_price(received - refunds)}';
       case Desk.tables:
         final d = DiningDay(await DiningStore.load(), date);
-        return 'Cash ${_price(d.amount(Tender.cash) + d.tipsFor(Tender.cash))} · UPI ${_price(d.amount(Tender.upi) + d.tipsFor(Tender.upi))} · Card ${_price(d.amount(Tender.card) + d.tipsFor(Tender.card))} · Credit ${_price(d.amount(Tender.credit))}';
+        return '${tr('bridge_cash')} ${_price(d.amount(Tender.cash) + d.tipsFor(Tender.cash))} · UPI ${_price(d.amount(Tender.upi) + d.tipsFor(Tender.upi))} · ${tr('shell_card')} ${_price(d.amount(Tender.card) + d.tipsFor(Tender.card))} · ${tr('trade_credit')} ${_price(d.amount(Tender.credit))}';
       case Desk.rooms:
         return tr('ledger_svc_sec_property');
       case Desk.stock:
@@ -749,7 +763,7 @@ class _Summary extends State<_OriginalSummary> {
     future: details,
     builder: (context, s) => ListTile(
       title: Text(s.hasError ? tr('trade_load') : s.data ?? '…'),
-      subtitle: const Text('Existing records · separate from this register'),
+      subtitle: Text(tr('bridge_reference')),
       trailing: const Icon(Icons.chevron_right),
       onTap: () async {
         await context.push(switch (widget.desk) {
@@ -795,7 +809,7 @@ class _TeamState extends State<_Team> {
   Future<void> apply(bool join) async {
     final uid = input.text.trim();
     if (!RegExp(r'^[A-Za-z0-9_-]{8,128}$').hasMatch(uid) || uid == widget.uid) {
-      setState(() => error = 'Enter another account’s ID.');
+      setState(() => error = tr('bridge_id'));
       return;
     }
     setState(() {
@@ -827,12 +841,12 @@ class _TeamState extends State<_Team> {
           'at': FieldValue.serverTimestamp(),
         });
         if (mounted) {
-          setState(() => error = 'Access updated · $role');
+          setState(() => error = '${tr('ux_saved')} · ${tr('bridge_$role')}');
         }
       }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'Check the ID, access and network connection.');
+        setState(() => error = tr('bridge_retry'));
       }
     } finally {
       if (mounted) setState(() => working = false);
@@ -844,12 +858,10 @@ class _TeamState extends State<_Team> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
-        'A shared register uses Firebase. Only new records entered there are shared. Use codes instead of personal details. Your existing local records stay on this device.',
-      ),
+      Text(tr('bridge_notice')),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        title: const Text('My account ID'),
+        title: Text(tr('bridge_myid')),
         subtitle: SelectableText(widget.uid),
         trailing: IconButton(
           icon: const Icon(Icons.copy),
@@ -864,22 +876,20 @@ class _TeamState extends State<_Team> {
                 desk: widget.section,
                 access: 'owner',
               )),
-        child: const Text('Open my shared register'),
+        child: Text(tr('bridge_shared')),
       ),
       const SizedBox(height: 14),
       TextField(
         controller: input,
         enabled: !working,
-        decoration: const InputDecoration(
-          labelText: 'Owner or employee account ID',
-        ),
+        decoration: InputDecoration(labelText: tr('bridge_id')),
       ),
       OutlinedButton(
         onPressed: working ? null : () => apply(true),
-        child: const Text('Join this owner’s register'),
+        child: Text(tr('bridge_join')),
       ),
       const Divider(),
-      const Text('Manage my employees · one section per employee'),
+      Text(tr('bridge_staff')),
       DropdownButton<Desk>(
         isExpanded: true,
         value: area,
@@ -894,7 +904,7 @@ class _TeamState extends State<_Team> {
         children: [
           for (final r in ['viewer', 'operator', 'revoked'])
             ChoiceChip(
-              label: Text(r),
+              label: Text(tr('bridge_$r')),
               selected: role == r,
               onSelected: working ? null : (_) => setState(() => role = r),
             ),
@@ -902,7 +912,7 @@ class _TeamState extends State<_Team> {
       ),
       OutlinedButton(
         onPressed: working ? null : () => apply(false),
-        child: const Text('Update employee access'),
+        child: Text(tr('prop_save_changes')),
       ),
       if (error != null) Text(error!),
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -918,7 +928,7 @@ class _TeamState extends State<_Team> {
                 ListTile(
                   title: Text(member.id),
                   subtitle: Text(
-                    '${_title(Desk.values.byName(member.get("section")))} · ${member.get("role")}',
+                    '${_title(Desk.values.byName(member.get("section")))} · ${tr("bridge_${member.get('role')}")}',
                   ),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: working
@@ -935,5 +945,207 @@ class _TeamState extends State<_Team> {
         },
       ),
     ],
+  );
+}
+
+String _status(String id) => switch (id) {
+  'cash' => tr('bridge_cash'),
+  'card' => tr('shell_card'),
+  'upi' => 'UPI',
+  'credit' => tr('trade_credit'),
+  'free' => tr('cprop_room_available'),
+  'reserved' => tr('cprop_room_reserved'),
+  'occupied' => tr('trade_busy'),
+  'served' => tr('bridge_served'),
+  'open' => tr('prop_v_open'),
+  _ => id,
+};
+
+class _LinkedRecords extends StatefulWidget {
+  const _LinkedRecords(
+    this.store,
+    this.isOwner,
+    this.book,
+    this.report, {
+    super.key,
+  });
+  final DeskStore store;
+  final bool isOwner;
+  final DeskBook book;
+  final ValueChanged<String> report;
+  @override
+  State<_LinkedRecords> createState() => _LinkedRecordsState();
+}
+
+class _LinkedRecordsState extends State<_LinkedRecords> {
+  late final stream = widget.store.linked();
+  bool busy = false;
+  String filter = '';
+  String info(SourceRow row) {
+    switch (widget.store.desk) {
+      case Desk.fees:
+        return "${tr('fin_loans_due')} ${_price(row.value)} · ${tr('fee_paid')} ${_price(row.other)}";
+      case Desk.tables:
+        return "${_status(row.status)} · ${_price(row.value)} · ${tr('trade_guests')} ${row.other}";
+      case Desk.rooms:
+        return "${roomStatusLabel(RoomStatus.values.byName(row.status))} · ${tr('cprop_room_available')} ${row.value}/${row.other}";
+      case Desk.stock:
+        return "${_price(row.value)} · ${dayLabel(DateTime.fromMillisecondsSinceEpoch(row.other))}";
+    }
+  }
+
+  Future<void> choose(List<SourceRow> current) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final store = widget.store;
+      final rows = await originals(store.desk);
+      final device = await DeskStore(store.desk).local();
+      final local = pendingRegisterEvents(device, widget.book, store.owner!);
+      if (!mounted) return;
+      final existing = {for (final r in current) r.id: r};
+      final changed = rows
+          .where((r) => !mapEquals(r.fields, existing[r.id]?.fields))
+          .toList();
+      final selected = <String>{};
+      bool history = false;
+      final approved = await FormSheet.show<bool>(
+        context,
+        title: tr('set_sync_now'),
+        child: StatefulBuilder(
+          builder: (ctx, update) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(tr('bridge_notice')),
+              Text(tr('bridge_reference')),
+              if (local.events.isNotEmpty)
+                ExpansionTile(
+                  title: Text(tr('desk_local')),
+                  children: [
+                    CheckboxListTile(
+                      value: history,
+                      onChanged: (v) => update(() => history = v!),
+                      title: Text(
+                        '${tr('nav_activity')} · ${local.events.length}',
+                      ),
+                      subtitle: Text(tr('bridge_history')),
+                    ),
+                    for (final e in local.events)
+                      ListTile(
+                        title: Text('${e.label} · ${_verb(e.task)}'),
+                        subtitle: Text(
+                          '${dayLabel(e.time)} · ${_price(e.amount)} · ${e.note}',
+                        ),
+                      ),
+                  ],
+                ),
+              if (changed.isEmpty) Text(tr('bridge_current')),
+              for (final r in changed)
+                CheckboxListTile(
+                  value: selected.contains(r.id),
+                  onChanged: (v) => update(() {
+                    if (v!) {
+                      selected.add(r.id);
+                    } else {
+                      selected.remove(r.id);
+                    }
+                  }),
+                  title: Text(r.label),
+                  subtitle: Text(info(r)),
+                ),
+              FilledButton(
+                onPressed: selected.isEmpty && !history
+                    ? null
+                    : () => Navigator.pop(ctx, true),
+                child: Text(tr('set_sync_now')),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || approved != true) return;
+      var n = 0;
+      if (history) n += await store.transfer(local.events);
+      for (final row in changed.where((r) => selected.contains(r.id))) {
+        if (!mounted) return;
+        if (await store.publish(existing[row.id], row)) n++;
+      }
+      if (mounted) widget.report('${tr('ux_saved')} · $n');
+    } catch (_) {
+      if (mounted) widget.report(tr('bridge_retry'));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> unlink(SourceRow r) async {
+    final approved = await FormSheet.show<bool>(
+      context,
+      title: tr('bridge_unlink'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(r.label),
+          Text(info(r)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('bridge_unlink')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || approved != true) return;
+    try {
+      await widget.store.publish(r, null);
+    } catch (_) {
+      if (mounted) widget.report(tr('bridge_retry'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<SourceRow>>(
+    stream: stream,
+    builder: (ctx, s) {
+      if (s.hasError) return Text(tr('trade_load'));
+      if (!s.hasData) return const LinearProgressIndicator();
+      final rows = s.requireData;
+      return Column(
+        children: [
+          if (widget.isOwner)
+            OutlinedButton.icon(
+              onPressed: busy ? null : () => choose(rows),
+              icon: const Icon(Icons.sync),
+              label: Text(tr('bridge_link')),
+            ),
+          if (busy) const LinearProgressIndicator(),
+          if (rows.isNotEmpty)
+            ExpansionTile(
+              title: Text('${tr('rem_linked')} · ${rows.length}'),
+              subtitle: Text(tr('bridge_reference')),
+              children: [
+                TextField(
+                  decoration: InputDecoration(labelText: tr('prop_map_search')),
+                  onChanged: (v) =>
+                      setState(() => filter = v.trim().toLowerCase()),
+                ),
+                for (final r in rows.where(
+                  (r) => r.label.toLowerCase().contains(filter),
+                ))
+                  ListTile(
+                    title: Text(r.label),
+                    subtitle: Text(info(r)),
+                    trailing: widget.isOwner
+                        ? IconButton(
+                            onPressed: busy ? null : () => unlink(r),
+                            tooltip: tr('bridge_unlink'),
+                            icon: const Icon(Icons.link_off),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+        ],
+      );
+    },
   );
 }

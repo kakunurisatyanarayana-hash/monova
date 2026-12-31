@@ -105,8 +105,21 @@ service cloud.firestore {
           && request.resource.data.role in ['operator','viewer','revoked']
           && request.resource.data.at == request.time;
       }
+      // Only the owner may publish a projection. Staff cannot modify the source.
+      match /{section}/links/records/{id} {
+        allow read: if allowed(section,false);
+        allow delete: if owns() && allowed(section,true);
+        allow create, update: if owns() && allowed(section,true)
+          && id.matches('[A-Za-z0-9_-]{1,900}')
+          && request.resource.data.keys().hasOnly(['label','value','other','status','at'])
+          && request.resource.data.label is string && request.resource.data.label.size() <= 160
+          && request.resource.data.status is string && request.resource.data.status.size() <= 32
+          && request.resource.data.value is int && request.resource.data.other is int
+          && request.resource.data.at == request.time;
+      }
       function validFields(d, section, key) {
-        return d.keys().hasOnly(['id','desk','label','key','actor','at','task','units','amount','pay','note','state','balance','paid','delta','rev','prior'])
+        return d.keys().hasOnly(['id','desk','label','key','actor','at','task','units','amount','pay','note','state','balance','paid','delta','rev','prior','originalAt'])
+          && (!('originalAt' in d) || (owns() && d.originalAt is int && d.originalAt > 0 && d.originalAt <= request.time.toMillis()))
           && d.actor == request.auth.uid && d.at == request.time && d.desk == section
           && d.key == key && key.matches('[A-Za-z0-9_-]{1,600}')
           && d.id.matches('[A-Za-z0-9_-]{12,90}')

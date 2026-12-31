@@ -12,7 +12,16 @@ Open All services → Business register. Use the business type selector on Home 
 
 Team access requires a connected, verified Firebase account. Give the owner your account ID. The owner selects one section and assigns viewer or operator access. Join using the owner's ID. The owner can change the assignment or revoke it from the employee list. Operators can add transactions and reversals. Viewers can read the section including activity and notes.
 
-Shared records are stored in Firestore under businessDesks. Use reference codes and keep sensitive details out of labels and notes. Activity contains the operator account ID and server time. Local records are separate. Selecting a saved item or student pre-fills a local draft only. Do not post a payment in both the original screen and the register. Register entries do not automatically update existing plans, invoices, tenancies or personal balances.
+Shared records are stored under businessDesks in Firestore. Everyone with section access can see the labels, notes and amounts. Use reference codes where possible. Staff cannot publish device data or remove a link.
+
+## Linking existing records
+
+Open your own shared register, choose a section and use Link existing records. Nothing uploads on opening the page. There are two distinct operations.
+
+1. Select purchases, student balances, room availability or dining tickets to share a read-only snapshot. Review the names and amounts first. The source ID stays the same across edits. Run the action again after changes and select the changed rows to refresh them. Removing the shared link does not delete the original. Deleting a local record does not unpublish its snapshot. Snapshots never increment cash or inventory. This avoids treating an old bill or payment as a new sale.
+2. Expand This device only to review and transfer local register activity. This adds the section's history to shared totals using the original dates. It is permanent. A retry skips previously uploaded event IDs. Conflicting IDs or divergent balances stop the transfer. Earlier successful writes are retained. Use the shared register for future entries after transferring. Local copies remain available.
+
+A new manual entry has a different ID. Do not re-enter a payment already recorded in another screen. Staff transactions do not change local fee plans, warranty records, dining tickets or tenancy records. The owner chooses when to refresh the shared snapshot.
 
 ## Rule checks
 
