@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:monova_app/core/input_rules.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -41,7 +42,8 @@ Color _statusColor(MonovaColors c, RoomStatus s) => switch (s) {
 };
 
 /// Loads the book, erasing hotel guest data past the retention period first.
-Future<(PropertyBook, int)> _loadBook() async {
+Future<(PropertyBook, int)> _loadBook(BuildContext context) async {
+  if (isLive(context)) return (await inModule(context, PropertyStore.load), 0);
   final result = await PropertyStore.loadWithRetention(DateTime.now());
   if (result.$2 > 0) await syncFinance(result.$1);
   return result;
@@ -68,7 +70,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
 
   Future<void> _load() async {
     try {
-      final (book, removed) = await _loadBook();
+      final (book, removed) = await _loadBook(context);
       if (!mounted) return;
       setState(() {
         _book = book;
@@ -100,13 +102,18 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
       title: tr('prop_add_property'),
       child: const _PropertyForm(),
     );
-    if (result is! (Property, bool)) return;
+    if (!mounted || result is! (Property, bool)) return;
     final (property, direct) = result;
     final next = _book.copyWith(properties: [..._book.properties, property]);
     setState(() => _book = next);
-    await PropertyStore.save(next);
+    try {
+      await inModule(context, () => PropertyStore.save(next), write: true);
+    } catch (_) {
+      if (mounted) await _load();
+      return;
+    }
     if (!mounted) return;
-    if (!direct) {
+    if (!direct || isLive(context)) {
       await context.push('/property/${property.id}');
       if (mounted) await _load();
       return;
@@ -265,7 +272,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
 
   Future<void> _load() async {
     try {
-      final (book, _) = await _loadBook();
+      final (book, _) = await _loadBook(context);
       final complaints = await ComplaintStore.loadComplaints();
       if (mounted) {
         setState(() {
@@ -302,8 +309,9 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
   Future<void> _apply(PropertyBook next) async {
     setState(() => _book = next);
     try {
-      await PropertyStore.save(next);
-      await syncFinance(next);
+      final live = isLive(context);
+      await inModule(context, () => PropertyStore.save(next), write: true);
+      if (!live) await syncFinance(next);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

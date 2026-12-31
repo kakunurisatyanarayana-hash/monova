@@ -981,6 +981,7 @@ class PropertyStore {
     await store.writeList(tenanciesKey, [for (final t in book.tenancies) t.toJson()]);
     await store.writeList(personsKey, [for (final p in book.persons) p.toJson()]);
     await store.writeList(paymentsKey, [for (final p in book.payments) p.toJson()]);
+    if(LocalStore.inTeam) return;
     for (final tenancy in book.tenancies) {
       if (!existingTenancies.contains(tenancy.id)) {
         await recordPersonAdded(

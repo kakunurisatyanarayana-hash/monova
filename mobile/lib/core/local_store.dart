@@ -1,5 +1,6 @@
 import 'data_revision.dart';
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +12,10 @@ class LocalStore {
 
   final SharedPreferences _prefs;
 
+  static final _scope = Object();
+  static bool get inTeam => Zone.current[_scope] != null;
+  static Future<T> scoped<T>(Map<String,List<Map<String,dynamic>>> rows, Future<T> Function() task) =>
+    runZoned(task,zoneValues:{_scope:rows});
   static Future<LocalStore> open() async =>
       LocalStore(await SharedPreferences.getInstance());
 
@@ -20,6 +25,8 @@ class LocalStore {
   static final Map<String, ({String raw, List<Map<String, dynamic>> items})> _decodedCache = {};
 
   List<Map<String, dynamic>> readList(String key, {bool strict = false}) {
+    final rows = Zone.current[_scope] as Map<String,List<Map<String,dynamic>>>?;
+    if (rows!=null) return _copyList(rows[key]??(throw StateError('scope')));
     final raw = _prefs.getString(key);
     if (raw == null) return [];
     final cached = _decodedCache[key];
@@ -46,11 +53,17 @@ class LocalStore {
     return v;
   }
 
-  Future<void> writeList(String key, List<Map<String, dynamic>> items) async {
+  Future<void> writeList(String key, List<Map<String, dynamic>> items, {bool notify = true}) async {
+    final rows = Zone.current[_scope] as Map<String,List<Map<String,dynamic>>>?;
+    if (rows!=null) {
+      if(!rows.containsKey(key)) throw StateError('scope');
+      rows[key]=_copyList(items);
+      return;
+    }
     if (!await _prefs.setString(key, jsonEncode(items))) {
       throw StateError('Could not save $key');
     }
-    markDataChanged();
+    if (notify) markDataChanged();
   }
 
   /// A device setting such as "read answers aloud". Not user data, so it does not mark data as changed.

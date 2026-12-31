@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/product_scan.dart';
 import 'package:monova_app/core/input_rules.dart';
@@ -38,7 +39,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
 
   Future<void> _load() async {
     try {
-      final list = await EntryStore.loadPurchases();
+      final list = await inModule(context, EntryStore.loadPurchases);
       if (mounted) {
         setState(() {
         _items = list;
@@ -60,7 +61,9 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Future<void> _save(List<Purchase> updated, {Purchase? removed}) async {
     setState(() => _items = updated);
     try {
-      await EntryStore.savePurchases(updated);
+      final live = isLive(context);
+      await inModule(context, () => EntryStore.savePurchases(updated), write: true);
+      if (live) return;
       final entries = await EntryStore.loadEntries();
       final recorded = {for (final p in updated) if (p.recordSpend) p.id};
       await EntryStore.saveEntries(mergePurchaseEntries(entries, updated, recorded));
@@ -79,7 +82,10 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
         await AttachmentStore.save([for (final a in all) if (a.ownerId != removed.id) a]);
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_purchases_save_err'))));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_purchases_save_err'))));
+        await _load();
+      }
     }
   }
 

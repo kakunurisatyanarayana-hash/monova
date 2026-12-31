@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -44,7 +45,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
 
   Future<void> _reload() async {
     try {
-      final plans = await FeeStore.loadPlans();
+      final plans = await inModule(context, FeeStore.loadPlans);
       FeePlan? found;
       for (final p in plans) {
         if (p.id == widget.id) found = p;
@@ -147,6 +148,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                 await FeeFlows.addStudent(
                   context,
                   plan.id,
+                  schedules:plan.schedules,
                   group: classes[group] ?? '',
                   section: sections[section] ?? '',
                 ),
@@ -174,6 +176,7 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                 await FeeFlows.addStudent(
                   context,
                   plan.id,
+                  schedules:plan.schedules,
                   group: classes[group] ?? '',
                   section: sections[section] ?? '',
                 ),

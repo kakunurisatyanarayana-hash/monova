@@ -9,7 +9,7 @@ function token(uid){
  return b({alg:'none',typ:'JWT'})+'.'+b({sub:uid,user_id:uid,aud:'demo-monova',iss:'https://securetoken.google.com/demo-monova',email_verified:true,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600,firebase:{sign_in_provider:'password'}})+'.'
 }
 function update(id,obj){
- const fields=Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,typeof v==='string'?{stringValue:v}:{integerValue:v}]))
+ const fields=Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,typeof v==='boolean'?{booleanValue:v}:typeof v==='string'?{stringValue:v}:{integerValue:v}]))
  return {update:{name:root+'/'+id,fields},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}
 }
 async function check(uid,action,expected,desc){
@@ -28,6 +28,21 @@ async function run(){
  await check(owner,grant('viewer'),200,'owner grants viewer')
  await check(staff,writes(a),403,'viewer cannot collect')
  await check(owner,grant('operator'),200,'operator assigned')
+ const live=path+'/fees/live'
+ const role=r=>[update(path+'/members/'+staff,{role:r,section:'fees',live:true})]
+ const batch=(actor,version,op)=>[update(live,{body:'{}',actor,version,op}),update(live+'/changes/'+op,{actor,version})]
+ await check(owner,batch(owner,1,'abcdefghijk1'),200,'owner seeds native workspace')
+ await check(staff,live,403,'legacy role has no full record access')
+ await check(owner,role('viewer'),200,'explicit full access grant')
+ await check(staff,live,200,'full viewer reads')
+ await check(staff,batch(staff,2,'abcdefghijk2'),403,'viewer cannot change native records')
+ await check(owner,role('operator'),200,'live operator grant')
+ await check(staff,batch(staff,2,'abcdefghijk2').slice(0,1),403,'missing audit')
+ await check(staff,batch(staff,2,'abcdefghijk2'),200,'operator edits native record')
+ await check(staff,batch(staff,2,'abcdefghijk3'),403,'stale workspace edit')
+ await check(other,live,403,'unrelated user cannot see full records')
+ await check(staff,path+'/rooms/live',403,'wrong section blocked')
+ await check(staff,[{delete:root+'/'+live}],403,'workspace cannot be deleted')
  await check(staff,writes(a).slice(0,1),403,'no change without audit')
  await check(staff,writes(a),200,'initial fee')
  await check(staff,event(a),200,'operator reads own section')
@@ -49,6 +64,7 @@ async function run(){
  await check(staff,writes({...b,originalAt:1000,id:'receipt000003',amount:1000,balance:1000,delta:1000,paid:4000,rev:3,prior:b.id}),403,'operator cannot backdate')
  await check(owner,grant('revoked'),200,'access revoked')
  await check(staff,event(b),403,'revoked access blocked')
+ await check(staff,live,403,'revoked live access')
  await check(staff,link,403,'revoked link read blocked')
  await check(owner,[{delete:root+'/'+link}],200,'owner can unlink')
  for(const [desk,task,amount,units,balance,delta,pay,state] of [['stock','receive',100,4,4,-100,'upi','free'],['rooms','reserve',0,0,0,0,'none','reserved'],['tables','order',100,0,100,0,'none','open']]){

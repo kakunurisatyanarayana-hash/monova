@@ -1,3 +1,5 @@
+import '../desk/live_host.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,7 +14,7 @@ import '../../core/i18n.dart';
 import '../../core/input_rules.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../fees/fee_forms.dart' show rupeesToPaise;
+import '../fees/fee_forms.dart' show rupeesToPaise, FeeField, showFeeForm;
 
 part 'order_editor.dart';
 
@@ -41,11 +43,11 @@ String _method(Tender t) => switch (t) {
   Tender.card => tr('shell_card'),
   Tender.credit => tr('trade_credit'),
 };
-String _place(Ticket t) => t.pickup > 0
+String _place(Ticket t, [String? label]) => t.pickup > 0
     ? '${tr('trade_takeaway')} #${t.pickup}'
     : t.table.isEmpty
     ? tr('trade_counter')
-    : '${tr('trade_table')} ${t.table}';
+    : '${tr('trade_table')} ${label ?? t.table}';
 String _time(DateTime d) =>
     '${dayLabel(d)}  ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 const _tableKey = 'monova.dining.tables';
@@ -60,6 +62,7 @@ class DiningScreen extends StatefulWidget {
 class _DiningScreenState extends State<DiningScreen> {
   List<Ticket> all = [];
   List<String> tables = [];
+  Map<String, Map<String, dynamic>> settings = {};
   bool busy = true, failed = false;
   late bool board = widget.tables;
   DateTime day = DateTime.now();
@@ -71,12 +74,17 @@ class _DiningScreenState extends State<DiningScreen> {
 
   Future<void> _load() async {
     try {
-      final list = await DiningStore.load();
-      final names = (await LocalStore.open()).readList(_tableKey, strict: true);
+      final list = await inModule(context, DiningStore.load);
+      if (!mounted) return;
+      final names = await inModule(
+        context,
+        () async => (await LocalStore.open()).readList(_tableKey, strict: true),
+      );
       if (mounted) {
         setState(() {
           all = list;
           tables = [for (final j in names) j['id'] as String];
+          settings = {for (final j in names) j['id'] as String: j};
           busy = false;
           failed = false;
         });
@@ -95,7 +103,7 @@ class _DiningScreenState extends State<DiningScreen> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await fn();
+      await inModule(context, fn, write: true);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -103,6 +111,92 @@ class _DiningScreenState extends State<DiningScreen> {
       }
     }
     if (mounted) await _load();
+  }
+
+  String tableLabel(String id) {
+    final row = settings[id];
+    return [
+      if ((row?['area'] ?? '').isNotEmpty) row!['area'],
+      row?['name'] ?? id,
+    ].join(' / ');
+  }
+
+  Future<void> _move(Ticket ticket) async {
+    final choices = {
+      for (final id in tables)
+        if (!all.any((t) => t.table == id && (t.open || t.pending)) &&
+            ticket.guests <= (settings[id]?['seats'] ?? 999))
+          id: tableLabel(id),
+    };
+    if (choices.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("${tr('trade_free')}: 0")));
+      return;
+    }
+    final result = await showFeeForm(
+      context,
+      title: tr('staff_move'),
+      fields: [FeeField('to', tr('trade_table'), choices: choices)],
+    );
+    if (result == null || !mounted) return;
+    await _save(
+      () => DiningStore.save(
+        Ticket.read({...ticket.json(), 'table': result['to']}),
+      ),
+    );
+  }
+
+  Future<void> _configure(String id, Ticket? ticket) async {
+    final old = settings[id]!;
+    final m = await showFeeForm(
+      context,
+      title: tr('trade_table'),
+      fields: [
+        FeeField('name', tr('trade_table'), initial: old['name'] ?? id),
+        FeeField(
+          'area',
+          tr('prop_floor'),
+          optional: true,
+          initial: old['area'] ?? '',
+        ),
+        FeeField(
+          'seats',
+          tr('staff_seats'),
+          optional: true,
+          initial: old['seats']?.toString() ?? '',
+        ),
+      ],
+    );
+    if (!mounted || m == null) return;
+    final seats = int.tryParse(m['seats']!);
+    if ((m['seats']!.isNotEmpty &&
+            (seats == null || seats < (ticket?.guests ?? 1) || seats > 999)) ||
+        settings.values.any(
+          (r) =>
+              r['id'] != id &&
+              (r['name'] ?? r['id']).toString().toLowerCase() ==
+                  m['name']!.toLowerCase() &&
+              (r['area'] ?? '').toString().toLowerCase() ==
+                  m['area']!.toLowerCase(),
+        )) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('trade_check'))));
+      return;
+    }
+    await _save(
+      () async => (await LocalStore.open()).writeList(_tableKey, [
+        for (final r in settings.values)
+          if (r['id'] == id)
+            {
+              'id': id,
+              'name': m['name'],
+              'area': m['area'],
+              if (seats != null) 'seats': seats,
+            }
+          else
+            r,
+      ]),
+    );
   }
 
   Future<void> _addTables() async {
@@ -142,7 +236,9 @@ class _DiningScreenState extends State<DiningScreen> {
     if (n == null || !mounted) return;
     await _save(
       () async => (await LocalStore.open()).writeList(_tableKey, [
-        for (var i = 1; i <= tables.length + n; i++) {'id': '$i'},
+        ...settings.values,
+        for (var i = tables.length + 1; i <= tables.length + n; i++)
+          {'id': '$i'},
       ]),
     );
   }
@@ -158,6 +254,7 @@ class _DiningScreenState extends State<DiningScreen> {
             ? all.fold<int>(0, (n, t) => n > t.pickup ? n : t.pickup) + 1
             : 0);
     if (ticket?.pending == true) {
+      if (isLive(context)) return;
       await _save(() => DiningStore.postCredit(ticket!));
       return;
     }
@@ -173,15 +270,22 @@ class _DiningScreenState extends State<DiningScreen> {
           ? '${tr('trade_takeaway')} #$pickup'
           : table.isEmpty
           ? tr('trade_new')
-          : '${tr('trade_table')} $table',
+          : '${tr('trade_table')} ${tableLabel(table)}',
       child: _OrderEditor(
         pickup: pickup,
         table: table,
         initial: ticket,
+        seats: settings[table]?['seats'],
+        live: isLive(context),
         menu: menu.values.take(16).toList(),
       ),
     );
     if (!mounted || result == null) return;
+    if (isLive(context) && result.tender == Tender.credit) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('trade_failed'))));
+      return;
+    }
     await _save(
       () => result.lines.isEmpty
           ? DiningStore.cancel(result.id)
@@ -198,9 +302,9 @@ class _DiningScreenState extends State<DiningScreen> {
       '${tr('ledger_act_kind_bill')} #${t.id.replaceFirst('sale-', '')}',
       _time(t.closed!),
       if (t.pickup > 0)
-        _place(t)
+        _place(t, tableLabel(t.table))
       else
-        '${_place(t)} · ${tr('trade_guests')} ${t.guests}',
+        '${_place(t, tableLabel(t.table))} · ${tr('trade_guests')} ${t.guests}',
       if (t.customer.isNotEmpty) t.customer,
       '',
       for (final l in t.lines)
@@ -263,7 +367,13 @@ class _DiningScreenState extends State<DiningScreen> {
     );
     return Scaffold(
       appBar: AppBar(
-        actions: [IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=tables'))],
+        actions: [
+          IconButton(
+            tooltip: tr('desk_title'),
+            icon: const Icon(Icons.point_of_sale_outlined),
+            onPressed: () => context.push('/register?desk=tables'),
+          ),
+        ],
         title: MonovaPageTitle(
           board ? tr('trade_tables') : tr('trade_billing'),
         ),
@@ -341,12 +451,31 @@ class _DiningScreenState extends State<DiningScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${tr('trade_table')} $table',
+                                      '${tr('trade_table')} ${settings[table]?['name'] ?? table}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
+                                    if ((settings[table]?['area'] ?? '')
+                                        .isNotEmpty)
+                                      Text(settings[table]!['area']),
+                                    if (settings[table]?['seats'] != null)
+                                      Text(
+                                        "${tr('staff_seats')} ${settings[table]!['seats']}",
+                                      ),
+                                    IconButton(
+                                      tooltip: tr('trade_edit'),
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () =>
+                                          _configure(table, occupied[table]),
+                                    ),
                                     if (occupied[table] case final t?) ...[
+                                      if (t.open && !t.pending)
+                                        IconButton(
+                                          icon: const Icon(Icons.swap_horiz),
+                                          tooltip: tr('staff_move'),
+                                          onPressed: () => _move(t),
+                                        ),
                                       Text(
                                         t.pending
                                             ? tr('trade_retry')
@@ -394,7 +523,9 @@ class _DiningScreenState extends State<DiningScreen> {
                     SectionTitle(tr('trade_open')),
                     for (final t in open)
                       ListTile(
-                        title: Text('${_place(t)} · ${_money(t.total)}'),
+                        title: Text(
+                          '${_place(t, tableLabel(t.table))} · ${_money(t.total)}',
+                        ),
                         subtitle: Text(
                           t.pending
                               ? '${tr('trade_credit')} · ${tr('trade_retry')}'
@@ -490,7 +621,9 @@ class _DiningScreenState extends State<DiningScreen> {
                   for (final t in report.bills)
                     ListTile(
                       onTap: () => _receipt(t),
-                      title: Text('${_place(t)} · ${_money(t.total)}'),
+                      title: Text(
+                        '${_place(t, tableLabel(t.table))} · ${_money(t.total)}',
+                      ),
                       subtitle: Text(
                         '${_method(t.tender!)} · ${_time(t.closed!)}${t.customer.isEmpty ? '' : ' · ${t.customer}'}',
                       ),

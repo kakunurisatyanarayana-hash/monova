@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -42,7 +43,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
 
   Future<void> _reload() async {
     try {
-      final plans = await FeeStore.loadPlans();
+      final plans = await inModule(context, FeeStore.loadPlans);
       if (mounted) {
         setState(() {
           _plans = plans;
@@ -68,9 +69,15 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
       fields: [FeeField('name', tr('fee_plan_name_hint'))],
     );
     final name = m?['name']?.trim() ?? '';
-    if (name.isEmpty) return;
+    if (!mounted || name.isEmpty) return;
     final plan = FeePlan(id: FeeStore.newId('plan'), name: name);
-    await FeeStore.savePlans([..._plans, plan]);
+    try {
+      await inModule(context, () => FeeStore.savePlans([..._plans, plan]), write: true);
+    } catch (_) {
+      if (mounted) await _reload();
+      return;
+    }
+    if (!mounted) return;
     await _reload();
     if (mounted) await _open(plan.id);
   }
@@ -119,7 +126,7 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        actions: [IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=fees'))],
+        actions: [if(!isLive(context)) IconButton(tooltip:tr('staff_title'),icon:const Icon(Icons.badge_outlined),onPressed:()=>context.push('/staff')),IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=fees'))],
         title: MonovaPageTitle(tr('fee_title_plans')),
       ),
       bottomNavigationBar: _loaded && _plans.isNotEmpty && _error == null

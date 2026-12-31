@@ -1,3 +1,5 @@
+import '../features/desk/live_host.dart';
+import '../features/desk/staff_screen.dart';
 import '../features/dining/dining_screen.dart';
 import '../features/desk/desk_screen.dart';
 import '../core/business/operations.dart';
@@ -166,16 +168,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: ActivityScreen(),
             ),
           ),
+          GoRoute(path: '/staff', builder: (_, _) => const StaffScreen()),
           GoRoute(path: '/register', builder: (_, state) => DeskScreen(initial: Desk.values.firstWhere((d)=>d.name==state.uri.queryParameters['desk'],orElse:()=>Desk.stock))),
           GoRoute(path: '/menu', builder: (_, state) => FoodMenuScreen(initialQuery: state.extra is String ? state.extra! as String : '')),
-          GoRoute(path: '/billing', builder: (_, _) => const DiningScreen()),
-          GoRoute(path: '/tables', builder: (_, _) => const DiningScreen(tables: true)),
-          GoRoute(path: '/fees', builder: (_, _) => const FeePlansScreen()),
-          GoRoute(path: '/fees/:id', builder: (_, s) => FeePlanScreen(id: s.pathParameters['id']!)),
-          GoRoute(path: '/fees/:id/setup', builder: (_, s) => FeeSetupScreen(id: s.pathParameters['id']!)),
+          GoRoute(path: '/billing', builder: (_, _) => LiveHost(Desk.tables, const DiningScreen())),
+          GoRoute(path: '/tables', builder: (_, _) => LiveHost(Desk.tables, const DiningScreen(tables: true))),
+          GoRoute(path: '/fees', builder: (_, _) => LiveHost(Desk.fees, const FeePlansScreen())),
+          GoRoute(path: '/fees/:id', builder: (_, s) => LiveHost(Desk.fees, FeePlanScreen(id: s.pathParameters['id']!))),
+          GoRoute(path: '/fees/:id/setup', builder: (_, s) => LiveHost(Desk.fees, FeeSetupScreen(id: s.pathParameters['id']!))),
           GoRoute(
             path: '/fees/:id/student/:sid',
-            builder: (_, s) => StudentFeesScreen(planId: s.pathParameters['id']!, studentId: s.pathParameters['sid']!),
+            builder: (_, s) => LiveHost(Desk.fees, StudentFeesScreen(planId: s.pathParameters['id']!, studentId: s.pathParameters['sid']!)),
           ),
           // The offline build keeps groups on the device; the online build uses the server.
           GoRoute(
@@ -274,7 +277,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/purchases',
-            builder: (_, _) => const PurchasesScreen(),
+            builder: (_, _) => LiveHost(Desk.stock, const PurchasesScreen()),
           ),
           GoRoute(path: '/money', builder: (_, _) => const MoneyHubScreen()),
           GoRoute(
@@ -327,17 +330,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/property',
-            builder: (_, _) => const PropertiesScreen(),
+            builder: (_, _) => LiveHost(Desk.rooms, const PropertiesScreen()),
           ),
-          GoRoute(path: '/rent-due', builder: (_, _) => const RentDueScreen()),
+          GoRoute(path: '/rent-due', builder: (_, _) => LiveHost(Desk.rooms, const RentDueScreen())),
           GoRoute(
             path: '/property/:id',
             builder: (_, s) =>
-                PropertyDashboardScreen(
+                LiveHost(Desk.rooms, PropertyDashboardScreen(
                   id: s.pathParameters['id']!,
                   initialRoomId: s.uri.queryParameters['room'],
                   admit: s.uri.queryParameters['admit'] == '1',
-                ),
+                )),
           ),
           GoRoute(
             path: '/notifications',
@@ -361,7 +364,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/person/:id',
-            builder: (_, s) => PersonScreen(id: s.pathParameters['id']!),
+            builder: (_, s) => LiveHost(Desk.rooms, PersonScreen(id: s.pathParameters['id']!)),
           ),
           GoRoute(
             path: '/saved-cards',

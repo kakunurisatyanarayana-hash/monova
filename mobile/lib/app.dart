@@ -29,6 +29,7 @@ class MonovaApp extends ConsumerWidget {
       theme: MonovaTheme.build(Brightness.light, grey: mode == AppThemeMode.grey),
       darkTheme: MonovaTheme.build(Brightness.dark),
       themeMode: mode.materialMode,
+      themeAnimationDuration: Duration.zero,
       routerConfig: ref.watch(routerProvider),
       scrollBehavior: const MonovaScrollBehavior(),
       // Full width on every device, like a web application: the side menu and top bar frame the page.
@@ -37,7 +38,7 @@ class MonovaApp extends ConsumerWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            AmbientBackground(colors: context.monova),
+            RepaintBoundary(child: AmbientBackground(colors: context.monova)),
             LockGate(child: child!),
           ],
         );

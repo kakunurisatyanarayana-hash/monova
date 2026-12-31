@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,7 +30,7 @@ class _RentDueScreenState extends State<RentDueScreen> {
   }
 
   Future<void> _load() async {
-    final b = await PropertyStore.load();
+    final b = await inModule(context, PropertyStore.load);
     if (!mounted) return;
     setState(() {
       _book = b;

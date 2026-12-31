@@ -1,0 +1,335 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/business/staff.dart';
+import '../../core/business/operations.dart';
+import '../../core/format.dart';
+import '../../core/i18n.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../fees/fee_forms.dart';
+
+String _rupees(int n) => money(n / 100);
+String _field(int n) => n == 0 ? '' : (n / 100).toStringAsFixed(2);
+
+class StaffScreen extends StatefulWidget {
+  const StaffScreen({super.key});
+  @override
+  State<StaffScreen> createState() => _StaffState();
+}
+
+class _StaffState extends State<StaffScreen> {
+  DateTime date = DateTime.now();
+  late Future<List<RowData>> records = StaffStore.load();
+  String query = '';
+  void reload() => setState(() => records = StaffStore.load());
+  void message(String key) {
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr(key))));
+    }
+  }
+
+  Future<void> save(RowData row) async {
+    try {
+      await StaffStore.save(row);
+    } catch (e) {
+      message(
+        e is StateError && e.message == 'duplicate'
+            ? 'bridge_duplicate'
+            : 'bridge_retry',
+      );
+    }
+    if (mounted) reload();
+  }
+
+  Future<void> profile([RowData? row]) async {
+    final m = await showFeeForm(
+      context,
+      title: tr('staff_title'),
+      fields: [
+        FeeField('name', tr('staff_name'), initial: row?['name'] ?? ''),
+        FeeField('code', tr('staff_code'), initial: row?['code'] ?? ''),
+        FeeField('job', tr('prop_person_role'), initial: row?['job'] ?? ''),
+        FeeField(
+          'dept',
+          tr('staff_dept'),
+          initial: row?['dept'] ?? '',
+          optional: true,
+        ),
+        FeeField(
+          'base',
+          tr('staff_base'),
+          initial: _field(row?['base'] ?? 0),
+          number: true,
+        ),
+        FeeField(
+          'rate',
+          tr('staff_rate'),
+          initial: _field(row?['rate'] ?? 0),
+          number: true,
+          optional: true,
+        ),
+      ],
+    );
+    if (m == null || !mounted) return;
+    await save({
+      ...?row,
+      ...m,
+      'start': row?['start'] ?? monthKey(date),
+      'base': rupeesToPaise(m['base']!)!,
+      'rate': rupeesToPaise(m['rate']!) ?? 0,
+    });
+  }
+
+  Future<void> adjust(PayMonth pay) async {
+    final m = await showFeeForm(
+      context,
+      title: tr('staff_title'),
+      fields: [
+        FeeField(
+          'base',
+          tr('staff_base'),
+          number: true,
+          initial: _field(pay.base),
+        ),
+        FeeField(
+          'rate',
+          tr('staff_rate'),
+          number: true,
+          optional: true,
+          initial: _field(pay.rate),
+        ),
+        FeeField(
+          'bonus',
+          tr('staff_extra'),
+          number: true,
+          optional: true,
+          initial: _field(pay.bonus),
+        ),
+        FeeField(
+          'cut',
+          tr('staff_cut'),
+          number: true,
+          optional: true,
+          initial: _field(pay.cut),
+        ),
+        FeeField(
+          'note',
+          tr('ledger_led_note_opt'),
+          optional: true,
+          initial: pay.data['note'] ?? '',
+        ),
+      ],
+    );
+    if (m == null || !mounted) return;
+    await save(
+      pay.change({
+        for (final key in ['base', 'rate', 'bonus', 'cut'])
+          key: rupeesToPaise(m[key]!) ?? 0,
+        'note': m['note'],
+      }),
+    );
+  }
+
+  Future<void> leave(PayMonth pay) async {
+    final first = DateTime(date.year, date.month);
+    final day = await showDatePicker(
+      context: context,
+      initialDate: date,
+      firstDate: first,
+      lastDate: DateTime(date.year, date.month + 1, 0),
+    );
+    if (!mounted || day == null) return;
+    final old = pay.leave[leaveDay(day)];
+    final m = await showFeeForm(
+      context,
+      title: dayLabel(day),
+      fields: [
+        FeeField(
+          'kind',
+          tr('staff_leave'),
+          initial: old == null
+              ? ''
+              : old['paid']
+              ? 'paid'
+              : 'unpaid',
+          choices: {
+            'paid': tr('staff_paid'),
+            'unpaid': tr('staff_unpaid'),
+            if (old != null) 'remove': tr('ledger_remove'),
+          },
+        ),
+        FeeField(
+          'reason',
+          tr('fee_reason'),
+          initial: old?['note'] ?? '',
+          optional: true,
+        ),
+      ],
+    );
+    if (m == null || !mounted) return;
+    await save(
+      pay.setLeave(
+        day,
+        paid: m['kind'] == 'remove' ? null : m['kind'] == 'paid',
+        note: m['reason'] ?? '',
+      ),
+    );
+  }
+
+  Future<void> settle(PayMonth pay) async {
+    if (pay.net < 0) {
+      message('bridge_check');
+      return;
+    }
+    final yes = await FormSheet.show<bool>(
+      context,
+      title: tr('ledger_sip_mark_paid'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text("${pay.staff['name']} / ${pay.key}"),
+          summary(pay),
+          Text(tr('staff_final')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('ledger_sip_mark_paid')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('common_cancel')),
+          ),
+        ],
+      ),
+    );
+    if (yes == true && mounted) await save(pay.change({}, settle: true));
+  }
+
+  Widget summary(PayMonth p) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        "${tr('staff_base')} ${_rupees(p.base)} + ${tr('staff_extra')} ${_rupees(p.bonus)}",
+      ),
+      Text(
+        "${tr('staff_unpaid')} ${p.unpaid} x ${_rupees(p.rate)} / ${tr('staff_cut')} ${_rupees(p.cut)}",
+      ),
+      if ((p.data['note'] ?? '').isNotEmpty) Text(p.data['note']),
+      Text(
+        "${tr('staff_net')} ${_rupees(p.net)}",
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    ],
+  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: MonovaPageTitle(tr('staff_title'))),
+    body: FutureBuilder<List<RowData>>(
+      future: records,
+      builder: (ctx, s) {
+        if (s.hasError) return ErrorState(error: s.error!, onRetry: reload);
+        if (!s.hasData) return const LoadingBox();
+        final all = s.requireData
+            .where(
+              (r) =>
+                  r['start'] == null ||
+                  r['start'].compareTo(monthKey(date)) <= 0,
+            )
+            .map((r) => PayMonth(r, date))
+            .toList();
+        int amount(bool paid) => all
+            .where((p) => p.closed == paid)
+            .fold<int>(0, (a, p) => a + p.net);
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(tr('desk_local')),
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => setState(
+                    () => date = DateTime(date.year, date.month - 1),
+                  ),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Text(monthKey(date), textAlign: TextAlign.center),
+                ),
+                IconButton(
+                  onPressed: () => setState(
+                    () => date = DateTime(date.year, date.month + 1),
+                  ),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            Text(
+              "${tr('fee_paid')} ${_rupees(amount(true))} / ${tr('fin_loans_due')} ${_rupees(amount(false))}",
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => profile(),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text(tr('staff_add')),
+            ),
+            if (all.isNotEmpty)
+              TextField(
+                decoration: InputDecoration(labelText: tr('prop_map_search')),
+                onChanged: (s) =>
+                    setState(() => query = s.toLowerCase().trim()),
+              ),
+            for (final p in all.where(
+              (p) => [
+                'name',
+                'code',
+                'dept',
+                'job',
+              ].any((k) => p.staff[k].toString().toLowerCase().contains(query)),
+            ))
+              Card(
+                child: ExpansionTile(
+                  title: Text("${p.staff['name']} / ${p.staff['code']}"),
+                  subtitle: Text(
+                    "${p.staff['job']} ${p.staff['dept']}\n${tr(p.closed ? 'fee_paid' : 'fin_loans_due')} ${_rupees(p.net)}",
+                  ),
+                  childrenPadding: const EdgeInsets.all(12),
+                  children: [
+                    summary(p),
+                    for (final d in p.leave.keys.toList()..sort())
+                      Text(
+                        "$d / ${tr(p.leave[d]['paid'] ? 'staff_paid' : 'staff_unpaid')} / ${p.leave[d]['note']}",
+                      ),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        TextButton(
+                          onPressed: () => profile(p.staff),
+                          child: Text(tr('trade_edit')),
+                        ),
+                        if (!p.closed) ...[
+                          OutlinedButton(
+                            onPressed: () => leave(p),
+                            child: Text(tr('staff_leave')),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => adjust(p),
+                            child: Text(tr('staff_title')),
+                          ),
+                          FilledButton(
+                            onPressed: p.net < 0 ? null : () => settle(p),
+                            child: Text(tr('ledger_sip_mark_paid')),
+                          ),
+                        ] else
+                          Text(dayLabel(DateTime.parse(p.data['paidAt']))),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}

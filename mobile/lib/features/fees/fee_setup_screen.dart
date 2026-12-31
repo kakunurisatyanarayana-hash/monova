@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fees/fee_plan.dart';
@@ -50,7 +51,7 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
 
   Future<void> _reload() async {
     try {
-      final plans = await FeeStore.loadPlans();
+      final plans = await inModule(context, FeeStore.loadPlans);
       FeePlan? found;
       for (final p in plans) {
         if (p.id == widget.id) found = p;
@@ -682,7 +683,7 @@ class FeeSetupFlows {
     BuildContext context,
     String planId,
   ) async {
-    final plans = await FeeStore.loadPlans();
+    final plans = await inModule(context, FeeStore.loadPlans);
     for (final p in plans) {
       if (p.id == planId) return p;
     }
@@ -811,6 +812,7 @@ class _AssignBodyState extends State<_AssignBody> {
         MonovaFieldPair(
           first: TextField(
             controller: _months,
+            onChanged:(_)=>setState((){}),
             keyboardType: TextInputType.number,
             inputFormatters: wholeNumberFormatters,
             textInputAction: TextInputAction.next,
@@ -883,6 +885,13 @@ class _AssignBodyState extends State<_AssignBody> {
             ],
           ),
         ),
+        if(_picked.isNotEmpty)Builder(builder:(_){
+          final months=int.tryParse(_months.text)??0;
+          if(months<1||months>24)return const SizedBox.shrink();
+          final preview=plan.assignSchedule(studentIds:_picked.toList(),scheduleId:_scheduleId,from:_from,months:months,dueDay:1,at:DateTime.now());
+          final added=preview.items.skip(plan.items.length);
+          return Text("${tr('fin_bill_total_amount')} / ${money(added.fold<int>(0,(sum,item)=>sum+item.amountPaise)/100)}");
+        }),
         FormErrorLine(_error),
         const SizedBox(height: 8),
         FilledButton(onPressed: _save, child: Text(tr('fee_assign_button'))),

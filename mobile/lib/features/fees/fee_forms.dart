@@ -1,3 +1,6 @@
+import '../desk/live_host.dart';
+import '../../core/fees/fee_structure.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fees/fee_plan.dart';
@@ -108,6 +111,17 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
   void _save() {
     final out = <String, String>{};
     for (final f in widget.fields) {
+      if (_choice.containsKey('schedule') &&
+          ['from', 'months', 'day'].contains(f.key)) {
+        if (_choice['schedule'] == '') continue;
+        if (!f.date) {
+          final n = int.tryParse(_text[f.key]!.text.trim()) ?? 0;
+          if (n < 1 || n > (f.key == 'months' ? 24 : 28)) {
+            setState(() => _error = f.label);
+            return;
+          }
+        }
+      }
       if (f.date) {
         out[f.key] = ymd(_dates[f.key]!);
         continue;
@@ -143,67 +157,71 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final f in widget.fields)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!f.date) ...[
-                  Text(
-                    f.optional
-                        ? trf('fee_optional_label', {'label': f.label})
-                        : f.label,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 6),
+          if (_choice['schedule'] != '' ||
+              !['from', 'months', 'day'].contains(f.key))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!f.date) ...[
+                    Text(
+                      f.optional
+                          ? trf('fee_optional_label', {'label': f.label})
+                          : f.label,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  f.choices.isNotEmpty
+                      ? DropdownButtonFormField<String>(
+                          initialValue: _choice[f.key],
+                          isExpanded: true,
+                          isDense: false,
+                          itemHeight: null,
+                          items: [
+                            for (final e in f.choices.entries)
+                              DropdownMenuItem(
+                                value: e.key,
+                                child: Text(e.value),
+                              ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => _choice[f.key] = v);
+                          },
+                        )
+                      : f.date
+                      ? OutlinedButton.icon(
+                          icon: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            '${f.label} · ${dayLabel(_dates[f.key]!)}',
+                          ),
+                          onPressed: () => _pickDate(f.key),
+                        )
+                      : TextField(
+                          controller: _text[f.key],
+                          inputFormatters: f.number ? amountFormatters : null,
+                          keyboardType: f.number
+                              ? const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                )
+                              : TextInputType.text,
+                          decoration: InputDecoration(
+                            helperText: f.maxPaise == null
+                                ? null
+                                : trf('trade_maximum', {
+                                    'amount': money(f.maxPaise! / 100),
+                                  }),
+                            helperMaxLines: 3,
+                            prefixText: f.number ? '₹ ' : null,
+                          ),
+                        ),
                 ],
-                f.choices.isNotEmpty
-                    ? DropdownButtonFormField<String>(
-                        initialValue: _choice[f.key],
-                        isExpanded: true,
-                        isDense: false,
-                        itemHeight: null,
-                        items: [
-                          for (final e in f.choices.entries)
-                            DropdownMenuItem(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) setState(() => _choice[f.key] = v);
-                        },
-                      )
-                    : f.date
-                    ? OutlinedButton.icon(
-                        icon: const Icon(
-                          Icons.calendar_today_rounded,
-                          size: 18,
-                        ),
-                        label: Text('${f.label} · ${dayLabel(_dates[f.key]!)}'),
-                        onPressed: () => _pickDate(f.key),
-                      )
-                    : TextField(
-                        controller: _text[f.key],
-                        inputFormatters: f.number ? amountFormatters : null,
-                        keyboardType: f.number
-                            ? const TextInputType.numberWithOptions(
-                                decimal: true,
-                              )
-                            : TextInputType.text,
-                        decoration: InputDecoration(
-                          helperText: f.maxPaise == null
-                              ? null
-                              : trf('trade_maximum', {
-                                  'amount': money(f.maxPaise! / 100),
-                                }),
-                          helperMaxLines: 3,
-                          prefixText: f.number ? '₹ ' : null,
-                        ),
-                      ),
-              ],
+              ),
             ),
-          ),
         FormErrorLine(_error),
         const SizedBox(height: 8),
         FilledButton(onPressed: _save, child: Text(tr('fee_save'))),
@@ -219,7 +237,11 @@ Future<FeePlan?> runFeeChange(
   FeePlan Function(FeePlan plan) change,
 ) async {
   try {
-    return await FeeStore.update(planId, change);
+    return await inModule(
+      context,
+      () => FeeStore.update(planId, change),
+      write: true,
+    );
   } on ArgumentError catch (e) {
     _say(context, feeRuleMessage('${e.message}'));
   } on StateError catch (e) {
@@ -243,7 +265,8 @@ String feeRuleMessage(String message) {
   if (message.contains('more than zero') || message.contains('negative')) {
     return trf('fee_positive', {'field': tr('fee_amount')});
   }
-  if (message.contains('more than the amount') || message.contains('has left')) {
+  if (message.contains('more than the amount') ||
+      message.contains('has left')) {
     return tr('trade_limit');
   }
   if (message.contains('Refund the payment first')) return tr('trade_refund');
@@ -279,6 +302,7 @@ class FeeFlows {
     BuildContext context,
     String planId, {
     FeeStudent? initial,
+    List<FeeSchedule> schedules = const [],
     String group = '',
     String section = '',
   }) async {
@@ -311,9 +335,30 @@ class FeeFlows {
           optional: true,
           initial: initial?.contact ?? '',
         ),
+        if (initial == null && schedules.isNotEmpty) ...[
+          FeeField(
+            'schedule',
+            tr('fee_schedule_label'),
+            choices: {
+              '': tr('staff_later'),
+              for (final s in schedules) s.id: s.name,
+            },
+          ),
+          FeeField('from', tr('prop_pay_date'), date: true),
+          FeeField('months', tr('fee_months_hint')),
+          FeeField('day', tr('fee_due_day_hint')),
+        ],
       ],
     );
     if (m == null || !context.mounted) return null;
+    final selected = m['schedule'] ?? '';
+    final months = int.tryParse(m['months'] ?? '') ?? 0;
+    final day = int.tryParse(m['day'] ?? '') ?? 0;
+    if (selected.isNotEmpty &&
+        (months < 1 || months > 24 || day < 1 || day > 28)) {
+      _say(context, tr('trade_check'));
+      return null;
+    }
     final student = FeeStudent(
       id: initial?.id ?? FeeStore.newId('stu'),
       name: m['name']!,
@@ -322,11 +367,19 @@ class FeeFlows {
       roll: m['roll']!,
       contact: m['contact']!,
     );
-    return runFeeChange(
-      context,
-      planId,
-      (p) => initial == null ? p.addStudent(student) : p.editStudent(student),
-    );
+    return runFeeChange(context, planId, (p) {
+      if (initial != null) return p.editStudent(student);
+      final next = p.addStudent(student);
+      if (selected.isEmpty) return next;
+      return next.assignSchedule(
+        studentIds: [student.id],
+        scheduleId: selected,
+        from: DateTime.parse(m['from']!),
+        months: months,
+        dueDay: day,
+        at: DateTime.now(),
+      );
+    });
   }
 
   static Future<FeePlan?> addFee(

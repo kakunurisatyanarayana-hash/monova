@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fees/fee_plan.dart';
@@ -37,7 +38,7 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
 
   Future<void> _reload() async {
     try {
-      final plans = await FeeStore.loadPlans();
+      final plans = await inModule(context, FeeStore.loadPlans);
       FeePlan? found;
       for (final p in plans) {
         if (p.id == widget.planId) found = p;

@@ -43,11 +43,12 @@ class ThemeController extends Notifier<AppThemeMode> {
 
   Future<void> set(AppThemeMode mode) async {
     _changed = true;
+    if (mode == state) return;
     state = mode;
     final store = await LocalStore.open();
     await store.writeList(themeKey, [
       {'mode': mode.name},
-    ]);
+    ], notify: false);
   }
 }
 

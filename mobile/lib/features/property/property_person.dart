@@ -1,3 +1,4 @@
+import '../desk/live_host.dart';
 import 'package:monova_app/core/input_rules.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -466,7 +467,7 @@ class _PersonScreenState extends State<PersonScreen> {
 
   Future<void> _load() async {
     try {
-      final b = await PropertyStore.load();
+      final b = await inModule(context, PropertyStore.load);
       if (!mounted) return;
       final p = b.personById(widget.id);
       setState(() {
@@ -489,8 +490,9 @@ class _PersonScreenState extends State<PersonScreen> {
   Future<void> _apply(PropertyBook next) async {
     setState(() => _book = next);
     try {
-      await PropertyStore.save(next);
-      await syncFinance(next);
+      final live = isLive(context);
+      await inModule(context, () => PropertyStore.save(next), write: true);
+      if (!live) await syncFinance(next);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

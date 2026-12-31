@@ -5,9 +5,13 @@ class _OrderEditor extends StatefulWidget {
     required this.table,
     required this.pickup,
     required this.initial,
+    required this.live,
+    this.seats,
     required this.menu,
   });
   final String table;
+  final bool live;
+  final int? seats;
   final int pickup;
   final Ticket? initial;
   final List<OrderLine> menu;
@@ -69,7 +73,11 @@ class _OrderEditorState extends State<_OrderEditor> {
   void initState() {
     super.initState();
     loadMenu();
-    _load();
+    if (!widget.live) {
+      _load();
+    } else {
+      loading = false;
+    }
   }
 
   List<OrderLine>? savedMenu;
@@ -188,6 +196,10 @@ class _OrderEditorState extends State<_OrderEditor> {
       return;
     }
     final count = int.tryParse(guests.text) ?? 0;
+    if (count > (widget.seats ?? 999)) {
+      setState(() => error = "${tr('staff_seats')} ${widget.seats ?? 999}");
+      return;
+    }
     if (count < 1 || count > 999) {
       setState(() => error = '${tr('trade_guests')} · 1–999');
       return;

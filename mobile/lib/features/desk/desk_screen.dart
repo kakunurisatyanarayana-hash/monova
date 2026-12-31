@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import '../../core/business/live_module.dart';
+import 'live_host.dart';
+
 import 'package:flutter/foundation.dart' show mapEquals;
 
 import '../../core/business/register_links.dart';
@@ -48,6 +53,15 @@ class DeskScreen extends StatefulWidget {
 
 class _DeskState extends State<DeskScreen> {
   late Desk section = widget.initial;
+  @override
+  void initState() {
+    super.initState();
+    final team = TeamSession.instance;
+    if (team.module?.store.desk == section) {
+      switchTo(section, team: team.module!.store.owner, access: team.role!);
+    }
+  }
+
   String? owner;
   String role = 'owner';
   String search = '';
@@ -63,6 +77,9 @@ class _DeskState extends State<DeskScreen> {
   }
 
   void switchTo(Desk d, {String? team, String access = 'owner'}) {
+    if (team == null && TeamSession.instance.module?.store.desk == section) {
+      TeamSession.instance.leave();
+    }
     auth?.cancel();
     auth = null;
     if (team != null) {
@@ -275,7 +292,10 @@ class _DeskState extends State<DeskScreen> {
                           ),
                         );
                       }
-                      return content(s.requireData);
+                      return ListenableBuilder(
+                        listenable: TeamSession.instance,
+                        builder: (_, child) => content(s.requireData),
+                      );
                     },
                   ),
                 ),
@@ -299,145 +319,162 @@ class _DeskState extends State<DeskScreen> {
     final cash = b.total(date, Pay.cash);
     final total = cash + b.total(date, Pay.upi) + b.total(date, Pay.card);
     final today = DateUtils.isSameDay(date, DateTime.now());
+    final active = TeamSession.instance.module?.store;
+    final live =
+        owner != null && active?.desk == section && active?.owner == owner;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
       children: [
-        if (saving) const LinearProgressIndicator(),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  children: [
-                    TextButton.icon(
-                      icon: const Icon(Icons.calendar_today_outlined, size: 17),
-                      onPressed: () async {
-                        final d = await showDatePicker(
-                          context: context,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime.now(),
-                          initialDate: date,
-                        );
-                        if (d != null && mounted) setState(() => date = d);
-                      },
-                      label: Text(dayLabel(date)),
-                    ),
-                    Text(
-                      '${tr('desk_net')}  ${_price(total)}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 20,
-                  runSpacing: 8,
-                  children: [
-                    for (final p in Pay.values.skip(1))
-                      Text('${_status(p.name)}  ${_price(b.total(date, p))}'),
-                  ],
-                ),
-                if (counts.isNotEmpty)
-                  Text(
-                    '${tr('desk_count')} ${_price(counts.first.amount)} · ${tr('bridge_diff')} ${_price(counts.first.amount - cash)}',
-                  ),
-                if (can && today)
-                  TextButton.icon(
-                    onPressed: () => record(Task.count, b),
-                    icon: const Icon(Icons.calculate_outlined),
-                    label: Text(_verb(Task.count)),
-                  ),
-              ],
+        if (owner != null) _LivePanel(store, role, key: ObjectKey(store)),
+        if (live) ...[
+          if (b.events.isNotEmpty)
+            ExpansionTile(
+              title: Text(tr('nav_activity')),
+              subtitle: Text(tr('bridge_reference')),
+              children: [for (final e in day) history(e)],
             ),
-          ),
-        ),
-        if (owner == null)
-          _OriginalSummary(section, date)
-        else
-          _LinkedRecords(
-            store,
-            role == 'owner',
-            b,
-            message,
-            key: ObjectKey(store),
-          ),
-        if (today) ...[
-          if (can)
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final t in firstTasks(section))
-                  FilledButton.icon(
-                    icon: const Icon(Icons.add),
-                    label: Text(
-                      t == Task.arrive ? tr('desk_walkin') : _verb(t),
-                    ),
-                    onPressed: () => record(t, b),
-                  ),
-              ],
-            ),
-          if (b.heads.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            TextField(
-              key: ValueKey(section),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: tr('prop_map_search'),
-              ),
-              onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
-            ),
-          ],
-          if (b.heads.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Text(tr('desk_hint_${section.name}')),
-            ),
-          for (final e in list)
-            Card(
-              child: ExpansionTile(
-                title: Text(e.label),
-                subtitle: Text(switch (section) {
-                  Desk.stock =>
-                    '${tr('desk_stock')} · ${e.balance}  ·  ${tr('bridge_sold')} ${e.paid}',
-                  Desk.fees =>
-                    '${tr('fin_loans_due')} ${_price(e.balance)} · ${tr('fee_paid')} ${_price(e.paid)}',
-                  Desk.tables => '${_status(e.state)} · ${_price(e.balance)}',
-                  Desk.rooms =>
-                    '${_status(e.state)} ${e.state == 'free' ? '' : e.note}',
-                }),
+        ] else ...[
+          if (saving) const LinearProgressIndicator(),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (can)
-                    Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          for (final t in e.next)
-                            OutlinedButton(
-                              onPressed: () => record(t, b, e),
-                              child: Text(_verb(t)),
-                            ),
-                        ],
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 17,
+                        ),
+                        onPressed: () async {
+                          final d = await showDatePicker(
+                            context: context,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime.now(),
+                            initialDate: date,
+                          );
+                          if (d != null && mounted) setState(() => date = d);
+                        },
+                        label: Text(dayLabel(date)),
                       ),
+                      Text(
+                        '${tr('desk_net')}  ${_price(total)}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 20,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in Pay.values.skip(1))
+                        Text('${_status(p.name)}  ${_price(b.total(date, p))}'),
+                    ],
+                  ),
+                  if (counts.isNotEmpty)
+                    Text(
+                      '${tr('desk_count')} ${_price(counts.first.amount)} · ${tr('bridge_diff')} ${_price(counts.first.amount - cash)}',
                     ),
-                  for (final row
-                      in b.events.where((r) => r.key == e.key).take(12))
-                    history(row),
+                  if (can && today)
+                    TextButton.icon(
+                      onPressed: () => record(Task.count, b),
+                      icon: const Icon(Icons.calculate_outlined),
+                      label: Text(_verb(Task.count)),
+                    ),
                 ],
               ),
             ),
+          ),
+          if (owner == null)
+            _OriginalSummary(section, date)
+          else
+            _LinkedRecords(
+              store,
+              role == 'owner',
+              b,
+              message,
+              key: ObjectKey(store),
+            ),
+          if (today) ...[
+            if (can)
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final t in firstTasks(section))
+                    FilledButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: Text(
+                        t == Task.arrive ? tr('desk_walkin') : _verb(t),
+                      ),
+                      onPressed: () => record(t, b),
+                    ),
+                ],
+              ),
+            if (b.heads.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              TextField(
+                key: ValueKey(section),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  labelText: tr('prop_map_search'),
+                ),
+                onChanged: (v) =>
+                    setState(() => search = v.trim().toLowerCase()),
+              ),
+            ],
+            if (b.heads.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Text(tr('desk_hint_${section.name}')),
+              ),
+            for (final e in list)
+              Card(
+                child: ExpansionTile(
+                  title: Text(e.label),
+                  subtitle: Text(switch (section) {
+                    Desk.stock =>
+                      '${tr('desk_stock')} · ${e.balance}  ·  ${tr('bridge_sold')} ${e.paid}',
+                    Desk.fees =>
+                      '${tr('fin_loans_due')} ${_price(e.balance)} · ${tr('fee_paid')} ${_price(e.paid)}',
+                    Desk.tables => '${_status(e.state)} · ${_price(e.balance)}',
+                    Desk.rooms =>
+                      '${_status(e.state)} ${e.state == 'free' ? '' : e.note}',
+                  }),
+                  children: [
+                    if (can)
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            for (final t in e.next)
+                              OutlinedButton(
+                                onPressed: () => record(t, b, e),
+                                child: Text(_verb(t)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    for (final row
+                        in b.events.where((r) => r.key == e.key).take(12))
+                      history(row),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            '${tr('nav_activity')} · ${day.length}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (final e in day) history(e),
         ],
-        const SizedBox(height: 12),
-        Text(
-          '${tr('nav_activity')} · ${day.length}',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        for (final e in day) history(e),
       ],
     );
   }
@@ -794,6 +831,7 @@ class _TeamState extends State<_Team> {
   String role = 'viewer';
   String? error;
   bool working = false;
+  bool liveAccess = false;
   late Desk area = widget.section;
   late final members = FirebaseFirestore.instance
       .collection('businessDesks')
@@ -838,6 +876,7 @@ class _TeamState extends State<_Team> {
         await member.set({
           'section': area.name,
           'role': role,
+          'live': liveAccess && role != 'revoked',
           'at': FieldValue.serverTimestamp(),
         });
         if (mounted) {
@@ -882,6 +921,7 @@ class _TeamState extends State<_Team> {
       TextField(
         controller: input,
         enabled: !working,
+        onChanged: (_) => setState(() => liveAccess = false),
         decoration: InputDecoration(labelText: tr('bridge_id')),
       ),
       OutlinedButton(
@@ -910,6 +950,12 @@ class _TeamState extends State<_Team> {
             ),
         ],
       ),
+      CheckboxListTile(
+        value: liveAccess,
+        onChanged: working ? null : (v) => setState(() => liveAccess = v!),
+        title: Text(tr('live_title')),
+        subtitle: Text(tr('live_warning')),
+      ),
       OutlinedButton(
         onPressed: working ? null : () => apply(false),
         child: Text(tr('prop_save_changes')),
@@ -936,6 +982,7 @@ class _TeamState extends State<_Team> {
                       : () => setState(() {
                           input.text = member.id;
                           role = member.get('role');
+                          liveAccess = member.data()['live'] == true;
                           area = Desk.values.byName(member.get('section'));
                           error = null;
                         }),
@@ -981,19 +1028,7 @@ class _LinkedRecordsState extends State<_LinkedRecords> {
   late final stream = widget.store.linked();
   bool busy = false;
   String filter = '';
-  String info(SourceRow row) {
-    switch (widget.store.desk) {
-      case Desk.fees:
-        return "${tr('fin_loans_due')} ${_price(row.value)} · ${tr('fee_paid')} ${_price(row.other)}";
-      case Desk.tables:
-        return "${_status(row.status)} · ${_price(row.value)} · ${tr('trade_guests')} ${row.other}";
-      case Desk.rooms:
-        return "${roomStatusLabel(RoomStatus.values.byName(row.status))} · ${tr('cprop_room_available')} ${row.value}/${row.other}";
-      case Desk.stock:
-        return "${_price(row.value)} · ${dayLabel(DateTime.fromMillisecondsSinceEpoch(row.other))}";
-    }
-  }
-
+  String info(SourceRow row) => _rowInfo(widget.store.desk, row);
   Future<void> choose(List<SourceRow> current) async {
     if (busy) return;
     setState(() => busy = true);
@@ -1147,5 +1182,218 @@ class _LinkedRecordsState extends State<_LinkedRecords> {
         ],
       );
     },
+  );
+}
+
+String _rowInfo(Desk desk, SourceRow row) {
+  switch (desk) {
+    case Desk.fees:
+      return "${tr('fin_loans_due')} ${_price(row.value)} · ${tr('fee_paid')} ${_price(row.other)}";
+    case Desk.tables:
+      return "${_status(row.status)} · ${_price(row.value)} · ${tr('trade_guests')} ${row.other}";
+    case Desk.rooms:
+      return "${roomStatusLabel(RoomStatus.values.byName(row.status))} · ${tr('cprop_room_available')} ${row.value}/${row.other}";
+    case Desk.stock:
+      return "${_price(row.value)} · ${dayLabel(DateTime.fromMillisecondsSinceEpoch(row.other))}";
+  }
+}
+
+class _LivePanel extends StatefulWidget {
+  const _LivePanel(this.store, this.role, {super.key});
+  final DeskStore store;
+  final String role;
+  @override
+  State<_LivePanel> createState() => _LivePanelState();
+}
+
+class _LivePanelState extends State<_LivePanel> {
+  bool busy = false;
+  String? error;
+  final team = TeamSession.instance;
+  Future<void> connect() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final module = LiveModule(widget.store);
+      final snapshot = await module.ref.get(
+        const GetOptions(source: Source.server),
+      );
+      if (!mounted) return;
+      if (!snapshot.exists) {
+        if (widget.role != 'owner') throw StateError('missing');
+        final selected = await FormSheet.show<bool>(
+          context,
+          title: tr('live_title'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _title(widget.store.desk),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(tr('live_warning')),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(tr('live_import')),
+              ),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(tr('live_empty')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(tr('common_cancel')),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || selected == null) return;
+        final seed = await ModuleVersion.seed(
+          widget.store.desk,
+          includeDevice: selected,
+        );
+        if (!mounted) return;
+        await module.commit(seed);
+      }
+      if (mounted) team.attach(module, widget.role);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => error = tr(
+            e is StateError && e.message == 'limit'
+                ? 'trade_limit'
+                : 'bridge_retry',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: team,
+    builder: (ctx, _) {
+      final active =
+          team.module?.store.owner == widget.store.owner &&
+          team.module?.store.desk == widget.store.desk;
+      final version = team.version;
+      if (!active || team.error != null) {
+        return Column(
+          children: [
+            OutlinedButton.icon(
+              onPressed: busy ? null : connect,
+              icon: const Icon(Icons.sync),
+              label: Text(tr('live_title')),
+            ),
+            if (busy) const LinearProgressIndicator(),
+            if (error != null || team.error != null)
+              Text(error ?? tr('bridge_retry')),
+          ],
+        );
+      }
+      if (version == null) return const LinearProgressIndicator();
+      return _LiveRows(version, widget.role, key: ObjectKey(version));
+    },
+  );
+}
+
+class _LiveRows extends StatefulWidget {
+  const _LiveRows(this.version, this.role, {super.key});
+  final ModuleVersion version;
+  final String role;
+  @override
+  State<_LiveRows> createState() => _LiveRowsState();
+}
+
+class _LiveRowsState extends State<_LiveRows> {
+  late final rows = widget.version.preview();
+  String query = '';
+  Future<void> open([SourceRow? row]) async {
+    final ids = row == null
+        ? null
+        : jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(row.id))))
+              as List;
+    final route = switch (widget.version.desk) {
+      Desk.stock => '/purchases',
+      Desk.fees =>
+        ids == null
+            ? '/fees'
+            : '/fees/${Uri.encodeComponent(ids.first)}/student/${Uri.encodeComponent(ids.last)}',
+      Desk.tables => '/tables',
+      Desk.rooms =>
+        ids == null
+            ? '/property'
+            : '/property/${Uri.encodeComponent(ids.first)}?room=${Uri.encodeQueryComponent(ids.last)}',
+    };
+    await context.push(route);
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${tr('live_title')} · ${_title(widget.version.desk)}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (widget.role != 'viewer')
+            FilledButton.icon(
+              onPressed: () => open(),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(switch (widget.version.desk) {
+                Desk.stock => tr('ledger_purchases_title'),
+                Desk.tables => tr('trade_tables'),
+                Desk.fees => tr('fee_title_plans'),
+                Desk.rooms => tr('prop_title_rooms'),
+              }),
+            ),
+          FutureBuilder<List<SourceRow>>(
+            future: rows,
+            builder: (ctx, s) {
+              if (s.hasError) return Text(tr('trade_load'));
+              if (!s.hasData) return const LinearProgressIndicator();
+              if (s.requireData.isEmpty) return Text(tr('farm_nothing_saved'));
+              return Column(
+                children: [
+                  TextField(
+                    decoration: InputDecoration(
+                      labelText: tr('prop_map_search'),
+                    ),
+                    onChanged: (s) =>
+                        setState(() => query = s.toLowerCase().trim()),
+                  ),
+                  for (final row in s.requireData.where(
+                    (r) => r.label.toLowerCase().contains(query),
+                  ))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(row.label),
+                      subtitle: Text(_rowInfo(widget.version.desk, row)),
+                      onTap: widget.role == 'viewer' ? null : () => open(row),
+                      trailing: widget.role == 'viewer'
+                          ? null
+                          : const Icon(Icons.chevron_right),
+                    ),
+                ],
+              );
+            },
+          ),
+          TextButton(
+            onPressed: TeamSession.instance.leave,
+            child: Text(tr('live_leave')),
+          ),
+        ],
+      ),
+    ),
   );
 }

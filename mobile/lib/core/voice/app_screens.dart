@@ -3,6 +3,7 @@
 /// Screens with an id in the route (for example /person/:id) are not listed: the assistant opens the list
 /// page and the user picks the item. Sign-in, setup and public QR pages are not listed either.
 const appScreens = <(String, String, Set<String>)>[
+  ('Staff and payroll','/staff',{'staff','payroll','employees','సిబ్బంది','జీతాలు','कर्मचारी','वेतन'}),
   ('Stock and team register','/register',{'stock','inventory','register','స్టాక్','स्टॉक'}),
   ('Search saved records', '/voice-search', {'searchrecords'}),
   ('Home', '/home', {'home', 'హోమ్', 'होम'}),

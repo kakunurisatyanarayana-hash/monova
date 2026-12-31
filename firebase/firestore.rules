@@ -100,10 +100,37 @@ service cloud.firestore {
         allow get: if owns() || (verifiedOwner() && request.auth.uid == uid);
         allow list: if owns();
         allow create, update: if owns() && uid != owner
-          && request.resource.data.keys().hasOnly(['section','role','at'])
+          && request.resource.data.keys().hasOnly(['section','role','at','live'])
+          && (!('live' in request.resource.data) || request.resource.data.live is bool)
           && request.resource.data.section in ['stock','fees','tables','rooms']
           && request.resource.data.role in ['operator','viewer','revoked']
           && request.resource.data.at == request.time;
+      }
+      // Full module access is separate from legacy summary access.
+      function liveAccess(section,writing) {
+        return allowed(section,writing) && (owns() ||
+          get(/databases/$(database)/documents/businessDesks/$(owner)/members/$(request.auth.uid)).data.live == true);
+      }
+      function liveWrite(section,version) {
+        let d=request.resource.data;
+        let audit=/databases/$(database)/documents/businessDesks/$(owner)/$(section)/live/changes/$(d.op);
+        return liveAccess(section,true) && d.keys().hasOnly(['body','version','op','at','actor'])
+          && d.actor==request.auth.uid && d.at==request.time && d.version is int && d.version==version
+          && d.op.matches('[A-Za-z0-9_-]{12,60}') && d.body is string && d.body.size()<=800000
+          && !exists(audit) && getAfter(audit).data.version==version;
+      }
+      match /{section}/live {
+        allow get: if liveAccess(section,false);
+        allow create: if owns() && liveWrite(section,1);
+        allow update: if liveWrite(section,resource.data.version+1);
+        match /changes/{op} {
+          allow read: if owns();
+          allow create: if liveAccess(section,true)
+            && request.resource.data.keys().hasOnly(['actor','at','version'])
+            && request.resource.data.actor==request.auth.uid && request.resource.data.at==request.time
+            && getAfter(/databases/$(database)/documents/businessDesks/$(owner)/$(section)/live).data.op==op
+            && getAfter(/databases/$(database)/documents/businessDesks/$(owner)/$(section)/live).data.version==request.resource.data.version;
+        }
       }
       // Only the owner may publish a projection. Staff cannot modify the source.
       match /{section}/links/records/{id} {
