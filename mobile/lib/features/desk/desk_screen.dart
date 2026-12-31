@@ -1123,7 +1123,8 @@ class _LinkedRecordsState extends State<_LinkedRecords> {
           Text(r.label),
           Text(info(r)),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(true),
             child: Text(tr('bridge_unlink')),
           ),
         ],
@@ -1238,15 +1239,18 @@ class _LivePanelState extends State<_LivePanel> {
               Text(tr('live_warning')),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(true),
                 child: Text(tr('live_import')),
               ),
               OutlinedButton(
-                onPressed: () => Navigator.pop(context, false),
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(false),
                 child: Text(tr('live_empty')),
               ),
               TextButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(),
                 child: Text(tr('common_cancel')),
               ),
             ],

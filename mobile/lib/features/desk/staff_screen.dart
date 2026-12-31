@@ -21,7 +21,9 @@ class _StaffState extends State<StaffScreen> {
   DateTime date = DateTime.now();
   late Future<List<RowData>> records = StaffStore.load();
   String query = '';
-  void reload() => setState(() => records = StaffStore.load());
+  void reload() => setState(() {
+    records = StaffStore.load();
+  });
   void message(String key) {
     if (mounted) {
       ScaffoldMessenger.of(context)
@@ -115,7 +117,7 @@ class _StaffState extends State<StaffScreen> {
         ),
         FeeField(
           'note',
-          tr('ledger_led_note_opt'),
+          tr('cvault_kind_note'),
           optional: true,
           initial: pay.data['note'] ?? '',
         ),
@@ -192,11 +194,13 @@ class _StaffState extends State<StaffScreen> {
           summary(pay),
           Text(tr('staff_final')),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(true),
             child: Text(tr('ledger_sip_mark_paid')),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(false),
             child: Text(tr('common_cancel')),
           ),
         ],
@@ -308,7 +312,7 @@ class _StaffState extends State<StaffScreen> {
                     const SizedBox(height: 10),
                     for (final d in p.leave.keys.toList()..sort())
                       Text(
-                        "$d / ${tr(p.leave[d]['paid'] ? 'staff_paid' : 'staff_unpaid')} / ${p.leave[d]['note']}",
+                        "$d / ${tr(p.leave[d]['paid'] ? 'staff_paid' : 'staff_unpaid')}${(p.leave[d]['note'] ?? '').isEmpty ? '' : " / ${p.leave[d]['note']}"}",
                       ),
                     Wrap(
                       spacing: 6,
