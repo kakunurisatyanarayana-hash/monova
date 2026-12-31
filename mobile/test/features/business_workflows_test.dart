@@ -6,6 +6,8 @@ import 'package:monova_app/core/business/menu.dart';
 import 'package:monova_app/core/property_store.dart' as stays;
 import 'package:monova_app/features/property/property_screens.dart';
 import 'package:monova_app/features/property/hostel_screens.dart';
+import 'package:monova_app/features/property/property_person.dart';
+import 'package:monova_app/core/widgets.dart' show FormSheet;
 import 'package:go_router/go_router.dart';
 import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/core/i18n.dart';
@@ -197,6 +199,120 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  for (final size in [
+    const Size(320, 568),
+    const Size(360, 740),
+    const Size(430, 932),
+    const Size(800, 1280),
+    const Size(1024, 640),
+    const Size(740, 360),
+  ]) {
+    testWidgets('front desk, fees and order entry at $size', (t) async {
+      final lang = currentLang;
+      addTearDown(() => currentLang = lang);
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await stays.PropertyStore.save(
+        const stays.PropertyBook(
+          properties: [
+            stays.Property(
+              id: 'p',
+              name: 'Sri Venkateswara Central Residency and Student Hostel',
+              category: 'Hostel',
+            ),
+          ],
+          rooms: [
+            stays.Room(
+              id: 'r',
+              propertyId: 'p',
+              number: 'Block B 104',
+              beds: 4,
+            ),
+          ],
+        ),
+      );
+      await FeeStore.savePlans([
+        const FeePlan(
+          id: 'school',
+          name: 'Sri Lakshmi Higher Secondary School Semester 2',
+        ).addStudent(
+          const FeeStudent(
+            id: 's',
+            name: 'Lakshmi Satyanarayana',
+            roll: '24',
+            group: 'Standard 10',
+            section: 'B',
+          ),
+        ),
+      ]);
+      for (final l in [AppLang.en, AppLang.te, AppLang.hi]) {
+        currentLang = l;
+        Future<void> open(Widget screen) async {
+          await t.pumpWidget(
+            MaterialApp(
+              key: UniqueKey(),
+              theme: MonovaTheme.build(Brightness.light),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(1.4)),
+                child: child!,
+              ),
+              home: screen,
+            ),
+          );
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull, reason: '$l $screen');
+        }
+
+        Future<void> reach(Finder f) async {
+          if (f.evaluate().isEmpty) {
+            await t.scrollUntilVisible(
+              f,
+              120,
+              scrollable: find.byType(Scrollable).first,
+            );
+          }
+          await t.ensureVisible(f.first);
+          await t.pumpAndSettle();
+          expect(f.hitTestable(), findsWidgets, reason: '$l $f');
+        }
+
+        await open(const PropertyDashboardScreen(id: 'p'));
+        await reach(find.text(tr('stay_book')));
+        await reach(find.text(tr('prop_add_room_short')));
+        await t.tap(find.text(tr('prop_add_room_short')));
+        await t.pumpAndSettle();
+        t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.38);
+        await t.pumpAndSettle();
+        await reach(find.text(tr('prop_save_room')));
+        t.view.resetViewInsets();
+        await open(const HostelHubScreen(id: 'p'));
+        await open(
+          Scaffold(
+            body: FormSheet(
+              title: tr('prop_add_resident'),
+              child: const PersonForm(propertyId: 'p', role: 'Guest'),
+            ),
+          ),
+        );
+        await reach(find.text(tr('prop_person_save')));
+        expect(find.text(tr('prop_person_emerg_name')), findsOneWidget);
+        expect(find.text(tr('prop_person_id_none')), findsWidgets);
+        await open(const FeePlansScreen());
+        await t.enterText(find.byType(TextField).first, '24');
+        await t.pumpAndSettle();
+        await reach(find.byTooltip(tr('fee_record_payment')));
+        await open(const DiningScreen());
+        await reach(find.text(tr('trade_takeaway')));
+        await t.tap(find.text(tr('trade_takeaway')));
+        await t.pumpAndSettle();
+        await reach(find.text(tr('trade_extras')));
+        expect(t.takeException(), isNull);
+      }
+    });
+  }
   testWidgets('hotel starts with a name and opens daily room setup', (t) async {
     final router = GoRouter(
       routes: [

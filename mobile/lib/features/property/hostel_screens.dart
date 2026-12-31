@@ -185,8 +185,8 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
           ),
           const SizedBox(height: 12),
           EqualTileGrid(
-            minTileWidth: 150,
-            tileHeight: 92,
+            minTileWidth: MediaQuery.textScalerOf(context).scale(150),
+            tileHeight: null,
             children: [
               _Stat(label: tr('prop_floors'), value: '${property.floors}', c: c),
               _Stat(label: tr('prop_rooms_label'), value: '${rooms.length}', c: c),
@@ -211,8 +211,8 @@ class _HostelHubScreenState extends State<HostelHubScreen> {
           SectionTitle(tr('prop_do_next')),
           const SizedBox(height: 8),
           EqualTileGrid(
-            minTileWidth: 150,
-            tileHeight: 64,
+            minTileWidth: MediaQuery.textScalerOf(context).scale(150),
+            tileHeight: null,
             children: [
               _Action(
                 icon: Icons.apartment_rounded,
@@ -344,7 +344,7 @@ class _Action extends StatelessWidget {
     final color = alert ? c.expense : c.accentStart;
     return MonovaCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       child: Row(
         children: [
           Icon(icon, color: color, size: 20),

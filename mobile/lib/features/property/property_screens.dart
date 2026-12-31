@@ -408,7 +408,8 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
           ),
       ])));
     if (!mounted || choice == null) return;
-    final person = await addPersonFlow(context, _book, choice.room.propertyId);
+    final person = await addPersonFlow(context, _book, choice.room.propertyId,
+      role: choice.room.billing == 'Daily' ? 'Guest' : 'Tenant');
     if (!mounted || person == null) return;
     final stay = await FormSheet.show<Tenancy>(context,
       title: trf('prop_checkin_name', {'name': person.name}),
@@ -552,6 +553,37 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            if (summary.rooms.isEmpty)
+              EmptyState(
+                icon: Icons.meeting_room_outlined,
+                title: tr('prop_no_rooms_yet'),
+                message: tr('prop_no_rooms_msg'),
+                actionLabel: tr('prop_add_room'),
+                onAction: () => _addRoom(property),
+              )
+            else ...[
+              FilledButton.icon(
+                onPressed: () => _reserve(summary.rooms),
+                icon: const Icon(Icons.date_range),
+                label: Text(tr('stay_book')),
+              ),
+              const SizedBox(height: 10),
+              MonovaFieldPair(
+                first: OutlinedButton.icon(
+                  onPressed: () => _addRoom(property),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(tr('prop_add_room_short')),
+                ),
+                second: OutlinedButton.icon(
+                  onPressed: () => context.push('/property/${property.id}/complaints'),
+                  icon: const Icon(Icons.report_outlined),
+                  label: Text(openComplaintCount > 0 ? trf('prop_complaints_n', {'n': openComplaintCount}) : tr('prop_complaints')),
+                ),
+              ),
+              const SizedBox(height: 14),
+            if (dueIn.isNotEmpty) desk('${tr('mcal_today')} · ${tr('prop_checkin_date')}', dueIn),
+            if (dueOut.isNotEmpty) desk(tr('prop_expected_checkout'), dueOut, leaving: true),
+            if (future.isNotEmpty) desk(tr('prop_person_booked'), future),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -567,43 +599,8 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            if (dueIn.isNotEmpty) desk('${tr('mcal_today')} · ${tr('prop_checkin_date')}', dueIn),
-            if (dueOut.isNotEmpty) desk(tr('prop_expected_checkout'), dueOut, leaving: true),
-            if (future.isNotEmpty) desk(tr('prop_person_booked'), future),
+            ],
             if (summary.rooms.isNotEmpty)
-              FilledButton.icon(onPressed: () => _reserve(summary.rooms),
-                icon: const Icon(Icons.date_range), label: Text(tr('stay_book'))),
-            Row(
-              children: [
-                if (summary.rooms.isNotEmpty) ...[
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _addRoom(property),
-                      icon: const Icon(Icons.add_rounded),
-                      label: Text(tr('prop_add_room_short')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => context.push('/property/${property.id}/complaints'),
-                    icon: const Icon(Icons.report_outlined),
-                    label: Text(openComplaintCount > 0 ? trf('prop_complaints_n', {'n': openComplaintCount}) : tr('prop_complaints')),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            if (summary.rooms.isEmpty)
-              EmptyState(
-                icon: Icons.meeting_room_outlined,
-                title: tr('prop_no_rooms_yet'),
-                message: tr('prop_no_rooms_msg'),
-                actionLabel: tr('prop_add_room'),
-                onAction: () => _addRoom(property),
-              )
-            else
               _VacancyBoard(
                 key: ValueKey(_quick),
                 rooms: summary.rooms.where(_matches).toList(),
@@ -1201,7 +1198,8 @@ class _RoomDetailState extends State<_RoomDetail> {
   }
 
   Future<void> _addToBed(Room room, int bed) async {
-    final person = await addPersonFlow(context, _book, room.propertyId);
+    final person = await addPersonFlow(context, _book, room.propertyId,
+      role: room.billing == 'Daily' ? 'Guest' : 'Tenant');
     if (person == null || !mounted) return;
     final withPerson0 = withPerson(_book, person);
     final stay = await FormSheet.show<Tenancy>(
