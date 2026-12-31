@@ -8,11 +8,11 @@ ServiceSection _section(String name, List<String> routes) => ServiceSection(name
 ]);
 
 void main() {
-  test('built modules have a route prefix and unbuilt ones do not', () {
+  test('built modules link to their available service routes', () {
     expect(AppModule.ledger.routePrefix, '/ledger');
     expect(AppModule.tools.routePrefix, '/tools');
     expect(AppModule.billing.routePrefix, '/billing');
-    expect(AppModule.stock.routePrefix, isNull);
+    expect(AppModule.stock.routePrefix, '/register');
     expect(AppModule.tables.routePrefix, '/tables');
     expect(AppModule.fees.routePrefix, '/fees');
   });

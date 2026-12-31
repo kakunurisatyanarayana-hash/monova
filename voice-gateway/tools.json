@@ -8,6 +8,8 @@
         "route": {
           "type": "STRING",
           "enum": [
+            "/staff",
+            "/register",
             "/voice-search",
             "/home",
             "/money",
