@@ -179,8 +179,9 @@ class _DeskState extends State<DeskScreen> {
                           onChanged: saving
                               ? null
                               : (d) {
-                                  if (d != null && d != section)
+                                  if (d != null && d != section) {
                                     switchTo(d, team: owner);
+                                  }
                                 },
                           items: [
                             for (final d in Desk.values)
