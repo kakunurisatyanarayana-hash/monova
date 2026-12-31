@@ -107,8 +107,9 @@ DateTime? _findDate(List<String> lines) {
     if (RegExp(
       r'\b(?:due|expiry|manufactured|delivery)\b',
       caseSensitive: false,
-    ).hasMatch(line))
+    ).hasMatch(line)) {
       continue;
+    }
     final i = iso.firstMatch(line);
     if (i != null) {
       final y = int.parse(i.group(1)!),
@@ -142,10 +143,12 @@ double? _numberIn(String text) {
     if (text.substring(m.end).trimLeft().startsWith('%')) continue;
     if (m.start > 0 &&
         !RegExp(r'^\s').hasMatch(m.group(0)!) &&
-        RegExp(r'[A-Za-z0-9]').hasMatch(text[m.start - 1]))
+        RegExp(r'[A-Za-z0-9]').hasMatch(text[m.start - 1])) {
       continue;
-    if (m.end < text.length && RegExp(r'[A-Za-z0-9]').hasMatch(text[m.end]))
+    }
+    if (m.end < text.length && RegExp(r'[A-Za-z0-9]').hasMatch(text[m.end])) {
       continue;
+    }
     final v = double.tryParse(m.group(1)!.replaceAll(',', ''));
     if (v != null && v > 0 && v < 10000000) values.add(v);
   }
@@ -163,8 +166,9 @@ double? _findAmount(List<String> lines) {
       if (RegExp(
         r'^\s*(?:qty|quantity|items|bags|weight|tax)\b',
         caseSensitive: false,
-      ).hasMatch(tail))
+      ).hasMatch(tail)) {
         continue;
+      }
       var v = _numberIn(tail);
       if (v == null &&
           RegExp(
@@ -176,8 +180,9 @@ double? _findAmount(List<String> lines) {
         if (RegExp(
           r'^\s*(?:rs\.?|inr|₹)?\s*[\d, .]+\s*$',
           caseSensitive: false,
-        ).hasMatch(next))
+        ).hasMatch(next)) {
           v = _numberIn(next);
+        }
       }
       if (v != null) values.add(v);
     }
@@ -187,8 +192,9 @@ double? _findAmount(List<String> lines) {
   for (final line in lines) {
     if (_metadata.hasMatch(line) ||
         _dateToken.hasMatch(line) ||
-        !RegExp(r'[\p{L}₹]', unicode: true).hasMatch(line))
+        !RegExp(r'[\p{L}₹]', unicode: true).hasMatch(line)) {
       continue;
+    }
     final v = _numberIn(line);
     if (v != null && (best == null || v > best)) best = v;
   }
@@ -210,8 +216,9 @@ String? _findName(List<String> lines) {
       if (rest.length >= 3 &&
           rest.length <= 80 &&
           RegExp(r"^[\p{L}][\p{L} .'’\-]*$", unicode: true).hasMatch(rest) &&
-          !_metadata.hasMatch(rest))
+          !_metadata.hasMatch(rest)) {
         return rest;
+      }
     }
   }
   return null;
@@ -224,11 +231,13 @@ String _findItems(List<String> lines) {
         RegExp(
           r'\b(?:total|amount|name|customer|thank|address|cgst|sgst)\b|bill to|m/s',
           caseSensitive: false,
-        ).hasMatch(line))
+        ).hasMatch(line)) {
       continue;
+    }
     if (!RegExp(r'\p{L}{3,}', unicode: true).hasMatch(line) ||
-        !RegExp(r'\d').hasMatch(line))
+        !RegExp(r'\d').hasMatch(line)) {
       continue;
+    }
     // Preserve quantity times unit price as a single description. Otherwise
     // removing the trailing price leaves a dangling multiplier ("Tea 2 x").
     final unitPrice = RegExp(

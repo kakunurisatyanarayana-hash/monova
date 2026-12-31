@@ -1,5 +1,6 @@
 /// Data transfer models that mirror the MONOVA API (camelCase JSON, enums as strings).
 /// Amounts are received as decimal numbers from the server and shown with two decimals. The server is the authority for every total.
+library;
 
 double _d(Object? v) => v is num ? v.toDouble() : 0.0;
 double? _dn(Object? v) => v is num ? v.toDouble() : null;

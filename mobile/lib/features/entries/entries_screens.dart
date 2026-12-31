@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -150,15 +150,17 @@ Future<void> showLocalMoneyEntry(
   try {
     final entries = await EntryStore.loadEntries();
     await EntryStore.saveEntries([...entries, entry]);
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(tr('ledger_ent_saved'))));
+    }
   } catch (_) {
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(tr('ledger_ent_save_err')),
         ),
       );
+    }
   }
 }
 
@@ -192,19 +194,21 @@ class _EntriesScreenState extends State<EntriesScreen> {
   Future<void> _load() async {
     try {
       final list = await EntryStore.loadEntries();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = null;
           _entries = list;
           _loaded = true;
         });
+      }
     } catch (e) {
       debugPrint('Entries load failed: $e');
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e;
           _loaded = true;
         });
+      }
     }
   }
 
@@ -213,12 +217,13 @@ class _EntriesScreenState extends State<EntriesScreen> {
       await EntryStore.saveEntries(updated);
       if (mounted) setState(() => _entries = updated);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(tr('ledger_ent_save_fail')),
           ),
         );
+      }
     }
   }
 
@@ -285,12 +290,13 @@ class _EntriesScreenState extends State<EntriesScreen> {
 
   Future<void> _copyCsv() async {
     await Clipboard.setData(ClipboardData(text: entriesToCsv(_entries)));
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tr('ledger_ent_csv_copied')),
         ),
       );
+    }
   }
 
   @override

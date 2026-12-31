@@ -12,8 +12,9 @@ import 'vault_store.dart';
 class BackupRestore {
   static final busy = ValueNotifier(false);
   static Future<MergeResult> run(String text, String password) async {
-    if (busy.value)
+    if (busy.value) {
       throw const BackupException('A restore is already running.');
+    }
     busy.value = true;
     try {
       return await withBackupLock(() => _run(text, password));
@@ -28,8 +29,9 @@ class BackupRestore {
       final incoming = await BackupCodec.decrypt(text, password);
       final current = await readBackupSnapshot();
       final result = mergeBackups(current, incoming);
-      if (kIsWeb)
+      if (kIsWeb) {
         await checkBrowserSpace(restoreGrowthChars(current, result.merged));
+      }
       final store = await LocalStore.open();
       started = true;
       await VaultStore.save(result.merged.vault);

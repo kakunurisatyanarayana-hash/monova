@@ -392,10 +392,16 @@ LedgerStatement computeStatement(CreditAccount account, DateTime asOf) {
   final end = dateOnly(asOf);
   final events = <DateTime, List<Object>>{};
   for (final b in account.bills) {
-    if (!b.date.isAfter(end)) events.putIfAbsent(b.date, () => []).add(b);
+    final eventDay = dateOnly(b.date);
+    if (!eventDay.isAfter(end)) {
+      events.putIfAbsent(eventDay, () => []).add(b);
+    }
   }
   for (final p in account.payments) {
-    if (!p.date.isAfter(end)) events.putIfAbsent(p.date, () => []).add(p);
+    final eventDay = dateOnly(p.date);
+    if (!eventDay.isAfter(end)) {
+      events.putIfAbsent(eventDay, () => []).add(p);
+    }
   }
   if (events.isEmpty) {
     return LedgerStatement(
@@ -672,8 +678,9 @@ List<BillBreakdown> billBreakdowns(
           final take = left < open[b.id]! ? left : open[b.id]!;
           open[b.id] = open[b.id]! - take;
           left -= take;
-          if (open[b.id]! <= 0.0001 && !closedOn.containsKey(b.id))
+          if (open[b.id]! <= 0.0001 && !closedOn.containsKey(b.id)) {
             closedOn[b.id] = day;
+          }
         }
       }
       // One day of simple interest on what each open bill still owes.
@@ -922,8 +929,9 @@ DateTime overdueAfter(CreditAccount a, DateTime billDate) {
 
 /// Human wording for the credit period, for example "1 month and 10 days".
 String creditPeriodLabel(int months, int days) {
-  if (months == 0 && days == 0)
+  if (months == 0 && days == 0) {
     return 'No credit period: overdue the day after the bill';
+  }
   final m = months == 0 ? '' : '$months ${months == 1 ? 'month' : 'months'}';
   final d = days == 0 ? '' : '$days ${days == 1 ? 'day' : 'days'}';
   return [
@@ -942,8 +950,9 @@ AccountStatus accountStatusOn(CreditAccount a, DateTime asOf) {
       : a.bills
             .map((b) => dateOnly(b.date))
             .reduce((x, y) => x.isBefore(y) ? x : y);
-  if (oldest != null && overdueAfter(a, oldest).isBefore(end))
+  if (oldest != null && overdueAfter(a, oldest).isBefore(end)) {
     return AccountStatus.overdue;
+  }
   return AccountStatus.pending;
 }
 

@@ -3,7 +3,7 @@ import '../features/dining/food_menu_screen.dart';
 import '../features/voice/voice_search_screen.dart';
 import '../features/voice/voice_widget_screen.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -93,8 +93,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Public pages opened from a QR code or a status link: no app setup, no sign-in.
       if (loc == complaintFormRoute || loc == trackRoute) return null;
       // Deep links (for example a reload on /groups in the browser) keep their page while the session restores.
-      if (ApiConfig.offline && loc == '/auth')
+      if (ApiConfig.offline && loc == '/auth') {
         return testBackendEnabled ? '/sign-up' : '/tools';
+      }
       // First open with no profile yet: ask for the name before anything else.
       final profile = ref.read(profileProvider);
       if (ApiConfig.offline &&
@@ -103,15 +104,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           profile.profile == null &&
           loc != '/setup' &&
           loc != '/backup' &&
-          loc != '/')
+          loc != '/') {
         return '/setup';
+      }
       if (loc == '/auth' && session.isSignedIn) return '/home';
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const _Splash()),
-      GoRoute(path: '/auth', builder: (_, __) => const AuthScreen()),
-      GoRoute(path: '/setup', builder: (_, __) => const SetupScreen()),
+      GoRoute(path: '/', builder: (_, _) => const _Splash()),
+      GoRoute(path: '/auth', builder: (_, _) => const AuthScreen()),
+      GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),
       GoRoute(
         path: complaintFormRoute,
         builder: (_, s) {
@@ -154,18 +156,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               filter: s.uri.queryParameters['filter'],
             ),
           ),
-          GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+          GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
           GoRoute(
             path: '/activity',
-            builder: (_, __) => RequiresAccount(
+            builder: (_, _) => RequiresAccount(
               title: tr('nav_activity'),
               child: ActivityScreen(),
             ),
           ),
           GoRoute(path: '/menu', builder: (_, state) => FoodMenuScreen(initialQuery: state.extra is String ? state.extra! as String : '')),
-          GoRoute(path: '/billing', builder: (_, __) => const DiningScreen()),
-          GoRoute(path: '/tables', builder: (_, __) => const DiningScreen(tables: true)),
-          GoRoute(path: '/fees', builder: (_, __) => const FeePlansScreen()),
+          GoRoute(path: '/billing', builder: (_, _) => const DiningScreen()),
+          GoRoute(path: '/tables', builder: (_, _) => const DiningScreen(tables: true)),
+          GoRoute(path: '/fees', builder: (_, _) => const FeePlansScreen()),
           GoRoute(path: '/fees/:id', builder: (_, s) => FeePlanScreen(id: s.pathParameters['id']!)),
           GoRoute(path: '/fees/:id/setup', builder: (_, s) => FeeSetupScreen(id: s.pathParameters['id']!)),
           GoRoute(
@@ -175,7 +177,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // The offline build keeps groups on the device; the online build uses the server.
           GoRoute(
             path: '/groups',
-            builder: (_, __) => ApiConfig.offline
+            builder: (_, _) => ApiConfig.offline
                 ? const LocalGroupsScreen()
                 : const GroupsScreen(),
           ),
@@ -190,14 +192,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/insights',
-            builder: (_, __) => RequiresAccount(
+            builder: (_, _) => RequiresAccount(
               title: tr('nav_insights'),
               child: InsightsScreen(),
             ),
           ),
           GoRoute(
             path: '/accounts',
-            builder: (_, __) => const MoneyAccountsScreen(),
+            builder: (_, _) => const MoneyAccountsScreen(),
           ),
           GoRoute(
             path: '/accounts/:id',
@@ -208,25 +210,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/cards',
-            builder: (_, __) => const MoneyAccountsScreen(),
+            builder: (_, _) => const MoneyAccountsScreen(),
           ),
           GoRoute(
             path: '/lending',
-            builder: (_, __) => RequiresAccount(
+            builder: (_, _) => RequiresAccount(
               title: tr('nav_lending'),
               child: LendingScreen(),
             ),
           ),
           GoRoute(
             path: '/planning',
-            builder: (_, __) => RequiresAccount(
+            builder: (_, _) => RequiresAccount(
               title: tr('nav_budgets'),
               child: PlanningScreen(),
             ),
           ),
           GoRoute(
             path: '/recurring',
-            builder: (_, __) => RequiresAccount(
+            builder: (_, _) => RequiresAccount(
               title: tr('nav_recurring'),
               child: RecurringScreen(),
             ),
@@ -243,35 +245,35 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/ledger-activity',
-            builder: (_, __) => const LedgerActivityScreen(),
+            builder: (_, _) => const LedgerActivityScreen(),
           ),
-          GoRoute(path: '/sign-up', builder: (_, __) => const SignUpScreen()),
+          GoRoute(path: '/sign-up', builder: (_, _) => const SignUpScreen()),
           GoRoute(
             path: '/credit-manager',
-            builder: (_, __) => const PersonalCreditScreen(),
+            builder: (_, _) => const PersonalCreditScreen(),
           ),
           GoRoute(
             path: '/ledger/:id',
             builder: (_, s) => LedgerAccountScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(path: '/entries', builder: (_, __) => const EntriesScreen()),
+          GoRoute(path: '/entries', builder: (_, _) => const EntriesScreen()),
           GoRoute(
             path: '/quick-add',
-            builder: (_, __) => const QuickAddScreen(),
+            builder: (_, _) => const QuickAddScreen(),
           ),
           GoRoute(
             path: '/voice',
-            builder: (_, __) => const VoiceWidgetScreen(),
+            builder: (_, _) => const VoiceWidgetScreen(),
           ),
           GoRoute(
             path: '/monthly-review',
-            builder: (_, __) => const MonthlyReviewScreen(),
+            builder: (_, _) => const MonthlyReviewScreen(),
           ),
           GoRoute(
             path: '/purchases',
-            builder: (_, __) => const PurchasesScreen(),
+            builder: (_, _) => const PurchasesScreen(),
           ),
-          GoRoute(path: '/money', builder: (_, __) => const MoneyHubScreen()),
+          GoRoute(path: '/money', builder: (_, _) => const MoneyHubScreen()),
           GoRoute(
             path: '/reminders',
             builder: (_, state) => RemindersScreen(draftName: _voiceParams(state)?['draftName'] as String?),
@@ -280,17 +282,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/birthdays',
             builder: (_, state) => BirthdaysScreen(draftName: _voiceParams(state)?['draftName'] as String?),
           ),
-          GoRoute(path: '/plans', builder: (_, __) => const PlansScreen()),
-          GoRoute(path: '/report', builder: (_, __) => const ReportScreen()),
+          GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
+          GoRoute(path: '/report', builder: (_, _) => const ReportScreen()),
           GoRoute(
             path: '/documents',
-            builder: (_, __) => const DocumentsScreen(),
+            builder: (_, _) => const DocumentsScreen(),
           ),
-          GoRoute(path: '/qr', builder: (_, __) => const QrHubScreen()),
-          GoRoute(path: '/sip', builder: (_, __) => const SipScreen()),
+          GoRoute(path: '/qr', builder: (_, _) => const QrHubScreen()),
+          GoRoute(path: '/sip', builder: (_, _) => const SipScreen()),
           GoRoute(
             path: '/qr/invites',
-            builder: (_, __) => const InvitationListScreen(),
+            builder: (_, _) => const InvitationListScreen(),
           ),
           GoRoute(
             path: '/qr/invites/:id',
@@ -302,19 +304,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) =>
                 GuestListScreen(eventId: s.pathParameters['id']!),
           ),
-          GoRoute(path: '/qr/scan', builder: (_, __) => const ScanScreen()),
+          GoRoute(path: '/qr/scan', builder: (_, _) => const ScanScreen()),
           GoRoute(
             path: '/qr/scan/:id',
             builder: (_, s) => ScanScreen(eventId: s.pathParameters['id']!),
           ),
           GoRoute(
             path: '/qr/location',
-            builder: (_, __) => const LocationQrScreen(),
+            builder: (_, _) => const LocationQrScreen(),
           ),
-          GoRoute(path: '/qr/make', builder: (_, __) => const MakeQrScreen()),
+          GoRoute(path: '/qr/make', builder: (_, _) => const MakeQrScreen()),
           GoRoute(
             path: '/loans',
-            builder: (_, __) => const LoanTrackerScreen(),
+            builder: (_, _) => const LoanTrackerScreen(),
           ),
           GoRoute(
             path: '/loans/:id',
@@ -322,9 +324,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/property',
-            builder: (_, __) => const PropertiesScreen(),
+            builder: (_, _) => const PropertiesScreen(),
           ),
-          GoRoute(path: '/rent-due', builder: (_, __) => const RentDueScreen()),
+          GoRoute(path: '/rent-due', builder: (_, _) => const RentDueScreen()),
           GoRoute(
             path: '/property/:id',
             builder: (_, s) =>
@@ -336,11 +338,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/notifications',
-            builder: (_, __) => _form(const NotificationCenterScreen()),
+            builder: (_, _) => _form(const NotificationCenterScreen()),
           ),
           GoRoute(
             path: '/owner-account',
-            builder: (_, __) => const OwnerAccountScreen(),
+            builder: (_, _) => const OwnerAccountScreen(),
           ),
           GoRoute(
             path: '/property/:id/hub',
@@ -360,22 +362,22 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/saved-cards',
-            builder: (_, __) => const SavedCardsScreen(),
+            builder: (_, _) => const SavedCardsScreen(),
           ),
           GoRoute(
             path: '/backup',
-            builder: (_, __) => _form(const BackupScreen()),
+            builder: (_, _) => _form(const BackupScreen()),
           ),
-          GoRoute(path: '/vault', builder: (_, __) => const VaultScreen()),
+          GoRoute(path: '/vault', builder: (_, _) => const VaultScreen()),
           GoRoute(
             path: '/vault-hub',
-            builder: (_, __) => const VaultHubScreen(),
+            builder: (_, _) => const VaultHubScreen(),
           ),
           GoRoute(
             path: '/services',
-            builder: (_, __) => const ServicesScreen(),
+            builder: (_, _) => const ServicesScreen(),
           ),
-          GoRoute(path: '/tools', builder: (_, __) => const ToolsScreen()),
+          GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),
           GoRoute(
             path: '/tools/emi',
             builder: (_, s) =>
@@ -393,11 +395,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/tools/tax',
-            builder: (_, __) => _form(const IncomeTaxScreen()),
+            builder: (_, _) => _form(const IncomeTaxScreen()),
           ),
           GoRoute(
             path: '/market',
-            builder: (_, __) => _form(const LiveMarketScreen()),
+            builder: (_, _) => _form(const LiveMarketScreen()),
           ),
           GoRoute(
             path: '/tools/calculator',
@@ -411,19 +413,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/farm',
-            builder: (_, __) => _form(const FarmHomeScreen()),
+            builder: (_, _) => _form(const FarmHomeScreen()),
           ),
           GoRoute(
             path: '/farm/manage',
-            builder: (_, __) => _form(const FarmHomeScreen(initialIndex: 2)),
+            builder: (_, _) => _form(const FarmHomeScreen(initialIndex: 2)),
           ),
           GoRoute(
             path: '/farm/labour',
-            builder: (_, __) => _form(const FarmHomeScreen(initialIndex: 1)),
+            builder: (_, _) => _form(const FarmHomeScreen(initialIndex: 1)),
           ),
           GoRoute(
             path: '/tools/health',
-            builder: (_, __) => _form(const HealthScreen()),
+            builder: (_, _) => _form(const HealthScreen()),
           ),
           GoRoute(
             path: '/tools/age',
@@ -432,23 +434,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/tools/time',
-            builder: (_, __) => _form(const TimeCalculatorScreen()),
+            builder: (_, _) => _form(const TimeCalculatorScreen()),
           ),
           GoRoute(
             path: '/tools/currency',
-            builder: (_, __) => _form(const CurrencyConverterScreen()),
+            builder: (_, _) => _form(const CurrencyConverterScreen()),
           ),
           GoRoute(
             path: '/tools/units',
-            builder: (_, __) => _form(const UnitConverterScreen()),
+            builder: (_, _) => _form(const UnitConverterScreen()),
           ),
           GoRoute(
             path: '/tools/calendar',
-            builder: (_, __) => _form(const PanchangCalendarScreen()),
+            builder: (_, _) => _form(const PanchangCalendarScreen()),
           ),
           GoRoute(
             path: '/tools/clocks',
-            builder: (_, __) => _form(const WorldClocksScreen()),
+            builder: (_, _) => _form(const WorldClocksScreen()),
           ),
           GoRoute(
             path: '/tools/rent',
@@ -457,11 +459,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/settings',
-            builder: (_, __) => _form(const SettingsScreen()),
+            builder: (_, _) => _form(const SettingsScreen()),
           ),
           GoRoute(
             path: '/profile',
-            builder: (_, __) => _form(const SetupScreen(editing: true)),
+            builder: (_, _) => _form(const SetupScreen(editing: true)),
           ),
         ],
       ),

@@ -6,7 +6,7 @@ import 'rules.dart';
 
 /// Festival data stored as JSON, so calendar months load without calculating, and work offline.
 ///
-/// A year archive (assets/panchang/festivals_<place>_<year>.json) is produced by tool/gen_panchang_data.dart.
+/// A year archive (`assets/panchang/festivals_<place>_<year>.json`) is produced by tool/gen_panchang_data.dart.
 /// It records a fingerprint of the rules it was made from. If the rules change, the fingerprint no longer matches
 /// and the app calculates again instead of showing stale dates.
 class FestivalArchive {

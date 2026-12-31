@@ -64,12 +64,14 @@ class BackupContents {
   };
 
   factory BackupContents.fromJson(Map<String, dynamic> j) {
-    if (j['format'] != 'monova-backup')
+    if (j['format'] != 'monova-backup') {
       throw const BackupException('This is not a MONOVA backup.');
-    if (j['version'] is num && (j['version'] as num) > 5)
+    }
+    if (j['version'] is num && (j['version'] as num) > 5) {
       throw const BackupException(
         'Update MONOVA before restoring this newer backup.',
       );
+    }
     List<Map<String, dynamic>> maps(String key) =>
         ((j[key] as List<dynamic>?) ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
@@ -295,17 +297,19 @@ class BackupCodec {
 
   static Future<BackupContents> decrypt(String text, String passphrase) async {
     final trimmed = text.trim();
-    if (!trimmed.startsWith(_backupPrefix))
+    if (!trimmed.startsWith(_backupPrefix)) {
       throw const BackupException(
         'This is not a MONOVA backup. Copy the whole text from the backup screen.',
       );
+    }
     try {
       final env = jsonDecode(
         utf8.decode(base64Decode(trimmed.substring(_backupPrefix.length))),
       ) as Map<String, dynamic>;
       final iterations = env['iterations'] as int;
-      if (iterations < 10000 || iterations > 1000000)
+      if (iterations < 10000 || iterations > 1000000) {
         throw const BackupException('Unsupported backup encryption settings.');
+      }
       final key = await _deriveKey(
         passphrase,
         base64Decode(env['salt'] as String),

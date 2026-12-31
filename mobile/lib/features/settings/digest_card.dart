@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/i18n.dart';
@@ -54,7 +54,7 @@ class _DigestCardState extends State<DigestCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    if (!reminderAlertsSupported)
+    if (!reminderAlertsSupported) {
       return MonovaCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,6 +70,7 @@ class _DigestCardState extends State<DigestCard> {
           ],
         ),
       );
+    }
     return MonovaCard(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Column(

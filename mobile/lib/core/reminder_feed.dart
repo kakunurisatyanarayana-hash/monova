@@ -91,7 +91,7 @@ List<Reminder> recordRemindersFor({
   }
   for (final loan in loans) {
     final reminder = LoanStore.loanReminderFor(loan, now: now);
-    if (reminder != null)
+    if (reminder != null) {
       add(
         reminder.id,
         loan.name,
@@ -99,6 +99,7 @@ List<Reminder> recordRemindersFor({
         reminder.route,
         '${tr('home_loans_to_repay')} · ${money(loan.nextPaymentCents / 100)}',
       );
+    }
   }
   for (final account in accounts) {
     // No invented repayment date when the account has no configured credit period.
@@ -109,8 +110,9 @@ List<Reminder> recordRemindersFor({
     for (final bill in bills) {
       if (bill.openCents <= 0 ||
           bill.closedOn != null ||
-          bill.bill.date.isAfter(today))
+          bill.bill.date.isAfter(today)) {
         continue;
+      }
       add(
         'auto-credit-${account.id}-${bill.bill.id}',
         account.name,
@@ -155,8 +157,9 @@ List<Reminder> recordRemindersFor({
       due = dueDateFor(plan, due.year, due.month);
     } else {
       due = dueDateFor(plan, today.year, today.month);
-      if (due.isBefore(plan.startDate))
+      if (due.isBefore(plan.startDate)) {
         due = dueDateFor(plan, plan.startDate.year, plan.startDate.month);
+      }
       while (plan.paidMonths.contains(monthKeyOf(due)) ||
           due.isBefore(plan.startDate)) {
         due = dueDateFor(plan, due.year, due.month + 1);
@@ -171,7 +174,7 @@ List<Reminder> recordRemindersFor({
     );
   }
   for (final goal in goals) {
-    if (!goal.reached && goal.dueDate != null)
+    if (!goal.reached && goal.dueDate != null) {
       add(
         'auto-goal-${goal.id}',
         goal.name,
@@ -179,6 +182,7 @@ List<Reminder> recordRemindersFor({
         '/plans',
         money(goal.remainingCents / 100),
       );
+    }
   }
   return result..sort((a, b) => a.dueAt.compareTo(b.dueAt));
 }

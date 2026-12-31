@@ -90,15 +90,17 @@ Future<VoicePlan> planVoice(
 }) async {
   final language = replyLanguage ?? currentLang;
   final te = language == AppLang.te;
-  if (c.bags != null && c.bags! > 10000)
+  if (c.bags != null && c.bags! > 10000) {
     return VoicePlan(
       problem: te ? 'ఒకేసారి గరిష్ఠంగా 10,000 బస్తాలు నమోదు చేయవచ్చు.' :
           'Please use at most 10,000 bags in one entry. Nothing was changed.',
     );
-  if (c.amountPaise != null && c.amountPaise! > 100000000000)
+  }
+  if (c.amountPaise != null && c.amountPaise! > 100000000000) {
     return VoicePlan(
       problem: te ? 'మొత్తం చాలా ఎక్కువగా ఉంది. సరిచూసి మళ్లీ చెప్పండి.' : 'The amount is too large. Please check it before saving.',
     );
+  }
   final missing = c.missing;
   if (c.action == VoiceAction.unknown) {
     return VoicePlan(problem: te ? 'అర్థం కాలేదు. దయచేసి మరోసారి చెప్పండి.' : unknownEntryHelp);
@@ -140,10 +142,11 @@ Future<VoicePlan> planVoice(
       return _planHarvest(c, farm, today, te);
     case VoiceAction.openScreen:
       final screen = appScreens.where((s) => s.$2 == c.route).firstOrNull;
-      if (screen == null)
+      if (screen == null) {
         return const VoicePlan(
           problem: 'That screen is not available. Nothing was changed.',
         );
+      }
       return VoicePlan(route: screen.$2, answer: te ? voiceDestination(screen.$2, language) : 'Opening ${screen.$1}.');
     case VoiceAction.addSpending:
     case VoiceAction.addIncome:
@@ -398,8 +401,9 @@ VoicePlan _planCustomerBill(
         // Reload, so the bill is added to what is saved now rather than to the list read when the plan was made.
         final fresh = await reload();
         final i = fresh.indexWhere((a) => a.id == account.id);
-        if (i < 0)
+        if (i < 0) {
           return '${account.name} is no longer saved. Nothing was changed.';
+        }
         if (fresh[i].iOwe || fresh[i].name != account.name) return 'This account has changed. Check it before adding the bill.';
         if (fresh[i].bills.any((b) => b.id == bill.id)) return null;
         final updated = [...fresh];

@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 
 /// Test server connection. Only used in test builds, set at build time:
 ///   --dart-define=TEST_BACKEND_URL=https://monova.onrender.com
-///   --dart-define=TEST_BACKEND_TOKEN=<the test token>
+///   `--dart-define=TEST_BACKEND_TOKEN=<the test token>`
 /// Without both values the connection is off, and the app works fully offline.
 /// The token is visible inside a test build, so use it for test data only.
 const testBackendUrl = String.fromEnvironment('TEST_BACKEND_URL');
@@ -23,8 +23,9 @@ class TestBackend {
 
   /// Checks the server answers. Returns a short message for the screen.
   static Future<String> checkConnection() async {
-    if (!testBackendEnabled)
+    if (!testBackendEnabled) {
       return 'The test server is not set up in this build.';
+    }
     try {
       final r = await _dio.get<Map<String, dynamic>>('$testBackendUrl/health');
       final data = r.data ?? const {};
@@ -38,8 +39,9 @@ class TestBackend {
 
   /// Sends one event with made-up text only. No customer, phone or money record is included.
   static Future<String> sendTestEvent() async {
-    if (!testBackendEnabled)
+    if (!testBackendEnabled) {
       return 'The test server is not set up in this build.';
+    }
     try {
       await _dio.post<dynamic>(
         '$testBackendUrl/events',

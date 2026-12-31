@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/business/dining.dart';
@@ -321,7 +321,7 @@ void main() {
   testWidgets('hotel starts with a name and opens daily room setup', (t) async {
     final router = GoRouter(
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const PropertiesScreen()),
+        GoRoute(path: '/', builder: (_, _) => const PropertiesScreen()),
         GoRoute(
           path: '/property/:pid',
           builder: (_, state) =>
@@ -487,7 +487,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, __) => const HostelHubScreen(id: 'p'),
+          builder: (_, _) => const HostelHubScreen(id: 'p'),
         ),
         GoRoute(
           path: '/property/p',

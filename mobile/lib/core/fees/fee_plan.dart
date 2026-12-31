@@ -558,15 +558,17 @@ class FeePlan {
   }
 
   FeePlan addStudent(FeeStudent student) {
-    if (studentById(student.id) != null)
+    if (studentById(student.id) != null) {
       throw ArgumentError('Student already in this plan.');
+    }
     _checkRoll(student);
     return _copy(students: [...students, student]);
   }
 
   FeePlan editStudent(FeeStudent student) {
-    if (studentById(student.id) == null)
+    if (studentById(student.id) == null) {
       throw ArgumentError('Student not found.');
+    }
     _checkRoll(student);
     return _copy(
       students: [for (final s in students) s.id == student.id ? student : s],
@@ -587,10 +589,12 @@ class FeePlan {
 
   /// Adds a fee and applies any credit the student already has.
   FeePlan addItem(FeeItem item) {
-    if (item.amountPaise <= 0)
+    if (item.amountPaise <= 0) {
       throw ArgumentError('Fee must be more than zero.');
-    if (studentById(item.studentId) == null)
+    }
+    if (studentById(item.studentId) == null) {
       throw ArgumentError('Unknown student.');
+    }
     if (itemById(item.id) != null) throw ArgumentError('Fee already exists.');
     return _copy(items: [...items, item])._applyCredit(item.studentId);
   }
@@ -599,11 +603,13 @@ class FeePlan {
   FeePlan addAdjustment(FeeAdjustment adjustment) {
     final item = itemById(adjustment.feeItemId);
     if (item == null) throw ArgumentError('Unknown fee.');
-    if (adjustment.paise <= 0)
+    if (adjustment.paise <= 0) {
       throw ArgumentError('Adjustment must be more than zero.');
+    }
     final newDue = dueOf(item) - adjustment.paise;
-    if (newDue < 0)
+    if (newDue < 0) {
       throw ArgumentError('Adjustment is more than the amount still due.');
+    }
     if (newDue < (paidByItem()[item.id] ?? 0)) {
       throw ArgumentError(
         'This would leave less than has been paid. Refund the payment first.',
@@ -660,8 +666,9 @@ class FeePlan {
     if (payment == null) throw ArgumentError('Unknown payment.');
     if (paise <= 0) throw ArgumentError('Refund must be more than zero.');
     final left = payment.paise - refundedFor(paymentId);
-    if (paise > left)
+    if (paise > left) {
       throw ArgumentError('Refund is more than this payment has left.');
+    }
     return _copy(
       refunds: [
         ...refunds,
@@ -679,10 +686,12 @@ class FeePlan {
   /// Adds a fee type. Names must be unique within the plan.
   FeePlan addFeeType(FeeType type) {
     if (type.name.trim().isEmpty) throw ArgumentError('Give the fee a name.');
-    if (type.defaultPaise < 0)
+    if (type.defaultPaise < 0) {
       throw ArgumentError('Default amount cannot be negative.');
-    if (feeTypeById(type.id) != null)
+    }
+    if (feeTypeById(type.id) != null) {
       throw ArgumentError('This fee type already exists.');
+    }
     final lower = type.name.trim().toLowerCase();
     if (feeTypes.any((t) => t.name.trim().toLowerCase() == lower)) {
       throw ArgumentError('A fee type named "${type.name}" already exists.');
@@ -692,17 +701,22 @@ class FeePlan {
 
   /// Adds a schedule: the fee types for one group, each with its amount.
   FeePlan addSchedule(FeeSchedule schedule) {
-    if (schedule.name.trim().isEmpty)
+    if (schedule.name.trim().isEmpty) {
       throw ArgumentError('Give the schedule a name.');
-    if (schedule.lines.isEmpty)
+    }
+    if (schedule.lines.isEmpty) {
       throw ArgumentError('A schedule needs at least one fee.');
-    if (scheduleById(schedule.id) != null)
+    }
+    if (scheduleById(schedule.id) != null) {
       throw ArgumentError('This schedule already exists.');
+    }
     for (final line in schedule.lines) {
-      if (feeTypeById(line.feeTypeId) == null)
+      if (feeTypeById(line.feeTypeId) == null) {
         throw ArgumentError('A fee in this schedule is not in the fee types.');
-      if (line.paise <= 0)
+      }
+      if (line.paise <= 0) {
         throw ArgumentError('Schedule amounts must be more than zero.');
+      }
     }
     return _copy(schedules: [...schedules, schedule]);
   }
@@ -720,14 +734,16 @@ class FeePlan {
   }) {
     final schedule = scheduleById(scheduleId);
     if (schedule == null) throw ArgumentError('Choose a schedule first.');
-    if (months < 1 || months > 24)
+    if (months < 1 || months > 24) {
       throw ArgumentError('Choose between 1 and 24 months.');
+    }
     if (studentIds.isEmpty) throw ArgumentError('Choose at least one student.');
     final day = dueDay.clamp(1, 28);
     var plan = this;
     for (final sid in studentIds) {
-      if (plan.studentById(sid) == null)
+      if (plan.studentById(sid) == null) {
         throw ArgumentError('A selected student is not in this plan.');
+      }
       final newItems = <FeeItem>[];
       for (final line in schedule.lines) {
         final type = plan.feeTypeById(line.feeTypeId)!;
@@ -738,8 +754,9 @@ class FeePlan {
           academicStartMonth: plan.academicYearStartMonth,
         )) {
           final id = 'inst-$sid-${type.id}-${period.key}';
-          if (plan.itemById(id) != null || newItems.any((i) => i.id == id))
+          if (plan.itemById(id) != null || newItems.any((i) => i.id == id)) {
             continue;
+          }
           newItems.add(
             FeeItem(
               id: id,
@@ -774,19 +791,23 @@ class FeePlan {
   /// Month (1 to 12) in which the academic year starts. Used to work out term dates for new instalments.
   /// Existing instalments keep their dates and ids.
   FeePlan setAcademicYearStartMonth(int month) {
-    if (month < 1 || month > 12)
+    if (month < 1 || month > 12) {
       throw ArgumentError('Choose a month from January to December.');
+    }
     return _copy(academicYearStartMonth: month);
   }
 
   /// Money held for a student. Not a fee, so it does not change any fee balance.
   FeePlan addDeposit(FeeDeposit deposit) {
-    if (deposit.paise <= 0)
+    if (deposit.paise <= 0) {
       throw ArgumentError('Deposit must be more than zero.');
-    if (studentById(deposit.studentId) == null)
+    }
+    if (studentById(deposit.studentId) == null) {
       throw ArgumentError('Unknown student.');
-    if (depositById(deposit.id) != null)
+    }
+    if (depositById(deposit.id) != null) {
       throw ArgumentError('This deposit already exists.');
+    }
     return _copy(deposits: [...deposits, deposit]);
   }
 
@@ -805,10 +826,12 @@ class FeePlan {
 
   /// Keeps part of a deposit, with a reason. Cannot be more than the deposit still holds.
   FeePlan addDepositDeduction(FeeDepositDeduction deduction) {
-    if (deduction.reason.trim().isEmpty)
+    if (deduction.reason.trim().isEmpty) {
       throw ArgumentError('Give a reason for the deduction.');
-    if (deduction.paise <= 0)
+    }
+    if (deduction.paise <= 0) {
       throw ArgumentError('Deduction must be more than zero.');
+    }
     if (deduction.paise > depositBalanceOf(deduction.depositId)) {
       throw ArgumentError('More than this deposit has left.');
     }
@@ -817,10 +840,12 @@ class FeePlan {
 
   /// Gives back part or all of what the deposit still holds.
   FeePlan addDepositRefund(FeeDepositRefund refund) {
-    if (refund.payeeName.trim().isEmpty)
+    if (refund.payeeName.trim().isEmpty) {
       throw ArgumentError('Who receives the refund?');
-    if (refund.paise <= 0)
+    }
+    if (refund.paise <= 0) {
       throw ArgumentError('Refund must be more than zero.');
+    }
     if (refund.paise > depositBalanceOf(refund.depositId)) {
       throw ArgumentError('More than this deposit has left.');
     }

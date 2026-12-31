@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/entry_store.dart';
@@ -33,8 +33,9 @@ class _MoneyHubScreenState extends State<MoneyHubScreen> {
       final s = monthSummary(entries, now.year, now.month);
       if (mounted) setState(() => _summary = s);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _summary = const MonthSummary(income: 0, spent: 0));
+      }
     }
   }
 

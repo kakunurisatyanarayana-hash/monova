@@ -275,14 +275,16 @@ class AppActionRegistry {
             'monthlyRent',
           ].contains(entry.key) &&
           value is num &&
-          value <= 0)
+          value <= 0) {
         return '${entry.key} must be greater than zero.';
+      }
       if (entry.key.toLowerCase().endsWith('date') && value is String) {
         final date = DateTime.tryParse(value);
         if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
             date == null ||
-            date.toIso8601String().substring(0, 10) != value)
+            date.toIso8601String().substring(0, 10) != value) {
           return 'Please use a valid date (YYYY-MM-DD).';
+        }
       }
     }
     if (args['id'] != null &&
@@ -290,19 +292,25 @@ class AppActionRegistry {
       return 'Please select a valid item.';
     }
     if (name == 'quick_add_entry' &&
-        !['income', 'expense'].contains(args['kind']))
+        !['income', 'expense'].contains(args['kind'])) {
       return 'Use the appropriate transfer or credit form for that entry.';
-    if (name == 'split_bill' && (args['people'] as num) < 2)
+    }
+    if (name == 'split_bill' && (args['people'] as num) < 2) {
       return 'Choose at least two people.';
-    if (name == 'search_app' && (args['query'] as String).trim().isEmpty)
+    }
+    if (name == 'search_app' && (args['query'] as String).trim().isEmpty) {
       return 'What should I search for?';
+    }
     if (name == 'calculate_gst' &&
-        ![0, 5, 12, 18, 28].contains(args['gstRate']))
+        ![0, 5, 12, 18, 28].contains(args['gstRate'])) {
       return 'Choose a supported GST rate.';
-    if (args['people'] is num && (args['people'] as num) > 100)
+    }
+    if (args['people'] is num && (args['people'] as num) > 100) {
       return 'Use 100 people or fewer.';
-    if (args['tenure'] is num && (args['tenure'] as num) > 1200)
+    }
+    if (args['tenure'] is num && (args['tenure'] as num) > 1200) {
       return 'Please check the duration.';
+    }
     for (final key in [
       'rate',
       'gstRate',
@@ -310,12 +318,14 @@ class AppActionRegistry {
       'annualIncreasePercent',
       'processingFee',
     ]) {
-      if (args[key] is num && (args[key] as num) > 100)
+      if (args[key] is num && (args[key] as num) > 100) {
         return 'Please check $key.';
+      }
     }
     if (args['birthTime'] is String &&
-        !RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(args['birthTime']))
+        !RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(args['birthTime'])) {
       return 'Please use a valid time (HH:mm).';
+    }
     return null;
   }
 
@@ -326,7 +336,7 @@ class AppActionRegistry {
     final error = validateAction(name, args);
     if (error != null) throw ArgumentError(error);
     if (name == 'go_back') return null;
-    if (name == 'search_app')
+    if (name == 'search_app') {
       return (
         route: Uri(
           path: '/voice-search',
@@ -337,12 +347,14 @@ class AppActionRegistry {
         ).toString(),
         args: args,
       );
-    if (name == 'open_vault')
+    }
+    if (name == 'open_vault') {
       return (
         route:
             '/voice-search?q=${Uri.encodeQueryComponent(args['query'] as String? ?? '')}&scope=vault${args['filter'] == null ? '' : '&filter=${Uri.encodeQueryComponent(args['filter'] as String)}'}',
         args: args,
       );
+    }
     if (name == 'navigate_to_screen') {
       final route = args['route'] as String;
       final id = args['id'] as String?;
@@ -367,8 +379,9 @@ class AppActionRegistry {
     Map<String, dynamic> args,
   ) {
     final error = validateAction(name, args);
-    if (error != null)
+    if (error != null) {
       return AppActionResult(success: false, toolName: name, message: error);
+    }
     if (name == 'go_back') {
       if (router.canPop()) {
         router.pop();
@@ -397,12 +410,13 @@ class AppActionRegistry {
     String name,
     Map<String, dynamic> args,
   ) async {
-    if (!context.mounted)
+    if (!context.mounted) {
       return AppActionResult(
         success: false,
         toolName: name,
         message: 'Screen is no longer active.',
       );
+    }
     return executeRouter(GoRouter.of(context), name, args);
   }
 }

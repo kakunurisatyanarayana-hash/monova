@@ -3,7 +3,7 @@ import '../../core/i18n.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import '../../core/workspace.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../entries/entries_screens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -530,7 +530,7 @@ class _CardStrip extends ConsumerWidget {
     final cards = ref.watch(cardsProvider);
     return cards.when(
       loading: () => const LinearProgressIndicator(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
       data: (list) => DashboardCardStrip(cards: list, onOpen: onOpen),
     );
   }
@@ -674,11 +674,12 @@ class _CategoryBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    if (items.isEmpty)
+    if (items.isEmpty) {
       return Text(
         tr('home_no_spend_month'),
         style: TextStyle(color: c.muted),
       );
+    }
     return Column(
       children: [
         for (final item in items.take(5))

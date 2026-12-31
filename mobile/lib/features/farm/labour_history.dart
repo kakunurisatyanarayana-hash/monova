@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 
@@ -281,7 +281,7 @@ class _LabourHistoryViewState extends State<LabourHistoryView> {
         job = removeAttendance(job, date: r.date, workerId: workerId, reason: why, at: DateTime.now());
       }
     } on StateError catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${e.message}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
       return;
     } on ArgumentError catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${e.message}')));
@@ -437,7 +437,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
     } on StateError catch (err) {
       setState(() {
         _busy = false;
-        _error = '${err.message}';
+        _error = err.message;
       });
       return;
     }
@@ -456,7 +456,7 @@ class _LabourDayScreenState extends State<LabourDayScreen> {
       final job = removeAttendance(lj.job, date: _date, workerId: e.workerId, reason: _reason.text, at: DateTime.now());
       await _persist(lj.withJob(job));
     } on StateError catch (err) {
-      setState(() => _error = '${err.message}');
+      setState(() => _error = err.message);
     } on ArgumentError catch (err) {
       setState(() => _error = '${err.message}');
     }

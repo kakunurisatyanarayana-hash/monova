@@ -44,10 +44,11 @@ Future<RecognizedPhoto> recognizeImage(XFile file) async {
     final text = normalizeOcrText(
       lines.isEmpty ? result.text : orderedOcrText(lines),
     ).trim();
-    if (text.isEmpty)
+    if (text.isEmpty) {
       throw const BillScanException(
         'No text was found. Try a flatter, brighter photo, or type the details.',
       );
+    }
     final mime =
         file.mimeType ??
         (file.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');

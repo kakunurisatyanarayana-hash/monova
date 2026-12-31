@@ -43,10 +43,13 @@ MoneyEntry? financeEntryFor(Payment p, PropertyBook book) {
 /// Adds entries that are missing, updates changed ones, and removes entries whose payment was deleted.
 /// Entries that were not made by the property module are left alone, so nothing is counted twice.
 List<MoneyEntry> mergeFinanceEntries(List<MoneyEntry> entries, PropertyBook book) {
-  final wanted = <String, MoneyEntry>{
-    for (final p in book.payments)
-      if (financeEntryFor(p, book) case final e?) e.id: e,
-  };
+  final wanted = <String, MoneyEntry>{};
+  for (final payment in book.payments) {
+    final entry = financeEntryFor(payment, book);
+    if (entry != null) {
+      wanted[entry.id] = entry;
+    }
+  }
   final kept = <MoneyEntry>[
     for (final e in entries)
       if (!e.id.startsWith(_financePrefix)) e else if (wanted.containsKey(e.id)) wanted[e.id]!,

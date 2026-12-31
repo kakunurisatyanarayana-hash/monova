@@ -59,7 +59,7 @@ String teluguSpeechText(String text) {
           return match[0]!;
         }
       }
-      return consonant ? '${result}య్య' : match[0]!;
+      return consonant ? '$resultయ్య' : match[0]!;
     },
   );
 }

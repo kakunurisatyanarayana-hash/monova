@@ -1,6 +1,5 @@
-import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:monova_app/core/voice/voice_input.dart';
@@ -129,7 +128,7 @@ void main() {
           ),
           GoRoute(
             path: '/property',
-            builder: (_, __) =>
+            builder: (_, _) =>
                 const Scaffold(body: Text('Property destination')),
           ),
         ],

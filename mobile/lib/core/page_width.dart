@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Limits a page's content to [maxWidth] and centres it, so forms and calculators stay readable on wide screens.
 class PageWidth extends StatelessWidget {

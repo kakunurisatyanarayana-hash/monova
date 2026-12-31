@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/credit_ledger.dart';
@@ -104,23 +104,25 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
       final book = await PropertyStore.load();
       for (final property in book.properties) {
         final path = '/property/${Uri.encodeComponent(property.id)}';
-        if (matchesLocalRecord(q, property.name))
+        if (matchesLocalRecord(q, property.name)) {
           result.add((
             title: property.name,
             section: tr('prop_title_rooms'),
             route: path,
           ));
+        }
         for (final room in book.roomsOf(property.id)) {
-          if (matchesLocalRecord(q, room.number))
+          if (matchesLocalRecord(q, room.number)) {
             result.add((
               title: trf('prop_room_n', {'n': room.number}),
               section: property.name,
               route: '$path?room=${Uri.encodeQueryComponent(room.id)}',
             ));
+          }
         }
       }
       for (final person in book.persons) {
-        if (!person.isOwner && matchesLocalRecord(q, person.name))
+        if (!person.isOwner && matchesLocalRecord(q, person.name)) {
           result.add((
             title: person.name,
             section:
@@ -128,49 +130,55 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
                 tr('prop_tab_people'),
             route: '/person/${Uri.encodeComponent(person.id)}',
           ));
+        }
       }
       for (final loan in await LoanStore.load()) {
-        if (matchesLocalRecord(q, loan.name))
+        if (matchesLocalRecord(q, loan.name)) {
           result.add((
             title: loan.name,
             section: tr('money_loans'),
             route: '/loans/${Uri.encodeComponent(loan.id)}',
           ));
+        }
       }
       for (final reminder in await ReminderStore.load()) {
-        if (!reminder.done && matchesLocalRecord(q, reminder.title))
+        if (!reminder.done && matchesLocalRecord(q, reminder.title)) {
           result.add((
             title: reminder.title,
             section:
                 '${tr('ledger_svc_reminders')} · ${dayLabel(reminder.dueAt)}',
             route: '/reminders',
           ));
+        }
       }
       for (final item in await FoodMenuStore.load()) {
-        if (matchesLocalRecord(q, item.name))
+        if (matchesLocalRecord(q, item.name)) {
           result.add((
             title: item.name,
             section: '${tr('trade_menu')} · ${money(item.price / 100)}',
             route: '/menu',
           ));
+        }
       }
     }
     if (scope == 'all' || scope == 'ledger') {
       for (final person in await widget.loadAccounts()) {
-        if (matchesLocalRecord(q, person.name))
+        if (matchesLocalRecord(q, person.name)) {
           result.add((
             title: person.name,
             section: tr('ux_people'),
             route: '/ledger/${Uri.encodeComponent(person.id)}',
           ));
+        }
       }
     }
     if (scope == 'all' || scope == 'entries') {
       for (final entry in await EntryStore.loadEntries()) {
         final category = entryCategoryLabel(entry.category);
         final title = entry.title == entry.category ? category : entry.title;
-        if (!matchesLocalRecord(q, '$title $category ${entry.category}'))
+        if (!matchesLocalRecord(q, '$title $category ${entry.category}')) {
           continue;
+        }
         final item = (
           title: title,
           section:
@@ -258,7 +266,7 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
           child: FutureBuilder<List<VoiceSearchResult>>(
             future: _results,
             builder: (context, snapshot) {
-              if (snapshot.hasError)
+              if (snapshot.hasError) {
                 return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -271,9 +279,11 @@ class _VoiceSearchScreenState extends State<VoiceSearchScreen> {
                     ],
                   ),
                 );
+              }
               if (snapshot.connectionState != ConnectionState.done ||
-                  !snapshot.hasData)
+                  !snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
+              }
               final results = snapshot.data!;
               if (results.isEmpty) return Center(child: Text(tr('trade_none')));
               return ListView.builder(

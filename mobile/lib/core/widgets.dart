@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'api_client.dart';
 import 'theme.dart';
@@ -275,7 +275,7 @@ class FormSheet extends StatelessWidget {
               maxWidth: 560,
               maxHeight: size.height - 80,
             ),
-            child: FormSheet(title: title, child: child, asDialog: true),
+            child: FormSheet(title: title, asDialog: true, child: child),
           ),
         ),
       );
@@ -370,16 +370,19 @@ Future<bool> runAction(
   final messenger = ScaffoldMessenger.of(context);
   try {
     await action();
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(success ?? tr('ux_saved'))));
+    }
     return true;
   } on ApiException catch (e) {
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
     return false;
   } catch (_) {
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(tr('auth_generic_error'))));
+    }
     return false;
   } finally {
     _actionsInFlight[context] = false;

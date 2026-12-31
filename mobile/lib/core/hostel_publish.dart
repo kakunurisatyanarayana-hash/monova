@@ -47,8 +47,9 @@ class HostelPublish {
     if (!cloudReady) throw 'Cloud sync is not set up in this build.';
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw 'Sign in with your owner account first.';
-    if (!user.emailVerified)
+    if (!user.emailVerified) {
       throw 'Verify your email first, then turn on QR complaints.';
+    }
     final existing = await codeFor(propertyId);
     if (existing != null) return existing;
     await user.getIdToken(true);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/format.dart';
@@ -35,10 +35,11 @@ String _tenureText(int months) {
   if (months < 12) return trf('fin_lc_months_n', {'n': months});
   final years = months ~/ 12;
   final rest = months % 12;
-  if (rest == 0)
+  if (rest == 0) {
     return years == 1
         ? tr('fin_lc_year1')
         : trf('fin_lc_years_n', {'n': years});
+  }
   return trf('fin_lc_years_months', {'y': years, 'm': rest});
 }
 
@@ -85,9 +86,10 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
     }
     if (p['principal'] is num) _amount.text = '${p['principal']}';
     if (p['rate'] is num) _rate = (p['rate'] as num).toDouble();
-    if (p['tenure'] is num)
+    if (p['tenure'] is num) {
       _months = ((p['tenure'] as num) * (p['termUnit'] == 'years' ? 12 : 1))
           .round();
+    }
     // Unspoken fees must not be inferred from a loan-product example.
     _processing.text = '${p['processingFee'] ?? 0}';
     _services.text = '${p['serviceFees'] ?? 0}';
@@ -126,8 +128,9 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
     final processing = _parse(_processing.text);
     final services = _parse(_services.text);
     final other = _parse(_other.text);
-    if (processing < 0 || services < 0 || other < 0)
+    if (processing < 0 || services < 0 || other < 0) {
       return (result: null, error: tr('fin_lc_err_fees'));
+    }
     try {
       final r = LoanCalculator.calculate(
         LoanInput(
@@ -506,11 +509,12 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   /// Every loan type at this amount, one dense row each. Tap a row to use that loan type.
   Widget _comparison(MonovaColors c, double amount) {
     final rows = amount > 0 ? LoanCalculator.compareAll(amount) : const [];
-    if (rows.isEmpty)
+    if (rows.isEmpty) {
       return Text(
         tr('fin_lc_type_amount_compare'),
         style: TextStyle(color: c.muted, fontSize: 13),
       );
+    }
     return Column(
       children: [
         Padding(

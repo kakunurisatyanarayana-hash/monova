@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
@@ -265,7 +265,7 @@ class MonovaRecordRow extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(child: Align(alignment: AlignmentDirectional.centerEnd, child: balance)),
             ],
-            if (trailing != null) trailing!,
+            ?trailing,
           ],
         ),
       ),

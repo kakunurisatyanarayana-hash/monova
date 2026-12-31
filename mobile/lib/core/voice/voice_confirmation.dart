@@ -6,27 +6,113 @@ enum VoiceAnswer { yes, no, unclear }
 /// Words for yes and no in English, Hindi and Telugu (romanised and in script).
 /// "No" is checked first, so "no, not yes" or "vaddu" is never read as a yes.
 const _noWords = {
-  'no', 'nope', 'nah', 'cancel', 'stop', 'dont', "don't", 'do not', 'not',
-  'nahi', 'nahin', 'mat', 'vaddu', 'vadhu', 'leve', 'lev', 'kaadu', 'kadu', 'వద్దు', 'లేదు', 'కాదు', 'కాన్సిల్', 'रद्द',
-  'नहीं', 'ना', 'मत', 'रुको',
+  'no',
+  'నో',
+  'క్యాన్సిల్',
+  'క్యాన్సల్',
+  'రద్దు',
+  'nope',
+  'nah',
+  'cancel',
+  'stop',
+  'dont',
+  "don't",
+  'do not',
+  'not',
+  'nahi',
+  'nahin',
+  'mat',
+  'vaddu',
+  'vadhu',
+  'leve',
+  'lev',
+  'kaadu',
+  'kadu',
+  'వద్దు',
+  'లేదు',
+  'కాదు',
+  'కాన్సిల్',
+  'रद्द',
+  'नहीं',
+  'ना',
+  'मत',
+  'रुको',
 };
 const _yesWords = {
-  'yes', 'yeah', 'yep', 'yup', 'ok', 'okay', 'confirm', 'save', 'correct', 'sure', 'do it', 'add it',
-  'haan', 'han', 'ha', 'ji', 'theek', 'thik', 'sahi', 'avunu', 'avunandi', 'aunu', 'sare', 'saree', 'అవును', 'ఔను', 'సరే', 'ఓకే',
-  'हाँ', 'हां', 'ठीक', 'जी', 'सही', 'ओके',
+  'yes',
+  'యెస్',
+  'యస్',
+  'yeah',
+  'yep',
+  'yup',
+  'ok',
+  'okay',
+  'confirm',
+  'save',
+  'correct',
+  'sure',
+  'do it',
+  'add it',
+  'haan',
+  'han',
+  'ha',
+  'ji',
+  'theek',
+  'thik',
+  'sahi',
+  'avunu',
+  'avunandi',
+  'aunu',
+  'sare',
+  'saree',
+  'అవును',
+  'ఔను',
+  'సరే',
+  'ఓకే',
+  'हाँ',
+  'हां',
+  'ठीक',
+  'जी',
+  'सही',
+  'ओके',
 };
 
-/// Reads a spoken answer. Words are compared whole, so "yes" inside a longer sentence still counts only
-/// when it is the answer; sentences with both kinds of word are unclear.
+/// Confirmation must be a complete answer. A question, a different amount
+/// or a new instruction containing "save" must never commit the draft.
 VoiceAnswer parseVoiceAnswer(String said) {
-  final text = said.toLowerCase().replaceAll(RegExp(r"[^\p{L}\p{M}\s']", unicode: true), ' ');
-  final padded = ' ${text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ')} ';
+  if (RegExp(r'[?؟？\p{N}]', unicode: true).hasMatch(said)) {
+    return VoiceAnswer.unclear;
+  }
+  final text = said
+      .toLowerCase()
+      .replaceAll(RegExp(r"[.,!।،…]"), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  final padded = ' $text ';
   bool has(String phrase) => padded.contains(' $phrase ');
   final no = _noWords.any(has);
   final yes = _yesWords.any(has);
   if (no && yes) return VoiceAnswer.unclear;
   if (no) return VoiceAnswer.no;
-  if (yes) return VoiceAnswer.yes;
+  const confirmations = {
+    'yes please',
+    'please save',
+    'yes save',
+    'yes save it',
+    'save it',
+    'save చేయండి',
+    'yes సేవ్ చేయండి',
+    'yes save చేయండి',
+    'యెస్ సేవ్ చేయండి',
+    'అవును సేవ్ చేయండి',
+    'అవును save చేయండి',
+    'సేవ్ చేయండి',
+    'avunu save chey',
+    'yes save chey',
+  };
+  if (_yesWords.contains(text) || confirmations.contains(text)) {
+    return VoiceAnswer.yes;
+  }
   return VoiceAnswer.unclear;
 }
 

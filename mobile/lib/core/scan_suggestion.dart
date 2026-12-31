@@ -7,8 +7,9 @@ class ScanSuggestion<T> {
     required T? suggested,
     required bool empty,
   }) {
-    if (suggested == null || current != before || (!empty && current != _last))
+    if (suggested == null || current != before || (!empty && current != _last)) {
       return current;
+    }
     _last = suggested;
     return suggested;
   }

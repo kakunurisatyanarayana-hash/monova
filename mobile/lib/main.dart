@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
@@ -43,8 +43,9 @@ Future<void> main() async {
     unawaited(syncAutoAlerts());
   });
   // The public complaint form and status page read cloud state on their first frame, so they wait for it (4 seconds at most).
-  if (_isPublicPage())
+  if (_isPublicPage()) {
     await cloud.timeout(const Duration(seconds: 4), onTimeout: () {});
+  }
   // The morning digest: seven days of greetings, festivals and dues, refreshed each time the app opens.
   unawaited(refreshMorningDigest());
   unawaited(AutomaticBackup.start().catchError((_) {}));

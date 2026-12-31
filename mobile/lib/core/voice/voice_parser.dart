@@ -102,18 +102,18 @@ class VoiceCommand {
   /// are omitted. This is the local command format, not a cloud function call.
   Map<String, Object> toJson() => {
     'action': action.name,
-    if (route != null) 'route': route!,
-    if (customerText != null) 'customer': customerText!,
-    if (cropText != null) 'crop': cropText!,
-    if (fieldText != null) 'field': fieldText!,
-    if (bags != null) 'bags': bags!,
-    if (amountPaise != null) 'amount_paise': amountPaise!,
+    'route': ?route,
+    'customer': ?customerText,
+    'crop': ?cropText,
+    'field': ?fieldText,
+    'bags': ?bags,
+    'amount_paise': ?amountPaise,
     if (day != null)
       'day':
           '${day!.year}-${day!.month.toString().padLeft(2, '0')}-${day!.day.toString().padLeft(2, '0')}',
-    if (sharing != null) 'sharing': sharing!,
-    if (category != null) 'category': category!,
-    if (description != null) 'description': description!,
+    'sharing': ?sharing,
+    'category': ?category,
+    'description': ?description,
     if (moneyQuestion != null) 'money_question': moneyQuestion!.name,
   };
 
@@ -243,8 +243,8 @@ final _currencyAfter = RegExp(r'(\d)(' + _currencyPattern + r')(?![\p{L}\p{M}])'
 final _currencyBefore = RegExp(r'(?<![\p{L}\p{M}])(' + _currencyPattern + r')\.?\s*(?=\d)',caseSensitive:false,unicode:true);
 
 String _normaliseVoiceNumbers(String text) => normalizeOcrText(text)
-    .replaceAllMapped(_currencyAfter, (m) => m[1]! + ' ' + m[2]!)
-    .replaceAllMapped(_currencyBefore, (m) => m[1]! + ' ')
+    .replaceAllMapped(_currencyAfter, (m) => '${m[1]!} ${m[2]!}')
+    .replaceAllMapped(_currencyBefore, (m) => '${m[1]!} ')
     .replaceAllMapped(
       RegExp(
         r'(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?![\d,])',
@@ -289,8 +289,9 @@ bool hasInvalidVoiceNumbers(String text) => RegExp(
 /// Parses one sentence into a command. Words are matched in all three languages.
 VoiceCommand parseVoice(String text, {DateTime? today}) {
   text = _normaliseVoiceNumbers(text);
-  if (hasInvalidVoiceNumbers(text))
+  if (hasInvalidVoiceNumbers(text)) {
     return const VoiceCommand(action: VoiceAction.unknown);
+  }
   final words = voiceWords(text);
   final now = today ?? DateTime.now();
   final todayDay = DateTime(now.year, now.month, now.day);
@@ -322,8 +323,9 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   var fieldSkipped = false;
   for (var i = 0; i < words.length; i++) {
     final w = words[i];
-    if (_isKeyword(w) || _numberWords.containsKey(w) || int.tryParse(w) != null)
+    if (_isKeyword(w) || _numberWords.containsKey(w) || int.tryParse(w) != null) {
       continue;
+    }
     if (_stopWords.contains(w)) continue;
     // Skip the field's own word once, so a field named like the customer still leaves the customer's name.
     if (field != null && !fieldSkipped && w == field) {
@@ -383,7 +385,7 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
   if (hasVacancy) {
     int? beds;
     if (hasTriple) beds = 3;
-    if (beds == null && hasSharing)
+    if (beds == null && hasSharing) {
       beds = readNumber(
         words
             .where(
@@ -391,6 +393,7 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
             )
             .toList(),
       );
+    }
     return VoiceCommand(
       action: VoiceAction.vacancyQuery,
       sharing: beds ?? (hasTriple ? 3 : null),
@@ -442,11 +445,12 @@ VoiceCommand parseVoice(String text, {DateTime? today}) {
     }
     if (moneyAmount == null) {
       final question = _moneyQuestion(moneyWords);
-      if (question != null)
+      if (question != null) {
         return VoiceCommand(
           action: VoiceAction.moneyQuery,
           moneyQuestion: question,
         );
+      }
     }
   }
 
@@ -795,8 +799,9 @@ int? _amountRupees(List<String> words) {
       final value = double.tryParse(w);
       if (value != null &&
           value.isFinite &&
-          !(i + 1 < words.length && _bagWords.contains(words[i + 1])))
+          !(i + 1 < words.length && _bagWords.contains(words[i + 1]))) {
         numbers.add((value * 100).round());
+      }
       i++;
       continue;
     }

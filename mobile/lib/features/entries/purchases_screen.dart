@@ -1,6 +1,6 @@
 import '../../shared/product_scan.dart';
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/attachments.dart';
 import '../../core/entry_store.dart';
@@ -38,16 +38,20 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   Future<void> _load() async {
     try {
       final list = await EntryStore.loadPurchases();
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _items = list;
         _loaded = true;
       });
+      }
     } catch (e) {
       debugPrint('Purchases load failed: $e');
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _error = e;
         _loaded = true;
       });
+      }
     }
   }
 
@@ -196,7 +200,7 @@ class _PurchaseTile extends StatelessWidget {
     final c = context.monova;
     final day = DateTime(today.year, today.month, today.day);
     final until = purchase.warrantyUntil;
-    final left = until == null ? null : until.difference(day).inDays;
+    final left = until?.difference(day).inDays;
     final returnBy = purchase.returnBy;
     final returnOpen = returnBy != null && !returnBy.isBefore(day);
     return MonovaCard(

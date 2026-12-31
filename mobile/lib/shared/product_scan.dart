@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -118,11 +118,12 @@ class _ProductScannerState extends State<_ProductScanner> {
       if (_remember) await _product!.remember(name);
       if (mounted) Navigator.of(context).pop(name);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = tr('ledger_purchases_save_err');
           _busy = false;
         });
+      }
     }
   }
 

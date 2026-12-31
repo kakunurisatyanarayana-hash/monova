@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,9 +24,11 @@ Future<PickedContact?> pickOneContact(BuildContext context) async {
   try {
     contacts = await loadContacts();
   } on ContactsException catch (e) {
+    if (!context.mounted) { return null; }
     await showContactsProblem(context, e.message);
     return null;
   } catch (e) {
+    if (!context.mounted) { return null; }
     await showContactsProblem(context, trf('prop_person_contacts_fail', {'error': e}));
     return null;
   }
@@ -475,11 +477,12 @@ class _PersonScreenState extends State<PersonScreen> {
       });
     } catch (e) {
       debugPrint('Person load failed: $e');
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e;
           _loaded = true;
         });
+      }
     }
   }
 
@@ -489,12 +492,13 @@ class _PersonScreenState extends State<PersonScreen> {
       await PropertyStore.save(next);
       await syncFinance(next);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(tr('prop_save_fail')),
           ),
         );
+      }
     }
   }
 
@@ -529,9 +533,10 @@ class _PersonScreenState extends State<PersonScreen> {
         ],
       ),
     );
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(tr('prop_person_review_saved'))));
+    }
   }
 
   Future<void> _delete(Person p, {required bool erase}) async {
@@ -622,9 +627,10 @@ class _PersonScreenState extends State<PersonScreen> {
               icon: Icon(Icons.copy_rounded, size: 18, color: c.accentStart),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: value));
-                if (mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text(trf('prop_person_copied', {'label': label}))));
+                }
               },
             ),
           ],
@@ -764,7 +770,7 @@ class _PersonScreenState extends State<PersonScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      trf('prop_room_n', {'n': _book.roomById(t.roomId)?.number ?? '?'}) + (t.wholeRoom ? '' : ', ${trf('prop_bed_n', {'n': t.bed})}') + ' · ${property?.name ?? ''}',
+                      '${trf('prop_room_n', {'n': _book.roomById(t.roomId)?.number ?? '?'})}${t.wholeRoom ? '' : ', ${trf('prop_bed_n', {'n': t.bed})}'} · ${property?.name ?? ''}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),

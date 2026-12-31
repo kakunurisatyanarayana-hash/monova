@@ -107,6 +107,6 @@ void main() {
     expect(classifyScan('WIFI:T:WPA;S:Home;P:x;;').openable, isFalse);
     expect(classifyScan(contactPayload(name: 'Ravi')).kind, ScanKind.contact);
     expect(classifyScan('Hello there').kind, ScanKind.text);
-    expect(classifyScan(invitePrefix + 'not json').kind, ScanKind.unsafe);
+    expect(classifyScan('${invitePrefix}not json').kind, ScanKind.unsafe);
   });
 }

@@ -53,8 +53,9 @@ class ProductCode {
     if (id == null) return name;
     final store = await LocalStore.open();
     for (final row in store.readList(productCodesKey, strict: true)) {
-      if (row['id'] == id && row['name'] is String)
+      if (row['id'] == id && row['name'] is String) {
         return row['name'] as String;
+      }
     }
     return name;
   }

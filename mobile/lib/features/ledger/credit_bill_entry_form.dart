@@ -1,7 +1,7 @@
 import '../../shared/product_scan.dart';
 import '../../core/scan_suggestion.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/bill_scanner.dart';
 import '../../core/credit_ledger.dart';
@@ -80,8 +80,9 @@ class _CreditBillEntryFormState extends State<CreditBillEntryForm> {
           empty: _date == initialDate,
         );
         // A merchant name must not replace the selected customer account.
-        if (_biller.text.trim().isEmpty && parsed.billerName != null)
+        if (_biller.text.trim().isEmpty && parsed.billerName != null) {
           _biller.text = parsed.billerName!;
+        }
         _description.text = _descriptionScan.apply(
           current: _description.text,
           before: descriptionBefore,

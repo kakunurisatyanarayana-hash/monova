@@ -62,7 +62,7 @@ void main() {
       'ଗ୍ରାହକ': 'ଯୋଡନ୍ତୁ', 'گاہک': 'شامل کریں','গ্ৰাহক': 'যোগ কৰক',
       'ग्राहक': 'जोडा',
     }.entries) {
-      cases[entry.key + ' Ravi 250rs ' + entry.value] = ('Ravi',25000);
+      cases['${entry.key} Ravi 250rs ${entry.value}'] = ('Ravi',25000);
     }
     cases.forEach((sentence, expected) {
       test('"$sentence"', () {

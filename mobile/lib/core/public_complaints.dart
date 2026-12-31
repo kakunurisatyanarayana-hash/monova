@@ -34,14 +34,16 @@ String? publicComplaintProblem({
   required String category,
   required String description,
 }) {
-  if (room.trim().isEmpty || room.trim().length > 12)
+  if (room.trim().isEmpty || room.trim().length > 12) {
     return tr('cgrp_problem_room_missing');
+  }
   if (!complaintCategories.contains(category)) return tr('cgrp_problem_category');
   final d = description.trim();
   if (d.length < 5) return tr('cgrp_problem_describe');
   if (d.length > 1000) return trf('cgrp_problem_too_long', {'max': 1000});
-  if (RegExp(r'(.)\1{7,}').hasMatch(d))
+  if (RegExp(r'(.)\1{7,}').hasMatch(d)) {
     return tr('cgrp_problem_mistake');
+  }
   return null;
 }
 

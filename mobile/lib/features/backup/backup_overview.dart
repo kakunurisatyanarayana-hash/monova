@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/automatic_backup.dart';
 import '../../core/backup_schedule.dart';
@@ -156,12 +156,13 @@ class _BackupOverviewState extends State<BackupOverview>
     try {
       final s = await AutomaticBackup.load();
       final history = await AutomaticBackup.history();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _schedule = s;
           _history = history;
           _loadFailed = false;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
     }
@@ -197,15 +198,17 @@ class _BackupOverviewState extends State<BackupOverview>
           hasPassword: hasPassword,
         ),
       );
-      if (result != null)
+      if (result != null) {
         await _action(() async {
           await AutomaticBackup.configure(result);
           await AutomaticBackup.run(force: true);
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('auto_access_error'))));
+      }
     }
   }
 
@@ -222,8 +225,9 @@ class _BackupOverviewState extends State<BackupOverview>
     final files = await DriveBackup.list();
     if (!mounted) return;
     final picked = await chooseDriveBackup(context, files);
-    if (picked != null)
+    if (picked != null) {
       await widget.onRestoreText(await DriveBackup.download('${picked['id']}'));
+    }
   }, failureKey: 'backup_restore_failed');
   Widget _destination(String name, DateTime? at, String error) => Padding(
     padding: const EdgeInsets.only(top: 12),
@@ -268,7 +272,7 @@ class _BackupOverviewState extends State<BackupOverview>
   @override
   Widget build(BuildContext context) {
     final s = _schedule;
-    if (_loadFailed)
+    if (_loadFailed) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -291,6 +295,7 @@ class _BackupOverviewState extends State<BackupOverview>
             ),
         ],
       );
+    }
     if (s == null) return const LinearProgressIndicator();
     final hasTargets = s.localFolder.isNotEmpty || s.drive;
     return Column(
@@ -570,8 +575,9 @@ class _BackupSetupState extends State<_BackupSetup> {
     }
     setState(() => _busy = true);
     try {
-      if (!widget.hasPassword)
+      if (!widget.hasPassword) {
         await AutomaticBackup.rememberPassword(_password.text);
+      }
       final result = BackupSchedule(
         enabled: true,
         localFolder: _folder,
@@ -589,11 +595,12 @@ class _BackupSetupState extends State<_BackupSetup> {
       );
       if (mounted) Navigator.pop(context, result);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = tr('backup_create_failed');
         });
+      }
     }
   }
 

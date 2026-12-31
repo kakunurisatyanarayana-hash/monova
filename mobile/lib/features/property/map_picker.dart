@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -167,7 +167,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
             options: MapOptions(
               initialCenter: start,
               initialZoom: widget.initial == null ? 5 : 16,
-              onTap: (_, __) => setState(() => _results = const []),
+              onTap: (_, _) => setState(() => _results = const []),
             ),
             children: [
               TileLayer(

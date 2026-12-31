@@ -1,6 +1,6 @@
 import '../../shared/product_scan.dart';
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data_revision.dart';
 
@@ -101,11 +101,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Future<void> _reload() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _loadError = null;
         _loaded = false;
       });
+    }
     try {
       final accounts = await widget.loadAccounts();
       if (mounted) {
@@ -116,11 +117,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
       }
     } catch (e, stack) {
       debugPrint('Customer book load failed: $e\n$stack');
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loadError = e;
           _loaded = true;
         });
+      }
     }
   }
 
@@ -316,10 +318,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           letter: a.name.isEmpty ? '?' : a.name.characters.first,
                           title: a.name,
                           subtitle:
-                              '${tr(a.iOwe ? 'ledger_led_supplier' : 'ledger_led_customer')} · ${a.bills.isEmpty && a.payments.isEmpty ? tr('ledger_led_no_balance') : accountStatusLabel(accountStatusOn(a, today))}' +
-                              (a.annualRatePercent > 0
+                              '${tr(a.iOwe ? 'ledger_led_supplier' : 'ledger_led_customer')} · ${a.bills.isEmpty && a.payments.isEmpty ? tr('ledger_led_no_balance') : accountStatusLabel(accountStatusOn(a, today))}${a.annualRatePercent > 0
                                   ? ' · ${tr('ledger_led_stmt_interest')} ${money(computeStatement(a, today).interestCents / 100)}'
-                                  : ''),
+                                  : ''}',
                           amount: money(
                             computeStatement(a, today).totalCents / 100,
                           ),
@@ -340,8 +341,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               size: 20,
                             ),
                             onPressed: () async {
-                              if (await confirmDeleteCustomer(context, a))
+                              if (await confirmDeleteCustomer(context, a)) {
                                 await _reload();
+                              }
                             },
                           ),
                         ),
@@ -374,9 +376,11 @@ class _AccountFormState extends State<_AccountForm> {
     try {
       contacts = await loadContacts();
     } on ContactsException catch (e) {
+      if (!mounted) { return; }
       await showContactsProblem(context, e.message);
       return;
     } catch (e) {
+      if (!mounted) { return; }
       await showContactsProblem(
         context,
         trf('ledger_led_contacts_err', {'e': e}),
@@ -1297,10 +1301,11 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   /// The biller (or description) of the bill with this id, or null when no such bill exists.
   String? _billNameFor(CreditAccount account, String billId) {
     for (final b in account.bills) {
-      if (b.id == billId)
+      if (b.id == billId) {
         return b.billerName.isEmpty
             ? creditDescriptionText(b.description)
             : b.billerName;
+      }
     }
     return null;
   }
@@ -1324,16 +1329,19 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       b.write(
         '${_dateText(d.date)}: ${tr('ledger_led_stmt_owed')} ${money(d.balanceCents / 100)}',
       );
-      if (d.billedCents > 0)
+      if (d.billedCents > 0) {
         b.write(
           ', ${tr('ledger_led_stmt_bills')} +${money(d.billedCents / 100)}',
         );
-      if (d.paidCents > 0)
+      }
+      if (d.paidCents > 0) {
         b.write(', ${tr('ledger_led_stmt_paid')} -${money(d.paidCents / 100)}');
-      if (d.interestCents > 0)
+      }
+      if (d.interestCents > 0) {
         b.write(
           ', ${tr('ledger_led_stmt_interest')} +${money(d.interestCents / 100)}',
         );
+      }
       b.writeln();
     }
     await shareText(
@@ -1542,8 +1550,9 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         account,
         'payment',
         'Payment ${money(payment.cents / 100)}',
-      ))
+      )) {
         return;
+      }
       await _save(
         account.copyWith(
           payments: account.payments.where((p) => p.id != payment.id).toList(),
@@ -1695,8 +1704,9 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       account,
       'payment',
       'Payment ${money(payment.cents / 100)}',
-    ))
+    )) {
       return;
+    }
     await _save(
       account.copyWith(
         payments: account.payments.where((p) => p.id != payment.id).toList(),

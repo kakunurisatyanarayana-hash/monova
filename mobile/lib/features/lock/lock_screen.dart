@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -744,11 +744,12 @@ class _BiometricLockTileState extends ConsumerState<BiometricLockTile>
   Future<void> _load() async {
     final availability = await BiometricLock.availability();
     final on = await BiometricLock.isOn();
-    if (mounted)
+    if (mounted) {
       setState(() {
         _availability = availability;
         _on = on;
       });
+    }
   }
 
   Future<void> _toggle(bool value) async {
@@ -758,17 +759,20 @@ class _BiometricLockTileState extends ConsumerState<BiometricLockTile>
     try {
       if (value &&
           !await BiometricLock.authenticate(reason: tr('bio_unlock_reason'))) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(tr('bio_failed'))));
+        }
         return;
       }
-      if (!mounted || ref.read(appLockProvider).status == LockStatus.disabled)
+      if (!mounted || ref.read(appLockProvider).status == LockStatus.disabled) {
         return;
+      }
       if (value &&
           WidgetsBinding.instance.lifecycleState != null &&
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed)
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
+      }
       await BiometricLock.setOn(value);
       if (mounted) {
         setState(() => _on = value);

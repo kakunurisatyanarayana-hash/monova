@@ -82,7 +82,8 @@ Future<Map<String, dynamic>?> firebaseCommand(
   final calls = response.functionCalls.toList();
   if (calls.length != 1 ||
       calls.single.args.containsKey('id') ||
-      calls.single.name == 'search_app')
+      calls.single.name == 'search_app') {
     return null;
+  }
   return {'name': calls.single.name, 'args': calls.single.args};
 }

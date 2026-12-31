@@ -10,7 +10,7 @@ import 'sync_transport.dart';
 /// The sync server for this build, set with --dart-define=MONOVA_SYNC_URL=<address>. Empty means sync is off.
 const syncServerUrl = String.fromEnvironment('MONOVA_SYNC_URL');
 
-/// Development only: the owner id sent in the X-Dev-Owner header (--dart-define=MONOVA_DEV_OWNER=<id>).
+/// Development only: the owner id sent in the X-Dev-Owner header (`--dart-define=MONOVA_DEV_OWNER=<id>`).
 /// The server accepts it only when it runs in Development mode. Release builds leave it empty.
 const syncDevOwner = String.fromEnvironment('MONOVA_DEV_OWNER');
 

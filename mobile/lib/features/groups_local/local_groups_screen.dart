@@ -1,6 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
@@ -37,16 +36,20 @@ class _LocalGroupsScreenState extends State<LocalGroupsScreen> {
   Future<void> _reload() async {
     try {
       final groups = await GroupStore.load();
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _groups = groups;
         _loaded = true;
       });
+      }
     } catch (e) {
       debugPrint('Group load failed: $e');
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _error = e;
         _loaded = true;
       });
+      }
     }
   }
 
@@ -184,9 +187,11 @@ class _GroupFormState extends State<_GroupForm> {
     try {
       contacts = await loadContacts();
     } on ContactsException catch (e) {
+      if (!mounted) { return; }
       await showContactsProblem(context, e.message);
       return;
     } catch (e) {
+      if (!mounted) { return; }
       await showContactsProblem(context, trf('grp_local_contacts_err', {'err': e}));
       return;
     }

@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -54,8 +52,9 @@ class AutomaticBackup {
 
   static Future<void> _save(BackupSchedule schedule) async {
     final prefs = await SharedPreferences.getInstance();
-    if (!await prefs.setString(_scheduleKey, jsonEncode(schedule.toJson())))
+    if (!await prefs.setString(_scheduleKey, jsonEncode(schedule.toJson()))) {
       throw StateError('Could not save backup settings.');
+    }
   }
 
   static Future<void> _saveResult(
@@ -68,8 +67,9 @@ class AutomaticBackup {
         current.revision != started.revision ||
         current.days != started.days ||
         current.localFolder != started.localFolder ||
-        current.drive != started.drive)
+        current.drive != started.drive) {
       return;
+    }
     await _save(result);
   }
 
@@ -80,8 +80,9 @@ class AutomaticBackup {
     BackupSchedule schedule, {
     String? passphrase,
   }) async {
-    if (schedule.enabled && schedule.localFolder.isEmpty && !schedule.drive)
+    if (schedule.enabled && schedule.localFolder.isEmpty && !schedule.drive) {
       throw ArgumentError('Choose a backup destination.');
+    }
     if (schedule.enabled && passphrase == null && !await hasPassword()) {
       throw StateError('Set a recovery password before enabling backups.');
     }
@@ -91,8 +92,9 @@ class AutomaticBackup {
       if (passphrase != null) ...{'localAt': null, 'driveAt': null},
     });
     if (schedule.enabled && passphrase != null) {
-      if (passphrase.length < 8)
+      if (passphrase.length < 8) {
         throw ArgumentError('Use at least 8 characters.');
+      }
       await _secure.write(key: _secretKey, value: passphrase);
     }
     await _save(schedule);
@@ -158,8 +160,9 @@ class AutomaticBackup {
       final schedule = await load();
       final now = DateTime.now().toUtc();
       if (!schedule.localDue(now, force: force) &&
-          !schedule.driveDue(now, force: force))
+          !schedule.driveDue(now, force: force)) {
         return;
+      }
       String? passphrase;
       try {
         passphrase = await _secure.read(key: _secretKey);
@@ -192,8 +195,9 @@ class AutomaticBackup {
           createEncrypted: () async =>
               BackupCodec.encrypt(await readBackupSnapshot(), password),
           saveLocal: (text) async {
-            if (!localSupported)
+            if (!localSupported) {
               throw StateError('Folder backups need Android.');
+            }
             final saved = await _folder.invokeMethod<String>('save', {
               'directory': schedule.localFolder,
               'data': Uint8List.fromList(utf8.encode(text)),
@@ -201,8 +205,9 @@ class AutomaticBackup {
               'mimeType': 'application/octet-stream',
               'replace': false,
             });
-            if (saved == null)
+            if (saved == null) {
               throw StateError('The folder did not confirm the backup.');
+            }
           },
           saveDrive: (text) => DriveBackup.upload(text, name),
         );

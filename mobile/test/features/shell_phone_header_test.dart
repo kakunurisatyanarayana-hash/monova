@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,14 +27,14 @@ void main() {
           ShellRoute(
             builder: (context, state, child) => MainShell(child: child),
             routes: [
-              GoRoute(path: '/home', builder: (_, __) => const SizedBox()),
+              GoRoute(path: '/home', builder: (_, _) => const SizedBox()),
               GoRoute(
                 path: '/tools/calendar',
-                builder: (_, __) => const Text('Calendar page'),
+                builder: (_, _) => const Text('Calendar page'),
               ),
               GoRoute(
                 path: '/tools/clocks',
-                builder: (_, __) => const Text('Clocks page'),
+                builder: (_, _) => const Text('Clocks page'),
               ),
             ],
           ),

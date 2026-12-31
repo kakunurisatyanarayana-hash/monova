@@ -1,7 +1,7 @@
 import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/features/ledger/ledger_screens.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/theme.dart';

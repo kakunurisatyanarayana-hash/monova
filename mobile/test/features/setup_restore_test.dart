@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -16,7 +16,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/setup',
       routes: [
-        GoRoute(path: '/setup', builder: (_, __) => const SetupScreen()),
+        GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),
         GoRoute(
           path: '/backup',
           builder: (context, _) => Scaffold(
@@ -35,7 +35,7 @@ void main() {
         ),
         GoRoute(
           path: '/home',
-          builder: (_, __) => const Scaffold(body: Text('Restored dashboard')),
+          builder: (_, _) => const Scaffold(body: Text('Restored dashboard')),
         ),
       ],
     );

@@ -2,7 +2,7 @@ import 'package:monova_app/core/theme.dart';
 import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/core/fees/fee_plan.dart';
 import 'package:monova_app/core/fees/fee_store.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/entry_store.dart';
 import 'package:monova_app/core/i18n.dart';

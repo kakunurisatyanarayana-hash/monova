@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monova_app/core/business/menu.dart';
 import 'package:monova_app/core/i18n.dart';
@@ -57,7 +57,7 @@ void main() {
       'Idli 40\nMasala Dosa 85',
     );
     await t.pumpAndSettle();
-    await tap(tr('bd_save') + ' (2)');
+    await tap('${tr('bd_save')} (2)');
     expect(find.text('Idli'), findsOneWidget);
     await t.pumpWidget(
       MaterialApp(

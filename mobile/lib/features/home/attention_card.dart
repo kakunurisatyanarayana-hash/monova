@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/attention.dart';
@@ -60,19 +60,21 @@ class _AttentionCardState extends State<AttentionCard> {
         ...attentionItems(purchases: const [], book: book, today: now),
         ...reminderAttentionItems(reminders, now),
       ];
-      if (mounted)
+      if (mounted) {
         setState(() {
           _items = items;
           _loaded = true;
           _failed = false;
         });
+      }
     } catch (_) {
       // A damaged record must not break the Home page; the card just shows nothing to do.
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loaded = true;
           _failed = true;
         });
+      }
     }
   }
 
@@ -80,8 +82,9 @@ class _AttentionCardState extends State<AttentionCard> {
   Widget build(BuildContext context) {
     final c = context.monova;
     if (!_loaded) return const SizedBox.shrink();
-    if (_failed)
+    if (_failed) {
       return ErrorState(error: StateError('attention'), onRetry: _load);
+    }
     if (_items.isEmpty) {
       return MonovaCard(
         padding: const EdgeInsets.all(14),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -29,10 +29,12 @@ class _SipScreenState extends State<SipScreen> {
 
   Future<void> _load() async {
     final plans = await SipStore.load();
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _plans = plans;
       _loaded = true;
     });
+    }
   }
 
   Future<void> _store(List<SipPlan> next) async {

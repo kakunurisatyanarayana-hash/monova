@@ -1,6 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -457,8 +456,9 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
     super.initState();
     _applyInitialParams(widget.initialParams);
     loadProfile().then((p) {
-      if (p != null && mounted && _names.first.text.trim().isEmpty)
+      if (p != null && mounted && _names.first.text.trim().isEmpty) {
         _names.first.text = p.name;
+      }
     });
     _loadGroups();
     BillStore.load()
@@ -489,9 +489,10 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
       _pending = null;
     });
     await BillStore.save(updated);
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(tr('fin_tools_bill_saved'))));
+    }
   }
 
   Future<void> _fromContacts() async {
@@ -565,8 +566,9 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
     if (!mounted) return;
     setState(() {
       _groups = groups;
-      if (_billGroupId.isNotEmpty && !groups.any((g) => g.id == _billGroupId))
+      if (_billGroupId.isNotEmpty && !groups.any((g) => g.id == _billGroupId)) {
         _billGroupId = '';
+      }
     });
   }
 
@@ -1176,21 +1178,23 @@ class _SplitCalculatorScreenState extends State<SplitCalculatorScreen> {
         (s, i) => s + (double.tryParse(_values[i].text.trim()) ?? 0),
       );
       final total = _totalPreviewRupees;
-      if ((sum - total).abs() > 0.005)
+      if ((sum - total).abs() > 0.005) {
         return trf('fin_tools_mismatch_exact', {
           'sum': money(sum),
           'total': money(total),
         });
+      }
     }
     if (_mode == 'percent') {
       final sum = included.fold<double>(
         0,
         (s, i) => s + (double.tryParse(_values[i].text.trim()) ?? 0),
       );
-      if ((sum - 100).abs() > 0.005)
+      if ((sum - 100).abs() > 0.005) {
         return trf('fin_tools_mismatch_percent', {
           'sum': sum.toStringAsFixed(sum == sum.roundToDouble() ? 0 : 2),
         });
+      }
     }
     return null;
   }

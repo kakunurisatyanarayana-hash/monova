@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/fees/fee_plan.dart';
 import '../../core/fees/fee_store.dart';
@@ -240,23 +240,28 @@ String feeRuleMessage(String message) {
       message.contains('roll number') ? 'trade_duplicate' : 'trade_exists',
     );
   }
-  if (message.contains('more than zero') || message.contains('negative'))
+  if (message.contains('more than zero') || message.contains('negative')) {
     return trf('fee_positive', {'field': tr('fee_amount')});
-  if (message.contains('more than the amount') || message.contains('has left'))
+  }
+  if (message.contains('more than the amount') || message.contains('has left')) {
     return tr('trade_limit');
+  }
   if (message.contains('Refund the payment first')) return tr('trade_refund');
-  if (message.contains('student'))
+  if (message.contains('student')) {
     return tr(
       message.startsWith('Choose')
           ? 'fee_choose_student'
           : 'fee_student_not_found',
     );
+  }
   if (message.contains('24 months')) return tr('fee_months_error');
   if (message.contains('at least one fee')) return tr('fee_add_fee');
-  if (message.contains('reason'))
+  if (message.contains('reason')) {
     return trf('fee_required', {'field': tr('fee_reason')});
-  if (message.contains('receives'))
+  }
+  if (message.contains('receives')) {
     return trf('fee_required', {'field': tr('fee_paid_to')});
+  }
   return tr('trade_check');
 }
 

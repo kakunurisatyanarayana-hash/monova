@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -48,7 +48,7 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
   String? _ownerUid;
   List<HostelRoom> _rooms = const [];
   late String _room = widget.room;
-  late int _floor = widget.floor ?? 0;
+  late final int _floor = widget.floor ?? 0;
   final _roomText = TextEditingController();
   bool _loading = true;
   bool _sending = false;
@@ -278,12 +278,14 @@ class _ComplaintFormPageState extends State<ComplaintFormPage> {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () async {
-                if (_trackUrl != null)
+                if (_trackUrl != null) {
                   await Clipboard.setData(ClipboardData(text: _trackUrl!));
-                if (context.mounted)
+                }
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(tr('grp_complaint_link_copied'))),
                   );
+                }
               },
               icon: const Icon(Icons.copy_rounded, size: 18),
               label: Text(tr('grp_complaint_copy_link')),

@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/calendar_nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -188,7 +188,7 @@ class _AccountPicker extends ConsumerWidget {
     final accounts = ref.watch(accountsProvider);
     return accounts.when(
       loading: () => const LinearProgressIndicator(),
-      error: (_, __) => Text(tr('fin_load_accounts_err')),
+      error: (_, _) => Text(tr('fin_load_accounts_err')),
       data: (list) => DropdownButtonFormField<String>(
         isExpanded: true,
         isDense: false,
@@ -245,7 +245,7 @@ class _DebtFormState extends ConsumerState<_DebtForm> {
     }, success: tr('fin_borrowing_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) Navigator.of(context).maybePop();
+    if (ok && context.mounted) { Navigator.of(context).maybePop(); }
   }
 
   @override
@@ -311,7 +311,7 @@ class _RepayFormState extends ConsumerState<_RepayForm> {
     }, success: tr('fin_repayment_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) Navigator.of(context).maybePop();
+    if (ok && context.mounted) { Navigator.of(context).maybePop(); }
   }
 
   @override
@@ -372,7 +372,7 @@ class _ReceivableFormState extends ConsumerState<_ReceivableForm> {
     }, success: tr('fin_lending_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) Navigator.of(context).maybePop();
+    if (ok && context.mounted) { Navigator.of(context).maybePop(); }
   }
 
   @override
@@ -436,7 +436,7 @@ class _CollectFormState extends ConsumerState<_CollectForm> {
     }, success: tr('fin_collection_recorded'));
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) Navigator.of(context).maybePop();
+    if (ok && context.mounted) { Navigator.of(context).maybePop(); }
   }
 
   @override
@@ -598,7 +598,7 @@ class _LoanDetailSheetState extends ConsumerState<_LoanDetailSheet> {
                           }, success: trf('fin_emi_n_paid', {'number': next.number}));
                           if (!mounted) return;
                           setState(() => _busy = false);
-                          if (ok) Navigator.of(context).maybePop();
+                          if (ok && context.mounted) { Navigator.of(context).maybePop(); }
                         },
                   child: Text(trf('fin_pay_emi_n', {'number': next.number, 'amount': money(next.amount)})),
                 ),
@@ -657,7 +657,7 @@ class _LoanFormState extends ConsumerState<_LoanForm> {
     }, success: tr('fin_loan_added'));
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) Navigator.of(context).maybePop();
+    if (ok && context.mounted) { Navigator.of(context).maybePop(); }
   }
 
   @override

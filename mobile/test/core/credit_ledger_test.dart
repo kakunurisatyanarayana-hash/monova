@@ -10,6 +10,20 @@ CreditBill bill(DateTime d, int finalCents, {int? amount}) =>
     CreditBill(id: '${d.millisecondsSinceEpoch}', date: d, billerName: 'Ramesh', description: 'Urea 2 bags', amountCents: amount ?? finalCents, finalCents: finalCents);
 
 void main() {
+  test('calendar-day totals include timed bills and payments but exclude tomorrow', () {
+    final statement = computeStatement(
+      account(rate: 0, bills: [
+        bill(DateTime(2026, 2, 4, 10), 10000),
+        bill(DateTime(2026, 2, 5, 15), 5000),
+        bill(DateTime(2026, 2, 6), 20000),
+      ], payments: [
+        CreditPayment(id: 'p', date: DateTime(2026, 2, 5, 17), cents: 3000, note: ''),
+      ]),
+      DateTime(2026, 2, 5),
+    );
+    expect(statement.totalCents, 12000);
+  });
+
   test('simple interest for a full year on Rs 1000 at 12% is Rs 120', () {
     final s = computeStatement(account(bills: [bill(DateTime(2026, 1, 1), 100000)]), DateTime(2027, 1, 1));
     expect(s.principalCents, 100000);

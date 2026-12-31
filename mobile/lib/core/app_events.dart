@@ -41,8 +41,9 @@ class AppEvents {
   /// Sends waiting events to the test server, oldest first. Sent events are removed; the rest stay for next time.
   /// Returns a short message for the screen.
   static Future<String> flush() async {
-    if (!testBackendEnabled)
+    if (!testBackendEnabled) {
       return 'The test server is not set up in this build. Events stay on the phone.';
+    }
     final store = await LocalStore.open();
     final waiting = store.readList(outboxKey);
     if (waiting.isEmpty) return 'Nothing waiting to send.';

@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 
 import '../../core/i18n.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../entries/entries_screens.dart';
@@ -53,8 +53,9 @@ class _DashboardViewState extends State<DashboardView> {
     final days = DateTime(now.year, now.month + 1, 0).day;
     final daily = List<int>.filled(days, 0);
     for (final e in entries) {
-      if (e.income || e.date.year != now.year || e.date.month != now.month)
+      if (e.income || e.date.year != now.year || e.date.month != now.month) {
         continue;
+      }
       daily[e.date.day - 1] += e.cents;
     }
 
@@ -262,7 +263,7 @@ class _DashboardViewState extends State<DashboardView> {
                   ),
                 ),
               ),
-              if (action != null) action,
+              ?action,
             ],
           ),
           Text(subtitle, style: TextStyle(color: c.muted, fontSize: 12)),

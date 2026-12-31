@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 
@@ -119,7 +119,7 @@ class _SettleScreenState extends State<SettleScreen> {
     } on ArgumentError catch (e) {
       setState(() => _error = '${e.message}');
     } on StateError catch (e) {
-      setState(() => _error = '${e.message}');
+      setState(() => _error = e.message);
     }
   }
 
@@ -131,7 +131,7 @@ class _SettleScreenState extends State<SettleScreen> {
     } on ArgumentError catch (e) {
       setState(() => _error = '${e.message}');
     } on StateError catch (e) {
-      setState(() => _error = '${e.message}');
+      setState(() => _error = e.message);
     }
   }
 
@@ -158,7 +158,7 @@ class _SettleScreenState extends State<SettleScreen> {
     } on ArgumentError catch (e) {
       setState(() => _error = '${e.message}');
     } on StateError catch (e) {
-      setState(() => _error = '${e.message}');
+      setState(() => _error = e.message);
     }
   }
 

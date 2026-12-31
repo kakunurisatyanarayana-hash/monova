@@ -78,8 +78,9 @@ class BackupSchedule {
       if (localFolder.isNotEmpty) localAt,
       if (drive) driveAt,
     ];
-    if (lastRuns.isEmpty || lastRuns.any((last) => last == null))
+    if (lastRuns.isEmpty || lastRuns.any((last) => last == null)) {
       return Duration.zero;
+    }
     final waits = [
       for (final last in lastRuns)
         nextAfter(last!).toUtc().difference(now.toUtc()),

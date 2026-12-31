@@ -31,8 +31,9 @@ class DriveBackup {
   static Future<void> ensureInitialized() => _initialize();
 
   static Future<void> _initialize() async {
-    if (!configured)
+    if (!configured) {
       throw StateError('Google Drive is not configured in this build.');
+    }
     try {
       await (_init ??= GoogleSignIn.instance.initialize(
         clientId: kIsWeb ? webClientId : null,
@@ -70,8 +71,9 @@ class DriveBackup {
     await _initialize();
     final auth = await GoogleSignIn.instance.authorizationClient
         .authorizationForScopes([scope]);
-    if (auth == null)
+    if (auth == null) {
       throw StateError('Reconnect Google Drive in Backup settings.');
+    }
     return Options(
       headers: {'Authorization': 'Bearer ${auth.accessToken}'},
       responseType: responseType,
@@ -79,8 +81,9 @@ class DriveBackup {
   }
 
   static Future<void> upload(String encrypted, String name) async {
-    if (!encrypted.startsWith('MONOVA-BACKUP-1:'))
+    if (!encrypted.startsWith('MONOVA-BACKUP-1:')) {
       throw ArgumentError('Only encrypted backups can be uploaded.');
+    }
     final boundary = 'monova-${DateTime.now().microsecondsSinceEpoch}';
     final body =
         '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${jsonEncode({
@@ -96,8 +99,9 @@ class DriveBackup {
       data: body,
       options: options,
     );
-    if (response.data?['id'] is! String)
+    if (response.data?['id'] is! String) {
       throw StateError('Google Drive did not confirm the backup.');
+    }
   }
 
   static Future<List<Map<String, dynamic>>> list() async {
@@ -111,12 +115,13 @@ class DriveBackup {
           'fields': 'nextPageToken,files(id,name,createdTime)',
           'orderBy': 'createdTime desc',
           'pageSize': 100,
-          if (pageToken != null) 'pageToken': pageToken,
+          'pageToken': ?pageToken,
         },
         options: options,
       );
-      if (response.data == null)
+      if (response.data == null) {
         throw const FormatException('Missing Drive backup list.');
+      }
       return response.data!;
     });
   }
@@ -128,8 +133,9 @@ class DriveBackup {
       options: await _authorization(responseType: ResponseType.plain),
     );
     final text = response.data ?? '';
-    if (!text.startsWith('MONOVA-BACKUP-1:'))
+    if (!text.startsWith('MONOVA-BACKUP-1:')) {
       throw const FormatException('Invalid backup file.');
+    }
     return text;
   }
 }

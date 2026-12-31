@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/calendar_nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -192,7 +192,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
           const SizedBox(height: 12),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
+            error: (_, _) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
               isDense: false,

@@ -27,8 +27,9 @@ class MessageService {
     String template, {
     String? target,
   }) async {
-    if (!_template.hasMatch(template))
+    if (!_template.hasMatch(template)) {
       return 'That message template name is not valid.';
+    }
     if (!testBackendEnabled) {
       await AppEvents.add('message.requested', {
         'module': 'messages',

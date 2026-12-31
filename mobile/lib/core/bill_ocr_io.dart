@@ -14,10 +14,11 @@ Future<ParsedBill> scanBillPhoto({required bool camera}) async {
       ? await readBillFrame()
       : (await recognizePhoto(camera: camera)).text;
   final parsed = parseBillText(text);
-  if (parsed.isEmpty)
+  if (parsed.isEmpty) {
     throw const BillScanException(
       'No bill details were found. Try a flatter, brighter photo, or type the details.',
     );
+  }
   return parsed;
 }
 

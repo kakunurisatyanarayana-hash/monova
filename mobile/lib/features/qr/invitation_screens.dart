@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdf/pdf.dart';
@@ -56,10 +56,12 @@ class _InvitationListScreenState extends State<InvitationListScreen> {
 
   Future<void> _load() async {
     final list = await QrStore.loadInvitations();
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _items = list;
       _loaded = true;
     });
+    }
   }
 
   Future<void> _new() async {
@@ -155,10 +157,12 @@ class _InvitationDetailScreenState extends State<InvitationDetailScreen> {
   Future<void> _load() async {
     final all = await QrStore.loadInvitations();
     final matches = all.where((i) => i.id == widget.id).toList();
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _inv = matches.isEmpty ? null : matches.first;
       _loaded = true;
     });
+    }
   }
 
   Future<void> _save(Invitation next) async {

@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -322,6 +322,7 @@ class GroupDetailScreen extends ConsumerWidget {
                                   ),
                                 );
                                 if (ok != true) return;
+                                if (!context.mounted) { return; }
                                 await runAction(context, () => ref.read(repositoryProvider).deleteGroupExpense(id, e.id), success: tr('grp_deleted'));
                                 refreshAll();
                               },
@@ -453,7 +454,7 @@ class _SettleFormState extends ConsumerState<_SettleForm> {
           const SizedBox(height: 12),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => Text(tr('grp_accounts_load_err')),
+            error: (_, _) => Text(tr('grp_accounts_load_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
               isDense: false,
@@ -598,7 +599,7 @@ class _GroupExpenseFormState extends ConsumerState<_GroupExpenseForm> {
             const SizedBox(height: 12),
             accounts.when(
               loading: () => const LinearProgressIndicator(),
-              error: (_, __) => Text(tr('grp_accounts_load_err')),
+              error: (_, _) => Text(tr('grp_accounts_load_err')),
               data: (list) => DropdownButtonFormField<String>(
                 isExpanded: true,
                 isDense: false,

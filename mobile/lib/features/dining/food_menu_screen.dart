@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/business/menu.dart';
 import '../../core/business/dining.dart';
@@ -30,18 +30,20 @@ class _FoodMenuState extends State<FoodMenuScreen> {
   Future<void> load() async {
     try {
       final saved = await FoodMenuStore.load();
-      if (mounted)
+      if (mounted) {
         setState(() {
           items = saved;
           failed = false;
           busy = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           failed = true;
           busy = false;
         });
+      }
     }
   }
 
@@ -50,15 +52,17 @@ class _FoodMenuState extends State<FoodMenuScreen> {
     setState(() => busy = true);
     try {
       await FoodMenuStore.save(next);
-      if (mounted)
+      if (mounted) {
         setState(() {
           items = next;
           query = '';
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('trade_check'))));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -76,10 +80,11 @@ class _FoodMenuState extends State<FoodMenuScreen> {
       } on PhotoSelectionCancelled {
         return;
       } catch (_) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text(tr('ledger_led_scan_none'))));
+        }
         return;
       } finally {
         if (mounted) setState(() => busy = false);
@@ -141,7 +146,7 @@ class _FoodMenuState extends State<FoodMenuScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               itemCount: visible.length + 1,
               itemBuilder: (context, i) {
-                if (i == 0)
+                if (i == 0) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -181,6 +186,7 @@ class _FoodMenuState extends State<FoodMenuScreen> {
                       ],
                     ],
                   );
+                }
                 final l = visible[i - 1];
                 return ListTile(
                   contentPadding: EdgeInsets.zero,

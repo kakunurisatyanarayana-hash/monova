@@ -2,6 +2,7 @@
 ///
 /// The score is a simple self-check written for this app. It is not a validated medical scale and it never diagnoses.
 /// Any persistent or severe fatigue, or a warning sign, leads to a recommendation to see a doctor.
+library;
 
 enum FatigueLevel { good, mild, moderate, high }
 

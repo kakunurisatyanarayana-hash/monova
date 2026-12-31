@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/attachments.dart';
 import '../../core/card_rules.dart';
@@ -38,10 +38,12 @@ class _AttachmentsPanelState extends State<AttachmentsPanel> {
 
   Future<void> _load() async {
     final all = await AttachmentStore.load();
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _all = all;
       _loaded = true;
     });
+    }
   }
 
   Future<void> _add({required bool camera}) async {

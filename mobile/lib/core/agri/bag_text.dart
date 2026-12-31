@@ -12,14 +12,16 @@ List<double> parseBagWeightText(String text) {
         RegExp(
           r'\b(?:invoice|bill|phone|mobile|gst|total|gross|rate|qty|quantity|date|time)\b',
           caseSensitive: false,
-        ).hasMatch(line))
+        ).hasMatch(line)) {
       continue;
+    }
     final tokens = number
         .allMatches(line)
         .map((m) => m.group(0)!.replaceAll(',', '.'))
         .toList();
-    if (tokens.length == 2 && RegExp(r'^\s*\d+\s*[.)]\s+').hasMatch(line))
+    if (tokens.length == 2 && RegExp(r'^\s*\d+\s*[.)]\s+').hasMatch(line)) {
       tokens.removeAt(0);
+    }
     for (final t in tokens) {
       final v = double.tryParse(t);
       if (v != null && v >= 1 && v <= 300) out.add(v);

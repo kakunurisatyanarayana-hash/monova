@@ -34,10 +34,12 @@ const _repairs = {
 
 String? _numeric(String input) {
   final compact = input.replaceAll(RegExp(r'[\s-]'), '');
-  if (compact.isEmpty || !RegExp(r'^[0-9OoIl|SB]+$').hasMatch(compact))
+  if (compact.isEmpty || !RegExp(r'^[0-9OoIl|SB]+$').hasMatch(compact)) {
     return null;
-  if (RegExp(r'\d').allMatches(compact).length < (compact.length * .5).ceil())
+  }
+  if (RegExp(r'\d').allMatches(compact).length < (compact.length * .5).ceil()) {
     return null;
+  }
   return compact.split('').map((c) => _repairs[c] ?? c).join();
 }
 
@@ -116,8 +118,9 @@ String? _findNumber(List<String> lines) {
         part.length >= 3 &&
         part.length <= 12 &&
         part.length != 10) {
-      if (vertical.fold<int>(0, (n, p) => n + p.length) + part.length > 24)
+      if (vertical.fold<int>(0, (n, p) => n + p.length) + part.length > 24) {
         flush();
+      }
       vertical.add(part);
     } else {
       flush();
@@ -142,11 +145,13 @@ String? _findNumber(List<String> lines) {
     final matches = pattern
         .allMatches(label == null ? line : line.substring(label.end))
         .toList();
-    if (label != null && matches.isEmpty && i + 1 < lines.length)
+    if (label != null && matches.isEmpty && i + 1 < lines.length) {
       matches.addAll(pattern.allMatches(lines[i + 1]));
+    }
     if (label == null &&
-        RegExp(r'valid\s*from|issued?', caseSensitive: false).hasMatch(line))
+        RegExp(r'valid\s*from|issued?', caseSensitive: false).hasMatch(line)) {
       continue;
+    }
     for (final m in matches) {
       final year = int.parse(m.group(2)!);
       (label == null ? fallback : labelled).add((
@@ -234,23 +239,27 @@ String? _name(
   bool allowSingle = false,
 }) {
   final value = input.replaceAll(RegExp(r'\s+'), ' ').trim();
-  if (!RegExp(r"^[\p{L}][\p{L} .'’\-]{2,65}$", unicode: true).hasMatch(value))
+  if (!RegExp(r"^[\p{L}][\p{L} .'’\-]{2,65}$", unicode: true).hasMatch(value)) {
     return null;
+  }
   final words = value.split(' ');
-  if (words.length > 6 || (!explicit && !allowSingle && words.length < 2))
+  if (words.length > 6 || (!explicit && !allowSingle && words.length < 2)) {
     return null;
+  }
   if (words.any(
     (w) =>
         _notNames.contains(w.replaceAll(RegExp(r"[.'’\-]"), '').toUpperCase()),
-  ))
+  )) {
     return null;
+  }
   if (!explicit &&
       words.any(
         (w) =>
             w[0] != w[0].toUpperCase() &&
             !{'de', 'da', 'van', 'von', 'al', 'bin'}.contains(w),
-      ))
+      )) {
     return null;
+  }
   return value;
 }
 
@@ -261,8 +270,9 @@ String? _findHolder(List<String> lines, {required bool allowSingle}) {
         RegExp(
           r'cardholder\s+since',
           caseSensitive: false,
-        ).hasMatch(label.group(0)!))
+        ).hasMatch(label.group(0)!)) {
       continue;
+    }
     final rest = lines[i].substring(label.end).trim();
     final value = _name(rest, explicit: true);
     if (value != null) return value;
@@ -312,8 +322,9 @@ String? _findBank(List<String> lines) {
     if (RegExp(
       r'^(?:SBI|HDFC|ICICI|AXIS|IDFC|IDBI|KOTAK)$',
       caseSensitive: false,
-    ).hasMatch(line.trim()))
+    ).hasMatch(line.trim())) {
       return line.trim();
+    }
   }
   return null;
 }

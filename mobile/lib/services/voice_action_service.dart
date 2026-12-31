@@ -63,8 +63,9 @@ class VoiceAction {
 
   /// Stable, non-sensitive command contract for testing and action dispatch.
   Map<String, dynamic> toJson() {
-    if (toolName != null)
+    if (toolName != null) {
       return {'name': toolName, 'args': toolArgs ?? <String, dynamic>{}};
+    }
     return switch (type) {
       VoiceActionType.navigate => {
         'name': 'navigate_to_screen',
@@ -350,12 +351,13 @@ class VoiceActionService {
       return parseIntent(raw, localeId: localeId);
     }
 
-    if (raw.length > 500)
+    if (raw.length > 500) {
       return const VoiceAction(
         type: VoiceActionType.unknown,
         rawText: '',
         confirmationMessage: 'Please use a shorter command.',
       );
+    }
     final localAction = parseIntent(raw, localeId: localeId);
     final isComplex =
         localAction.type != VoiceActionType.search && _isComplexRequest(raw);
@@ -444,18 +446,20 @@ class VoiceActionService {
 
     try {
       if (_firebase) {
-        if (!safeVoicePrompt(transcript))
+        if (!safeVoicePrompt(transcript)) {
           return const VoiceAction(
             type: VoiceActionType.unknown,
             rawText: '',
             confirmationMessage: 'I couldn’t match those words. Try “GST 18% on 1000” or “Open backup”. Personal details stay in the app.',
           );
-        if (!cloudReady)
+        }
+        if (!cloudReady) {
           return const VoiceAction(
             type: VoiceActionType.unknown,
             rawText: '',
             confirmationMessage: 'Firebase is starting. Try again in a moment.',
           );
+        }
         _request?.cancel('New voice command');
         final request = CancelToken();
         _request = request;
@@ -464,24 +468,26 @@ class VoiceActionService {
           _geminiModel,
         ).timeout(const Duration(seconds: 25));
         if (request.isCancelled || _disposed) return null;
-        if (call == null)
+        if (call == null) {
           return const VoiceAction(
             type: VoiceActionType.unknown,
             rawText: '',
             confirmationMessage:
                 'Please include the screen name or all calculation details.',
           );
+        }
         return _validatedCall(call, transcript, localeId);
       }
       String? idToken;
       if (_validProxy && !_localTestRelay) {
         idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
-        if (idToken == null)
+        if (idToken == null) {
           return VoiceAction(
             type: VoiceActionType.unknown,
             rawText: transcript,
             confirmationMessage: 'Please sign in to use online voice help.',
           );
+        }
       }
       _request?.cancel('New voice command');
       final request = CancelToken();
@@ -551,8 +557,9 @@ class VoiceActionService {
       if (parts
               .where((part) => part is Map && part['functionCall'] is Map)
               .length !=
-          1)
+          1) {
         return null;
+      }
       Map<String, dynamic>? functionCall;
 
       for (final part in parts) {
@@ -571,12 +578,13 @@ class VoiceActionService {
       return _validatedCall(functionCall, transcript, localeId);
     } catch (e) {
       debugPrint('Voice resolution failed (${e.runtimeType}).');
-      if (_firebase)
+      if (_firebase) {
         return const VoiceAction(
           type: VoiceActionType.unknown,
           rawText: '',
           confirmationMessage: 'Online help couldn’t connect. Try again later or use a local command.',
         );
+      }
       return null;
     }
   }

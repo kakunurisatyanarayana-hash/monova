@@ -205,7 +205,7 @@ Future<String?> setTeam(FarmStore s, {required String labourJobId, required List
     final updated = lj.withJob(setJobTeam(lj.job, workerIds));
     await s.saveLabourJobs([for (final j in jobs) j.id == labourJobId ? updated : j]);
   } on StateError catch (e) {
-    return '${e.message}';
+    return e.message;
   }
   return null;
 }

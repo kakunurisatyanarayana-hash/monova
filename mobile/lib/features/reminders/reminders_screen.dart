@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
@@ -79,19 +79,21 @@ class _RemindersScreenState extends State<RemindersScreen> {
   Future<void> _load() async {
     try {
       final feed = await loadReminderFeed();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _all = feed.personal;
           _automatic = feed.automatic;
           _loaded = true;
           _failed = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loaded = true;
           _failed = true;
         });
+      }
     }
   }
 

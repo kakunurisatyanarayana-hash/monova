@@ -79,8 +79,9 @@ Future<void> syncAutoAlerts({DateTime? now}) async {
     // Also clear legacy generated reminders that were scheduled before the unified feed.
     final wantedIds = {for (final r in alerts) r.id};
     for (final old in await ReminderStore.load()) {
-      if (isRecordReminder(old) && !wantedIds.contains(old.id))
+      if (isRecordReminder(old) && !wantedIds.contains(old.id)) {
         await cancelReminderAlert(old);
+      }
     }
     final store = await LocalStore.open();
     final wanted = {for (final r in alerts) r.id};

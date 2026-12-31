@@ -47,8 +47,9 @@ class LocalStore {
   }
 
   Future<void> writeList(String key, List<Map<String, dynamic>> items) async {
-    if (!await _prefs.setString(key, jsonEncode(items)))
+    if (!await _prefs.setString(key, jsonEncode(items))) {
       throw StateError('Could not save $key');
+    }
     markDataChanged();
   }
 

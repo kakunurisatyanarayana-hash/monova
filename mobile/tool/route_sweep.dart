@@ -9,7 +9,7 @@ import 'dart:io';
 import 'signed_fixture.dart';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,8 +61,9 @@ void main() {
         ? await signedInFixture()
         : ProviderContainer();
     const forms = bool.fromEnvironment('CHECK_FORMS');
-    if (forms && !const bool.fromEnvironment('SIGNED_LAYOUT'))
+    if (forms && !const bool.fromEnvironment('SIGNED_LAYOUT')) {
       throw StateError('Form checks require isolated test data');
+    }
     const formPages = {
       '/accounts',
       '/cards',
@@ -98,17 +99,15 @@ void main() {
     void log(String line) {
       if (seen.add('$tag $line')) {
         stdout.writeln('AUD $tag $line');
-        if (!line.startsWith('DONE') && line != 'OPEN')
+        if (!line.startsWith('DONE') && line != 'OPEN') {
           failures.add('$tag $line');
+        }
       }
     }
 
     FlutterError.onError = (d) {
       log(
-        'ERR ' +
-            d.exceptionAsString().split('\n').first.takeShort +
-            ' ' +
-            d
+        'ERR ${d.exceptionAsString().split('\n').first.takeShort} ${d
                 .toString()
                 .split('\n')
                 .where((e) => e.contains('.dart:'))
@@ -116,7 +115,7 @@ void main() {
                 .join()
                 .split('mobile/')
                 .last
-                .takeShort,
+                .takeShort}',
       );
     };
     try {
@@ -158,7 +157,7 @@ void main() {
             if (paths.contains('/voice')) '/voice',
           ]) {
             if (forms && !formPages.contains(path)) continue;
-            tag = width.toInt().toString() + lang.code + ' ' + path;
+            tag = '${width.toInt()}${lang.code} $path';
             log('OPEN');
             try {
               if (router.canPop()) {
@@ -167,8 +166,9 @@ void main() {
               }
               router.go(path.replaceAll(':id', '1'));
               await t.pump();
-              for (int i = 0; i < 3; i++)
+              for (int i = 0; i < 3; i++) {
                 await t.pump(const Duration(milliseconds: 350));
+              }
               int count = 0;
               void inspect() {
                 for (final e in find.byType(RichText).evaluate()) {
@@ -176,14 +176,14 @@ void main() {
                   if (r is RenderParagraph && r.hasSize) {
                     count++;
                     if (r.didExceedMaxLines &&
-                        r.text.toPlainText().trim().isNotEmpty)
+                        r.text.toPlainText().trim().isNotEmpty) {
                       log(
-                        'CUT ' +
-                            r.text
+                        'CUT ${r.text
                                 .toPlainText()
                                 .replaceAll('\n', ' ')
-                                .takeShort,
+                                .takeShort}',
                       );
+                    }
                   }
                 }
               }
@@ -204,8 +204,9 @@ void main() {
                   continue;
                 }
                 await t.tap(add.hitTestable().last);
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 3; i++) {
                   await t.pump(const Duration(milliseconds: 350));
+                }
               }
               inspect();
               for (final e in find.byType(Scrollable).evaluate().toList()) {
@@ -244,7 +245,7 @@ void main() {
               }
               log('DONE $count');
             } catch (e) {
-              log('FAIL ' + e.toString().takeShort);
+              log('FAIL ${e.toString().takeShort}');
             }
           }
         }

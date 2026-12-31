@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bundled script fonts keep every supported language readable offline.
 const indicFontFallback = <String>[

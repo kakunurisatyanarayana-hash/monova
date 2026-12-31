@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,7 +19,7 @@ enum Workspace {
   final IconData icon;
 
   /// The name shown on screen, in the app language. [label] stays English as the id.
-  String get text => tr('ws_${name}');
+  String get text => tr('ws_$name');
 }
 
 extension WorkspaceNavigation on Workspace {

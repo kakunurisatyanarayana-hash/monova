@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
@@ -40,11 +40,12 @@ class _LoanTrackerScreenState extends State<LoanTrackerScreen> {
 
   Future<void> _load() async {
     final loans = await LoanStore.load();
-    if (mounted)
+    if (mounted) {
       setState(() {
         _loans = loans;
         _loaded = true;
       });
+    }
   }
 
   Future<void> _add() async {
@@ -318,11 +319,12 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   Future<void> _load() async {
     final all = await LoanStore.load();
     final matches = all.where((l) => l.id == widget.id).toList();
-    if (mounted)
+    if (mounted) {
       setState(() {
         _loan = matches.isEmpty ? null : matches.first;
         _loaded = true;
       });
+    }
   }
 
   Future<void> _save(Loan updated) async {

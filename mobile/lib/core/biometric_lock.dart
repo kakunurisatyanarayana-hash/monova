@@ -21,8 +21,9 @@ class BiometricLock {
   static Future<BiometricAvailability> availability() async {
     if (kIsWeb) return BiometricAvailability.web;
     try {
-      if (!await _auth.canCheckBiometrics)
+      if (!await _auth.canCheckBiometrics) {
         return BiometricAvailability.unsupported;
+      }
       final enrolled = await _auth.getAvailableBiometrics();
       return enrolled.isEmpty
           ? BiometricAvailability.notEnrolled

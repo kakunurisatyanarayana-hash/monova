@@ -160,10 +160,11 @@ class Loan {
   /// Share repaid, from 0 to 1.
   double get progress {
     if (principalCents <= 0) return 0;
-    if (isEmi)
+    if (isEmi) {
       return emiCents <= 0 || months <= 0
           ? 0
           : (paidCents / scheduledTotalCents).clamp(0.0, 1.0);
+    }
     return (paidCents / principalCents).clamp(0.0, 1.0);
   }
 
@@ -324,7 +325,7 @@ class LoanStore {
     await ReminderStore.save([
       ...kept,
       for (final l in loans)
-        if (loanReminderFor(l) case final r?) r,
+        ?loanReminderFor(l),
     ]);
   }
 

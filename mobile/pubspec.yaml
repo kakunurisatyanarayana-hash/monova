@@ -30,6 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
   flutter_localizations:
     sdk: flutter
 
@@ -83,6 +84,7 @@ dependencies:
   firebase_app_check: ^0.5.3
 
 dev_dependencies:
+  image_picker_platform_interface: ^2.11.2
   integration_test:
     sdk: flutter
   local_auth_platform_interface: ^1.1.0

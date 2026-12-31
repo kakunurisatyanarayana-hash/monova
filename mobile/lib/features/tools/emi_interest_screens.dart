@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/finance_calc.dart';
@@ -346,9 +346,10 @@ String _tenureText(int months) {
   if (months < 12) return trf('fin_lc_months_n', {'n': months});
   final years = months ~/ 12;
   final rest = months % 12;
-  if (rest == 0)
+  if (rest == 0) {
     return years == 1
         ? tr('fin_lc_year1')
         : trf('fin_lc_years_n', {'n': years});
+  }
   return trf('fin_lc_years_months', {'y': years, 'm': rest});
 }

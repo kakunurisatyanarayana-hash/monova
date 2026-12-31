@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/calc_ui.dart';
 import '../../core/i18n.dart';
@@ -44,8 +44,9 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
   void _applyInitialParams(Map<String, dynamic>? p) {
     if (p == null) return;
     if (p['birthDate'] is String) _birth = DateTime.tryParse(p['birthDate']);
-    if (p['targetDate'] is String)
+    if (p['targetDate'] is String) {
       _on = DateTime.tryParse(p['targetDate']) ?? _on;
+    }
     if (p['birthTime'] is String) {
       final parts = (p['birthTime'] as String).split(':');
       _birthTime = TimeOfDay(
@@ -155,8 +156,9 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
               ),
               onChanged: (v) {
                 final parsed = double.tryParse(v.trim());
-                if (parsed != null && parsed >= -12 && parsed <= 14)
+                if (parsed != null && parsed >= -12 && parsed <= 14) {
                   setState(() => _utcOffset = parsed);
+                }
               },
             ),
           ),

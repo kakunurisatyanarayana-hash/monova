@@ -1,5 +1,6 @@
 /// Unit conversions, input checks, waist and hip measures, and the Asian Indian BMI bands.
 /// Pure Dart. Nothing here is a diagnosis.
+library;
 
 // ---- Conversions (metric and imperial) ----
 

@@ -2,7 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monova_app/core/cloud.dart';
 import 'package:monova_app/core/theme.dart';
@@ -26,8 +26,9 @@ Future<void> main() async {
         projectId: CloudConfig.projectId,
       ),
     );
-    if (app.options.projectId != 'demo-monova')
+    if (app.options.projectId != 'demo-monova') {
       throw StateError('Unexpected project');
+    }
   }
   await startCloud();
   if (!cloudReady) throw StateError('Test Firebase configuration missing');

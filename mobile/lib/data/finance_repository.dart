@@ -147,8 +147,8 @@ class FinanceRepository {
         'page': page,
         'pageSize': 30,
         if (search != null && search.isNotEmpty) 'search': search,
-        if (type != null) 'type': type,
-        if (accountId != null) 'accountId': accountId,
+        'type': ?type,
+        'accountId': ?accountId,
       },
     ),
     TransactionItem.fromJson,
@@ -238,7 +238,7 @@ class FinanceRepository {
   Future<List<CategoryItem>> categories({String? kind}) async =>
       (await _api.get(
             '/api/v1/categories',
-            query: {if (kind != null) 'kind': kind},
+            query: {'kind': ?kind},
           )).asList
           .map((e) => CategoryItem.fromJson(e as Map<String, dynamic>))
           .toList();

@@ -66,12 +66,13 @@ class _TestApi extends ApiClient {
     final one = [row];
     if (path.endsWith('/history') && !path.contains('net-worth') ||
         path.endsWith('/transactions') ||
-        path.endsWith('/expenses'))
+        path.endsWith('/expenses')) {
       return {'items': one, 'page': 1, 'totalPages': 1, 'totalCount': 1};
+    }
     if (path.endsWith('/dashboard') ||
         path.endsWith('/monthly') ||
         path.endsWith('/budgets') ||
-        path.contains('/groups/'))
+        path.contains('/groups/')) {
       return {
         ...row,
         'budget': {'lines': one},
@@ -83,6 +84,7 @@ class _TestApi extends ApiClient {
         'categories': one,
         'spendingTrend': one,
       };
+    }
     return one;
   }
 }
@@ -139,7 +141,8 @@ Future<ProviderContainer> signedInFixture() async {
   final session = c.read(sessionProvider.notifier);
   await Future.value();
   await session.login('qa@example.test', 'fixture');
-  if (!c.read(sessionProvider).isSignedIn)
+  if (!c.read(sessionProvider).isSignedIn) {
     throw StateError('Missing test session');
+  }
   return c;
 }

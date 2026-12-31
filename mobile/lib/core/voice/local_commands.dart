@@ -39,8 +39,9 @@ String? _strip(String text, Set<String> verbs) {
   final lower = text.toLowerCase();
   for (final verb in verbs) {
     if (lower.startsWith('$verb ')) return text.substring(verb.length + 1);
-    if (lower.endsWith(' $verb'))
+    if (lower.endsWith(' $verb')) {
       return text.substring(0, text.length - verb.length - 1);
+    }
   }
   return null;
 }
@@ -55,16 +56,18 @@ PartyDraft? partyDraft(String text) {
   );
   for (final supplier in [false, true]) {
     final roles = supplier ? _supplier : _customer;
-    if (roles.contains(rest.toLowerCase()))
+    if (roles.contains(rest.toLowerCase())) {
       return (name: '', supplier: supplier);
+    }
     final name = _strip(
       rest,
       roles,
     )?.replaceFirst(RegExp(r'^(?:named |called )', caseSensitive: false), '');
     if (name == null ||
         name.length > 80 ||
-        !RegExp(r"^\p{L}[\p{L}\p{M} .’'\-]*$", unicode: true).hasMatch(name))
+        !RegExp(r"^\p{L}[\p{L}\p{M} .’'\-]*$", unicode: true).hasMatch(name)) {
       continue;
+    }
     if (name
         .toLowerCase()
         .split(' ')
@@ -86,8 +89,9 @@ PartyDraft? partyDraft(String text) {
             'बिल',
             'బిల్లు',
           }.contains,
-        ))
+        )) {
       return null;
+    }
     return (name: name, supplier: supplier);
   }
   return null;
@@ -267,19 +271,22 @@ bool safeVoicePrompt(String text) {
       RegExp(
         r'[^\p{L}\p{M}\p{Nd}\s%₹.,?!+*/()-]',
         unicode: true,
-      ).hasMatch(text))
+      ).hasMatch(text)) {
     return false;
+  }
   final clean = _key(text);
   if (RegExp(
     r'\b(pin|password|otp|cvv|passphrase|account|card|phone|vault|customer|vendor|supplier)\b',
     caseSensitive: false,
-  ).hasMatch(clean))
+  ).hasMatch(clean)) {
     return false;
+  }
   if (RegExp(r'\p{Nd}', unicode: true).hasMatch(text)) {
     if (!isVoiceCalculation(text) ||
         text.replaceAll(RegExp(r'[^\p{Nd}]', unicode: true), '').length > 14 ||
-        RegExp(r'\p{Nd}{9}', unicode: true).hasMatch(text))
+        RegExp(r'\p{Nd}{9}', unicode: true).hasMatch(text)) {
       return false;
+    }
   }
   return clean
       .split(' ')
@@ -315,7 +322,8 @@ Map<String, dynamic>? localGst(String text) {
   if (match == null) return null;
   final rate = int.parse(match[1] ?? match[4]!);
   final amount = num.tryParse(match[2] ?? match[3]!);
-  if (amount == null || !amount.isFinite || amount <= 0 || amount > 1000000000)
+  if (amount == null || !amount.isFinite || amount <= 0 || amount > 1000000000) {
     return null;
+  }
   return {'amount': amount, 'gstRate': rate, 'mode': match[5] ?? 'exclusive'};
 }

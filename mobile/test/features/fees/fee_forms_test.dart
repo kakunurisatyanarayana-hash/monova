@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:monova_app/core/fees/fee_plan.dart';
 import 'package:monova_app/core/format.dart';

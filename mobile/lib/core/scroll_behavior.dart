@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets mouse and trackpad drag scroll lists on desktop browsers, not just touch.
 /// Flutter's default leaves mouse dragging off, which makes horizontal lists unreachable with a mouse.

@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
@@ -268,7 +268,7 @@ class _CategoryBudgetFormState extends ConsumerState<_CategoryBudgetForm> {
         children: [
           categories.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => Text(tr('ledger_plan_cats_err')),
+            error: (_, _) => Text(tr('ledger_plan_cats_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
               isDense: false,
@@ -412,7 +412,7 @@ class _ContributeFormState extends ConsumerState<_ContributeForm> {
           const SizedBox(height: 12),
           accounts.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => Text(tr('ledger_recurring_accounts_err')),
+            error: (_, _) => Text(tr('ledger_recurring_accounts_err')),
             data: (list) => DropdownButtonFormField<String>(
               isExpanded: true,
               isDense: false,

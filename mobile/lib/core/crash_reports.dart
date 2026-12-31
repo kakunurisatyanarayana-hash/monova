@@ -1,6 +1,5 @@
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'dart:ui';
 
 /// Crash reports go to Firebase Crashlytics on phones and tablets only.
 /// Web builds and debug runs send nothing.

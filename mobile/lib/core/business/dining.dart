@@ -80,10 +80,12 @@ class Ticket {
         !open ||
         lines.isEmpty ||
         total <= 0 ||
-        lines.any((l) => l.price <= 0 || l.qty <= 0 || l.name.trim().isEmpty))
+        lines.any((l) => l.price <= 0 || l.qty <= 0 || l.name.trim().isEmpty)) {
       throw StateError('Check the items before billing.');
-    if (method == Tender.credit && customerId.isEmpty)
+    }
+    if (method == Tender.credit && customerId.isEmpty) {
       throw StateError('Select a customer for credit.');
+    }
     return Ticket(
       id: id,
       table: table,
@@ -157,8 +159,9 @@ class DiningStore {
 
   static Future<void> save(Ticket next) async {
     final all = await load();
-    if (all.any((t) => t.id == next.id && !t.open))
+    if (all.any((t) => t.id == next.id && !t.open)) {
       throw StateError('Bill already issued. Refresh to view it.');
+    }
     if (next.pickup > 0 &&
         (next.table.isNotEmpty ||
             all.any((t) => t.id != next.id && t.pickup == next.pickup))) {
@@ -168,16 +171,18 @@ class DiningStore {
         all.any(
           (t) =>
               t.id != next.id && t.table == next.table && (t.open || t.pending),
-        ))
+        )) {
       throw StateError('This table already has an order.');
+    }
     if (!next.validCharges ||
         next.lines.isEmpty ||
         next.guests < 1 ||
         next.lines.any(
           (l) => l.name.trim().isEmpty || l.price < 1 || l.qty < 1,
         ) ||
-        next.total > 9007199254740991)
+        next.total > 9007199254740991) {
       throw StateError('Check quantity and price.');
+    }
     await _write([next, ...all.where((t) => t.id != next.id)]);
     if (next.pending) await postCredit(next);
   }
@@ -199,8 +204,9 @@ class DiningStore {
     final t = all[index];
     final accounts = await CreditLedgerStore.load();
     final i = accounts.indexWhere((a) => a.id == t.customerId && !a.iOwe);
-    if (i < 0)
+    if (i < 0) {
       throw StateError('Customer unavailable. Check the customer book.');
+    }
     final account = accounts[i];
     if (!account.bills.any((b) => b.id == t.id)) {
       final bill = CreditBill(

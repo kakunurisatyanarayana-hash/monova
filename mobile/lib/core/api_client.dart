@@ -81,9 +81,8 @@ class SecureTokenStore implements TokenStore {
 
 /// Thin Dio wrapper. Adds the bearer token, refreshes once on 401 (single-flight) and maps ProblemDetails to ApiException.
 class ApiClient {
-  ApiClient({required TokenStore tokens, String? baseUrl, Dio? dio})
-      : _tokens = tokens,
-        _dio = dio ??
+  ApiClient({required this._tokens, String? baseUrl, Dio? dio})
+      : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: baseUrl ?? ApiConfig.baseUrl,
               connectTimeout: const Duration(seconds: 10),

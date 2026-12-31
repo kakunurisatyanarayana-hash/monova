@@ -23,8 +23,9 @@ String? localSearchQuery(String input) {
   final lower = raw.toLowerCase();
   for (final verb in _searchVerbs) {
     if (lower.startsWith('$verb ')) return raw.substring(verb.length + 1);
-    if (lower.endsWith(' $verb'))
+    if (lower.endsWith(' $verb')) {
       return raw.substring(0, raw.length - verb.length - 1);
+    }
   }
   return null;
 }

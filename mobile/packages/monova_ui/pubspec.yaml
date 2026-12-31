@@ -5,5 +5,6 @@ publish_to: none
 environment:
   sdk: '>=3.14.0 <4.0.0'
 dependencies:
+  material_ui: ^1.11.1
   flutter:
     sdk: flutter

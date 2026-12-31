@@ -107,8 +107,9 @@ VoiceCommand? parseModelReply(String raw, {required DateTime today}) {
       (rupees is! num ||
           !rupees.isFinite ||
           rupees <= 0 ||
-          rupees > 1000000000))
+          rupees > 1000000000)) {
     return null;
+  }
   final paise = rupees is num ? (rupees * 100).round() : null;
   if (rupees is num && ((rupees * 100) - paise!).abs() > 0.0001) return null;
   final question = MoneyQuestion.values

@@ -1,6 +1,6 @@
 import '../../core/workspace.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/data_revision.dart';
 
@@ -30,7 +30,7 @@ class MainShell extends ConsumerWidget {
   /// The open page, rebuilt whenever data is saved so every number on it is current.
   Widget get _page => ValueListenableBuilder<int>(
     valueListenable: dataRevision,
-    builder: (_, revision, __) =>
+    builder: (_, revision, _) =>
         KeyedSubtree(key: ValueKey('page-$revision'), child: child),
   );
 
@@ -88,12 +88,14 @@ class MainShell extends ConsumerWidget {
   static ({String section, String label})? _currentPage(String location) {
     for (final section in _sidebarSections) {
       for (final item in section.items) {
-        if (location.startsWith(item.route))
+        if (location.startsWith(item.route)) {
           return (section: section.title, label: item.label);
+        }
       }
     }
-    if (location.startsWith('/settings'))
+    if (location.startsWith('/settings')) {
       return (section: tr('shell_sec_account'), label: tr('nav_settings'));
+    }
     return null;
   }
 

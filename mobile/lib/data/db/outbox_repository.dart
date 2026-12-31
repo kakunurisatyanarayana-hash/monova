@@ -26,9 +26,8 @@ String newEventId([math.Random? random]) {
 /// The queue of changes waiting for the server. Every local save of a customer, bill, payment or edit adds one row here
 /// in the same transaction, so a change is never saved without being queued.
 class OutboxRepository {
-  OutboxRepository(this.db, {DateTime Function()? clock, math.Random? random})
-    : _clock = clock ?? DateTime.now,
-      _random = random;
+  OutboxRepository(this.db, {DateTime Function()? clock, this._random})
+    : _clock = clock ?? DateTime.now;
 
   final MonovaDatabase db;
   final DateTime Function() _clock;

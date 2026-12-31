@@ -35,8 +35,9 @@ Future<VoiceCommand> understandVoice(
   if (text.trim().isEmpty ||
       local.needsLedgerClarification ||
       local.action != VoiceAction.unknown ||
-      hasInvalidVoiceNumbers(text))
+      hasInvalidVoiceNumbers(text)) {
     return local;
+  }
   Future<VoiceCommand?> askModel() async {
     if (!await model.available()) return null;
     return model.understand(text, today);
@@ -44,8 +45,9 @@ Future<VoiceCommand> understandVoice(
 
   try {
     final fromModel = await askModel().timeout(modelTimeout);
-    if (fromModel != null && fromModel.action != VoiceAction.unknown)
+    if (fromModel != null && fromModel.action != VoiceAction.unknown) {
       return fromModel;
+    }
   } catch (error) {
     voiceFailure('optional model; using local rules', error);
   }

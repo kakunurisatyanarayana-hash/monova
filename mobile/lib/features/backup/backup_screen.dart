@@ -1,9 +1,8 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/automatic_backup.dart';
 import '../../core/backup_codec.dart';
@@ -40,8 +39,9 @@ class _BackupScreenState extends State<BackupScreen> {
             'MONOVA-${DateTime.now().toUtc().toIso8601String().replaceAll(':', '-')}.monova',
         bytes: Uint8List.fromList(utf8.encode(text)),
       );
-      if (kIsWeb || path != null)
+      if (kIsWeb || path != null) {
         await AutomaticBackup.recordFileExport(confirmed: !kIsWeb);
+      }
       if (mounted) setState(() => _revision++);
     } catch (_) {
       messenger.showSnackBar(
@@ -81,8 +81,9 @@ class _BackupScreenState extends State<BackupScreen> {
     if (password == null) return;
     try {
       final result = await BackupRestore.run(text, password);
-      if (!await AutomaticBackup.hasPassword())
+      if (!await AutomaticBackup.hasPassword()) {
         await AutomaticBackup.rememberPassword(password);
+      }
       final count =
           result.recordsAdded +
           result.customersAdded +

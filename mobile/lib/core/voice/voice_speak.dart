@@ -13,14 +13,16 @@ AppLang voiceReplyLanguage(String words, String speechLocale) {
   final selected = AppLang.fromCode(
     speechLocale.toLowerCase().split(RegExp('[-_]')).first,
   );
-  if (RegExp(r'[\u0C05-\u0C39\u0C58-\u0C61]').hasMatch(words))
+  if (RegExp(r'[\u0C05-\u0C39\u0C58-\u0C61]').hasMatch(words)) {
     return AppLang.te;
+  }
   if (selected == AppLang.en &&
       RegExp(
         r'\b(cheyyi|cheyi|cheyandi|cheyyandi|cheppu|cheppandi|pettandi|pettu|entha|entayindi|enthaindi|rupayalu|khatalo|kharchu|jodinchu)\b',
         caseSensitive: false,
-      ).hasMatch(words))
+      ).hasMatch(words)) {
     return AppLang.te;
+  }
   return selected;
 }
 
@@ -119,8 +121,9 @@ class VoiceSpeaker {
       if (generation != _generation) return;
       await _tts.speak(locale == 'te-IN' ? teluguSpeechText(clean) : clean);
     } catch (error) {
-      if (generation == _generation)
+      if (generation == _generation) {
         unavailableLocale = ttsLocaleFor(AppLang.fromCode(langCode));
+      }
       voiceFailure('text to speech', error);
       // No text-to-speech engine, or the engine refused the text. The answer is still on screen.
     }

@@ -7,7 +7,7 @@ import '../../core/voice/local_commands.dart';
 import '../../core/voice/online_voice_labels.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/agri/farm_store_json.dart';
@@ -355,8 +355,9 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
               _notice = words.trim().isEmpty ? speechRetryMessage(_language) : null;
             }
           });
-          if (done && words.trim().isNotEmpty && widget.autoStart)
+          if (done && words.trim().isNotEmpty && widget.autoStart) {
             unawaited(_check());
+          }
         },
         onError: (message) {
           if (!mounted || capture != _capture) return;
@@ -369,11 +370,12 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       );
     } catch (error) {
       voiceFailure('microphone start', error);
-      if (mounted && capture == _capture)
+      if (mounted && capture == _capture) {
         setState(() {
           _listening = false;
           _notice = tr('voice_no_speech');
         });
+      }
     } finally {
       if (mounted) setState(() => _startingMic = false);
     }
@@ -674,10 +676,11 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         final readAloud = _readAloud;
         final language = _reply.code;
         _navigating = ModalRoute.of(context) is PopupRoute;
-        if (_navigating)
+        if (_navigating) {
           navigator.pop();
-        else
+        } else {
           setState(() => _busy = false);
+        }
         unawaited(router.push(plan.route!));
         if (readAloud && plan.answer != null) {
           unawaited(
@@ -764,11 +767,12 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
       );
     } catch (error) {
       voiceFailure('yes or no listening', error);
-      if (mounted && capture == _capture)
+      if (mounted && capture == _capture) {
         setState(() {
           _listening = false;
           _notice = tr('voice_no_speech');
         });
+      }
     } finally {
       if (mounted) setState(() => _startingMic = false);
     }
@@ -791,12 +795,13 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         _navigating = ModalRoute.of(context) is PopupRoute;
         if (_navigating) Navigator.of(context).pop();
         final result = AppActionRegistry.executeRouter(router, name, args);
-        if (!_navigating && mounted)
+        if (!_navigating && mounted) {
           setState(() {
             _busy = false;
             _plan = null;
             _saved = result.message;
           });
+        }
         if (result.success && readAloud) {
           unawaited(
             speaker
@@ -813,11 +818,12 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
         }
       } catch (error) {
         voiceFailure('voice tool execution', error);
-        if (mounted)
+        if (mounted) {
           setState(() {
             _busy = false;
             _notice = _label('voice_check_failed');
           });
+        }
       }
       return;
     }
@@ -1002,11 +1008,12 @@ class _VoiceSheetState extends State<VoiceSheet> with WidgetsBindingObserver {
                           );
                         } catch (error) {
                           voiceFailure('online voice preference save', error);
-                          if (mounted)
+                          if (mounted) {
                             setState(() {
                               _onlineHelp = !value;
                               _notice = tr('voice_save_failed');
                             });
+                          }
                         }
                       },
               ),

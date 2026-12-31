@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
@@ -82,6 +82,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       ),
     );
     if (confirmed != true) return;
+    if (!mounted) { return; }
     final ok = await runAction(context, () => ref.read(repositoryProvider).deleteTransaction(t.id), success: tr('actv_deleted'));
     if (ok) {
       ref.invalidate(dashboardProvider);
@@ -119,6 +120,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('act_refund_too_much'))));
       return;
     }
+    if (!mounted) { return; }
     final ok = await runAction(context, () => ref.read(repositoryProvider).refund(t.id, value), success: tr('actv_refund_recorded'));
     if (ok) {
       ref.invalidate(dashboardProvider);

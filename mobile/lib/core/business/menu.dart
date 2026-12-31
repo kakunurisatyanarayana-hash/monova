@@ -57,8 +57,9 @@ class FoodMenuStore {
   ];
   static Future<void> save(List<OrderLine> list) async {
     if (list.any((l) => l.name.trim().isEmpty || l.price <= 0) ||
-        list.map((l) => dishKey(l.name)).toSet().length != list.length)
+        list.map((l) => dishKey(l.name)).toSet().length != list.length) {
       throw ArgumentError('Invalid menu');
+    }
     await (await LocalStore.open()).writeList(menuKey, [
       for (final line in list) line.json(),
     ]);

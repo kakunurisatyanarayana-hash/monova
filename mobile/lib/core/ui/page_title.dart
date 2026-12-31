@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Give headings room to wrap before fitting them to the toolbar.
 /// A long press or hover also shows the full title at the user's text size.

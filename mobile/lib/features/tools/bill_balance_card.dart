@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/bill_store.dart';
@@ -35,11 +35,13 @@ class _BillBalanceCardState extends State<BillBalanceCard> {
       final bills = await BillStore.load();
       final groups = await GroupStore.load();
       final profile = await loadProfile();
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _bills = bills;
         _groups = groups;
         _me = profile?.name.trim() ?? '';
       });
+      }
     } catch (e) {
       debugPrint('Balance load failed: $e');
       if (mounted) setState(() => _error = e);

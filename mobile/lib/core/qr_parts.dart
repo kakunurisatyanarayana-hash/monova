@@ -3,7 +3,7 @@ import 'dart:convert';
 /// Long content is split across several QR codes, and the scanner puts them back together.
 /// Each part is a short code, so phone cameras read it reliably. Pure Dart, no camera or screen code.
 
-/// Marks a part of a longer message: MONOVA-PART|<id>|<part>|<total>|<text>
+/// Marks a part of a longer message: `MONOVA-PART|<id>|<part>|<total>|<text>`
 const partHeader = 'MONOVA-PART|';
 
 /// Content up to this many bytes goes in one code. Longer content is split into parts of [partBytes].

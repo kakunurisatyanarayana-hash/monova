@@ -1,5 +1,5 @@
 import 'package:monova_app/core/input_rules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -85,11 +85,12 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
       }
     } catch (e) {
       debugPrint('Properties load failed: $e');
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e;
           _loaded = true;
         });
+      }
     }
   }
 
@@ -113,12 +114,13 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
     // Turn on direct complaints now. It needs the owner account, so say so if it can't be done yet.
     try {
       await HostelPublish.publish(propertyId: property.id, name: property.name);
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(tr('prop_hostel_direct_on')),
           ),
         );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -262,12 +264,13 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     try {
       final (book, _) = await _loadBook();
       final complaints = await ComplaintStore.loadComplaints();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _book = book;
           _complaints = complaints;
           _loaded = true;
         });
+      }
       if (!mounted || _openedShortcut) return;
       _openedShortcut = true;
       final property = book.propertyById(widget.id);
@@ -284,11 +287,12 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
       });
     } catch (e) {
       debugPrint('Property load failed: $e');
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e;
           _loaded = true;
         });
+      }
     }
   }
 
@@ -298,12 +302,13 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
       await PropertyStore.save(next);
       await syncFinance(next);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(tr('prop_save_fail')),
           ),
         );
+      }
     }
   }
 
@@ -461,8 +466,9 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     // Rooms with an open complaint, counted by room number, so they can be shown in red.
     final openByRoom = <String, int>{};
     for (final x in _complaints) {
-      if (x.propertyId == property.id && x.isOpen)
+      if (x.propertyId == property.id && x.isOpen) {
         openByRoom[x.roomNumber] = (openByRoom[x.roomNumber] ?? 0) + 1;
+      }
     }
     final openComplaintCount = _complaints
         .where((x) => x.propertyId == property.id && x.isOpen)
@@ -825,9 +831,10 @@ Future<PropertyBook?> editRoomFlow(
   );
   final (moved, problem) = moveWholeRoomStays(withRoom, updated);
   if (problem != null) {
-    if (context.mounted)
+    if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(problem)));
+    }
     return null;
   }
   return moved;
@@ -841,9 +848,10 @@ Future<PropertyBook?> deleteRoomFlow(
 ) async {
   final problem = roomDeletionProblem(book, room.id, DateTime.now());
   if (problem != null) {
-    if (context.mounted)
+    if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(problem)));
+    }
     return null;
   }
   final ok = await showDialog<bool>(
@@ -2170,8 +2178,9 @@ class _PropertyFormState extends State<_PropertyForm> {
           final typed = _address.text.trim();
           // Replace the address when it is empty or is still the address found last time.
           // A typed address is kept; the found one is offered below the field instead.
-          if (typed.isEmpty || typed == _foundAddress)
+          if (typed.isEmpty || typed == _foundAddress) {
             _address.text = p.displayName;
+          }
           _foundAddress = p.displayName;
         }
       }

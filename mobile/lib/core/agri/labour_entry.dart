@@ -114,7 +114,7 @@ Future<String?> saveLabourDay(
   } on ArgumentError catch (err) {
     return '${err.message}';
   } on StateError catch (err) {
-    return '${err.message}';
+    return err.message;
   }
 
   final updated = labour.withJob(job);
@@ -203,7 +203,7 @@ Future<String?> saveFieldTeam(
   } on ArgumentError catch (err) {
     return '${err.message}';
   } on StateError catch (err) {
-    return '${err.message}';
+    return err.message;
   }
   final savedJobs = existingJob >= 0 ? [for (var i = 0; i < jobs.length; i++) i == existingJob ? labour : jobs[i]] : [...jobs, labour];
 

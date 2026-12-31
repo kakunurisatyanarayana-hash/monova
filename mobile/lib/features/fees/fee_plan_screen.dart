@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fees/fee_plan.dart';
@@ -68,14 +68,17 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
 
   /// Replaces the shown plan with the one a flow saved.
   void _applied(FeePlan? updated) {
-    if (updated != null && mounted)
+    if (updated != null && mounted) {
       setState(() {
         _plan = updated;
-        if (!updated.students.any((s) => s.groupKey == group))
+        if (!updated.students.any((s) => s.groupKey == group)) {
           selectGroup(null);
-        if (!updated.students.any((s) => s.belongsTo(group, section)))
+        }
+        if (!updated.students.any((s) => s.belongsTo(group, section))) {
           section = null;
+        }
       });
+    }
   }
 
   @override
@@ -266,8 +269,9 @@ class _FeePlanScreenState extends State<FeePlanScreen> {
                                 firstDate: DateTime(2000),
                                 lastDate: DateTime(2100),
                               );
-                              if (picked != null && mounted)
+                              if (picked != null && mounted) {
                                 setState(() => date = picked);
+                              }
                             },
                           ),
                           Text(

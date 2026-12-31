@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/business/dining.dart';
@@ -30,7 +30,7 @@ List<String> _breakdown(BillAmounts a, {bool preview = false}) => [
   '${tr('fin_lc_total')}  ${_money(a.billed)}',
   if (a.rates.tip > 0) ...[
     '${tr('trade_tip')} ${_rate(a.rates.tip)}%  ${_money(a.tip)}',
-    '${preview ? tr('fin_lc_total') + ' + ' + tr('trade_tip') : tr('trade_received')}  ${_money(a.received)}',
+    '${preview ? '${tr('fin_lc_total')} + ${tr('trade_tip')}' : tr('trade_received')}  ${_money(a.received)}',
   ],
 ];
 String _money(int p) => money(p / 100);
@@ -72,19 +72,21 @@ class _DiningScreenState extends State<DiningScreen> {
     try {
       final list = await DiningStore.load();
       final names = (await LocalStore.open()).readList(_tableKey, strict: true);
-      if (mounted)
+      if (mounted) {
         setState(() {
           all = list;
           tables = [for (final j in names) j['id'] as String];
           busy = false;
           failed = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           failed = true;
         });
+      }
     }
   }
 
@@ -94,9 +96,10 @@ class _DiningScreenState extends State<DiningScreen> {
     try {
       await fn();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(tr('trade_failed'))));
+      }
     }
     if (mounted) await _load();
   }
@@ -184,8 +187,9 @@ class _DiningScreenState extends State<DiningScreen> {
           : DiningStore.save(result),
     );
     final saved = all.where((t) => t.id == result.id).firstOrNull;
-    if (mounted && saved != null && !saved.open && !saved.pending)
+    if (mounted && saved != null && !saved.open && !saved.pending) {
       _receipt(saved);
+    }
   }
 
   void _receipt(Ticket t) {
@@ -220,9 +224,10 @@ class _DiningScreenState extends State<DiningScreen> {
               try {
                 await SharePlus.instance.share(ShareParams(text: text));
               } catch (_) {
-                if (mounted)
+                if (mounted) {
                   ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text(tr('trade_retry'))));
+                }
               }
             },
             label: Text(tr('trade_share')),

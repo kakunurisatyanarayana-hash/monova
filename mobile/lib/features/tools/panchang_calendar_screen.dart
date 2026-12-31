@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -645,8 +645,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
         FutureBuilder<List<FestivalOccurrence>>(
           future: _monthFuture,
           builder: (context, snap) {
-            if (snap.hasError)
+            if (snap.hasError) {
               return _error(trf('cal_festivals_failed', {'err': snap.error}));
+            }
             final loading = !snap.hasData;
             final entries = _entriesFor(
               snap.data ?? const <FestivalOccurrence>[],
@@ -758,8 +759,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
   }
 
   Color _entryColor(_Entry e, ColorScheme scheme) {
-    if (e.tradition == 'hindu')
+    if (e.tradition == 'hindu') {
       return e.tithiOnly ? scheme.tertiary : scheme.primary;
+    }
     return traditionColor(e.tradition);
   }
 
@@ -906,8 +908,9 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
     return FutureBuilder<_DayInfo?>(
       future: _dayFuture,
       builder: (context, snap) {
-        if (snap.hasError)
+        if (snap.hasError) {
           return _error(trf('cal_day_failed', {'err': snap.error}));
+        }
         if (!snap.hasData) {
           return CalcCard(
             child: Text(
@@ -1090,7 +1093,7 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
                   Image.asset(
                     photo.asset,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorBuilder: (_, _, _) => Container(
                       decoration: BoxDecoration(gradient: c.aurora),
                     ),
                   ),

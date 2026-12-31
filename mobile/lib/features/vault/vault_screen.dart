@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/i18n.dart';
@@ -53,12 +53,13 @@ class _VaultScreenState extends State<VaultScreen> {
       title: tr('ledger_vault_new'),
       child: const _EntryEditor(),
     );
-    if (created == null) return;
+    if (!mounted || created == null) return;
     setState(() {
       _entries = [created, ..._entries];
       _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     });
     await _persist();
+    if (!mounted) { return; }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_vault_saved'))));
   }
 
@@ -68,12 +69,13 @@ class _VaultScreenState extends State<VaultScreen> {
       title: tr('ledger_vault_edit_title'),
       child: _EntryEditor(initial: entry),
     );
-    if (updated == null) return;
+    if (!mounted || updated == null) return;
     setState(() {
       _entries = [for (final e in _entries) e.id == entry.id ? updated : e];
       _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     });
     await _persist();
+    if (!mounted) { return; }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_vault_updated'))));
   }
 
@@ -93,9 +95,10 @@ class _VaultScreenState extends State<VaultScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (!mounted || ok != true) return;
     setState(() => _entries = _entries.where((e) => e.id != entry.id).toList());
     await _persist();
+    if (!mounted) { return; }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ledger_vault_deleted'))));
   }
 

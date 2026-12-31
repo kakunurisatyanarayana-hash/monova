@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/calc_ui.dart';
@@ -79,7 +79,7 @@ class _UnitConverterScreenState extends State<UnitConverterScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: unitCategories.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) => ChoiceChip(
               label: Text(unitCategories[i].name),
               selected: i == _category,

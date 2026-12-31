@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -41,11 +41,13 @@ class _GuestListScreenState extends State<GuestListScreen> {
     final guests = await QrStore.loadGuests();
     final invites = await QrStore.loadInvitations();
     final match = invites.where((i) => i.id == widget.eventId).toList();
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _all = guests;
       if (match.isNotEmpty) _title = '${match.first.bride} & ${match.first.groom}';
       _loaded = true;
     });
+    }
   }
 
   Future<void> _save(List<GuestRecord> next) async {

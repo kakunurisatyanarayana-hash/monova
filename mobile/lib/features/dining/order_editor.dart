@@ -34,8 +34,9 @@ class _OrderEditorState extends State<_OrderEditor> {
   int? rate(TextEditingController c) {
     final s = c.text.trim();
     if (s.isEmpty) return 0;
-    if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$').hasMatch(s))
+    if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$').hasMatch(s)) {
       return null;
+    }
     final v = double.tryParse(s);
     return v == null || v > 100 ? null : (v * 100).round();
   }
@@ -85,17 +86,19 @@ class _OrderEditorState extends State<_OrderEditor> {
   Future<void> _load() async {
     try {
       final list = await CreditLedgerStore.load();
-      if (mounted)
+      if (mounted) {
         setState(
           () => customers = list
               .where((a) => !a.iOwe && a.partyType != 'supplier')
               .toList(),
         );
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error = '${tr('nav_credit_book')} · ${tr('trade_load')}',
         );
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -232,7 +235,7 @@ class _OrderEditorState extends State<_OrderEditor> {
         ],
       ),
     );
-    if (ok == true && mounted)
+    if (ok == true && mounted) {
       Navigator.pop(
         context,
         Ticket(
@@ -242,6 +245,7 @@ class _OrderEditorState extends State<_OrderEditor> {
           lines: const [],
         ),
       );
+    }
   }
 
   @override
@@ -480,13 +484,14 @@ class CustomerPicker extends StatelessWidget {
                           child: ListView.builder(
                             itemCount: matches.length + 1,
                             itemBuilder: (context, index) {
-                              if (index == 0 && query.isNotEmpty)
+                              if (index == 0 && query.isNotEmpty) {
                                 return matches.isEmpty
                                     ? Padding(
                                         padding: const EdgeInsets.all(12),
                                         child: Text(tr('trade_none')),
                                       )
                                     : const SizedBox.shrink();
+                              }
                               final account = index == 0
                                   ? null
                                   : matches[index - 1];
