@@ -92,7 +92,7 @@ VoiceAnswer parseVoiceAnswer(String said) {
   bool has(String phrase) => padded.contains(' $phrase ');
   final no = _noWords.any(has);
   final yes = _yesWords.any(has);
-  if (no && yes) return VoiceAnswer.unclear;
+  if (no && (yes || has('ఎస్'))) return VoiceAnswer.unclear;
   if (no) return VoiceAnswer.no;
   const confirmations = {
     'yes please',
@@ -104,6 +104,9 @@ VoiceAnswer parseVoiceAnswer(String said) {
     'yes సేవ్ చేయండి',
     'yes save చేయండి',
     'యెస్ సేవ్ చేయండి',
+    'ఎస్ సేవ్ చేయండి',
+    'యస్ సేవ్ చేయండి',
+    'ఎస్ save చేయండి',
     'అవును సేవ్ చేయండి',
     'అవును save చేయండి',
     'సేవ్ చేయండి',

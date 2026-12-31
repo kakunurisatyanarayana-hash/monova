@@ -7,6 +7,9 @@ void main() {
     test('clear yes answers in English, Hindi and Telugu', () {
       for (final said in [
         'యెస్ సేవ్ చేయండి',
+        'ఎస్ సేవ్ చేయండి',
+        'యస్ సేవ్ చేయండి',
+        'ఎస్ save చేయండి',
         'yes save చేయండి',
         'అవును, సేవ్ చేయండి',
         'Yes',
@@ -45,6 +48,8 @@ void main() {
 
     test('anything else is unclear, so nothing is saved by mistake', () {
       for (final said in [
+        'ఎస్',
+        'ఎస్ సేవ్ చేయండి వద్దు',
         'should I save',
         'yes 200',
         'save?',
