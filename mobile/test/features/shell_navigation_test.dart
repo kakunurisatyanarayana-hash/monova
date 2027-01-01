@@ -6,6 +6,7 @@ import 'package:monova_app/app/router.dart';
 import 'package:monova_app/core/data_revision.dart';
 import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/core/ui/page_title.dart';
 import 'package:monova_app/core/workspace.dart';
 import 'package:monova_app/features/shell/main_shell.dart';
 import 'package:monova_app/features/services/services_screen.dart';
@@ -146,9 +147,10 @@ void main() {
             router.push('/services');
             await t.pumpAndSettle();
             expect(find.text('Service content'), findsOneWidget);
+            // Large text can put the sidebar row outside the ListView cache.
             expect(
-              find.textContaining(tr('nav_all_services')),
-              findsNWidgets(2),
+              t.widget<MonovaPageTitle>(find.byType(MonovaPageTitle)).text,
+              contains(tr('nav_all_services')),
             );
             await t.tap(find.text(tr('shell_dashboard')).first);
             await t.pumpAndSettle();
