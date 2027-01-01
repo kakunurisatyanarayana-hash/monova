@@ -133,6 +133,26 @@ class _StaffState extends State<StaffScreen> {
     );
   }
 
+  Future<void> correct(PayMonth pay) async {
+    final fields = await showFeeForm(
+      context,
+      title: tr('staff_adjust'),
+      fields: [
+        FeeField(
+          'paid',
+          tr('fee_paid'),
+          initial: _field(pay.recorded),
+          number: true,
+        ),
+        FeeField('why', tr('fee_reason')),
+      ],
+    );
+    if (fields == null || !mounted) return;
+    final paid = rupeesToPaise(fields['paid']!)!;
+    if (paid != pay.recorded)
+      await save(pay.correct(paid: paid, reason: fields['why']!));
+  }
+
   Future<void> leave(PayMonth pay) async {
     final first = DateTime(date.year, date.month);
     final day = await showDatePicker(
@@ -243,7 +263,7 @@ class _StaffState extends State<StaffScreen> {
             .toList();
         int amount(bool paid) => all
             .where((p) => p.closed == paid)
-            .fold<int>(0, (a, p) => a + p.net);
+            .fold<int>(0, (a, p) => a + p.recorded);
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -304,7 +324,7 @@ class _StaffState extends State<StaffScreen> {
                 child: ExpansionTile(
                   title: Text("${p.staff['name']} / ${p.staff['code']}"),
                   subtitle: Text(
-                    "${p.staff['job']} ${p.staff['dept']}\n${tr(p.closed ? 'fee_paid' : 'fin_loans_due')} ${_rupees(p.net)}",
+                    "${p.staff['job']} ${p.staff['dept']}\n${tr(p.closed ? 'fee_paid' : 'fin_loans_due')} ${_rupees(p.recorded)}",
                   ),
                   childrenPadding: const EdgeInsets.all(12),
                   children: [
@@ -335,8 +355,21 @@ class _StaffState extends State<StaffScreen> {
                             onPressed: p.net < 0 ? null : () => settle(p),
                             child: Text(tr('ledger_sip_mark_paid')),
                           ),
-                        ] else
+                        ] else ...[
                           Text(dayLabel(DateTime.parse(p.data['paidAt']))),
+                          TextButton(
+                            onPressed: () => correct(p),
+                            child: Text(tr('staff_adjust')),
+                          ),
+                          for (final c in p.corrections)
+                            Text(
+                              "${dayLabel(DateTime.parse(c['at']))} · ${_rupees(c['before'])} → ${_rupees(c['after'])} · ${c['reason']}",
+                            ),
+                          if (p.recorded != p.net)
+                            Text(
+                              "${tr('staff_base')} · ${_rupees(p.base)} / ${tr('staff_cut')} · ${_rupees(p.deduction)} / ${tr('fin_lc_total')} · ${_rupees(p.net)}",
+                            ),
+                        ],
                       ],
                     ),
                   ],

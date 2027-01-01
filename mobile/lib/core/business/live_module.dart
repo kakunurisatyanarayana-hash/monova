@@ -54,6 +54,40 @@ class ModuleVersion {
     return rows;
   }
 
+  // Reapply only a single independent sale. A changed ticket, changed
+  // table layout or a cancellation needs a human to review the new state.
+  Future<ModuleVersion> mergeSale(
+    ModuleVersion proposed,
+    ModuleVersion current,
+  ) async {
+    if (desk != Desk.tables ||
+        current.desk != desk ||
+        proposed.desk != desk ||
+        current.number <= number)
+      throw StateError('stale');
+    final before = unpack(),
+        after = proposed.unpack(),
+        latest = current.unpack();
+    for (final rows in [after, latest]) {
+      if (jsonEncode(before[tableNumbersKey]) !=
+          jsonEncode(rows[tableNumbersKey]))
+        throw StateError('stale');
+    }
+    Map<String, String> index(ModuleRows rows) => {
+      for (final r in rows[diningKey]!) r['id'] as String: jsonEncode(r),
+    };
+    final old = index(before), next = index(after), live = index(latest);
+    final changed = next.keys.where((id) => old[id] != next[id]).toList();
+    if (changed.length != 1 || old.keys.any((id) => !next.containsKey(id)))
+      throw StateError('stale');
+    final id = changed.single;
+    if (live[id] != old[id]) throw StateError('stale');
+    final sale = Ticket.read(jsonDecode(next[id]!));
+    if (sale.tender == Tender.credit) throw StateError('stale');
+    await LocalStore.scoped(latest, () => DiningStore.save(sale));
+    return prepare(desk, current.number, latest);
+  }
+
   Future<T> read<T>(Future<T> Function() action) =>
       LocalStore.scoped(unpack(), action);
   Future<List<SourceRow>> preview() => read(() => originals(desk));
@@ -98,7 +132,9 @@ class LiveModule {
       .distinct();
 
   static String? memberRole(RowData? grant, Desk desk) {
-    if (grant == null || grant['live'] != true || grant['section'] != desk.name) {
+    if (grant == null ||
+        grant['live'] != true ||
+        grant['section'] != desk.name) {
       return null;
     }
     return switch (grant['role']) {
@@ -124,7 +160,18 @@ class LiveModule {
     final rows = base.unpack();
     final result = await LocalStore.scoped(rows, action);
     final next = await ModuleVersion.prepare(base.desk, base.number, rows);
-    if (next.body != base.body) await commit(next);
+    if (next.body != base.body) {
+      try {
+        await commit(next);
+      } on StateError catch (e) {
+        if (e.message != 'stale' || base.desk != Desk.tables) rethrow;
+        final current = await watch().first.timeout(
+          const Duration(seconds: 12),
+        );
+        if (current == null) rethrow;
+        await commit(await base.mergeSale(next, current));
+      }
+    }
     return result;
   }
 

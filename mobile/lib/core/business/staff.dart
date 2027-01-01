@@ -43,6 +43,37 @@ class PayMonth {
     return updated;
   }
 
+  List<RowData> get corrections =>
+      List<RowData>.from(data['corrections'] ?? []);
+  RowData correct({required int paid, required String reason}) {
+    final prior = data['paid'];
+    if (!closed ||
+        prior is! int ||
+        paid < 0 ||
+        paid > 9007199254740991 ||
+        paid == prior ||
+        reason.trim().isEmpty)
+      throw StateError('amount');
+    final updated = {
+      ...data,
+      'paid': paid,
+      'corrections': [
+        ...corrections,
+        {
+          'before': prior,
+          'after': paid,
+          'reason': reason.trim(),
+          'at': DateTime.now().toIso8601String(),
+        },
+      ],
+    };
+    return {
+      ...staff,
+      'months': <String, dynamic>{...staff['months'], key: updated},
+    };
+  }
+
+  int get recorded => closed ? data['paid'] ?? net : net;
   RowData setLeave(DateTime day, {bool? paid, String note = ''}) {
     if (monthKey(day) != key) throw StateError('date');
     final days = {...leave};

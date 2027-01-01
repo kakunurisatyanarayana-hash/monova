@@ -3,13 +3,18 @@ part of 'dining_screen.dart';
 class _OrderEditor extends StatefulWidget {
   const _OrderEditor({
     required this.table,
+    required this.shop,
+    required this.location,
+    required this.refs,
     required this.pickup,
     required this.initial,
     required this.live,
     this.seats,
     required this.menu,
   });
-  final String table;
+  final String table, location;
+  final Map<String, dynamic> shop;
+  final Set<String> refs;
   final bool live;
   final int? seats;
   final int pickup;
@@ -199,7 +204,7 @@ class _OrderEditorState extends State<_OrderEditor> {
     ],
   );
 
-  void finish(bool pay) {
+  Future<void> finish(bool pay) async {
     if (name.text.trim().isNotEmpty || price.text.trim().isNotEmpty) {
       setState(() => error = tr('trade_add'));
       return;
@@ -229,6 +234,9 @@ class _OrderEditorState extends State<_OrderEditor> {
     final t = Ticket(
       id: widget.initial?.id ?? 'sale-${now.microsecondsSinceEpoch}',
       table: widget.table,
+      business: widget.shop['name'] ?? '',
+      gstin: widget.shop['gstin'] ?? '',
+      location: widget.location,
       guests: count,
       pickup: widget.pickup,
       customerId: customerId,
@@ -236,6 +244,20 @@ class _OrderEditorState extends State<_OrderEditor> {
       charges: charges,
       lines: lines,
     );
+    if (pay && method == Tender.upi) {
+      final ref = await _paymentDialog(context, t, widget.shop, widget.refs);
+      if (!mounted || ref == null) return;
+      Navigator.pop(
+        context,
+        t.checkout(
+          Tender.upi,
+          DateTime.now(),
+          reference: ref,
+          account: widget.shop['upi'] ?? '',
+        ),
+      );
+      return;
+    }
     Navigator.pop(context, pay ? t.checkout(method, now) : t);
   }
 

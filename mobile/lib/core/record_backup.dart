@@ -36,6 +36,7 @@ const recordKeys = <String>[
   'monova.operations.v1',
   'monova.staff.v1',
   'monova.dining.tables',
+  'monova.dining.profile',
   'monova.dining.menu.v1',
   purchasesKey,
   productCodesKey,

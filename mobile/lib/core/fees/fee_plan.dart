@@ -331,6 +331,7 @@ class FeePlan {
     this.depositDeductions = const [],
     this.depositRefunds = const [],
     this.academicYearStartMonth = 4,
+    this.termDates = const {},
   });
 
   final String id;
@@ -354,6 +355,60 @@ class FeePlan {
 
   /// Month number (1 to 12) the school year starts in. Used for terms and yearly periods.
   final int academicYearStartMonth;
+  // ISO dates are local calendar days. Once used, a term cannot be silently reissued.
+  final Map<String, String> termDates;
+  FeePlan setTerm(DateTime date, String? name) {
+    final key = DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).toIso8601String().substring(0, 10);
+    final terms = {...termDates};
+    if (name == null) {
+      if (items.any((i) => i.period == 'term-$key'))
+        throw ArgumentError('An issued term cannot be removed.');
+      terms.remove(key);
+      if (terms.isEmpty &&
+          items.any((i) => i.period.toString().startsWith('term-')))
+        throw ArgumentError('An issued term cannot be removed.');
+    } else {
+      final label = name.trim();
+      if (label.isEmpty ||
+          terms.entries.any(
+            (e) => e.key != key && e.value.toLowerCase() == label.toLowerCase(),
+          ))
+        throw ArgumentError('Use a unique term name, including the year.');
+      terms[key] = label;
+    }
+    return _copy(termDates: terms);
+  }
+
+  Iterable<FeePeriod> _periods(
+    FeeFrequency frequency,
+    DateTime from,
+    int months,
+  ) {
+    if (frequency != FeeFrequency.perTerm || termDates.isEmpty) {
+      return instalmentPeriods(
+        frequency: frequency,
+        from: from,
+        months: months,
+        academicStartMonth: academicYearStartMonth,
+      );
+    }
+    final start = DateTime(from.year, from.month),
+        end = DateTime(from.year, from.month + months);
+    return [
+      for (final key in termDates.keys.toList()..sort())
+        if (!DateTime.parse(key).isBefore(start) &&
+            DateTime.parse(key).isBefore(end))
+          FeePeriod(
+            key: 'term-$key',
+            label: termDates[key]!,
+            start: DateTime.parse(key),
+          ),
+    ];
+  }
 
   FeeType? feeTypeById(String id) {
     for (final t in feeTypes) {
@@ -747,12 +802,17 @@ class FeePlan {
       final newItems = <FeeItem>[];
       for (final line in schedule.lines) {
         final type = plan.feeTypeById(line.feeTypeId)!;
-        for (final period in instalmentPeriods(
-          frequency: type.frequency,
-          from: from,
-          months: months,
-          academicStartMonth: plan.academicYearStartMonth,
-        )) {
+        for (final period in plan._periods(type.frequency, from, months)) {
+          if (period.key.startsWith('term-') &&
+              plan.items.any(
+                (i) =>
+                    i.feeTypeId == type.id &&
+                    i.studentId == sid &&
+                    i.period.toString().startsWith('AY') &&
+                    i.dueDate.year == period.start.year &&
+                    i.dueDate.month == period.start.month,
+              ))
+            continue;
           final id = 'inst-$sid-${type.id}-${period.key}';
           if (plan.itemById(id) != null || newItems.any((i) => i.id == id)) {
             continue;
@@ -763,7 +823,9 @@ class FeePlan {
               studentId: sid,
               title: '${type.name} ${period.label}',
               amountPaise: line.paise,
-              dueDate: DateTime(period.start.year, period.start.month, day),
+              dueDate: period.key.startsWith('term-')
+                  ? period.start
+                  : DateTime(period.start.year, period.start.month, day),
               feeTypeId: type.id,
               scheduleId: schedule.id,
               period: period.key,
@@ -888,6 +950,7 @@ class FeePlan {
     List<FeeDepositDeduction>? depositDeductions,
     List<FeeDepositRefund>? depositRefunds,
     int? academicYearStartMonth,
+    Map<String, String>? termDates,
   }) => FeePlan(
     id: id,
     name: name,
@@ -903,6 +966,7 @@ class FeePlan {
     deposits: deposits ?? this.deposits,
     depositDeductions: depositDeductions ?? this.depositDeductions,
     depositRefunds: depositRefunds ?? this.depositRefunds,
+    termDates: termDates ?? this.termDates,
     academicYearStartMonth:
         academicYearStartMonth ?? this.academicYearStartMonth,
   );
@@ -917,6 +981,7 @@ class FeePlan {
     'refunds': [for (final r in refunds) r.toJson()],
     'creditUses': [for (final u in creditUses) u.toJson()],
     'academicYearStartMonth': academicYearStartMonth,
+    if (termDates.isNotEmpty) 'termDates': termDates,
     'feeTypes': [for (final t in feeTypes) t.toJson()],
     'schedules': [for (final s in schedules) s.toJson()],
     'assignments': [for (final a in assignments) a.toJson()],
@@ -943,6 +1008,7 @@ class FeePlan {
       creditUses: [
         for (final m in maps('creditUses')) FeeCreditUse.fromJson(m),
       ],
+      termDates: Map<String, String>.from(j['termDates'] ?? {}),
       academicYearStartMonth:
           (j['academicYearStartMonth'] as num?)?.toInt() ?? 4,
       feeTypes: [for (final m in maps('feeTypes')) FeeType.fromJson(m)],

@@ -107,7 +107,7 @@ void main() {
       expect((await DiningStore.load()).single.guests, 3);
       final second = Ticket.read(order.json()..['id'] = 'sale-101');
       await expectLater(DiningStore.save(second), throwsStateError);
-      final closed = order.checkout(Tender.upi, DateTime.now());
+      final closed = order.checkout(Tender.upi, DateTime.now(), reference: '123456789012');
       await DiningStore.save(closed);
       await expectLater(DiningStore.save(closed), throwsStateError);
       await DiningStore.save(second);

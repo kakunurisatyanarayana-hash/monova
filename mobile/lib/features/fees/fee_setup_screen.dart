@@ -1,4 +1,5 @@
 import '../desk/live_host.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fees/fee_plan.dart';
@@ -74,6 +75,34 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
   }
 
   /// Shows the plan a flow saved. A cancelled or refused change leaves the screen as it was.
+  Future<void> _term(FeePlan plan, [String? key]) async {
+    final fields = await showFeeForm(
+      context,
+      title: tr('biz_term'),
+      fields: [
+        FeeField('name', tr('staff_name'), initial: plan.termDates[key] ?? ''),
+        if (key == null) FeeField('day', tr('fee_due_date'), date: true),
+        if (key != null)
+          FeeField(
+            'action',
+            tr('voice_edit'),
+            choices: {'keep': tr('voice_edit'), 'remove': tr('ledger_remove')},
+          ),
+      ],
+    );
+    if (fields == null || !mounted) return;
+    final next = await runFeeChange(context, plan.id, (p) {
+      if (key == null &&
+          p.termDates.containsKey(fields['day']!.substring(0, 10)))
+        throw ArgumentError(tr('bridge_duplicate'));
+      return p.setTerm(
+        DateTime.parse(key ?? fields['day']!),
+        fields['action'] == 'remove' ? null : fields['name'],
+      );
+    });
+    if (mounted) _applied(next);
+  }
+
   void _applied(FeePlan? updated) {
     if (updated != null && mounted) setState(() => _plan = updated);
   }
@@ -108,35 +137,50 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                 _TotalsCard(plan: plan),
                 const SizedBox(height: 20),
                 SectionTitle(tr('fee_academic_year')),
-                const SizedBox(height: 8),
-                MonovaCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    title: Text(
-                      trf('fee_starts_in', {
-                        'month': FeeSetupFlows.monthName(
-                          plan.academicYearStartMonth,
-                        ),
-                      }),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      tr('fee_academic_help'),
-                      style: TextStyle(color: c.muted),
-                    ),
-                    trailing: TextButton(
-                      onPressed: () async => _applied(
-                        await FeeSetupFlows.setStartMonth(
-                          context,
-                          plan.id,
-                          plan.academicYearStartMonth,
-                        ),
+                OutlinedButton.icon(
+                  onPressed: () => _term(plan),
+                  icon: const Icon(Icons.add),
+                  label: Text(tr('biz_term')),
+                ),
+                for (final key in plan.termDates.keys.toList()..sort())
+                  ListTile(
+                    title: Text(plan.termDates[key]!),
+                    subtitle: Text(dayLabel(DateTime.parse(key))),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: () => _term(plan, key),
+                  ),
+                if (plan.termDates.isNotEmpty) Text(tr('biz_dates')),
+                if (plan.termDates.isEmpty) ...[
+                  const SizedBox(height: 8),
+                  MonovaCard(
+                    padding: EdgeInsets.zero,
+                    child: ListTile(
+                      title: Text(
+                        trf('fee_starts_in', {
+                          'month': FeeSetupFlows.monthName(
+                            plan.academicYearStartMonth,
+                          ),
+                        }),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      child: Text(tr('fee_change')),
+                      subtitle: Text(
+                        tr('fee_academic_help'),
+                        style: TextStyle(color: c.muted),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () async => _applied(
+                          await FeeSetupFlows.setStartMonth(
+                            context,
+                            plan.id,
+                            plan.academicYearStartMonth,
+                          ),
+                        ),
+                        child: Text(tr('fee_change')),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
+                ],
                 SectionTitle(tr('fee_types_title')),
                 const SizedBox(height: 4),
                 Text(tr('fee_types_help'), style: TextStyle(color: c.muted)),
@@ -812,7 +856,7 @@ class _AssignBodyState extends State<_AssignBody> {
         MonovaFieldPair(
           first: TextField(
             controller: _months,
-            onChanged:(_)=>setState((){}),
+            onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.number,
             inputFormatters: wholeNumberFormatters,
             textInputAction: TextInputAction.next,
@@ -885,13 +929,25 @@ class _AssignBodyState extends State<_AssignBody> {
             ],
           ),
         ),
-        if(_picked.isNotEmpty)Builder(builder:(_){
-          final months=int.tryParse(_months.text)??0;
-          if(months<1||months>24)return const SizedBox.shrink();
-          final preview=plan.assignSchedule(studentIds:_picked.toList(),scheduleId:_scheduleId,from:_from,months:months,dueDay:1,at:DateTime.now());
-          final added=preview.items.skip(plan.items.length);
-          return Text("${tr('fin_bill_total_amount')} / ${money(added.fold<int>(0,(sum,item)=>sum+item.amountPaise)/100)}");
-        }),
+        if (_picked.isNotEmpty)
+          Builder(
+            builder: (_) {
+              final months = int.tryParse(_months.text) ?? 0;
+              if (months < 1 || months > 24) return const SizedBox.shrink();
+              final preview = plan.assignSchedule(
+                studentIds: _picked.toList(),
+                scheduleId: _scheduleId,
+                from: _from,
+                months: months,
+                dueDay: 1,
+                at: DateTime.now(),
+              );
+              final added = preview.items.skip(plan.items.length);
+              return Text(
+                "${tr('fin_bill_total_amount')} / ${money(added.fold<int>(0, (sum, item) => sum + item.amountPaise) / 100)}",
+              );
+            },
+          ),
         FormErrorLine(_error),
         const SizedBox(height: 8),
         FilledButton(onPressed: _save, child: Text(tr('fee_assign_button'))),

@@ -24,6 +24,7 @@ Future<void> eraseLocalData() async {
   await FeeStore.savePlans([]);
   await store.writeList('monova.dining.v1', []);
   await store.writeList('monova.dining.tables', []);
+  await store.writeList('monova.dining.profile', []);
   await store.writeList(loanScenariosKey, []);
   await store.writeList(calcHistoryKey, []);
   await store.writeList(propertiesKey, []);

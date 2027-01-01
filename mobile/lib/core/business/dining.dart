@@ -99,8 +99,14 @@ class Ticket {
     this.tender,
     this.closed,
     this.pending = false,
+    this.paymentRef = '',
+    this.payee = '',
+    this.business = '',
+    this.gstin = '',
+    this.location = '',
     this.charges = const BillCharges(),
   });
+  final String paymentRef, payee, business, gstin, location;
   final String id, table, customer, customerId;
   final int guests;
   final int pickup;
@@ -117,7 +123,12 @@ class Ticket {
       amounts.received <= 9007199254740991 &&
       (charges.tip == 0 || (tender != null && tender != Tender.credit));
   bool get open => closed == null;
-  Ticket checkout(Tender method, DateTime now) {
+  Ticket checkout(
+    Tender method,
+    DateTime now, {
+    String reference = '',
+    String account = '',
+  }) {
     if (!charges.valid ||
         amounts.received > 9007199254740991 ||
         (method == Tender.credit && charges.tip != 0) ||
@@ -139,6 +150,11 @@ class Ticket {
       customer: customer,
       customerId: customerId,
       tender: method,
+      paymentRef: reference,
+      payee: account,
+      business: business,
+      gstin: gstin,
+      location: location,
       closed: now,
       pending: method == Tender.credit,
       charges: charges,
@@ -148,6 +164,11 @@ class Ticket {
   Map<String, dynamic> json() => {
     'id': id,
     'table': table,
+    if (paymentRef.isNotEmpty) 'paymentRef': paymentRef,
+    if (payee.isNotEmpty) 'payee': payee,
+    if (business.isNotEmpty) 'business': business,
+    if (location.isNotEmpty) 'location': location,
+    if (gstin.isNotEmpty) 'gstin': gstin,
     'guests': guests,
     if (pickup > 0) 'pickup': pickup,
     'customer': customer,
@@ -161,6 +182,11 @@ class Ticket {
   factory Ticket.read(Map j) => Ticket(
     id: j['id'],
     table: j['table'],
+    paymentRef: j['paymentRef'] ?? '',
+    payee: j['payee'] ?? '',
+    business: j['business'] ?? '',
+    gstin: j['gstin'] ?? '',
+    location: j['location'] ?? '',
     guests: j['guests'],
     pickup: j['pickup'] as int? ?? 0,
     customer: j['customer'],
@@ -203,6 +229,10 @@ class DiningStore {
 
   static Future<void> save(Ticket next) async {
     final all = await load();
+    if (next.tender == Tender.upi &&
+        (!validTransfer(next.paymentRef) ||
+            all.any((t) => t.paymentRef == next.paymentRef)))
+      throw StateError('payment reference');
     if (all.any((t) => t.id == next.id && !t.open)) {
       throw StateError('Bill already issued. Refresh to view it.');
     }
@@ -267,4 +297,22 @@ class DiningStore {
     all[index] = Ticket.read(t.json()..['pending'] = false);
     await _write(all);
   }
+}
+
+bool validTransfer(String value) => RegExp(r'^[0-9]{12}$').hasMatch(value);
+bool validPayee(String value) =>
+    RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z0-9.-]+$')
+        .hasMatch(value);
+String paymentCode(String payee, String name, Ticket bill) {
+  final amount = bill.amounts.received;
+  if (!validPayee(payee) || name.trim().isEmpty || amount <= 0 || !bill.open)
+    throw ArgumentError();
+  final fields = {
+    'pa': payee,
+    'pn': name.trim(),
+    'tr': bill.id.replaceAll(RegExp('[^A-Za-z0-9]'), ''),
+    'am': '${amount ~/ 100}.${(amount % 100).toString().padLeft(2, '0')}',
+    'cu': 'INR',
+  };
+  return 'upi://pay?${fields.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
 }

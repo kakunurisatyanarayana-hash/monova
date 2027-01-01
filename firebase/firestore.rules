@@ -107,6 +107,13 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
       }
       // Full module access is separate from legacy summary access.
+      match /settings/restaurant {
+        allow get: if liveAccess('tables',false);
+        allow create, update: if owns()
+          && request.resource.data.keys().hasOnly(['name','upi','gstin'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0
+          && request.resource.data.upi is string && request.resource.data.gstin is string;
+      }
       function liveAccess(section,writing) {
         return allowed(section,writing) && (owns() ||
           get(/databases/$(database)/documents/businessDesks/$(owner)/members/$(request.auth.uid)).data.live == true);
