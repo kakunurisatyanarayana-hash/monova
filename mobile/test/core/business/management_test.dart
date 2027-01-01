@@ -5,6 +5,54 @@ import 'package:monova_app/core/fees/fee_plan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('monthly deductions carry rates only and freeze settled slips', () {
+    final date = DateTime(2027, 1);
+    final p = PayMonth({
+      'base': 2000000,
+      'rate': 50000,
+      'name': 'Test',
+      'code': 'A',
+    }, date);
+    expect(p.lines, isEmpty);
+    final row = p.configure(
+      {'pf': '12', 'esi': 'yes', 'pt': 'tg'},
+      {'tds': 5000, 'esi': 1999900},
+    );
+    final pay = PayMonth(row, date);
+    expect(pay.lines, {'EPF': 180000, 'ESI': 15000, 'PT': 15000, 'TDS': 5000});
+    expect(pay.net, 1785000);
+    final next = PayMonth(row, DateTime(2027, 2));
+    expect(next.lines.containsKey('TDS'), false);
+    expect(next.lines['EPF'], 180000);
+    final settled = pay.change({'note': 'private'}, settle: true);
+    final changed = {
+      ...settled,
+      'policies': <String, dynamic>{},
+      'base': 3000000,
+    };
+    expect(PayMonth(changed, date).net, 1785000);
+    final summary = employeeSummary(changed);
+    expect(summary.toString(), isNot(contains('private')));
+    expect(summary['slips']['2027-01']['paid'], 1785000);
+    expect(employeeSummary(row)['slips'], isEmpty);
+  });
+  test('payroll thresholds and employee exemptions', () {
+    final d = DateTime(2027, 1);
+    PayMonth pay(int amount) => PayMonth({
+      'base': amount,
+      'rate': 0,
+      'policies': {
+        '2027-01': {'pf': '10full', 'esi': 'exempt', 'pt': 'tg'},
+      },
+    }, d);
+    expect(pay(1500000).lines['PT'], 0);
+    expect(pay(1500100).lines['PT'], 15000);
+    expect(pay(2000100).lines['PT'], 20000);
+    expect(pay(2000500).lines['EPF'], 200100);
+    expect(pay(400000).lines['ESI'], 0);
+    expect(PayMonth.contribution(1000100, 75, 999999), 7600);
+    expect(PayMonth(pay(400000).change({'cut': 500000}), d).net, isNegative);
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('pending leave blocks pay, rejected leave does not deduct and approvals apply once', () {
     final date = DateTime(2027, 2, 1);

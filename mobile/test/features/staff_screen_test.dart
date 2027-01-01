@@ -93,6 +93,15 @@ void main() {
         await t.tap(find.byType(ExpansionTile));
         await t.pumpAndSettle();
         expect(find.text(tr('voice_edit')), findsOneWidget);
+        final law = find.text(tr('pay_law'));
+        await t.ensureVisible(law);
+        await t.pumpAndSettle();
+        await t.tap(law);
+        await t.pumpAndSettle();
+        expect(find.textContaining('EPF'), findsWidgets);
+        expect(t.takeException(), isNull, reason: lang.name);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
         final adjust = find.text(tr('staff_adjust'));
         await t.ensureVisible(adjust);
         await t.pumpAndSettle();

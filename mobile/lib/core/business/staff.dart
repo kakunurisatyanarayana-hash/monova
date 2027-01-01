@@ -10,7 +10,7 @@ String leaveDay(DateTime day) =>
     '${monthKey(day)}-${day.day.toString().padLeft(2, '0')}';
 
 /// All amounts are in paise. Leave has one entry per calendar day.
-/// Rates and deductions are entered by the employer, never inferred from law.
+/// An employer elects coverage from a specific pay month.
 class PayMonth {
   PayMonth(this.staff, this.date);
   final RowData staff;
@@ -24,7 +24,79 @@ class PayMonth {
   int get cut => data['cut'] ?? 0;
   RowData get leave => data['leave'] ?? <String, dynamic>{};
   int get unpaid => leave.values.where((v) => v['paid'] == false).length;
-  int get deduction => cut + rate * unpaid;
+  RowData get policy {
+    if (data['policy'] != null) return data['policy'];
+    if (closed) return {};
+    final rules = Map<String, dynamic>.from(staff['policies'] ?? {});
+    final keys = rules.keys.where((k) => k.compareTo(key) <= 0).toList()
+      ..sort();
+    return keys.isEmpty ? {} : rules[keys.last];
+  }
+
+  RowData configure(RowData settings, RowData monthly) {
+    if (closed) throw StateError('paid');
+    final changed = change({'wages': monthly});
+    return {
+      ...changed,
+      'policies': <String, dynamic>{...?staff['policies'], key: settings},
+    };
+  }
+
+  int get earned => max(0, base - rate * unpaid);
+  int get gross => max(0, base + bonus - rate * unpaid);
+  int wage(String field, int fallback) => data['wages']?[field] ?? fallback;
+  // Rates are basis points. Calculate in integer paise and round once.
+  static int contribution(int paise, int bp, int offset) {
+    final n =
+        (BigInt.from(paise) * BigInt.from(bp) + BigInt.from(offset)) ~/
+        BigInt.from(1000000);
+    return n.toInt() * 100;
+  }
+
+  Map<String, int> get lines {
+    if (data['statutory'] != null) {
+      return Map<String, int>.from(data['statutory']);
+    }
+    final pf = policy['pf'] ?? 'off';
+    final capped = pf == '12' || pf == '10';
+    final pfBase = wage('pf', earned);
+    final pt = wage('pt', gross);
+    return {
+      if (pf != 'off')
+        'EPF': contribution(
+          capped ? min(1500000, pfBase) : pfBase,
+          pf == '10' || pf == '10full' ? 1000 : 1200,
+          500000,
+        ),
+      if (policy['esi'] == 'yes')
+        'ESI': contribution(wage('esi', gross), 75, 999999),
+      if (policy['esi'] == 'exempt') 'ESI': 0,
+      if (policy['pt'] == 'tg')
+        'PT': pt <= 1500000
+            ? 0
+            : pt <= 2000000
+            ? 15000
+            : 20000,
+      if (policy['pt'] != 'tg' && wage('manual', 0) > 0)
+        'PT': wage('manual', 0),
+      if (wage('tds', 0) > 0) 'TDS': wage('tds', 0),
+    };
+  }
+
+  int get deduction =>
+      cut + rate * unpaid + lines.values.fold<int>(0, (a, b) => a + b);
+  RowData get slip => {
+    'month': key,
+    'base': base,
+    'bonus': bonus,
+    'unpaid': rate * unpaid,
+    'cut': cut,
+    'lines': lines,
+    'net': net,
+    'paid': recorded,
+    'paidAt': data['paidAt'],
+  };
+
   int get net => base + bonus - deduction;
   RowData change(RowData fields, {bool settle = false}) {
     if (closed) throw StateError('paid');
@@ -37,6 +109,8 @@ class PayMonth {
     }
     if (settle) {
       if (pay.pending.isNotEmpty || pay.net < 0) throw StateError('amount');
+      next['policy'] = pay.policy;
+      next['statutory'] = pay.lines;
       next['paidAt'] = DateTime.now().toIso8601String();
       next['paid'] = pay.net;
     }
@@ -153,6 +227,21 @@ class PayMonth {
     }
     return change({'leave': days});
   }
+}
+
+/// Only publish settled totals. Never copy personal or manager notes, IDs,
+/// future pay or audit history into the employee's document.
+RowData employeeSummary(RowData row) {
+  final months = Map<String, dynamic>.from(row['months'] ?? {});
+  return {
+    'name': row['name'],
+    'code': row['code'],
+    'slips': {
+      for (final k in months.keys)
+        if (months[k]['paidAt'] != null)
+          k: PayMonth(row, DateTime.parse('$k-01')).slip,
+    },
+  };
 }
 
 class StaffStore {

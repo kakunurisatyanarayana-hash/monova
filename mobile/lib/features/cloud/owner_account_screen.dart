@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -257,6 +258,31 @@ class _OwnerAccountScreenState extends ConsumerState<OwnerAccountScreen> {
               }),
               child: Text(tr('cloud_sign_out')),
             ),
+          ],
+          ExpansionTile(
+            title: Text(tr('account_removal')),
+            children: [
+              const SelectableText('ourmonova@gmail.com'),
+              TextButton.icon(
+                icon: const Icon(Icons.mail_outline),
+                label: Text(tr('account_removal')),
+                onPressed: () async {
+                  try {
+                    final opened = await launchUrl(Uri.parse(
+                      'mailto:ourmonova@gmail.com?subject=MONOVA%20account%20and%20data%20deletion%20request',
+                    ));
+                    if (opened) return;
+                  } catch (_) {
+                    // Keep the copyable support address available offline.
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('ourmonova@gmail.com')),
+                    );
+                  }
+                },
+              ),
+            ],
           ],
         ],
       ),

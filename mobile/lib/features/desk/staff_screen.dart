@@ -17,6 +17,7 @@ import '../../core/widgets.dart';
 import '../fees/fee_forms.dart';
 
 part 'payroll_team.dart';
+part 'employee.dart';
 
 String _rupees(int n) => money(n / 100);
 String _field(int n) => n == 0 ? '' : (n / 100).toStringAsFixed(2);
@@ -56,6 +57,8 @@ class _StaffState extends State<StaffScreen> {
       message(
         e is StateError && e.message == 'duplicate'
             ? 'bridge_duplicate'
+            : e is StateError && e.message == 'pending'
+            ? 'biz_pending'
             : 'bridge_retry',
       );
     }
@@ -100,6 +103,93 @@ class _StaffState extends State<StaffScreen> {
       'base': rupeesToPaise(m['base']!)!,
       'rate': rupeesToPaise(m['rate']!) ?? 0,
     });
+  }
+
+  Future<void> deductions(PayMonth pay) async {
+    final rules = pay.policy;
+    final wages = pay.data['wages'] ?? {};
+    final fields = await showFeeForm(
+      context,
+      title: "${tr('pay_law')} · ${pay.key}",
+      fields: [
+        FeeField(
+          'pf',
+          "EPF · ${tr('pay_from')}",
+          initial: rules['pf'] ?? 'off',
+          choices: {
+            'off': '—',
+            '12': '12% · ≤ ₹15,000',
+            '10': '10% · ≤ ₹15,000',
+            '12full': '12% · ${tr('pay_full')}',
+            '10full': '10% · ${tr('pay_full')}',
+          },
+        ),
+        FeeField(
+          'esi',
+          "ESI · ${tr('pay_from')}",
+          initial: rules['esi'] ?? 'off',
+          choices: {
+            'off': '—',
+            'yes': '0.75%',
+            'exempt': '0% · ≤ ₹176 / ${tr('pay_day')}',
+          },
+        ),
+        FeeField(
+          'pt',
+          "PT · ${tr('pay_from')}",
+          initial: rules['pt'] ?? 'off',
+          choices: {'off': '—', 'tg': 'Telangana'},
+        ),
+        for (final k in ['pf', 'esi', 'pt', 'manual', 'tds'])
+          FeeField(
+            'w_$k',
+            "${k == 'pf'
+                ? 'EPF'
+                : k == 'manual'
+                ? 'PT'
+                : k.toUpperCase()} · ${k == 'tds' || k == 'manual' ? tr('pay_fixed') : tr('pay_basis')}",
+            initial: _field(wages[k] ?? 0),
+            number: true,
+            optional: true,
+          ),
+      ],
+    );
+    if (fields == null || !mounted) return;
+    if (fields['pt'] == 'tg' && fields['w_manual']!.isNotEmpty) {
+      message('bridge_check');
+      return;
+    }
+    final amounts = <String, dynamic>{
+      for (final k in ['pf', 'esi', 'pt', 'manual', 'tds'])
+        if (fields['w_$k']!.isNotEmpty) k: rupeesToPaise(fields['w_$k']!)!,
+    };
+    final updated = pay.configure({
+      for (final k in ['pf', 'esi', 'pt']) k: fields[k],
+    }, amounts);
+    final preview = PayMonth(updated, pay.date);
+    final yes = await FormSheet.show<bool>(
+      context,
+      title: tr('pay_law'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text("${pay.staff['name']} · ${pay.key}"),
+          Text(tr('pay_review')),
+          summary(preview),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(true),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(false),
+            child: Text(tr('common_cancel')),
+          ),
+        ],
+      ),
+    );
+    if (yes == true && mounted) await save(updated);
   }
 
   Future<void> adjust(PayMonth pay) async {
@@ -300,6 +390,17 @@ class _StaffState extends State<StaffScreen> {
       Text(
         "${tr('staff_unpaid')} ${p.unpaid} x ${_rupees(p.rate)} / ${tr('staff_cut')} ${_rupees(p.cut)}",
       ),
+      for (final line in p.lines.entries)
+        Text('${line.key}   ${_rupees(line.value)}'),
+      if (!p.closed && p.lines.isNotEmpty)
+        Text(
+          [
+            for (final k in ['EPF', 'ESI', 'PT'])
+              if (p.lines.containsKey(k) &&
+                  (k != 'PT' || p.policy['pt'] == 'tg'))
+                '$k · ${_rupees(p.wage(k == 'EPF' ? 'pf' : k.toLowerCase(), k == 'EPF' ? p.earned : p.gross))}',
+          ].join(' / '),
+        ),
       if ((p.data['note'] ?? '').isNotEmpty) Text(p.data['note']),
       Text(
         "${tr('staff_net')} ${_rupees(p.net)}",
@@ -340,7 +441,10 @@ class _StaffState extends State<StaffScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(tr(widget.book == null ? 'desk_local' : 'bridge_shared')),
-            if (widget.book != null) SelectableText(widget.book!.owner),
+            if (widget.book != null) ...[
+              SelectableText(widget.book!.owner),
+              _Inbox(book: widget.book!, rows: s.requireData),
+            ],
             Row(
               children: [
                 IconButton(
@@ -402,6 +506,8 @@ class _StaffState extends State<StaffScreen> {
                   childrenPadding: const EdgeInsets.all(12),
                   children: [
                     summary(p),
+                    if (widget.book?.owner == actor)
+                      _LinkEmployee(book: widget.book!, row: p.staff),
                     for (final (i, r) in p.requests.indexed) ...[
                       const Divider(),
                       Text(
@@ -437,6 +543,10 @@ class _StaffState extends State<StaffScreen> {
                           child: Text(tr('voice_edit')),
                         ),
                         if (!p.closed) ...[
+                          OutlinedButton(
+                            onPressed: () => deductions(p),
+                            child: Text(tr('pay_law')),
+                          ),
                           OutlinedButton(
                             onPressed: () => request(p),
                             child: Text(tr('biz_request')),

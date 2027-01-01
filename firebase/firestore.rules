@@ -98,6 +98,30 @@ service cloud.firestore {
         allow create,update: if proprietor() && uid != owner &&
           request.resource.data.keys().hasOnly(['enabled']) && request.resource.data.enabled is bool;
       }
+      // Employees receive only settled payslips. A single outstanding
+      // application is serialized with payroll decisions and settlement.
+      match /employees/{code} {
+        function linked() {
+          return verifiedOwner() && resource.data.uid == request.auth.uid;
+        }
+        function validApplication() {
+          let a = request.resource.data.application;
+          return resource.data.application == null && a is map &&
+            a.keys().hasOnly(['from','to','paid','reason','at']) &&
+            a.at == request.time && a.paid is bool &&
+            a.from is string && a.to is string &&
+            a.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+            a.to.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+            a.reason is string && a.reason.size() > 0 && a.reason.size() <= 500;
+        }
+        allow get: if linked() || manager();
+        allow list: if manager();
+        allow create,delete: if proprietor();
+        allow update: if proprietor() ||
+          (linked() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['application']) &&
+            (request.resource.data.application == null || validApplication())) ||
+          (manager() && request.resource.data.uid == resource.data.uid);
+      }
       match /staff/{code} {
         function validPay(rev) {
           let d=request.resource.data;

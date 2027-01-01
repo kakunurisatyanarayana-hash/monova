@@ -26,10 +26,44 @@ class PayrollBook {
             },
         ];
       });
-  Future<void> save(RowData row) async {
+  CollectionReference<RowData> get employees => root.collection('employees');
+  static String staffId(String code) => base64Url
+      .encode(utf8.encode(code.trim().toLowerCase()))
+      .replaceAll('=', '');
+  Future<void> link(RowData row, String? uid, {String? expected}) async {
+    check();
+    if (this.uid != owner ||
+        uid == owner ||
+        uid != null && (uid.isEmpty || uid.length > 128 || uid.contains('/'))) {
+      throw StateError('account');
+    }
+    final key = row['id'] as String;
+    final ref = employees.doc(key);
+    final ok = await FirebaseFirestore.instance.runTransaction<bool>((
+      tx,
+    ) async {
+      final current = (await tx.get(staff.doc(key))).data();
+      final link = (await tx.get(ref)).data();
+      if (current?['rev'] != row['rev'] ||
+          FirebaseAuth.instance.currentUser?.uid != owner) {
+        return false;
+      }
+      if (uid == null) {
+        if (link == null || link['uid'] != expected) return false;
+        tx.delete(ref);
+      } else {
+        if (link != null) return false;
+        tx.set(ref, {'uid': uid, 'application': null, ...employeeSummary(row)});
+      }
+      return true;
+    });
+    if (!ok) throw StateError('stale');
+  }
+
+  Future<void> save(RowData row, {RowData? decision, bool? approved}) async {
     check();
     final code = row['code'].toString().trim().toLowerCase();
-    final key = base64Url.encode(utf8.encode(code)).replaceAll('=', '');
+    final key = staffId(code);
     if (code.isEmpty ||
         key.length > 256 ||
         row['id'] != null && row['id'] != key) {
@@ -48,6 +82,35 @@ class PayrollBook {
       }
       if ((old?['rev'] ?? 0) != (row['rev'] ?? 0)) {
         return row['id'] == null ? 'duplicate' : 'stale';
+      }
+      final portal = employees.doc(key);
+      final employee = (await t.get(portal)).data();
+      final application = employee?['application'];
+      if (decision != null) {
+        if (application == null ||
+            employee?['uid'] != decision['uid'] ||
+            application['at'] != decision['application']['at'] ||
+            uid == employee?['uid']) {
+          return 'stale';
+        }
+      } else if (application != null) {
+        final month = (application['from'] as String).substring(0, 7);
+        if (row['months']?[month]?['paidAt'] != null &&
+            (jsonDecode(old!['body'])['months']?[month]?['paidAt'] == null)) {
+          return 'pending';
+        }
+      }
+      if (employee != null) {
+        t.update(portal, {
+          ...employeeSummary(row),
+          if (decision != null) ...{
+            'application': null,
+            'last': {
+              ...application,
+              'status': approved == true ? 'approved' : 'rejected',
+            },
+          },
+        });
       }
       final body = {...row}
         ..remove('id')
@@ -151,6 +214,11 @@ Future<void> _payrollAccess(BuildContext context) async {
               OutlinedButton(
                 onPressed: () => choose(false),
                 child: Text(tr('biz_open')),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.badge_outlined),
+                onPressed: () => _openEmployee(ctx, uid),
+                label: Text(tr('pay_self')),
               ),
               const Divider(),
               Text(tr('biz_manager')),

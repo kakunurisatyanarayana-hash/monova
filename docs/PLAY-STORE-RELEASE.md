@@ -59,3 +59,11 @@ Data collected: account identifiers for signed-in users, financial records enter
 - Run the phone checklist on a real device (install, PIN, dashboard, one reminder, one backup and restore).
 - Bump the version in the workflow (automatic from the run number).
 - Upload the `.aab` to the test track first, then promote to production.
+
+## Employee payroll release checks
+
+Open Staff and payroll, then Team and the shared payroll register. Expand a staff member and choose Share payslips with employee. Verify their Firebase UID with the employee and confirm their employee code. This grants all settled payslips for that record. Only grant the separate manager role to people trusted to edit the entire payroll. Employees use Team → My pay and leave with the owner UID and their employee code. They can cancel one pending request before a decision. Handle pending requests before unlinking. Update every manager client before enabling this workflow.
+
+Statutory deductions start disabled. Confirm Indian coverage with the employer. Select the employee rate and wage basis from the applicable month. Default EPF wages are base less unpaid days. ESI and Telangana professional tax use earnings including extras less unpaid days. Enter different applicable wages for the month where needed. Rates continue until superseded. Monthly amounts and overrides do not repeat. Confirm ESI exemptions or continuing coverage each month. PT outside Telangana and employee TDS amounts require separate calculation. Never include an amount again in other deductions. No employer contributions, filing, remittances or bank transfers are performed.
+
+Before production, verify the support mailbox and test handling an account removal request end to end. Provide https://monova-7516a.web.app/privacy.html#account-deletion in Play Console. Review retention, employee consent, cloud records and the Data safety declaration for the actual deployment. Test the signed bundle on an internal track with separate manager and employee accounts.
