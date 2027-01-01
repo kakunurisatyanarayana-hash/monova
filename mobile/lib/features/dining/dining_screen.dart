@@ -35,11 +35,18 @@ String _lineDetails(OrderLine l) => [
   if (l.gst != null) 'GST ${l.gst == 0 ? '0' : _rate(l.gst!)}%',
   if (l.discount > 0) "${tr('fee_discount')} −${_money(l.discount * l.qty)}",
 ].join(' · ');
-List<String> _breakdown(BillAmounts a, {bool preview = false}) => [
+List<String> _breakdown(
+  BillAmounts a, {
+  bool preview = false,
+  bool groupOnly = false,
+}) => [
   if (a.groups.isNotEmpty)
     for (final group in a.groups) ...[
       'GST ${group.rates.gst == 0 ? '0' : _rate(group.rates.gst)}%',
-      ..._breakdown(group, preview: preview),
+      if (group.rates.gst == 0 && group.rates.ac == 0)
+        '${tr('trade_base')}  ${_money(group.subtotal)}',
+      // A rate group has no tip. Only the outer bill prints the total.
+      ..._breakdown(group, preview: preview, groupOnly: true),
     ]
   else ...[
     if (a.rates.ac > 0 || a.rates.gst > 0)
@@ -60,7 +67,7 @@ List<String> _breakdown(BillAmounts a, {bool preview = false}) => [
       ],
     ],
   ],
-  '${tr('fin_lc_total')}  ${_money(a.billed)}',
+  if (!groupOnly) '${tr('fin_lc_total')}  ${_money(a.billed)}',
   if (a.rates.tip > 0) ...[
     '${tr('trade_tip')} ${_rate(a.rates.tip)}%  ${_money(a.tip)}',
     '${preview ? '${tr('fin_lc_total')} + ${tr('trade_tip')}' : tr('trade_received')}  ${_money(a.received)}',
