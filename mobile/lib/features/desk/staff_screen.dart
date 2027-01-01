@@ -36,7 +36,15 @@ class _StaffState extends State<StaffScreen> {
       widget.book?.watch() ?? StaffStore.load().asStream();
   late Stream<List<RowData>> records = load();
   String get actor => widget.book?.uid ?? 'local';
-  String query = '';
+  final _search = TextEditingController();
+  String get query => _search.text.toLowerCase().trim();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   void reload() => setState(() {
     records = load();
   });
@@ -579,6 +587,11 @@ class _StaffState extends State<StaffScreen> {
             )
             .map((r) => PayMonth(r, date))
             .toList();
+        final filtered = all.where(
+          (p) => ['name', 'code', 'dept', 'job'].any(
+            (k) => (p.staff[k] ?? '').toString().toLowerCase().contains(query),
+          ),
+        ).toList();
         int amount(bool paid) => all
             .where((p) => p.closed == paid)
             .fold<int>(0, (a, p) => a + p.recorded);
@@ -632,21 +645,24 @@ class _StaffState extends State<StaffScreen> {
             if (all.isNotEmpty) ...[
               const SizedBox(height: 16),
               TextField(
-                decoration: InputDecoration(labelText: tr('prop_map_search')),
-                onChanged: (s) =>
-                    setState(() => query = s.toLowerCase().trim()),
+                controller: _search,
+                decoration: InputDecoration(
+                  labelText: tr('prop_map_search'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _search.text.isEmpty ? null : IconButton(
+                    tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(Icons.clear),
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 12),
+              if (filtered.isEmpty) Text(tr('ledger_vault_no_match')),
             ],
-            for (final p in all.where(
-              (p) => [
-                'name',
-                'code',
-                'dept',
-                'job',
-              ].any((k) => p.staff[k].toString().toLowerCase().contains(query)),
-            ))
+            for (final p in filtered)
               Card(
+                key: ValueKey(p.staff['id']),
                 child: ExpansionTile(
                   title: Text("${p.staff['name']} / ${p.staff['code']}"),
                   subtitle: Text(

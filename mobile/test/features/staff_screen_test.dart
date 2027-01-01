@@ -29,6 +29,12 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).first, 'missing');
+      await t.pumpAndSettle();
+      expect(find.text(tr('ledger_vault_no_match')), findsOneWidget);
+      expect(find.byType(ExpansionTile), findsNothing);
+      await t.tap(find.byIcon(Icons.clear));
+      await t.pumpAndSettle();
       await t.tap(find.byType(ExpansionTile));
       await t.pumpAndSettle();
       final pay = find.text(tr('ledger_sip_mark_paid'));

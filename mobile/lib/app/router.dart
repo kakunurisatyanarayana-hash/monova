@@ -29,6 +29,7 @@ import '../features/property/property_person.dart';
 import '../features/property/property_screens.dart';
 import '../features/property/rent_due_screen.dart';
 import '../features/ledger/ledger_screens.dart';
+import '../features/ledger/duplicate_review_screen.dart';
 import '../features/credit/personal_credit_screen.dart';
 import '../features/ledger/ledger_activity_screen.dart';
 import '../features/signup/signup_screen.dart';
@@ -104,6 +105,7 @@ GoRoute shellPage({
       '/home',
       '/services',
       '/staff',
+      '/register',
       '/ledger',
       '/ledger/:id',
       '/entries',
@@ -329,6 +331,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 supplier: params?['supplier'] == true,
               );
             },
+          ),
+          shellPage(
+            path: '/duplicates',
+            builder: (_, _) => const DuplicateReviewScreen(),
           ),
           shellPage(
             path: '/ledger-activity',

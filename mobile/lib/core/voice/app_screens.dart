@@ -10,6 +10,7 @@ const appScreens = <(String, String, Set<String>)>[
   ('Money', '/money', {'money', 'paisa', 'paise', 'డబ్బు', 'पैसा', 'पैसे'}),
   ('Income and spending', '/entries', {'entries', 'income', 'spending', 'ఆదాయం', 'ఖర్చులు', 'खर्च'}),
   ('Credit book', '/ledger', {'customers', 'customer', 'credit', 'ledger', 'udhaar', 'udhar', 'ग्राहक', 'క్రెడిట్', 'क्रेडिट'}),
+  ('Possible duplicates', '/duplicates', {'duplicate', 'duplicates', 'डुप्लिकेट', 'డూప్లికేట్లు'}),
   ('Credit activity', '/ledger-activity', {'activity', 'history'}),
   ('Credit manager', '/credit-manager', {'creditmanager', 'manager'}),
   ('Insights', '/insights', {'insights', 'insight', 'analysis', 'इनसाइट्स'}),

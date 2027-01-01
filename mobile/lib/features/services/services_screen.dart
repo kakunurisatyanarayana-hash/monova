@@ -321,6 +321,11 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
         route: '/backup',
       ),
       ServiceItem(
+        title: tr('review_duplicates'),
+        icon: Icons.find_in_page_outlined,
+        route: '/duplicates',
+      ),
+      ServiceItem(
         title: tr('ledger_svc_owner'),
         icon: Icons.cloud_sync_rounded,
         route: '/owner-account',

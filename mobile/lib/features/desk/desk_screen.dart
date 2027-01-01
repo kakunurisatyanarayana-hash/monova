@@ -1,3 +1,4 @@
+import '../../core/data_revision.dart';
 import 'dart:convert';
 
 import '../../core/business/live_module.dart';
@@ -52,10 +53,17 @@ class DeskScreen extends StatefulWidget {
 }
 
 class _DeskState extends State<DeskScreen> {
+  final _search = TextEditingController();
+  void _refreshLocal() {
+    if (!mounted || owner != null) return;
+    setState(() => stream = store.watch());
+  }
+
   late Desk section = widget.initial;
   @override
   void initState() {
     super.initState();
+    dataRevision.addListener(_refreshLocal);
     final team = TeamSession.instance;
     if (team.module?.store.desk == section) {
       switchTo(section, team: team.module!.store.owner, access: team.role!);
@@ -64,7 +72,7 @@ class _DeskState extends State<DeskScreen> {
 
   String? owner;
   String role = 'owner';
-  String search = '';
+  String get search => _search.text.trim().toLowerCase();
   bool saving = false;
   late DeskStore store = DeskStore(section);
   late Stream<DeskBook> stream = store.watch();
@@ -72,6 +80,8 @@ class _DeskState extends State<DeskScreen> {
   StreamSubscription<User?>? auth;
   @override
   void dispose() {
+    dataRevision.removeListener(_refreshLocal);
+    _search.dispose();
     auth?.cancel();
     super.dispose();
   }
@@ -94,7 +104,7 @@ class _DeskState extends State<DeskScreen> {
       owner = team;
       role = access;
       section = d;
-      search = '';
+      _search.clear();
       date = DateTime.now();
       store = DeskStore(d, owner: team);
       stream = store.watch();
@@ -279,7 +289,7 @@ class _DeskState extends State<DeskScreen> {
                 ),
                 Expanded(
                   child: StreamBuilder<DeskBook>(
-                    key: ObjectKey(stream),
+                    key: ObjectKey(store),
                     stream: stream,
                     builder: (ctx, s) {
                       if (s.hasError) {
@@ -403,7 +413,14 @@ class _DeskState extends State<DeskScreen> {
             ),
           ),
           if (owner == null)
-            _OriginalSummary(section, date)
+            ValueListenableBuilder<int>(
+              valueListenable: dataRevision,
+              builder: (_, version, _) => _OriginalSummary(
+                section,
+                date,
+                key: ValueKey(version),
+              ),
+            )
           else
             _LinkedRecords(
               store,
@@ -431,13 +448,17 @@ class _DeskState extends State<DeskScreen> {
             if (b.heads.isNotEmpty) ...[
               const SizedBox(height: 12),
               TextField(
-                key: ValueKey(section),
+                controller: _search,
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
                   labelText: tr('prop_map_search'),
+                  suffixIcon: _search.text.isEmpty ? null : IconButton(
+                    tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(Icons.clear),
+                  ),
                 ),
-                onChanged: (v) =>
-                    setState(() => search = v.trim().toLowerCase()),
+                onChanged: (_) => setState(() {}),
               ),
             ],
             if (b.heads.isEmpty)
@@ -445,8 +466,14 @@ class _DeskState extends State<DeskScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(tr('desk_hint_${section.name}')),
               ),
+            if (list.isEmpty && search.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(tr('ledger_vault_no_match')),
+              ),
             for (final e in list)
               Card(
+                key: ValueKey(e.key),
                 child: ExpansionTile(
                   title: Text(e.label),
                   subtitle: Text(switch (section) {
@@ -767,7 +794,7 @@ class _EditorState extends State<_Editor> {
 }
 
 class _OriginalSummary extends StatefulWidget {
-  const _OriginalSummary(this.desk, this.date);
+  const _OriginalSummary(this.desk, this.date, {super.key});
   final Desk desk;
   final DateTime date;
   @override
