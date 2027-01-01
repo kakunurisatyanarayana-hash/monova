@@ -139,9 +139,26 @@ class MainShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     final signedIn = session.isSignedIn;
-    final location = GoRouterState.of(context).matchedLocation;
     final role =
         ref.watch(workspaceProvider).asData?.value ?? Workspace.personal;
+    // A pushed screen can leave the shell URI pointing to the page below it.
+    final delegate = GoRouter.of(context).routerDelegate;
+    return ListenableBuilder(
+      listenable: delegate,
+      builder: (context, _) {
+        final stack = delegate.currentConfiguration;
+        final location = stack.isEmpty ? '' : stack.last.matchedLocation;
+        return _layout(context, signedIn, role, location);
+      },
+    );
+  }
+
+  Widget _layout(
+    BuildContext context,
+    bool signedIn,
+    Workspace role,
+    String location,
+  ) {
     final shortcuts = role.destinations;
     final tabs = shortcuts.isEmpty
         ? _tabs
@@ -583,7 +600,12 @@ class _SidebarTile extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () {
-              if (GoRouterState.of(context).uri.toString() != item.route) {
+              if (GoRouter.of(context)
+                      .routerDelegate
+                      .currentConfiguration
+                      .last
+                      .matchedLocation !=
+                  item.route) {
                 context.go(item.route);
               }
             },

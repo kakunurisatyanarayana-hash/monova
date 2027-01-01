@@ -88,6 +88,11 @@ void main() {
                 path: '/home',
                 builder: (_, _) => const Scaffold(body: Text('Home content')),
               ),
+              shellPage(
+                path: '/services',
+                builder: (_, _) =>
+                    const Scaffold(body: Text('Service content')),
+              ),
             ],
           ),
         ],
@@ -124,6 +129,31 @@ void main() {
           await t.pumpAndSettle();
           expect(find.text('Home content'), findsOneWidget);
           expect(t.takeException(), isNull, reason: '$width $lang');
+          if (width == 320 && lang == AppLang.en) {
+            router.push('/services');
+            await t.pumpAndSettle();
+            final homeIcon = t.widget<Icon>(
+              find.byIcon(Icons.home_rounded).first,
+            );
+            expect(
+              homeIcon.color,
+              t.element(find.byIcon(Icons.home_rounded).first).monova.muted,
+            );
+            router.pop();
+            await t.pumpAndSettle();
+          }
+          if (width == 1440 && lang == AppLang.en) {
+            router.push('/services');
+            await t.pumpAndSettle();
+            expect(find.text('Service content'), findsOneWidget);
+            expect(
+              find.textContaining(tr('nav_all_services')),
+              findsNWidgets(2),
+            );
+            await t.tap(find.text(tr('shell_dashboard')).first);
+            await t.pumpAndSettle();
+            expect(find.text('Home content'), findsOneWidget);
+          }
         }
       }
     },

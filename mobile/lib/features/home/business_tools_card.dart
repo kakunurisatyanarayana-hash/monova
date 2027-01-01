@@ -84,11 +84,12 @@ class _BusinessToolsCardState extends State<BusinessToolsCard> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              IconButton(
-                tooltip: tr('bp_pick_title'),
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: _choose,
-              ),
+              if (_chosen)
+                IconButton(
+                  tooltip: tr('bp_pick_title'),
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: _choose,
+                ),
             ],
           ),
           if (!_chosen)
