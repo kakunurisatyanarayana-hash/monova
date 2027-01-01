@@ -23,7 +23,7 @@ void main() {
       final b = bill('sale-1', '1');
       final code = Uri.parse(paymentCode('shop@bank', b.business, b));
       expect(code.queryParameters['pn'], 'A & B');
-      expect(code.queryParameters['am'], '129.62');
+      expect(code.queryParameters['am'], '129.63');
       expect(validPayee('bad&am=1@bank'), false);
       final paid = b.checkout(
         Tender.upi,

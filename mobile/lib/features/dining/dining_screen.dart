@@ -20,6 +20,7 @@ import '../../core/credit_ledger.dart';
 import '../../core/local_store.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
+import '../../core/input_rules.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets.dart';

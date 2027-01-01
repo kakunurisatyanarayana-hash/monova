@@ -62,6 +62,12 @@ async function run(){
  await check(staff,[ref],403,'operator cannot overwrite source')
  await check(staff,[{delete:root+'/'+link}],403,'operator cannot unlink')
  await check(staff,writes({...b,originalAt:1000,id:'receipt000003',amount:1000,balance:1000,delta:1000,paid:4000,rev:3,prior:b.id}),403,'operator cannot backdate')
+ const settings=path+'/settings/restaurant'
+ const merchant=update(settings,{name:'Demo',upi:'test@bank',gstin:''})
+ delete merchant.updateTransforms
+ await check(owner,[merchant],200,'owner configures merchant')
+ await check(staff,[merchant],403,'staff cannot redirect payments')
+ await check(other,settings,403,'merchant isolated')
  await check(owner,grant('revoked'),200,'access revoked')
  await check(staff,event(b),403,'revoked access blocked')
  await check(staff,live,403,'revoked live access')
