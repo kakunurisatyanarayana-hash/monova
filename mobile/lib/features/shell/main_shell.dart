@@ -2,7 +2,7 @@ import '../../core/workspace.dart';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/data_revision.dart';
+import '../services/services_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +19,7 @@ import '../entries/entries_screens.dart';
 import 'quick_add_sheet.dart';
 import '../voice/voice_sheet.dart';
 
-/// Phones get a bottom bar: Home | Activity | Add | Groups | Insights.
+/// Phones show Home, the main workspace action, Add, Reminders and Settings.
 /// Wide screens (web and desktop) get a left sidebar with grouped sections and a slim top bar,
 /// the same layout most web applications use.
 class MainShell extends ConsumerWidget {
@@ -27,14 +27,26 @@ class MainShell extends ConsumerWidget {
 
   final Widget child;
 
-  /// The open page, rebuilt whenever data is saved so every number on it is current.
-  Widget get _page => ValueListenableBuilder<int>(
-    valueListenable: dataRevision,
-    builder: (_, revision, _) =>
-        KeyedSubtree(key: ValueKey('page-$revision'), child: child),
-  );
+  static bool _matches(String location, String route) =>
+      location == route || location.startsWith('$route/');
 
-  // The third tab opens the market rates directly. All services stays reachable from Home and Money.
+  static List<_SidebarSection> _sectionsFor(Workspace role) {
+    final shortcuts = role.destinations;
+    final paths = {for (final item in shortcuts) item.$3};
+    return [
+      if (shortcuts.isNotEmpty)
+        _SidebarSection(role.text, [
+          for (final item in shortcuts) _SidebarItem(item.$1, item.$2, item.$3),
+        ]),
+      for (final section in _sidebarSections)
+        if (section.items.any((item) => !paths.contains(item.route)))
+          _SidebarSection(section.title, [
+            for (final item in section.items)
+              if (!paths.contains(item.route)) item,
+          ]),
+    ];
+  }
+
   static const _tabs = ['/home', '/money', '/reminders', '/settings'];
   static const _wideBreakpoint = 900.0;
   static const _sidebarWidth = 248.0;
@@ -85,16 +97,26 @@ class MainShell extends ConsumerWidget {
   ];
 
   /// Section and label of the menu entry that matches [location], e.g. (tr('section_money'), tr('nav_credit_cards')).
-  static ({String section, String label})? _currentPage(String location) {
-    for (final section in _sidebarSections) {
+  static ({String section, String label})? _currentPage(
+    String location,
+    Workspace role,
+  ) {
+    for (final section in _sectionsFor(role)) {
       for (final item in section.items) {
-        if (location.startsWith(item.route)) {
+        if (_matches(location, item.route)) {
           return (section: section.title, label: item.label);
         }
       }
     }
     if (location.startsWith('/settings')) {
       return (section: tr('shell_sec_account'), label: tr('nav_settings'));
+    }
+    for (final section in allServiceSections) {
+      for (final item in section.items) {
+        if (item.route == location && item.available(ApiConfig.offline)) {
+          return (section: section.title, label: item.title);
+        }
+      }
     }
     return null;
   }
@@ -124,11 +146,12 @@ class MainShell extends ConsumerWidget {
     final tabs = shortcuts.isEmpty
         ? _tabs
         : ['/home', shortcuts.first.$3, '/reminders', '/settings'];
-    final tab = tabs.indexWhere(location.startsWith);
+    final tab = tabs.indexWhere((route) => _matches(location, route));
     final wide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
 
     if (wide) {
       return Scaffold(
+        backgroundColor: context.monova.base,
         body: Row(
           children: [
             _Sidebar(
@@ -141,14 +164,18 @@ class MainShell extends ConsumerWidget {
             ),
             VerticalDivider(width: 1, color: context.monova.border),
             Expanded(
-              child: Column(
-                children: [
-                  _TopBar(
-                    page: _currentPage(location),
-                    onAdd: () => _onAdd(context, signedIn),
-                  ),
-                  Expanded(child: _page),
-                ],
+              child: SafeArea(
+                left: false,
+                bottom: false,
+                child: Column(
+                  children: [
+                    _TopBar(
+                      page: _currentPage(location, role),
+                      onAdd: () => _onAdd(context, signedIn),
+                    ),
+                    Expanded(child: child),
+                  ],
+                ),
               ),
             ),
           ],
@@ -158,73 +185,88 @@ class MainShell extends ConsumerWidget {
 
     final c = context.monova;
     final index = tab;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
+      backgroundColor: c.base,
       body: Column(
         children: [
           const _PhoneTopBar(),
-          Expanded(child: _page),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        // A fixed height is essential: without it the Row's Expanded children fill the whole screen and push the page body to zero height.
-        child: SizedBox(
-          height: 58.0 + MediaQuery.textScalerOf(context).scale(28).clamp(28, 70),
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.glassFill,
-              border: Border(top: BorderSide(color: c.border)),
-            ),
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-            child: Row(
-              children: [
-                _NavItem(
-                  icon: Icons.home_rounded,
-                  label: tr('nav_home'),
-                  selected: index == 0,
-                  onTap: () => context.go('/home'),
-                ),
-                _NavItem(
-                  icon: shortcuts.isEmpty
-                      ? Icons.account_balance_wallet_rounded
-                      : shortcuts.first.$2,
-                  label: shortcuts.isEmpty
-                      ? tr('nav_money')
-                      : shortcuts.first.$1,
-                  selected: index == 1,
-                  onTap: () => context.go(tabs[1]),
-                ),
-                Expanded(
-                  child: Center(
-                    child: IconButton.filled(
-                      tooltip: tr('nav_add'),
-                      onPressed: () => _onAdd(context, signedIn),
-                      style: IconButton.styleFrom(
-                        backgroundColor: c.accentStart,
-                        foregroundColor: c.onAccent,
-                        fixedSize: const Size.square(56),
-                      ),
-                      icon: const Icon(Icons.add_rounded, size: 32),
-                    ),
-                  ),
-                ),
-                _NavItem(
-                  icon: Icons.notifications_active_outlined,
-                  label: tr('reminders_title'),
-                  selected: index == 2,
-                  onTap: () => context.go(tabs[2]),
-                ),
-                _NavItem(
-                  icon: Icons.settings_outlined,
-                  label: tr('nav_settings'),
-                  selected: index == 3,
-                  onTap: () => context.go('/settings'),
-                ),
-              ],
+          Expanded(
+            child: Builder(
+              builder: (bodyContext) => MediaQuery.removePadding(
+                context: bodyContext,
+                removeTop: true,
+                child: child,
+              ),
             ),
           ),
-        ),
+        ],
       ),
+      bottomNavigationBar: typing
+          ? null
+          : SafeArea(
+              top: false,
+              // A fixed height is essential: without it the Row's Expanded children fill the whole screen and push the page body to zero height.
+              child: SizedBox(
+                height:
+                    58.0 +
+                    MediaQuery.textScalerOf(context).scale(28).clamp(28, 70),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: c.raised,
+                    border: Border(top: BorderSide(color: c.border)),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NavItem(
+                        icon: Icons.home_rounded,
+                        label: tr('nav_home'),
+                        selected: index == 0,
+                        onTap: () => context.go('/home'),
+                      ),
+                      _NavItem(
+                        icon: shortcuts.isEmpty
+                            ? Icons.account_balance_wallet_rounded
+                            : shortcuts.first.$2,
+                        label: shortcuts.isEmpty
+                            ? tr('nav_money')
+                            : shortcuts.first.$1,
+                        selected: index == 1,
+                        onTap: () => context.go(tabs[1]),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: IconButton.filled(
+                            tooltip: tr('nav_add'),
+                            onPressed: () => _onAdd(context, signedIn),
+                            style: IconButton.styleFrom(
+                              backgroundColor: c.accentStart,
+                              foregroundColor: c.onAccent,
+                              fixedSize: const Size.square(56),
+                            ),
+                            icon: const Icon(Icons.add_rounded, size: 32),
+                          ),
+                        ),
+                      ),
+                      _NavItem(
+                        icon: Icons.notifications_active_outlined,
+                        label: tr('reminders_title'),
+                        selected: index == 2,
+                        onTap: () => context.go(tabs[2]),
+                      ),
+                      _NavItem(
+                        icon: Icons.settings_outlined,
+                        label: tr('nav_settings'),
+                        selected: index == 3,
+                        onTap: () => context.go('/settings'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }
@@ -414,7 +456,7 @@ class _Sidebar extends StatelessWidget {
     return SizedBox(
       width: width,
       child: ColoredBox(
-        color: c.glassFill,
+        color: c.raised,
         child: SafeArea(
           right: false,
           child: Column(
@@ -438,15 +480,21 @@ class _Sidebar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    ShaderMask(
-                      shaderCallback: (r) => c.aurora.createShader(r),
-                      child: const Text(
-                        'MONOVA',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
-                          color: Colors.white,
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: ShaderMask(
+                          shaderCallback: (r) => c.aurora.createShader(r),
+                          child: const Text(
+                            'MONOVA',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -457,14 +505,7 @@ class _Sidebar extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
-                    for (final section in [
-                      if (role.destinations.isNotEmpty)
-                        _SidebarSection(role.text, [
-                          for (final action in role.destinations)
-                            _SidebarItem(action.$1, action.$2, action.$3),
-                        ]),
-                      ...MainShell._sidebarSections,
-                    ]) ...[
+                    for (final section in MainShell._sectionsFor(role)) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
                         child: Text(
@@ -480,7 +521,7 @@ class _Sidebar extends StatelessWidget {
                       for (final item in section.items)
                         _SidebarTile(
                           item: item,
-                          selected: location.startsWith(item.route),
+                          selected: MainShell._matches(location, item.route),
                         ),
                     ],
                   ],
@@ -541,7 +582,11 @@ class _SidebarTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: () => context.go(item.route),
+            onTap: () {
+              if (GoRouterState.of(context).uri.toString() != item.route) {
+                context.go(item.route);
+              }
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Row(
@@ -589,28 +634,37 @@ class _PhoneTopBar extends ConsumerWidget {
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: c.glassFill,
+          color: c.raised,
           border: Border(bottom: BorderSide(color: c.border)),
         ),
         child: Row(
           children: [
             Expanded(
-              child: LayoutBuilder(builder: (context, bounds) {
-                if (bounds.maxWidth < 58) {
-                  return const FittedBox(
+              child: LayoutBuilder(
+                builder: (context, bounds) {
+                  if (bounds.maxWidth < 58) {
+                    return const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Icon(
+                        Icons.account_balance_wallet_outlined,
+                        semanticLabel: 'MONOVA',
+                      ),
+                    );
+                  }
+                  return FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Icon(Icons.account_balance_wallet_outlined, semanticLabel: 'MONOVA'),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      'MONOVA',
+                      style: TextStyle(
+                        color: c.ink,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
                   );
-                }
-                return FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    'MONOVA',
-                    style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, letterSpacing: 0.6),
-                  ),
-                );
-              }),
+                },
+              ),
             ),
             // Settings stays in the bottom bar, so the header keeps room for calendar and clock.
             IconButton(
@@ -652,7 +706,10 @@ class _PhoneTopBar extends ConsumerWidget {
             PopupMenuButton<String>(
               tooltip: tr('shell_quick_links'),
               padding: EdgeInsets.zero,
-              child: const SizedBox.square(dimension: 40, child: Icon(Icons.apps_rounded, size: 20)),
+              child: const SizedBox.square(
+                dimension: 40,
+                child: Icon(Icons.apps_rounded, size: 20),
+              ),
               onSelected: (route) => context.push(route),
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -699,14 +756,17 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     final title = page?.label ?? tr('nav_home');
-    final compact = MediaQuery.sizeOf(context).width <
-        MediaQuery.textScalerOf(context).scale(1150);
-    final trail = page == null ? 'MONOVA' : 'MONOVA / ${page!.section} / $title';
+    final compact =
+        MediaQuery.sizeOf(context).width - MainShell._sidebarWidth <
+        MediaQuery.textScalerOf(context).scale(1040);
+    final trail = page == null
+        ? 'MONOVA'
+        : 'MONOVA / ${page!.section} / $title';
     return Container(
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: BoxDecoration(
-        color: c.glassFill,
+        color: c.raised,
         border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(
@@ -787,7 +847,7 @@ class _NavItem extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
             children: [
               Semantics(
                 selected: selected,
@@ -810,24 +870,30 @@ class _NavItem extends StatelessWidget {
                 child: Tooltip(
                   message: label,
                   excludeFromSemantics: true,
-                  child: LayoutBuilder(builder: (context, bounds) {
-                    return FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: bounds.maxWidth),
-                        child: Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: color,
-                            height: 1.2,
-                            fontSize: 11,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      return FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: bounds.maxWidth,
+                          ),
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: color,
+                              height: 1.2,
+                              fontSize: 11,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

@@ -51,27 +51,65 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
       ),
     ],
   ),
-  ServiceSection(tr('desk_title'),[
-    ServiceItem(title:tr('staff_title'),icon:Icons.badge_outlined,route:'/staff'),
-    ServiceItem(title:tr('desk_stock'),icon:Icons.inventory_2_outlined,route:'/register'),
-    ServiceItem(title:tr('desk_fees'),icon:Icons.school_outlined,route:'/register?desk=fees'),
-    ServiceItem(title:tr('desk_tables'),icon:Icons.restaurant_outlined,route:'/register?desk=tables'),
-    ServiceItem(title:tr('desk_rooms'),icon:Icons.bed_outlined,route:'/register?desk=rooms'),
+  ServiceSection(tr('desk_title'), [
+    ServiceItem(
+      title: tr('staff_title'),
+      icon: Icons.badge_outlined,
+      route: '/staff',
+    ),
+    ServiceItem(
+      title: tr('desk_stock'),
+      icon: Icons.inventory_2_outlined,
+      route: '/register',
+    ),
+    ServiceItem(
+      title: tr('desk_fees'),
+      icon: Icons.school_outlined,
+      route: '/register?desk=fees',
+    ),
+    ServiceItem(
+      title: tr('desk_tables'),
+      icon: Icons.restaurant_outlined,
+      route: '/register?desk=tables',
+    ),
+    ServiceItem(
+      title: tr('desk_rooms'),
+      icon: Icons.bed_outlined,
+      route: '/register?desk=rooms',
+    ),
   ]),
   ServiceSection(
     tr('trade_hotel'),
-    subtitle: "${tr('trade_billing')} · ${tr('trade_tables')} · ${tr('trade_daily')}",
+    subtitle:
+        "${tr('trade_billing')} · ${tr('trade_tables')} · ${tr('trade_daily')}",
     [
-      ServiceItem(title: tr('trade_billing'), icon: Icons.receipt_long_outlined, route: '/billing'),
-      ServiceItem(title: tr('trade_menu'), icon: Icons.restaurant_menu, route: '/menu'),
-      ServiceItem(title: tr('trade_tables'), icon: Icons.table_restaurant_outlined, route: '/tables'),
+      ServiceItem(
+        title: tr('trade_billing'),
+        icon: Icons.receipt_long_outlined,
+        route: '/billing',
+      ),
+      ServiceItem(
+        title: tr('trade_menu'),
+        icon: Icons.restaurant_menu,
+        route: '/menu',
+      ),
+      ServiceItem(
+        title: tr('trade_tables'),
+        icon: Icons.table_restaurant_outlined,
+        route: '/tables',
+      ),
     ],
   ),
   ServiceSection(
     tr('fee_title_plans'),
-    subtitle: "${tr('fee_students')} · ${tr('fee_fees')} · ${tr('fee_payments')} · ${tr('actv_refunds')}",
+    subtitle:
+        "${tr('fee_students')} · ${tr('fee_fees')} · ${tr('fee_payments')} · ${tr('actv_refunds')}",
     [
-      ServiceItem(title: tr('fee_title_plans'), icon: Icons.school_outlined, route: '/fees'),
+      ServiceItem(
+        title: tr('fee_title_plans'),
+        icon: Icons.school_outlined,
+        route: '/fees',
+      ),
     ],
   ),
   ServiceSection(tr('ledger_svc_sec_qr'), subtitle: tr('ledger_svc_qr_sub'), [
@@ -196,6 +234,23 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
       route: '/sip',
     ),
   ]),
+  ServiceSection(tr('section_overview'), [
+    ServiceItem(
+      title: tr('shell_history'),
+      icon: Icons.history,
+      route: '/monthly-review',
+    ),
+    ServiceItem(
+      title: tr('shell_reports'),
+      icon: Icons.insights_rounded,
+      route: '/report',
+    ),
+    ServiceItem(
+      title: tr('shell_doc_receipt'),
+      icon: Icons.description_outlined,
+      route: '/documents',
+    ),
+  ]),
   ServiceSection(tr('nav_money'), [
     ServiceItem(
       title: tr('ux_people'),
@@ -212,6 +267,11 @@ List<ServiceSection> _buildSections(String Function(String) tr) => [
       icon: Icons.handshake_rounded,
       route: '/lending',
       needsOnline: true,
+    ),
+    ServiceItem(
+      title: tr('shell_credit_manager'),
+      icon: Icons.account_balance_wallet_outlined,
+      route: '/credit-manager',
     ),
     ServiceItem(
       title: tr('money_loans'),
@@ -351,22 +411,72 @@ Map<String, Set<String>> _indexServiceLabels() {
         ]);
         // Index actions in every supported language, not only the screen title.
         final actions = switch (route) {
-          '/staff' => const ['staff_leave','staff_paid','staff_unpaid','staff_base',
-            'staff_adjust','staff_cut','staff_add','staff_dept','staff_code'],
-          '/billing' || '/tables' => const ['trade_extras','trade_ac','staff_move',
-            'staff_seats','trade_guests','trade_daily','fin_gst_price_incl'],
-          '/fees' => const ['fee_add_type','fee_add_schedule','fee_add_student',
-            'fee_record_payment','fee_group_class','fee_group_route','fee_group_block'],
-          '/register' || '/register?desk=fees' || '/register?desk=tables' ||
-          '/register?desk=rooms' => const ['desk_team','live_title'],
+          '/staff' => const [
+            'staff_leave',
+            'staff_paid',
+            'staff_unpaid',
+            'staff_base',
+            'staff_adjust',
+            'staff_cut',
+            'staff_add',
+            'staff_dept',
+            'staff_code',
+            'tax_company',
+            'pay_self',
+            'pay_law',
+            'tax_total',
+            'biz_request',
+          ],
+          '/billing' || '/tables' => const [
+            'trade_extras',
+            'trade_ac',
+            'staff_move',
+            'staff_seats',
+            'trade_guests',
+            'trade_daily',
+            'fin_gst_price_incl',
+          ],
+          '/fees' => const [
+            'fee_add_type',
+            'fee_add_schedule',
+            'fee_add_student',
+            'fee_record_payment',
+            'fee_group_class',
+            'fee_group_route',
+            'fee_group_block',
+          ],
+          '/register' ||
+          '/register?desk=fees' ||
+          '/register?desk=tables' ||
+          '/register?desk=rooms' => const ['desk_team', 'live_title'],
           _ => const <String>[],
         };
         for (final key in actions) {
           index.add(translatedLabel(key, language).toLowerCase());
         }
-        if (route == '/staff') index.addAll(['salary','teacher','pay slip']);
+        if (route == '/staff') {
+          index.addAll([
+            'salary',
+            'teacher',
+            'pay slip',
+            'payslip',
+            'tds',
+            'epf',
+            'esi',
+            'professional tax',
+            'payroll',
+            'employee leave',
+          ]);
+        }
         if (route == '/fees') {
-          index.addAll(['tuition','college','academy','admission','course','semester']);
+          index.addAll([
+            'tuition',
+            'college',
+            'academy',
+            'admission',
+            'course',
+            'semester',
+          ]);
           for (final key in ['bp_org', 'trade_schoolFees', 'fee_student']) {
             index.add(translatedLabel(key, language).toLowerCase());
           }
@@ -374,7 +484,9 @@ Map<String, Set<String>> _indexServiceLabels() {
         if (const {'/menu', '/billing', '/tables'}.contains(route)) {
           index.add('tiffin');
           if (route == '/menu') {
-            index.add(translatedLabel('trade_scanMenu', language).toLowerCase());
+            index.add(
+              translatedLabel('trade_scanMenu', language).toLowerCase(),
+            );
           }
         }
       }
@@ -383,16 +495,39 @@ Map<String, Set<String>> _indexServiceLabels() {
   return labels;
 }
 
+/// Resolve the business profile before laying out the groups. A late
+/// reordering could move a different action under the user's finger.
+class ServicesPage extends StatefulWidget {
+  const ServicesPage({super.key});
+  @override
+  State<ServicesPage> createState() => _ServicesPageState();
+}
+
+class _ServicesPageState extends State<ServicesPage> {
+  late final _profile = BusinessProfileStore.load();
+  @override
+  Widget build(BuildContext context) => FutureBuilder<BusinessKind>(
+    future: _profile,
+    builder: (_, result) => result.connectionState != ConnectionState.done
+        ? const Center(child: CircularProgressIndicator())
+        : ServicesScreen(kind: result.data ?? BusinessKind.personal),
+  );
+}
+
 /// The Services menu, grouped by purpose and limited to features available in this build.
 class ServicesScreen extends StatefulWidget {
-  const ServicesScreen({super.key});
+  const ServicesScreen({super.key, this.kind = BusinessKind.personal});
+  final BusinessKind kind;
 
   @override
   State<ServicesScreen> createState() => _ServicesScreenState();
 }
 
 /// Sections whose tiles start with a route in [prefixes] come first, in that order. The rest keep their order.
-List<ServiceSection> prioritizeSections(List<ServiceSection> sections, List<String> prefixes) {
+List<ServiceSection> prioritizeSections(
+  List<ServiceSection> sections,
+  List<String> prefixes,
+) {
   final ordered = <ServiceSection>[];
   void addAll(Iterable<ServiceSection> more) {
     for (final s in more) {
@@ -401,7 +536,11 @@ List<ServiceSection> prioritizeSections(List<ServiceSection> sections, List<Stri
   }
 
   for (final prefix in prefixes) {
-    addAll(sections.where((s) => s.items.any((i) => i.route?.startsWith(prefix) ?? false)));
+    addAll(
+      sections.where(
+        (s) => s.items.any((i) => i.route?.startsWith(prefix) ?? false),
+      ),
+    );
   }
   addAll(sections.where((s) => s.items.any((i) => i.route == '/ledger')));
   addAll(sections.where((s) => s.items.any((i) => i.route == '/reminders')));
@@ -412,26 +551,22 @@ List<ServiceSection> prioritizeSections(List<ServiceSection> sections, List<Stri
 class _ServicesScreenState extends State<ServicesScreen> {
   String _query = '';
   final _search = TextEditingController();
-  List<String> _priorityPrefixes = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    BusinessProfileStore.load().then((kind) {
-      if (!mounted) return;
-      setState(() {
-        _priorityPrefixes = [
-          for (final m in visibleModulesFor(kind))
-            if (m.routePrefix != null) m.routePrefix!,
-        ];
-      });
-    });
-  }
+  final _scroll = ScrollController();
+  List<String> get _priorityPrefixes => [
+    for (final m in visibleModulesFor(widget.kind))
+      if (m.routePrefix != null) m.routePrefix!,
+  ];
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  void _filter(String value) {
+    if (_scroll.hasClients && _scroll.positions.length == 1) _scroll.jumpTo(0);
+    setState(() => _query = value);
   }
 
   /// The sections with only the tiles whose names match the search.
@@ -441,6 +576,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final ordered = prioritizeSections(sections, _priorityPrefixes);
     final words = q.split(RegExp(r'\s+'));
     final results = <ServiceSection>[];
+    final shown = <String>{};
     for (final section in ordered) {
       final groupMatches =
           q.isEmpty ||
@@ -448,9 +584,17 @@ class _ServicesScreenState extends State<ServicesScreen> {
             q,
           );
       final items = section.items.where((item) {
-        if (!item.available(ApiConfig.offline)) return false;
+        if (!item.available(ApiConfig.offline) || !shown.add(item.route!)) {
+          return false;
+        }
         return groupMatches ||
-            words.every((word) => _serviceLabels[item.route]?.any((label) => label.contains(word)) ?? false);
+            words.every(
+              (word) =>
+                  _serviceLabels[item.route]?.any(
+                    (label) => label.contains(word),
+                  ) ??
+                  false,
+            );
       }).toList();
       if (items.isNotEmpty) {
         results.add(
@@ -477,7 +621,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               controller: _search,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => FocusScope.of(context).unfocus(),
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: _filter,
               decoration: InputDecoration(
                 labelText: tr('ledger_svc_search'),
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -488,7 +632,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () {
                           _search.clear();
-                          setState(() => _query = '');
+                          _filter('');
                         },
                       ),
                 isDense: true,
@@ -499,9 +643,13 @@ class _ServicesScreenState extends State<ServicesScreen> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 700 ? 2 : 1;
+          final minColumn = MediaQuery.textScalerOf(context)
+              .scale(340)
+              .clamp(340, 540);
+          final columns = constraints.maxWidth >= minColumn * 2 + 48 ? 2 : 1;
           if (columns == 1 && sections.isNotEmpty) {
             return ListView.builder(
+              controller: _scroll,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               itemCount: sections.length,
@@ -512,6 +660,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             );
           }
           return SingleChildScrollView(
+            controller: _scroll,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             child: Center(
@@ -574,25 +723,26 @@ class _ServiceSectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (section.items.length != 1 || section.items.single.title != section.title)
+          if (section.items.length != 1 ||
+              section.items.single.title != section.title)
             Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    section.title,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      section.title,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
                   ),
-                ),
-                Text(
-                  '${section.items.length}',
-                  style: TextStyle(color: c.muted, fontSize: 12),
-                ),
-              ],
+                  Text(
+                    '${section.items.length}',
+                    style: TextStyle(color: c.muted, fontSize: 12),
+                  ),
+                ],
+              ),
             ),
-          ),
           if (section.subtitle?.isNotEmpty == true)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

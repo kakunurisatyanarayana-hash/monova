@@ -16,6 +16,10 @@ void main() {
       );
       for (final (query, key) in [
         ('teacher salary', 'staff_title'),
+        ('payslip','staff_title'),
+        ('tds','staff_title'),
+        ('professional tax','staff_title'),
+        (translatedLabel('tax_company',AppLang.te),'staff_title'),
         (translatedLabel('staff_unpaid', AppLang.te), 'staff_title'),
         ('college tuition', 'fee_title_plans'),
         ('move order', 'trade_billing'),

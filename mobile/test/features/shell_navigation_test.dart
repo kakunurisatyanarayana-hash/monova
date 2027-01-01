@@ -1,0 +1,131 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:monova_app/app/router.dart';
+import 'package:monova_app/core/data_revision.dart';
+import 'package:monova_app/core/i18n.dart';
+import 'package:monova_app/core/theme.dart';
+import 'package:monova_app/core/workspace.dart';
+import 'package:monova_app/features/shell/main_shell.dart';
+import 'package:monova_app/features/services/services_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets(
+    'one frame replaces the old page, preserves services query and dialog on save',
+    (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          shellPage(
+            path: '/home',
+            builder: (_, _) => const Scaffold(body: Text('Previous balance')),
+          ),
+          shellPage(
+            path: '/services',
+            builder: (_, _) => const ServicesScreen(),
+          ),
+          shellPage(
+            path: '/staff',
+            builder: (_, _) => const Scaffold(body: Text('Employee screen')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await t.pumpWidget(
+        MaterialApp.router(
+          theme: MonovaTheme.build(Brightness.dark),
+          routerConfig: router,
+        ),
+      );
+      await t.pumpAndSettle();
+      router.push('/services');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      expect(find.text('Previous balance'), findsNothing);
+      await t.enterText(find.byType(TextField), 'TDS');
+      await t.pump();
+      expect(find.text(tr('staff_title')), findsOneWidget);
+      final ctx = t.element(find.byType(TextField));
+      showDialog<void>(
+        context: ctx,
+        builder: (_) => const AlertDialog(title: Text('Open dialog')),
+      );
+      await t.pumpAndSettle();
+      dataRevision.value++;
+      await t.pumpAndSettle();
+      expect(find.text('Open dialog'), findsOneWidget);
+      Navigator.of(ctx, rootNavigator: true).pop();
+      await t.pumpAndSettle();
+      await t.tap(find.text(tr('staff_title')));
+      await t.pumpAndSettle();
+      expect(find.text('Employee screen'), findsOneWidget);
+      router.pop();
+      await t.pumpAndSettle();
+      expect(find.text('TDS'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'phone and wide workspace navigation with large text and translated labels',
+    (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final language = currentLang;
+      addTearDown(() {
+        currentLang = language;
+        t.view.reset();
+      });
+      t.view.devicePixelRatio = 1;
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          ShellRoute(
+            builder: (_, _, child) => MainShell(child: child),
+            routes: [
+              shellPage(
+                path: '/home',
+                builder: (_, _) => const Scaffold(body: Text('Home content')),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      for (final width in [320.0, 768.0, 900.0, 1190.0, 1440.0]) {
+        t.view.physicalSize = Size(width, 800);
+        for (final lang in AppLang.values) {
+          currentLang = lang;
+          await t.pumpWidget(
+            ProviderScope(
+              overrides: [
+                workspaceProvider.overrideWith(
+                  (ref) async => Workspace.commercial,
+                ),
+              ],
+              child: MaterialApp.router(
+                routerConfig: router,
+                theme: MonovaTheme.build(Brightness.light),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(1.5 + lang.index / 1000),
+                  ),
+                  child: Directionality(
+                    textDirection: lang == AppLang.ur
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
+                    child: child!,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          expect(find.text('Home content'), findsOneWidget);
+          expect(t.takeException(), isNull, reason: '$width $lang');
+        }
+      }
+    },
+  );
+}

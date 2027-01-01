@@ -15,6 +15,8 @@ import '../core/i18n.dart';
 import '../core/test_backend.dart';
 import '../core/api_client.dart';
 import '../core/page_width.dart';
+import '../core/theme.dart';
+import '../core/data_revision.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/activity/activity_screen.dart';
 import '../features/auth/auth_screen.dart';
@@ -87,6 +89,36 @@ Widget _form(Widget child) => PageWidth(maxWidth: 760, child: child);
 Map<String, dynamic>? _voiceParams(GoRouterState state) =>
     state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : null;
 
+/// Switch the nested page in one frame. The shell and its navigator stay
+/// mounted, including when an unrelated record is saved under a dialog.
+GoRoute shellPage({
+  required String path,
+  required Widget Function(BuildContext, GoRouterState) builder,
+}) => GoRoute(
+  path: path,
+  pageBuilder: (context, state) {
+    final content = builder(context, state);
+    // Home cards subscribe independently. Search and open menus have no
+    // record cache. Older record screens still require a refresh on saves.
+    final live = const {'/home', '/services', '/staff'}.contains(path);
+    return NoTransitionPage<dynamic>(
+      key: state.pageKey,
+      name: path,
+      child: ColoredBox(
+        color: context.monova.base,
+        child: live
+            ? content
+            : ValueListenableBuilder<int>(
+                valueListenable: dataRevision,
+                child: content,
+                builder: (_, version, child) =>
+                    KeyedSubtree(key: ValueKey(version), child: child!),
+              ),
+      ),
+    );
+  },
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Read, not watch: watching would rebuild the whole router on every session change and send people back to the start.
   return GoRouter(
@@ -127,9 +159,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               body: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(
-                    tr('qr_link_incomplete'),
-                  ),
+                  child: Text(tr('qr_link_incomplete')),
                 ),
               ),
             );
@@ -152,42 +182,83 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),
         routes: [
-          GoRoute(
+          shellPage(
             path: '/voice-search',
             builder: (_, s) => VoiceSearchScreen(
-              query: s.extra is String ? s.extra! as String : s.uri.queryParameters['q'] ?? '',
+              query: s.extra is String
+                  ? s.extra! as String
+                  : s.uri.queryParameters['q'] ?? '',
               scope: s.uri.queryParameters['scope'] ?? 'all',
               filter: s.uri.queryParameters['filter'],
             ),
           ),
-          GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-          GoRoute(
+          shellPage(path: '/home', builder: (_, _) => const HomeScreen()),
+          shellPage(
             path: '/activity',
             builder: (_, _) => RequiresAccount(
               title: tr('nav_activity'),
               child: ActivityScreen(),
             ),
           ),
-          GoRoute(path: '/staff', builder: (_, _) => const StaffScreen()),
-          GoRoute(path: '/register', builder: (_, state) => DeskScreen(initial: Desk.values.firstWhere((d)=>d.name==state.uri.queryParameters['desk'],orElse:()=>Desk.stock))),
-          GoRoute(path: '/menu', builder: (_, state) => FoodMenuScreen(initialQuery: state.extra is String ? state.extra! as String : '')),
-          GoRoute(path: '/billing', builder: (_, _) => LiveHost(Desk.tables, const DiningScreen())),
-          GoRoute(path: '/tables', builder: (_, _) => LiveHost(Desk.tables, const DiningScreen(tables: true))),
-          GoRoute(path: '/fees', builder: (_, _) => LiveHost(Desk.fees, const FeePlansScreen())),
-          GoRoute(path: '/fees/:id', builder: (_, s) => LiveHost(Desk.fees, FeePlanScreen(id: s.pathParameters['id']!))),
-          GoRoute(path: '/fees/:id/setup', builder: (_, s) => LiveHost(Desk.fees, FeeSetupScreen(id: s.pathParameters['id']!))),
-          GoRoute(
+          shellPage(path: '/staff', builder: (_, _) => const StaffScreen()),
+          shellPage(
+            path: '/register',
+            builder: (_, state) => DeskScreen(
+              initial: Desk.values.firstWhere(
+                (d) => d.name == state.uri.queryParameters['desk'],
+                orElse: () => Desk.stock,
+              ),
+            ),
+          ),
+          shellPage(
+            path: '/menu',
+            builder: (_, state) => FoodMenuScreen(
+              initialQuery: state.extra is String ? state.extra! as String : '',
+            ),
+          ),
+          shellPage(
+            path: '/billing',
+            builder: (_, _) => LiveHost(Desk.tables, const DiningScreen()),
+          ),
+          shellPage(
+            path: '/tables',
+            builder: (_, _) =>
+                LiveHost(Desk.tables, const DiningScreen(tables: true)),
+          ),
+          shellPage(
+            path: '/fees',
+            builder: (_, _) => LiveHost(Desk.fees, const FeePlansScreen()),
+          ),
+          shellPage(
+            path: '/fees/:id',
+            builder: (_, s) =>
+                LiveHost(Desk.fees, FeePlanScreen(id: s.pathParameters['id']!)),
+          ),
+          shellPage(
+            path: '/fees/:id/setup',
+            builder: (_, s) => LiveHost(
+              Desk.fees,
+              FeeSetupScreen(id: s.pathParameters['id']!),
+            ),
+          ),
+          shellPage(
             path: '/fees/:id/student/:sid',
-            builder: (_, s) => LiveHost(Desk.fees, StudentFeesScreen(planId: s.pathParameters['id']!, studentId: s.pathParameters['sid']!)),
+            builder: (_, s) => LiveHost(
+              Desk.fees,
+              StudentFeesScreen(
+                planId: s.pathParameters['id']!,
+                studentId: s.pathParameters['sid']!,
+              ),
+            ),
           ),
           // The offline build keeps groups on the device; the online build uses the server.
-          GoRoute(
+          shellPage(
             path: '/groups',
             builder: (_, _) => ApiConfig.offline
                 ? const LocalGroupsScreen()
                 : const GroupsScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/groups/:id',
             builder: (_, s) => ApiConfig.offline
                 ? LocalGroupDetailScreen(id: s.pathParameters['id']!)
@@ -196,50 +267,50 @@ final routerProvider = Provider<GoRouter>((ref) {
                     child: GroupDetailScreen(id: s.pathParameters['id']!),
                   ),
           ),
-          GoRoute(
+          shellPage(
             path: '/insights',
             builder: (_, _) => RequiresAccount(
               title: tr('nav_insights'),
               child: InsightsScreen(),
             ),
           ),
-          GoRoute(
+          shellPage(
             path: '/accounts',
             builder: (_, _) => const MoneyAccountsScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/accounts/:id',
             builder: (_, s) => RequiresAccount(
               title: tr('nav_accounts'),
               child: AccountDetailScreen(id: s.pathParameters['id']!),
             ),
           ),
-          GoRoute(
+          shellPage(
             path: '/cards',
             builder: (_, _) => const MoneyAccountsScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/lending',
             builder: (_, _) => RequiresAccount(
               title: tr('nav_lending'),
               child: LendingScreen(),
             ),
           ),
-          GoRoute(
+          shellPage(
             path: '/planning',
             builder: (_, _) => RequiresAccount(
               title: tr('nav_budgets'),
               child: PlanningScreen(),
             ),
           ),
-          GoRoute(
+          shellPage(
             path: '/recurring',
             builder: (_, _) => RequiresAccount(
               title: tr('nav_recurring'),
               child: RecurringScreen(),
             ),
           ),
-          GoRoute(
+          shellPage(
             path: '/ledger',
             builder: (_, state) {
               final params = _voiceParams(state);
@@ -249,225 +320,232 @@ final routerProvider = Provider<GoRouter>((ref) {
               );
             },
           ),
-          GoRoute(
+          shellPage(
             path: '/ledger-activity',
             builder: (_, _) => const LedgerActivityScreen(),
           ),
-          GoRoute(path: '/sign-up', builder: (_, _) => const SignUpScreen()),
-          GoRoute(
+          shellPage(path: '/sign-up', builder: (_, _) => const SignUpScreen()),
+          shellPage(
             path: '/credit-manager',
             builder: (_, _) => const PersonalCreditScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/ledger/:id',
             builder: (_, s) => LedgerAccountScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(path: '/entries', builder: (_, _) => const EntriesScreen()),
-          GoRoute(
+          shellPage(path: '/entries', builder: (_, _) => const EntriesScreen()),
+          shellPage(
             path: '/quick-add',
             builder: (_, _) => const QuickAddScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/voice',
             builder: (_, _) => const VoiceWidgetScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/monthly-review',
             builder: (_, _) => const MonthlyReviewScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/purchases',
             builder: (_, _) => LiveHost(Desk.stock, const PurchasesScreen()),
           ),
-          GoRoute(path: '/money', builder: (_, _) => const MoneyHubScreen()),
-          GoRoute(
+          shellPage(path: '/money', builder: (_, _) => const MoneyHubScreen()),
+          shellPage(
             path: '/reminders',
-            builder: (_, state) => RemindersScreen(draftName: _voiceParams(state)?['draftName'] as String?),
+            builder: (_, state) => RemindersScreen(
+              draftName: _voiceParams(state)?['draftName'] as String?,
+            ),
           ),
-          GoRoute(
+          shellPage(
             path: '/birthdays',
-            builder: (_, state) => BirthdaysScreen(draftName: _voiceParams(state)?['draftName'] as String?),
+            builder: (_, state) => BirthdaysScreen(
+              draftName: _voiceParams(state)?['draftName'] as String?,
+            ),
           ),
-          GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),
-          GoRoute(path: '/report', builder: (_, _) => const ReportScreen()),
-          GoRoute(
+          shellPage(path: '/plans', builder: (_, _) => const PlansScreen()),
+          shellPage(path: '/report', builder: (_, _) => const ReportScreen()),
+          shellPage(
             path: '/documents',
             builder: (_, _) => const DocumentsScreen(),
           ),
-          GoRoute(path: '/qr', builder: (_, _) => const QrHubScreen()),
-          GoRoute(path: '/sip', builder: (_, _) => const SipScreen()),
-          GoRoute(
+          shellPage(path: '/qr', builder: (_, _) => const QrHubScreen()),
+          shellPage(path: '/sip', builder: (_, _) => const SipScreen()),
+          shellPage(
             path: '/qr/invites',
             builder: (_, _) => const InvitationListScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/qr/invites/:id',
             builder: (_, s) =>
                 InvitationDetailScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(
+          shellPage(
             path: '/qr/guests/:id',
             builder: (_, s) =>
                 GuestListScreen(eventId: s.pathParameters['id']!),
           ),
-          GoRoute(path: '/qr/scan', builder: (_, _) => const ScanScreen()),
-          GoRoute(
+          shellPage(path: '/qr/scan', builder: (_, _) => const ScanScreen()),
+          shellPage(
             path: '/qr/scan/:id',
             builder: (_, s) => ScanScreen(eventId: s.pathParameters['id']!),
           ),
-          GoRoute(
+          shellPage(
             path: '/qr/location',
             builder: (_, _) => const LocationQrScreen(),
           ),
-          GoRoute(path: '/qr/make', builder: (_, _) => const MakeQrScreen()),
-          GoRoute(
+          shellPage(path: '/qr/make', builder: (_, _) => const MakeQrScreen()),
+          shellPage(
             path: '/loans',
             builder: (_, _) => const LoanTrackerScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/loans/:id',
             builder: (_, s) => LoanDetailScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(
+          shellPage(
             path: '/property',
             builder: (_, _) => LiveHost(Desk.rooms, const PropertiesScreen()),
           ),
-          GoRoute(path: '/rent-due', builder: (_, _) => LiveHost(Desk.rooms, const RentDueScreen())),
-          GoRoute(
-            path: '/property/:id',
-            builder: (_, s) =>
-                LiveHost(Desk.rooms, PropertyDashboardScreen(
-                  id: s.pathParameters['id']!,
-                  initialRoomId: s.uri.queryParameters['room'],
-                  admit: s.uri.queryParameters['admit'] == '1',
-                )),
+          shellPage(
+            path: '/rent-due',
+            builder: (_, _) => LiveHost(Desk.rooms, const RentDueScreen()),
           ),
-          GoRoute(
+          shellPage(
+            path: '/property/:id',
+            builder: (_, s) => LiveHost(
+              Desk.rooms,
+              PropertyDashboardScreen(
+                id: s.pathParameters['id']!,
+                initialRoomId: s.uri.queryParameters['room'],
+                admit: s.uri.queryParameters['admit'] == '1',
+              ),
+            ),
+          ),
+          shellPage(
             path: '/notifications',
             builder: (_, _) => _form(const NotificationCenterScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/owner-account',
             builder: (_, _) => const OwnerAccountScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/property/:id/hub',
             builder: (_, s) => HostelHubScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(
+          shellPage(
             path: '/property/:id/complaints',
             builder: (_, s) => ComplaintsScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(
+          shellPage(
             path: '/property/:id/feedback',
             builder: (_, s) => FeedbackScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(
+          shellPage(
             path: '/person/:id',
-            builder: (_, s) => LiveHost(Desk.rooms, PersonScreen(id: s.pathParameters['id']!)),
+            builder: (_, s) =>
+                LiveHost(Desk.rooms, PersonScreen(id: s.pathParameters['id']!)),
           ),
-          GoRoute(
+          shellPage(
             path: '/saved-cards',
             builder: (_, _) => const SavedCardsScreen(),
           ),
-          GoRoute(
+          shellPage(
             path: '/backup',
             builder: (_, _) => _form(const BackupScreen()),
           ),
-          GoRoute(path: '/vault', builder: (_, _) => const VaultScreen()),
-          GoRoute(
+          shellPage(path: '/vault', builder: (_, _) => const VaultScreen()),
+          shellPage(
             path: '/vault-hub',
             builder: (_, _) => const VaultHubScreen(),
           ),
-          GoRoute(
-            path: '/services',
-            builder: (_, _) => const ServicesScreen(),
-          ),
-          GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),
-          GoRoute(
+          shellPage(path: '/services', builder: (_, _) => const ServicesPage()),
+          shellPage(path: '/tools', builder: (_, _) => const ToolsScreen()),
+          shellPage(
             path: '/tools/emi',
             builder: (_, s) =>
                 _form(LoanCalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/interest',
             builder: (_, s) =>
                 _form(InterestCalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/gst',
             builder: (_, s) =>
                 _form(GstCalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/tax',
             builder: (_, _) => _form(const IncomeTaxScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/market',
             builder: (_, _) => _form(const LiveMarketScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/calculator',
             builder: (_, s) =>
                 _form(CalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/split',
             builder: (_, s) =>
                 _form(SplitCalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/farm',
             builder: (_, _) => _form(const FarmHomeScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/farm/manage',
             builder: (_, _) => _form(const FarmHomeScreen(initialIndex: 2)),
           ),
-          GoRoute(
+          shellPage(
             path: '/farm/labour',
             builder: (_, _) => _form(const FarmHomeScreen(initialIndex: 1)),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/health',
             builder: (_, _) => _form(const HealthScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/age',
             builder: (_, s) =>
                 _form(AgeCalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/time',
             builder: (_, _) => _form(const TimeCalculatorScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/currency',
             builder: (_, _) => _form(const CurrencyConverterScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/units',
             builder: (_, _) => _form(const UnitConverterScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/calendar',
             builder: (_, _) => _form(const PanchangCalendarScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/clocks',
             builder: (_, _) => _form(const WorldClocksScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/tools/rent',
             builder: (_, s) =>
                 _form(RentCalculatorScreen(initialParams: _voiceParams(s))),
           ),
-          GoRoute(
+          shellPage(
             path: '/settings',
             builder: (_, _) => _form(const SettingsScreen()),
           ),
-          GoRoute(
+          shellPage(
             path: '/profile',
             builder: (_, _) => _form(const SetupScreen(editing: true)),
           ),
@@ -486,7 +564,9 @@ class _Splash extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     final online = !ApiConfig.offline;
     if (profile.loaded) {
-      final target = (!online && profile.profile == null && !profile.failed) ? '/setup' : '/home';
+      final target = (!online && profile.profile == null && !profile.failed)
+          ? '/setup'
+          : '/home';
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(target);
       });

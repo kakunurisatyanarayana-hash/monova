@@ -38,7 +38,8 @@ IconData businessModuleIcon(AppModule m) => switch (m) {
 
 /// Home shortcuts for the chosen business type, most important first. Invites a choice if none was made.
 class BusinessToolsCard extends StatefulWidget {
-  const BusinessToolsCard({super.key});
+  const BusinessToolsCard({super.key, this.hasQuickActions = false});
+  final bool hasQuickActions;
 
   @override
   State<BusinessToolsCard> createState() => _BusinessToolsCardState();
@@ -85,7 +86,7 @@ class _BusinessToolsCardState extends State<BusinessToolsCard> {
               ),
               IconButton(
                 tooltip: tr('bp_pick_title'),
-                icon: const Icon(Icons.tune),
+                icon: const Icon(Icons.edit_outlined),
                 onPressed: _choose,
               ),
             ],
@@ -105,11 +106,16 @@ class _BusinessToolsCardState extends State<BusinessToolsCard> {
               for (final m in _modules.take(
                 _kind == BusinessKind.personal ? 2 : 6,
               ))
-                ActionChip(
-                  avatar: Icon(businessModuleIcon(m), size: 18, color: c.muted),
-                  label: Text(businessModuleLabel(m)),
-                  onPressed: () => context.push(m.routePrefix!),
-                ),
+                if (!widget.hasQuickActions || m != AppModule.ledger)
+                  ActionChip(
+                    avatar: Icon(
+                      businessModuleIcon(m),
+                      size: 18,
+                      color: c.muted,
+                    ),
+                    label: Text(businessModuleLabel(m)),
+                    onPressed: () => context.push(m.routePrefix!),
+                  ),
               if (_kind != BusinessKind.personal)
                 ActionChip(
                   avatar: const Icon(Icons.groups_outlined),
@@ -123,11 +129,12 @@ class _BusinessToolsCardState extends State<BusinessToolsCard> {
                     }}',
                   ),
                 ),
-              ActionChip(
-                avatar: const Icon(Icons.apps),
-                label: Text(tr('nav_all_services')),
-                onPressed: () => context.push('/services'),
-              ),
+              if (!widget.hasQuickActions)
+                ActionChip(
+                  avatar: const Icon(Icons.apps),
+                  label: Text(tr('nav_all_services')),
+                  onPressed: () => context.push('/services'),
+                ),
             ],
           ),
         ],

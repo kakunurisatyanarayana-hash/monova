@@ -1,11 +1,15 @@
 import 'dart:math' as math;
+
 import '../../core/i18n.dart';
 
 import 'package:fl_chart/fl_chart.dart';
+
 import '../../core/workspace.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../entries/entries_screens.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -38,20 +42,29 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(workspaceProvider).asData?.value;
     if (role == null) return const Center(child: CircularProgressIndicator());
-    return Column(children: [
-      ListTile(
-        leading: Icon(role.icon),
-        title: Text(trf('home_dashboard_of', {'role': role.text})),
-        trailing: PopupMenuButton<Workspace>(
-          tooltip: tr('home_change_dashboard'),
-          icon: const Icon(Icons.tune),
-          initialValue: role,
-          onSelected: (role) => selectWorkspace(ref, role),
-          itemBuilder: (_) => [for (final option in Workspace.values) PopupMenuItem(value: option, child: Text(option.text))],
+    return Column(
+      children: [
+        ListTile(
+          leading: Icon(role.icon),
+          title: Text(trf('home_dashboard_of', {'role': role.text})),
+          trailing: PopupMenuButton<Workspace>(
+            tooltip: tr('home_change_dashboard'),
+            icon: const Icon(Icons.tune),
+            initialValue: role,
+            onSelected: (role) => selectWorkspace(ref, role),
+            itemBuilder: (_) => [
+              for (final option in Workspace.values)
+                PopupMenuItem(value: option, child: Text(option.text)),
+            ],
+          ),
         ),
-      ),
-      Expanded(child: role == Workspace.personal ? const _PersonalHome() : WorkspaceDashboard(role: role)),
-    ]);
+        Expanded(
+          child: role == Workspace.personal
+              ? const _PersonalHome()
+              : WorkspaceDashboard(role: role),
+        ),
+      ],
+    );
   }
 }
 
@@ -75,22 +88,29 @@ class _PersonalHome extends ConsumerWidget {
             onRetry: () => ref.invalidate(dashboardProvider),
           ),
           data: (d) => ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + 12,
-              16,
-              96,
-            ),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               _Header(name: user?.displayName ?? tr('home_name_fallback')),
               const SizedBox(height: 16),
               const BusinessToolsCard(),
               const SizedBox(height: 12),
               MonovaActionRow(
-                primary: MonovaAction(label: tr('shell_record_spending'), icon: Icons.north_east_rounded, onPressed: () => showLocalMoneyEntry(context, income: false)),
+                primary: MonovaAction(
+                  label: tr('shell_record_spending'),
+                  icon: Icons.north_east_rounded,
+                  onPressed: () => showLocalMoneyEntry(context, income: false),
+                ),
                 secondary: [
-                  MonovaAction(label: tr('shell_record_income'), icon: Icons.south_west_rounded, onPressed: () => showLocalMoneyEntry(context, income: true)),
-                  MonovaAction(label: tr('shell_history'), icon: Icons.bar_chart_rounded, onPressed: () => context.push('/monthly-review')),
+                  MonovaAction(
+                    label: tr('shell_record_income'),
+                    icon: Icons.south_west_rounded,
+                    onPressed: () => showLocalMoneyEntry(context, income: true),
+                  ),
+                  MonovaAction(
+                    label: tr('shell_history'),
+                    icon: Icons.bar_chart_rounded,
+                    onPressed: () => context.push('/monthly-review'),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -273,7 +293,9 @@ class _Header extends ConsumerWidget {
     final greeting = hour < 12
         ? tr('home_good_morning')
         : (hour < 17 ? tr('home_good_afternoon') : tr('home_good_evening'));
-    final shownName = (profile?.name ?? '').trim().isNotEmpty ? profile!.name.trim() : name;
+    final shownName = (profile?.name ?? '').trim().isNotEmpty
+        ? profile!.name.trim()
+        : name;
     final first = shownName.split(' ').first;
     return Row(
       children: [
@@ -295,7 +317,11 @@ class _Header extends ConsumerWidget {
         IconButton(
           tooltip: tr('nav_settings'),
           onPressed: () => context.push('/settings'),
-          icon: ProfileAvatar(name: profile?.name ?? '', photo: profile?.photo ?? '', radius: 18),
+          icon: ProfileAvatar(
+            name: profile?.name ?? '',
+            photo: profile?.photo ?? '',
+            radius: 18,
+          ),
         ),
       ],
     );
@@ -356,7 +382,11 @@ class _Halo extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                trf('home_receivable', {'amount': moneyCompact(d.groupOwedToYou + d.receivablesOutstanding)}),
+                trf('home_receivable', {
+                  'amount': moneyCompact(
+                    d.groupOwedToYou + d.receivablesOutstanding,
+                  ),
+                }),
                 style: TextStyle(
                   color: c.income,
                   fontSize: 12,
@@ -364,7 +394,11 @@ class _Halo extends StatelessWidget {
                 ),
               ),
               Text(
-                trf('home_payable', {'amount': moneyCompact(d.groupYouOwe + d.debtsOutstanding + d.loansOutstanding)}),
+                trf('home_payable', {
+                  'amount': moneyCompact(
+                    d.groupYouOwe + d.debtsOutstanding + d.loansOutstanding,
+                  ),
+                }),
                 style: TextStyle(
                   color: c.expense,
                   fontSize: 12,
@@ -675,10 +709,7 @@ class _CategoryBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.monova;
     if (items.isEmpty) {
-      return Text(
-        tr('home_no_spend_month'),
-        style: TextStyle(color: c.muted),
-      );
+      return Text(tr('home_no_spend_month'), style: TextStyle(color: c.muted));
     }
     return Column(
       children: [
@@ -728,10 +759,7 @@ class _BudgetCard extends StatelessWidget {
     if (budget.overallBudget <= 0) {
       return MonovaCard(
         onTap: () => context.push('/planning'),
-        child: Text(
-          tr('home_set_budget'),
-          style: TextStyle(color: c.muted),
-        ),
+        child: Text(tr('home_set_budget'), style: TextStyle(color: c.muted)),
       );
     }
     final color = budget.overallStatus == 'Over'
@@ -746,7 +774,10 @@ class _BudgetCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  trf('home_budget_of', {'spent': money(budget.overallSpent), 'total': money(budget.overallBudget)}),
+                  trf('home_budget_of', {
+                    'spent': money(budget.overallSpent),
+                    'total': money(budget.overallBudget),
+                  }),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -783,16 +814,11 @@ class _GuestHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          MediaQuery.paddingOf(context).top + 12,
-          16,
-          96,
-        ),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 96),
         children: [
           const _HomeHero(),
           const SizedBox(height: 16),
-          const BusinessToolsCard(),
+          const BusinessToolsCard(hasQuickActions: true),
           const SizedBox(height: 16),
           const DashboardView(),
           const SizedBox(height: 16),
@@ -801,7 +827,6 @@ class _GuestHome extends StatelessWidget {
           const AttentionCard(),
           const SizedBox(height: 14),
           const RecentActivityCard(),
-          const SizedBox(height: 22),
           const SizedBox(height: 22),
           // The offline build has no accounts, so the sign-in prompt is hidden there.
           if (!ApiConfig.offline)
@@ -833,8 +858,6 @@ class _HomeHero extends StatelessWidget {
     );
   }
 }
-
-
 
 class _HomeSkeleton extends StatelessWidget {
   const _HomeSkeleton();

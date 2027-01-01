@@ -25,6 +25,7 @@ class DashboardView extends StatefulWidget {
 }
 
 class _DashboardViewState extends State<DashboardView> {
+  int _readId = 0;
   PositionSummary? _position;
   List<int> _dailySpend = const [];
   int _splitBills = 0;
@@ -43,6 +44,7 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   Future<void> _load() async {
+    final request = ++_readId;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final entries = await EntryStore.loadEntries();
@@ -59,7 +61,7 @@ class _DashboardViewState extends State<DashboardView> {
       daily[e.date.day - 1] += e.cents;
     }
 
-    if (mounted) {
+    if (mounted && request == _readId) {
       setState(() {
         _position = buildPosition(
           entries: entries,
@@ -75,130 +77,159 @@ class _DashboardViewState extends State<DashboardView> {
   @override
   Widget build(BuildContext context) {
     final p = _position;
-    if (p == null) return const SizedBox(height: 240);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
-    final c = context.monova;
-
-    final net = MonovaHeroFigure(
-      label: tr('home_net_position'),
-      value: money(p.netCents / 100),
-      color: p.netCents >= 0 ? c.accentStart : c.expense,
-    );
-    final flow = Row(
-      children: [
-        Expanded(
-          child: MonovaStatTile(
-            label: tr('add_income'),
-            icon: Icons.south_west_rounded,
-            value: money(p.monthIncomeCents / 100),
-            color: c.income,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: MonovaStatTile(
-            label: tr('home_spent'),
-            icon: Icons.north_east_rounded,
-            value: money(p.monthSpentCents / 100),
-            color: c.expense,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: MonovaStatTile(
-            label: tr('home_left'),
-            icon: Icons.drag_handle_rounded,
-            value: money(p.monthLeftCents / 100),
-            color: p.monthLeftCents >= 0 ? c.income : c.expense,
-          ),
-        ),
-      ],
-    );
-    final money2 = _card(
-      c,
-      title: tr('home_money_position'),
-      subtitle: tr('home_who_owes'),
-      child: Row(
+    if (p == null) {
+      return const Column(
         children: [
+          DashboardQuickActions(),
+          SizedBox(height: 24),
+          LinearProgressIndicator(),
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final scale = MediaQuery.textScalerOf(context);
+        final wide = bounds.maxWidth >= scale.scale(760);
+        final c = context.monova;
+
+        final net = MonovaHeroFigure(
+          label: tr('home_net_position'),
+          value: money(p.netCents / 100),
+          color: p.netCents >= 0 ? c.accentStart : c.expense,
+        );
+        final flow = _stats(context, [
           Expanded(
             child: MonovaStatTile(
-              label: tr('home_to_receive'),
-              icon: Icons.group_outlined,
-              value: money(p.receivableCents / 100),
+              label: tr('add_income'),
+              icon: Icons.south_west_rounded,
+              value: money(p.monthIncomeCents / 100),
               color: c.income,
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: MonovaStatTile(
-              label: tr('home_to_pay'),
-              icon: Icons.person_outline_rounded,
-              value: money(p.payableCents / 100),
+              label: tr('home_spent'),
+              icon: Icons.north_east_rounded,
+              value: money(p.monthSpentCents / 100),
               color: c.expense,
             ),
           ),
-        ],
-      ),
-    );
-    final trend = _card(
-      c,
-      title: tr('home_spending_this_month'),
-      subtitle: tr('home_each_day'),
-      child: _dailySpend.every((v) => v == 0)
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                tr('home_no_spend_yet'),
-                style: TextStyle(color: c.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: MonovaStatTile(
+              label: tr('home_left'),
+              icon: Icons.drag_handle_rounded,
+              value: money(p.monthLeftCents / 100),
+              color: p.monthLeftCents >= 0 ? c.income : c.expense,
+            ),
+          ),
+        ]);
+        final money2 = _card(
+          c,
+          title: tr('home_money_position'),
+          subtitle: tr('home_who_owes'),
+          child: _stats(context, [
+            Expanded(
+              child: MonovaStatTile(
+                label: tr('home_to_receive'),
+                icon: Icons.group_outlined,
+                value: money(p.receivableCents / 100),
+                color: c.income,
               ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: MonovaStatTile(
+                label: tr('home_to_pay'),
+                icon: Icons.person_outline_rounded,
+                value: money(p.payableCents / 100),
+                color: c.expense,
+              ),
+            ),
+          ]),
+        );
+        final trend = _card(
+          c,
+          title: tr('home_spending_this_month'),
+          subtitle: tr('home_each_day'),
+          child: _dailySpend.every((v) => v == 0)
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    tr('home_no_spend_yet'),
+                    style: TextStyle(color: c.muted),
+                  ),
+                )
+              : SizedBox(height: 150, child: _trendChart(c)),
+        );
+        final splits = _card(
+          c,
+          title: tr('home_split_balances'),
+          subtitle: tr('home_split_sub'),
+          child: Text(
+            _splitBills == 0
+                ? tr('home_no_split_bills')
+                : trf('home_n_split_bills_saved', {'n': _splitBills}),
+            style: TextStyle(color: c.muted),
+          ),
+        );
+
+        final pairs = <Widget>[
+          if (wide && _dailySpend.any((v) => v > 0))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: money2),
+                const SizedBox(width: 12),
+                Expanded(child: trend),
+              ],
             )
-          : SizedBox(height: 150, child: _trendChart(c)),
-    );
-    final splits = _card(
-      c,
-      title: tr('home_split_balances'),
-      subtitle: tr('home_split_sub'),
-      child: Text(
-        _splitBills == 0
-            ? tr('home_no_split_bills')
-            : trf('home_n_split_bills_saved', {'n': _splitBills}),
-        style: TextStyle(color: c.muted),
-      ),
-    );
-
-    final pairs = <Widget>[
-      if (wide && _dailySpend.any((v) => v > 0))
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: money2),
-            const SizedBox(width: 12),
-            Expanded(child: trend),
+          else ...[
+            money2,
+            if (_dailySpend.any((v) => v > 0)) ...[
+              const SizedBox(height: 12),
+              trend,
+            ],
           ],
-        )
-      else ...[
-        money2,
-        if (_dailySpend.any((v) => v > 0)) ...[
-          const SizedBox(height: 12),
-          trend,
-        ],
-      ],
-      if (_splitBills > 0) ...[const SizedBox(height: 12), splits],
-    ];
+          if (_splitBills > 0) ...[const SizedBox(height: 12), splits],
+        ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const DashboardQuickActions(),
-        const SizedBox(height: 14),
-        net,
-        const SizedBox(height: 10),
-        flow,
-        const SizedBox(height: 12),
-        ...pairs,
-      ],
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const DashboardQuickActions(),
+            const SizedBox(height: 14),
+            net,
+            const SizedBox(height: 10),
+            flow,
+            const SizedBox(height: 12),
+            ...pairs,
+          ],
+        );
+      },
     );
   }
+
+  Widget _stats(BuildContext context, List<Widget> children) => LayoutBuilder(
+    builder: (context, bounds) {
+      final count = (children.length + 1) ~/ 2;
+      if (bounds.maxWidth >=
+          MediaQuery.textScalerOf(context).scale(126) * count) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final child in children)
+            if (child is Expanded) child.child else const SizedBox(height: 8),
+        ],
+      );
+    },
+  );
 
   Widget _trendChart(MonovaColors c) {
     var running = 0;
@@ -213,9 +244,14 @@ class _DashboardViewState extends State<DashboardView> {
         borderData: FlBorderData(show: false),
         titlesData: const FlTitlesData(
           // Do not force adjacent end labels such as 30 and 31.
-          bottomTitles: AxisTitles(sideTitles: SideTitles(
-            showTitles: true, interval: 7, maxIncluded: false, reservedSize: 32,
-          )),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: 7,
+              maxIncluded: false,
+              reservedSize: 32,
+            ),
+          ),
           topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
           leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -287,26 +323,30 @@ class DashboardQuickActions extends StatelessWidget {
       bool primary = false,
       VoidCallback? onPressed,
     }) {
-      final content = LayoutBuilder(builder: (context, bounds) {
-        final text = Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: bounds.maxWidth < 136 ? 13 : 14),
-        );
-        if (bounds.maxWidth < MediaQuery.textScalerOf(context).scale(136)) {
-          return text;
-        }
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18),
-            const SizedBox(width: 8),
-            Flexible(child: text),
-          ],
-        );
-      });
+      final content = LayoutBuilder(
+        builder: (context, bounds) {
+          final text = Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: bounds.maxWidth < 136 ? 13 : 14),
+          );
+          if (bounds.maxWidth < MediaQuery.textScalerOf(context).scale(136)) {
+            return text;
+          }
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18),
+              const SizedBox(width: 8),
+              Flexible(child: text),
+            ],
+          );
+        },
+      );
       const style = ButtonStyle(
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 5, vertical: 8)),
+        padding: WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+        ),
       );
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
@@ -324,71 +364,49 @@ class DashboardQuickActions extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        Row(
+    final actions = [
+      action(
+        Icons.north_east_rounded,
+        tr('shell_record_spending'),
+        '/entries',
+        primary: true,
+        onPressed: () => showLocalMoneyEntry(context, income: false),
+      ),
+      action(
+        Icons.south_west_rounded,
+        tr('shell_record_income'),
+        '/entries',
+        onPressed: () => showLocalMoneyEntry(context, income: true),
+      ),
+      action(Icons.people_outline_rounded, tr('ux_people'), '/ledger'),
+      action(
+        Icons.notifications_active_outlined,
+        tr('reminders_title'),
+        '/reminders',
+      ),
+      action(Icons.grid_view_rounded, tr('nav_all_services'), '/services'),
+      action(Icons.bar_chart_rounded, tr('shell_history'), '/monthly-review'),
+    ];
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final scale = MediaQuery.textScalerOf(context);
+        final columns = bounds.maxWidth >= scale.scale(720)
+            ? 3
+            : bounds.maxWidth >= scale.scale(280)
+            ? 2
+            : 1;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: action(
-                Icons.north_east_rounded,
-                tr('shell_record_spending'),
-                '/entries',
-                primary: true,
-                onPressed: () => showLocalMoneyEntry(context, income: false),
+            for (final action in actions)
+              SizedBox(
+                width: (bounds.maxWidth - (columns - 1) * 8) / columns,
+                child: action,
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: action(
-                Icons.south_west_rounded,
-                tr('shell_record_income'),
-                '/entries',
-                onPressed: () => showLocalMoneyEntry(context, income: true),
-              ),
-            ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: action(
-                Icons.people_outline_rounded,
-                tr('ux_people'),
-                '/ledger',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: action(
-                Icons.notifications_active_outlined,
-                tr('reminders_title'),
-                '/reminders',
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: action(
-                Icons.grid_view_rounded,
-                tr('nav_all_services'),
-                '/services',
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: action(
-                Icons.bar_chart_rounded,
-                tr('shell_history'),
-                '/monthly-review',
-              ),
-            ),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
