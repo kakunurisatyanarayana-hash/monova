@@ -1,3 +1,5 @@
+import 'package:monova_app/features/desk/staff_screen.dart';
+import 'package:monova_app/features/desk/desk_screen.dart';
 import 'package:monova_app/features/tools/tools_screens.dart';
 import 'package:monova_app/features/tools/currency_converter_screen.dart';
 import 'package:monova_app/features/dining/dining_screen.dart';
@@ -75,6 +77,8 @@ void main() {
       'FarmLabour': () => const FarmHomeScreen(initialIndex: 1),
       'FarmCrops': () => const FarmHomeScreen(initialIndex: 2),
     },
+    'StaffScreen': () => const StaffScreen(),
+    'DeskScreen': () => const DeskScreen(),
     'FeePlansScreen': () => const FeePlansScreen(),
     'EntriesScreen': () => const EntriesScreen(),
     'MonthlyReviewScreen': () => const MonthlyReviewScreen(),

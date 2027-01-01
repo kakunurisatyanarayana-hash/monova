@@ -11,6 +11,22 @@ import 'package:monova_app/core/i18n_business.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('Live permissions fail closed when access is revoked, scoped elsewhere or summary only', () {
+    const grant = {'section': 'fees', 'live': true, 'role': 'operator'};
+    expect(LiveModule.memberRole(grant, Desk.fees), 'operator');
+    expect(
+      LiveModule.memberRole({...grant, 'role': 'viewer'}, Desk.fees),
+      'viewer',
+    );
+    expect(
+      LiveModule.memberRole({...grant, 'role': 'revoked'}, Desk.fees),
+      isNull,
+    );
+    expect(LiveModule.memberRole({...grant, 'live': false}, Desk.fees), isNull);
+    expect(LiveModule.memberRole(grant, Desk.rooms), isNull);
+    expect(LiveModule.memberRole(null, Desk.fees), isNull);
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test(
     'same ID restored twice appears once and conflicts are rejected',

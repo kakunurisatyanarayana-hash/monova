@@ -34,6 +34,8 @@ class _OrderEditorState extends State<_OrderEditor> {
   late final gst = TextEditingController(
     text: _rate(widget.initial?.charges.gst ?? 0),
   );
+  late bool inclusive = widget.initial?.charges.inclusive ?? false;
+  late GstSplit split = widget.initial?.charges.split ?? GstSplit.state;
   final tip = TextEditingController();
   int? rate(TextEditingController c) {
     final s = c.text.trim();
@@ -45,8 +47,13 @@ class _OrderEditorState extends State<_OrderEditor> {
     return v == null || v > 100 ? null : (v * 100).round();
   }
 
-  BillCharges get charges =>
-      BillCharges(ac: rate(ac) ?? 0, gst: rate(gst) ?? 0, tip: rate(tip) ?? 0);
+  BillCharges get charges => BillCharges(
+    inclusive: inclusive,
+    split: split,
+    ac: rate(ac) ?? 0,
+    gst: rate(gst) ?? 0,
+    tip: rate(tip) ?? 0,
+  );
   bool get invalid => [ac, gst, tip].any((c) => rate(c) == null);
   Widget percent(TextEditingController controller, String label) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -61,7 +68,9 @@ class _OrderEditorState extends State<_OrderEditor> {
         errorText: rate(controller) == null ? '0 - 100% · 0.01' : null,
         helperMaxLines: 3,
         helperText: controller == gst
-            ? 'CGST + SGST · ${tr('trade_base')} + ${tr('trade_ac')}'
+            ? inclusive
+                  ? null
+                  : "${tr('trade_base')} + ${tr('trade_ac')}"
             : tr('trade_base'),
       ),
     ),
@@ -372,7 +381,27 @@ class _OrderEditorState extends State<_OrderEditor> {
           title: Text(tr('trade_extras')),
           children: [
             percent(ac, tr('trade_ac')),
-            percent(gst, 'GST (CGST + SGST)'),
+            percent(gst, 'GST'),
+            if ((rate(gst) ?? 0) > 0) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final option in GstSplit.values)
+                    ChoiceChip(
+                      label: Text(option.label),
+                      selected: split == option,
+                      onSelected: (_) => setState(() => split = option),
+                    ),
+                ],
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('fin_gst_price_incl')),
+                value: inclusive,
+                onChanged: (v) => setState(() => inclusive = v),
+              ),
+            ],
             if (method != Tender.credit) percent(tip, tr('trade_tip')),
           ],
         ),

@@ -301,9 +301,11 @@ class AppActionRegistry {
     if (name == 'search_app' && (args['query'] as String).trim().isEmpty) {
       return 'What should I search for?';
     }
-    if (name == 'calculate_gst' &&
-        ![0, 5, 12, 18, 28].contains(args['gstRate'])) {
-      return 'Choose a supported GST rate.';
+    if (name == 'calculate_gst') {
+      final rate = args['gstRate'];
+      if (rate is! num || rate != (rate * 100).round() / 100) {
+        return 'Use up to two decimal places for GST.';
+      }
     }
     if (args['people'] is num && (args['people'] as num) > 100) {
       return 'Use 100 people or fewer.';

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/business/live_module.dart';
@@ -18,11 +19,13 @@ class TeamSession extends ChangeNotifier {
   Object? error;
   StreamSubscription<ModuleVersion?>? _data;
   StreamSubscription<User?>? _account;
+  StreamSubscription<String?>? _membership;
   int generation = 0;
   void leave() {
     generation++;
     _data?.cancel();
     _account?.cancel();
+    _membership?.cancel();
     module = null;
     version = null;
     role = null;
@@ -30,11 +33,40 @@ class TeamSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void attach(LiveModule next, String access) {
+  void attach(LiveModule next) {
     leave();
     final token = generation;
     module = next;
-    role = access;
+    final owns = next.store.owner == next.uid;
+    // Keep operators read-only until the server confirms current access.
+    role = owns ? 'owner' : 'viewer';
+    if (!owns) {
+      _membership = next.membership().listen(
+        (current) {
+          if (generation != token) return;
+          if (current == null) {
+            _data?.cancel();
+            error = StateError('access');
+            version = null;
+            role = 'viewer';
+            notifyListeners();
+            return;
+          }
+          if (role != current) {
+            role = current;
+            notifyListeners();
+          }
+        },
+        onError: (Object e) {
+          if (generation != token) return;
+          _data?.cancel();
+          error = e;
+          version = null;
+          role = 'viewer';
+          notifyListeners();
+        },
+      );
+    }
     _account = FirebaseAuth.instance.authStateChanges().listen((u) {
       if (token == generation && u?.uid != next.uid) leave();
     });
@@ -92,7 +124,7 @@ Future<T> inModule<T>(
     throw StateError('stale');
   }
   if (!write) return frame.version.read(task);
-  if (!frame.writer) throw StateError('viewer');
+  if (!frame.writer || session.role == 'viewer') throw StateError('viewer');
   try {
     return await frame.module.edit(frame.version, task);
   } catch (e) {
@@ -158,12 +190,21 @@ class LiveHost extends StatelessWidget {
                   ? Center(child: Text(tr('bridge_retry')))
                   : version == null
                   ? const Center(child: CircularProgressIndicator())
+                  : !writer
+                  ? Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            context.push('/register?desk=${desk.name}'),
+                        icon: const Icon(Icons.visibility_outlined),
+                        label: Text(tr('desk_title')),
+                      ),
+                    )
                   : _TeamFrame(
                       module,
                       version,
                       writer,
                       child: KeyedSubtree(
-                        key: ObjectKey(version),
+                        key: ValueKey((version, writer)),
                         child: child,
                       ),
                     ),

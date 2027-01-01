@@ -315,12 +315,13 @@ Map<String, dynamic>? localGst(String text) {
   if (s.length > 150 || !RegExp(r'\bgst\b').hasMatch(s)) return null;
   final match = RegExp(
     r'^(?:(?:please )?(?:calculate |compute )?)?(?:gst )?'
-    r'(?:(\d{1,3})\s*(?:%|percent)(?: gst)? (?:on|oni|of|for) ₹?\s*(\d+(?:\.\d{1,2})?)'
-    r'|₹?\s*(\d+(?:\.\d{1,2})?) (?:at|with) (\d{1,3})\s*(?:%|percent)(?: gst)?)'
+    r'(?:(\d{1,3}(?:\.\d{1,2})?)\s*(?:%|percent)(?: gst)? (?:on|oni|of|for) ₹?\s*(\d+(?:\.\d{1,2})?)'
+    r'|₹?\s*(\d+(?:\.\d{1,2})?) (?:at|with) (\d{1,3}(?:\.\d{1,2})?)\s*(?:%|percent)(?: gst)?)'
     r'(?: (inclusive|exclusive))?$',
   ).firstMatch(s);
   if (match == null) return null;
-  final rate = int.parse(match[1] ?? match[4]!);
+  final rate = num.parse(match[1] ?? match[4]!);
+  if (rate > 100) return null;
   final amount = num.tryParse(match[2] ?? match[3]!);
   if (amount == null || !amount.isFinite || amount <= 0 || amount > 1000000000) {
     return null;

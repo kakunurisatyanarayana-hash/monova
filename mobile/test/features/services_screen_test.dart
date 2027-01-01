@@ -5,6 +5,28 @@ import 'package:monova_app/core/i18n.dart';
 import 'package:monova_app/features/services/services_screen.dart';
 
 void main() {
+  testWidgets(
+    'service search finds tasks and combinations in other languages',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MonovaTheme.build(Brightness.light),
+          home: const ServicesScreen(),
+        ),
+      );
+      for (final (query, key) in [
+        ('teacher salary', 'staff_title'),
+        (translatedLabel('staff_unpaid', AppLang.te), 'staff_title'),
+        ('college tuition', 'fee_title_plans'),
+        ('move order', 'trade_billing'),
+      ]) {
+        await tester.enterText(find.byType(TextField), query);
+        await tester.pumpAndSettle();
+        expect(find.text(tr(key)), findsOneWidget, reason: query);
+      }
+    },
+  );
+
   testWidgets('school and restaurant search works across languages', (
     tester,
   ) async {

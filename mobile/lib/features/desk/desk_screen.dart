@@ -242,11 +242,24 @@ class _DeskState extends State<DeskScreen> {
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: Text(
-                              shared
-                                  ? '${tr('bridge_shared')} · ${tr('bridge_$role')} · ${owner!.substring(0, min(8, owner!.length))}'
-                                  : tr('desk_local'),
-                              style: Theme.of(context).textTheme.bodySmall,
+                            child: ListenableBuilder(
+                              listenable: TeamSession.instance,
+                              builder: (context, _) {
+                                final session = TeamSession.instance;
+                                final active = session.module?.store;
+                                final current =
+                                    shared &&
+                                        active?.owner == owner &&
+                                        active?.desk == section
+                                    ? session.role ?? 'viewer'
+                                    : role;
+                                return Text(
+                                  shared
+                                      ? '${tr('bridge_shared')} · ${tr('bridge_$current')} · ${owner!.substring(0, min(8, owner!.length))}'
+                                      : tr('desk_local'),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                );
+                              },
                             ),
                           ),
                           Flexible(
@@ -1264,7 +1277,7 @@ class _LivePanelState extends State<_LivePanel> {
         if (!mounted) return;
         await module.commit(seed);
       }
-      if (mounted) team.attach(module, widget.role);
+      if (mounted) team.attach(module);
     } catch (e) {
       if (mounted) {
         setState(
@@ -1303,7 +1316,7 @@ class _LivePanelState extends State<_LivePanel> {
         );
       }
       if (version == null) return const LinearProgressIndicator();
-      return _LiveRows(version, widget.role, key: ObjectKey(version));
+      return _LiveRows(version, team.role ?? 'viewer', key: ObjectKey(version));
     },
   );
 }

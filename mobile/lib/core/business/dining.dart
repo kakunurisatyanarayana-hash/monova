@@ -15,15 +15,48 @@ class OrderLine {
 }
 
 // Rates are hundredths of a percent. Use integer paise on Android and web.
+enum GstSplit {
+  state,
+  territory,
+  integrated;
+
+  String get label => switch (this) {
+    GstSplit.state => 'CGST + SGST',
+    GstSplit.territory => 'CGST + UTGST',
+    GstSplit.integrated => 'IGST',
+  };
+}
+
 class BillCharges {
-  const BillCharges({this.ac = 0, this.gst = 0, this.tip = 0});
+  const BillCharges({
+    this.ac = 0,
+    this.gst = 0,
+    this.tip = 0,
+    this.inclusive = false,
+    this.split = GstSplit.state,
+  });
+  final bool inclusive;
+  final GstSplit split;
   final int ac, gst, tip;
   bool get valid => [ac, gst, tip].every((n) => n >= 0 && n <= 10000);
   bool get enabled => ac != 0 || gst != 0 || tip != 0;
   BillAmounts on(int subtotal) => BillAmounts(subtotal, this);
-  Map<String, int> json() => {'ac': ac, 'gst': gst, 'tip': tip};
-  factory BillCharges.read(Map? j) =>
-      BillCharges(ac: j?['ac'] ?? 0, gst: j?['gst'] ?? 0, tip: j?['tip'] ?? 0);
+  Map<String, dynamic> json() => {
+    'ac': ac,
+    'gst': gst,
+    'tip': tip,
+    if (inclusive) 'inclusive': true,
+    if (split != GstSplit.state) 'split': split.name,
+  };
+  factory BillCharges.read(Map? j) => BillCharges(
+    inclusive: j?['inclusive'] == true,
+    split: j?['split'] == null
+        ? GstSplit.state
+        : GstSplit.values.byName(j!['split']),
+    ac: j?['ac'] ?? 0,
+    gst: j?['gst'] ?? 0,
+    tip: j?['tip'] ?? 0,
+  );
 }
 
 class BillAmounts {
@@ -35,10 +68,21 @@ class BillAmounts {
       base ~/ divisor * rate +
       ((base % divisor) * rate + divisor ~/ 2) ~/ divisor;
   late final ac = _part(subtotal, rates.ac);
-  late final taxable = subtotal + ac;
-  late final cgst = _part(taxable, rates.gst, 20000);
-  int get sgst => cgst;
-  late final billed = taxable + cgst + sgst;
+  // Inclusive menu prices and percentage AC already contain the tax.
+  // Derive the base by subtraction so a rounding remainder never changes the bill.
+  late final gross = subtotal + ac;
+  late final divisor = 10000 + (rates.inclusive ? rates.gst : 0);
+  late final cgst = rates.split == GstSplit.integrated
+      ? 0
+      : _part(gross, rates.gst, divisor * 2);
+  int get sgst => rates.split == GstSplit.state ? cgst : 0;
+  int get utgst => rates.split == GstSplit.territory ? cgst : 0;
+  late final igst = rates.split == GstSplit.integrated
+      ? _part(gross, rates.gst, divisor)
+      : 0;
+  int get tax => cgst + sgst + utgst + igst;
+  late final taxable = rates.inclusive ? gross - tax : gross;
+  late final billed = taxable + tax;
   late final tip = _part(subtotal, rates.tip);
   int get received => billed + tip;
 }

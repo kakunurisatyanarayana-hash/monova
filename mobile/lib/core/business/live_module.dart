@@ -89,6 +89,24 @@ class LiveModule {
   final String uid;
   DocumentReference<RowData> get ref =>
       store.org.collection(store.desk.name).doc('live');
+  Stream<String?> membership() => store.org
+      .collection('members')
+      .doc(uid)
+      .snapshots(includeMetadataChanges: true)
+      .where((d) => !d.metadata.isFromCache && !d.metadata.hasPendingWrites)
+      .map((d) => memberRole(d.data(), store.desk))
+      .distinct();
+
+  static String? memberRole(RowData? grant, Desk desk) {
+    if (grant == null || grant['live'] != true || grant['section'] != desk.name)
+      return null;
+    return switch (grant['role']) {
+      'operator' => 'operator',
+      'viewer' => 'viewer',
+      _ => null,
+    };
+  }
+
   Stream<ModuleVersion?> watch() => ref
       .snapshots(includeMetadataChanges: true)
       .where((d) => !d.metadata.hasPendingWrites && !d.metadata.isFromCache)

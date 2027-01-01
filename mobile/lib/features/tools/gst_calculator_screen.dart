@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/calc_ui.dart';
+import '../../core/business/dining.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -16,7 +17,12 @@ class GstCalculatorScreen extends StatefulWidget {
 
 class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
   final _amount = TextEditingController(text: '10000');
-  double _rate = 18;
+  final _custom = TextEditingController(text: '18');
+  GstSplit _split = GstSplit.state;
+  void setRate(num value) {
+    _custom.text = value.toString().replaceFirst(RegExp(r'\.0$'), '');
+  }
+
   bool _addGst = true;
 
   @override
@@ -37,26 +43,38 @@ class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
   void _applyInitialParams(Map<String, dynamic>? p) {
     if (p == null) return;
     if (p['amount'] is num) _amount.text = '${p['amount']}';
-    if (p['gstRate'] is num) _rate = (p['gstRate'] as num).toDouble();
+    if (p['gstRate'] is num) setRate(p['gstRate'] as num);
     if (p['mode'] is String) _addGst = p['mode'] == 'exclusive';
   }
 
   @override
   void dispose() {
     _amount.dispose();
+    _custom.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.monova;
-    final value = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
-    final gst = _addGst
-        ? value * _rate / 100
-        : value - value / (1 + _rate / 100);
-    final base = _addGst ? value : value - gst;
-    final total = _addGst ? value + gst : value;
-
+    final value =
+        double.tryParse(_amount.text.replaceAll(',', '')) ?? double.nan;
+    final raw = _custom.text.trim();
+    final rate = double.tryParse(raw);
+    final valid =
+        rate != null &&
+        rate <= 100 &&
+        RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$').hasMatch(raw);
+    final usable =
+        valid && value.isFinite && value >= 0 && value <= 45035996273704;
+    final charges = BillCharges(
+      gst: valid ? (rate * 100).round() : 0,
+      inclusive: !_addGst,
+      split: _split,
+    );
+    final a = charges.on(usable ? (value * 100).round() : 0);
+    final total = a.billed / 100, base = a.taxable / 100;
+    final half = (charges.gst / 200).toString();
     return CalcPage(
       title: tr('fin_gst_title'),
       children: [
@@ -72,7 +90,7 @@ class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
           label: _addGst
               ? tr('fin_gst_total_with')
               : tr('fin_gst_price_before'),
-          value: money(_addGst ? total : base),
+          value: usable ? money(_addGst ? total : base) : '—',
         ),
         const SizedBox(height: 12),
         CalcCard(
@@ -97,79 +115,86 @@ class _GstCalculatorScreenState extends State<GstCalculatorScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
                 children: [
-                  for (final r in [5, 12, 18, 28])
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: GestureDetector(
-                          onTap: () => setState(() => _rate = r.toDouble()),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _rate == r ? c.accentStart : c.base,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: _rate == r ? c.accentStart : c.border,
-                              ),
-                            ),
-                            child: Text(
-                              '$r%',
-                              style: TextStyle(
-                                color: _rate == r ? c.onAccent : c.ink,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                  for (final r in [0, 5, 12, 18, 28])
+                    ChoiceChip(
+                      label: Text('$r%'),
+                      selected: valid && rate == r,
+                      onSelected: (_) => setState(() => setRate(r)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _custom,
+                onChanged: (_) => setState(() {}),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'GST',
+                  suffixText: '%',
+                  errorText: valid ? null : '0 - 100% · 0.01',
+                ),
+              ),
+              if (valid && !usable) Text(tr('trade_check')),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final kind in GstSplit.values)
+                    ChoiceChip(
+                      label: Text(kind.label),
+                      selected: _split == kind,
+                      onSelected: (_) => setState(() => _split = kind),
                     ),
                 ],
               ),
             ],
           ),
         ),
-        CalcStatGrid(
-          items: [
-            (tr('fin_gst_base'), money(base)),
-            (
-              trf('fin_gst_gst_pct', {'rate': _rate.toStringAsFixed(0)}),
-              money(gst),
-            ),
-            (
-              trf('fin_gst_cgst_pct', {'rate': (_rate / 2).toStringAsFixed(1)}),
-              money(gst / 2),
-            ),
-            (
-              trf('fin_gst_sgst_pct', {'rate': (_rate / 2).toStringAsFixed(1)}),
-              money(gst / 2),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        CalcCard(
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
+        if (usable) ...[
+          CalcStatGrid(
+            items: [
+              (tr('fin_gst_base'), money(base)),
+              (trf('fin_gst_gst_pct', {'rate': raw}), money(a.tax / 100)),
+              if (_split != GstSplit.integrated) ...[
+                (trf('fin_gst_cgst_pct', {'rate': half}), money(a.cgst / 100)),
+                if (_split == GstSplit.state)
+                  (trf('fin_gst_sgst_pct', {'rate': half}), money(a.sgst / 100))
+                else
+                  ('UTGST $half%', money(a.utgst / 100)),
+              ] else
+                ('IGST $raw%', money(a.igst / 100)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          CalcCard(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(
                   tr('fin_gst_total'),
                   style: TextStyle(fontWeight: FontWeight.w800, color: c.ink),
                 ),
-              ),
-              Text(
-                money(total),
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                  color: c.ink,
+                Text(
+                  money(total),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    color: c.ink,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
         Text(
           tr('fin_gst_note'),
           style: TextStyle(color: c.muted, fontSize: 12, height: 1.4),

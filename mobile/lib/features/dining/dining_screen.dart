@@ -26,9 +26,17 @@ List<String> _breakdown(BillAmounts a, {bool preview = false}) => [
   if (a.rates.ac > 0)
     '${tr('trade_ac')} ${_rate(a.rates.ac)}%  ${_money(a.ac)}',
   if (a.rates.gst > 0) ...[
+    if (a.rates.inclusive) tr('fin_gst_price_incl'),
     '${tr('trade_taxable')}  ${_money(a.taxable)}',
-    'CGST ${a.rates.gst / 200}%  ${_money(a.cgst)}',
-    'SGST ${a.rates.gst / 200}%  ${_money(a.sgst)}',
+    if (a.rates.split == GstSplit.integrated)
+      'IGST ${_rate(a.rates.gst)}%  ${_money(a.igst)}'
+    else ...[
+      'CGST ${a.rates.gst / 200}%  ${_money(a.cgst)}',
+      if (a.rates.split == GstSplit.state)
+        'SGST ${a.rates.gst / 200}%  ${_money(a.sgst)}'
+      else
+        'UTGST ${a.rates.gst / 200}%  ${_money(a.utgst)}',
+    ],
   ],
   '${tr('fin_lc_total')}  ${_money(a.billed)}',
   if (a.rates.tip > 0) ...[
@@ -187,12 +195,7 @@ class _DiningScreenState extends State<DiningScreen> {
       () async => (await LocalStore.open()).writeList(_tableKey, [
         for (final r in settings.values)
           if (r['id'] == id)
-            {
-              'id': id,
-              'name': m['name'],
-              'area': m['area'],
-              'seats': ?seats,
-            }
+            {'id': id, 'name': m['name'], 'area': m['area'], 'seats': ?seats}
           else
             r,
       ]),
@@ -599,6 +602,31 @@ class _DiningScreenState extends State<DiningScreen> {
                                   (v, t) => v + t.amounts.ac,
                                 ),
                               ),
+                              total(
+                                tr('trade_taxable'),
+                                report.bills
+                                    .where((t) => t.charges.gst > 0)
+                                    .fold<int>(
+                                      0,
+                                      (s, t) => s + t.amounts.taxable,
+                                    ),
+                              ),
+                              if (report.bills.any((t) => t.amounts.igst > 0))
+                                total(
+                                  'IGST',
+                                  report.bills.fold<int>(
+                                    0,
+                                    (s, t) => s + t.amounts.igst,
+                                  ),
+                                ),
+                              if (report.bills.any((t) => t.amounts.utgst > 0))
+                                total(
+                                  'UTGST',
+                                  report.bills.fold<int>(
+                                    0,
+                                    (s, t) => s + t.amounts.utgst,
+                                  ),
+                                ),
                               total(
                                 'CGST',
                                 report.bills.fold<int>(

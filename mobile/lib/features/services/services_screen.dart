@@ -349,7 +349,24 @@ Map<String, Set<String>> _indexServiceLabels() {
           section.title.toLowerCase(),
           if (section.subtitle != null) section.subtitle!.toLowerCase(),
         ]);
+        // Index actions in every supported language, not only the screen title.
+        final actions = switch (route) {
+          '/staff' => const ['staff_leave','staff_paid','staff_unpaid','staff_base',
+            'staff_adjust','staff_cut','staff_add','staff_dept','staff_code'],
+          '/billing' || '/tables' => const ['trade_extras','trade_ac','staff_move',
+            'staff_seats','trade_guests','trade_daily','fin_gst_price_incl'],
+          '/fees' => const ['fee_add_type','fee_add_schedule','fee_add_student',
+            'fee_record_payment','fee_group_class','fee_group_route','fee_group_block'],
+          '/register' || '/register?desk=fees' || '/register?desk=tables' ||
+          '/register?desk=rooms' => const ['desk_team','live_title'],
+          _ => const <String>[],
+        };
+        for (final key in actions) {
+          index.add(translatedLabel(key, language).toLowerCase());
+        }
+        if (route == '/staff') index.addAll(['salary','teacher','pay slip']);
         if (route == '/fees') {
+          index.addAll(['tuition','college','academy','admission','course','semester']);
           for (final key in ['bp_org', 'trade_schoolFees', 'fee_student']) {
             index.add(translatedLabel(key, language).toLowerCase());
           }
@@ -422,6 +439,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final q = _query.trim().toLowerCase();
     final sections = _sections;
     final ordered = prioritizeSections(sections, _priorityPrefixes);
+    final words = q.split(RegExp(r'\s+'));
     final results = <ServiceSection>[];
     for (final section in ordered) {
       final groupMatches =
@@ -432,8 +450,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
       final items = section.items.where((item) {
         if (!item.available(ApiConfig.offline)) return false;
         return groupMatches ||
-            (_serviceLabels[item.route]?.any((label) => label.contains(q)) ??
-                false);
+            words.every((word) => _serviceLabels[item.route]?.any((label) => label.contains(word)) ?? false);
       }).toList();
       if (items.isNotEmpty) {
         results.add(
@@ -557,7 +574,8 @@ class _ServiceSectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
+          if (section.items.length != 1 || section.items.single.title != section.title)
+            Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Row(
               children: [
