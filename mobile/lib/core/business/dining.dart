@@ -6,12 +6,42 @@ const diningKey = 'monova.dining.v1';
 enum Tender { cash, upi, card, credit }
 
 class OrderLine {
-  const OrderLine(this.name, this.price, this.qty);
+  const OrderLine(
+    this.name,
+    this.price,
+    this.qty, {
+    this.code = '',
+    this.discount = 0,
+    this.gst,
+  });
+  final String code;
+  final int discount;
+  final int? gst;
+  bool get valid =>
+      discount >= 0 &&
+      discount < price &&
+      (gst == null || (gst! >= 0 && gst! <= 10000)) &&
+      (code.isEmpty ||
+          RegExp(r'^(?:[0-9]{4}|[0-9]{6}|[0-9]{8})$').hasMatch(code));
   final String name;
   final int price, qty;
-  int get amount => price * qty;
-  Map<String, dynamic> json() => {'name': name, 'price': price, 'qty': qty};
-  factory OrderLine.read(Map j) => OrderLine(j['name'], j['price'], j['qty']);
+  int get amount => (price - discount) * qty;
+  Map<String, dynamic> json() => {
+    'name': name,
+    'price': price,
+    'qty': qty,
+    if (code.isNotEmpty) 'code': code,
+    if (discount != 0) 'discount': discount,
+    if (gst != null) 'gst': gst,
+  };
+  factory OrderLine.read(Map j) => OrderLine(
+    j['name'],
+    j['price'],
+    j['qty'],
+    code: j['code'] ?? '',
+    discount: j['discount'] ?? 0,
+    gst: j['gst'],
+  );
 }
 
 // Rates are hundredths of a percent. Use integer paise on Android and web.
@@ -41,6 +71,28 @@ class BillCharges {
   bool get valid => [ac, gst, tip].every((n) => n >= 0 && n <= 10000);
   bool get enabled => ac != 0 || gst != 0 || tip != 0;
   BillAmounts on(int subtotal) => BillAmounts(subtotal, this);
+  BillAmounts forItems(List<OrderLine> lines) {
+    final totals = <int, int>{};
+    for (final l in lines) {
+      final rate = l.gst ?? gst;
+      totals[rate] = (totals[rate] ?? 0) + l.amount;
+    }
+    final sum = totals.values.fold<int>(0, (a, b) => a + b);
+    if (totals.isEmpty || totals.length == 1 && totals.containsKey(gst)) {
+      return on(sum);
+    }
+    // Round each GST component once per rate group, after line discounts.
+    return BillAmounts(sum, this, [
+      for (final e in totals.entries)
+        BillCharges(
+          ac: ac,
+          gst: e.key,
+          inclusive: inclusive,
+          split: split,
+        ).on(e.value),
+    ]);
+  }
+
   Map<String, dynamic> json() => {
     'ac': ac,
     'gst': gst,
@@ -60,24 +112,36 @@ class BillCharges {
 }
 
 class BillAmounts {
-  BillAmounts(this.subtotal, this.rates);
+  BillAmounts(this.subtotal, this.rates, [this.groups = const []]);
+  final List<BillAmounts> groups;
+  bool get taxableItems =>
+      groups.isEmpty ? rates.gst > 0 : groups.any((g) => g.rates.gst > 0);
+  int get taxableSales => groups.isEmpty
+      ? (rates.gst > 0 ? taxable : 0)
+      : groups.fold<int>(0, (v, g) => v + g.taxableSales);
   final int subtotal;
   final BillCharges rates;
   // Round each half of GST independently to the nearest paise.
   static int _part(int base, int rate, [int divisor = 10000]) =>
       base ~/ divisor * rate +
       ((base % divisor) * rate + divisor ~/ 2) ~/ divisor;
-  late final ac = _part(subtotal, rates.ac);
+  late final int ac = groups.isEmpty
+      ? _part(subtotal, rates.ac)
+      : groups.fold<int>(0, (v, g) => v + g.ac);
   // Inclusive menu prices and percentage AC already contain the tax.
   // Derive the base by subtraction so a rounding remainder never changes the bill.
   late final gross = subtotal + ac;
   late final divisor = 10000 + (rates.inclusive ? rates.gst : 0);
-  late final cgst = rates.split == GstSplit.integrated
+  late final int cgst = groups.isNotEmpty
+      ? groups.fold<int>(0, (v, g) => v + g.cgst)
+      : rates.split == GstSplit.integrated
       ? 0
       : _part(gross, rates.gst, divisor * 2);
   int get sgst => rates.split == GstSplit.state ? cgst : 0;
   int get utgst => rates.split == GstSplit.territory ? cgst : 0;
-  late final igst = rates.split == GstSplit.integrated
+  late final int igst = groups.isNotEmpty
+      ? groups.fold<int>(0, (v, g) => v + g.igst)
+      : rates.split == GstSplit.integrated
       ? _part(gross, rates.gst, divisor)
       : 0;
   int get tax => cgst + sgst + utgst + igst;
@@ -115,10 +179,10 @@ class Ticket {
   final DateTime? closed;
   final bool pending;
   final BillCharges charges;
-  BillAmounts get amounts =>
-      charges.on(lines.fold<int>(0, (v, l) => v + l.amount));
+  BillAmounts get amounts => charges.forItems(lines);
   int get total => amounts.billed;
   bool get validCharges =>
+      lines.every((l) => l.valid) &&
       charges.valid &&
       amounts.received <= 9007199254740991 &&
       (charges.tip == 0 || (tender != null && tender != Tender.credit));
@@ -130,6 +194,7 @@ class Ticket {
     String account = '',
   }) {
     if (!charges.valid ||
+        lines.any((l) => !l.valid) ||
         amounts.received > 9007199254740991 ||
         (method == Tender.credit && charges.tip != 0) ||
         !open ||
@@ -231,8 +296,9 @@ class DiningStore {
     final all = await load();
     if (next.tender == Tender.upi &&
         (!validTransfer(next.paymentRef) ||
-            all.any((t) => t.paymentRef == next.paymentRef)))
+            all.any((t) => t.paymentRef == next.paymentRef))) {
       throw StateError('payment reference');
+    }
     if (all.any((t) => t.id == next.id && !t.open)) {
       throw StateError('Bill already issued. Refresh to view it.');
     }
@@ -305,8 +371,9 @@ bool validPayee(String value) =>
         .hasMatch(value);
 String paymentCode(String payee, String name, Ticket bill) {
   final amount = bill.amounts.received;
-  if (!validPayee(payee) || name.trim().isEmpty || amount <= 0 || !bill.open)
+  if (!validPayee(payee) || name.trim().isEmpty || amount <= 0 || !bill.open) {
     throw ArgumentError();
+  }
   final fields = {
     'pa': payee,
     'pn': name.trim(),

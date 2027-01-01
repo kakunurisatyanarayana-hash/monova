@@ -8,6 +8,27 @@ import 'package:monova_app/core/fees/fee_structure.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('mixed GST rates, unit discount, exempt item and HSN round trip', () {
+    const lines = [
+      OrderLine('A', 11000, 2, code: '1234', discount: 1000),
+      OrderLine('B', 10000, 1, gst: 1800),
+      OrderLine('C', 5000, 1, gst: 0),
+    ];
+    final amount = const BillCharges(gst: 500)
+        .forItems(lines.map((e) => OrderLine.read(e.json())).toList());
+    expect(amount.taxableSales, 30000);
+    expect(amount.billed, 37800);
+    expect(amount.cgst, 1400);
+    expect(amount.sgst, 1400);
+    expect(
+      const BillCharges(
+        gst: 500,
+        split: GstSplit.integrated,
+      ).forItems(lines).igst,
+      2800,
+    );
+    expect(const OrderLine('A', 100, 1, discount: 100).valid, isFalse);
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
   Ticket bill(String id, String table) => Ticket(
     id: id,

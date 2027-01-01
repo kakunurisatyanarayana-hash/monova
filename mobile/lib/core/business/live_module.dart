@@ -63,23 +63,26 @@ class ModuleVersion {
     if (desk != Desk.tables ||
         current.desk != desk ||
         proposed.desk != desk ||
-        current.number <= number)
+        current.number <= number) {
       throw StateError('stale');
+    }
     final before = unpack(),
         after = proposed.unpack(),
         latest = current.unpack();
     for (final rows in [after, latest]) {
       if (jsonEncode(before[tableNumbersKey]) !=
-          jsonEncode(rows[tableNumbersKey]))
+          jsonEncode(rows[tableNumbersKey])) {
         throw StateError('stale');
+      }
     }
     Map<String, String> index(ModuleRows rows) => {
       for (final r in rows[diningKey]!) r['id'] as String: jsonEncode(r),
     };
     final old = index(before), next = index(after), live = index(latest);
     final changed = next.keys.where((id) => old[id] != next[id]).toList();
-    if (changed.length != 1 || old.keys.any((id) => !next.containsKey(id)))
+    if (changed.length != 1 || old.keys.any((id) => !next.containsKey(id))) {
       throw StateError('stale');
+    }
     final id = changed.single;
     if (live[id] != old[id]) throw StateError('stale');
     final sale = Ticket.read(jsonDecode(next[id]!));

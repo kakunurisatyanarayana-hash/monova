@@ -3,7 +3,6 @@ import '../desk/live_host.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -31,22 +30,34 @@ part 'pos.dart';
 
 String _rate(int n) =>
     n == 0 ? '' : (n / 100).toString().replaceFirst(RegExp(r'\.0$'), '');
+String _lineDetails(OrderLine l) => [
+  if (l.code.isNotEmpty) 'HSN/SAC ${l.code}',
+  if (l.gst != null) 'GST ${l.gst == 0 ? '0' : _rate(l.gst!)}%',
+  if (l.discount > 0) "${tr('fee_discount')} −${_money(l.discount * l.qty)}",
+].join(' · ');
 List<String> _breakdown(BillAmounts a, {bool preview = false}) => [
-  if (a.rates.ac > 0 || a.rates.gst > 0)
-    '${tr('trade_base')}  ${_money(a.subtotal)}',
-  if (a.rates.ac > 0)
-    '${tr('trade_ac')} ${_rate(a.rates.ac)}%  ${_money(a.ac)}',
-  if (a.rates.gst > 0) ...[
-    if (a.rates.inclusive) tr('fin_gst_price_incl'),
-    '${tr('trade_taxable')}  ${_money(a.taxable)}',
-    if (a.rates.split == GstSplit.integrated)
-      'IGST ${_rate(a.rates.gst)}%  ${_money(a.igst)}'
-    else ...[
-      'CGST ${a.rates.gst / 200}%  ${_money(a.cgst)}',
-      if (a.rates.split == GstSplit.state)
-        'SGST ${a.rates.gst / 200}%  ${_money(a.sgst)}'
-      else
-        'UTGST ${a.rates.gst / 200}%  ${_money(a.utgst)}',
+  if (a.groups.isNotEmpty)
+    for (final group in a.groups) ...[
+      'GST ${group.rates.gst == 0 ? '0' : _rate(group.rates.gst)}%',
+      ..._breakdown(group, preview: preview),
+    ]
+  else ...[
+    if (a.rates.ac > 0 || a.rates.gst > 0)
+      '${tr('trade_base')}  ${_money(a.subtotal)}',
+    if (a.rates.ac > 0)
+      '${tr('trade_ac')} ${_rate(a.rates.ac)}%  ${_money(a.ac)}',
+    if (a.rates.gst > 0) ...[
+      if (a.rates.inclusive) tr('fin_gst_price_incl'),
+      '${tr('trade_taxable')}  ${_money(a.taxable)}',
+      if (a.rates.split == GstSplit.integrated)
+        'IGST ${_rate(a.rates.gst)}%  ${_money(a.igst)}'
+      else ...[
+        'CGST ${a.rates.gst / 200}%  ${_money(a.cgst)}',
+        if (a.rates.split == GstSplit.state)
+          'SGST ${a.rates.gst / 200}%  ${_money(a.sgst)}'
+        else
+          'UTGST ${a.rates.gst / 200}%  ${_money(a.utgst)}',
+      ],
     ],
   ],
   '${tr('fin_lc_total')}  ${_money(a.billed)}',
@@ -346,7 +357,7 @@ class _DiningScreenState extends State<DiningScreen> {
       if (t.customer.isNotEmpty) t.customer,
       '',
       for (final l in t.lines)
-        '${l.name}\n${l.qty} × ${_money(l.price)}    ${_money(l.amount)}',
+        '${l.name} ${_lineDetails(l)}\n${l.qty} × ${_money(l.price)}    ${_money(l.amount)}',
       '',
       ..._breakdown(t.amounts),
       t.tender == Tender.credit
@@ -636,7 +647,9 @@ class _DiningScreenState extends State<DiningScreen> {
                             report.collected + report.tips,
                           ),
                         ],
-                        if (report.bills.any((t) => t.charges.enabled))
+                        if (report.bills.any(
+                          (t) => t.charges.enabled || t.amounts.taxableItems,
+                        ))
                           ExpansionTile(
                             tilePadding: EdgeInsets.zero,
                             title: Text(tr('trade_extras')),
@@ -658,10 +671,10 @@ class _DiningScreenState extends State<DiningScreen> {
                               total(
                                 tr('trade_taxable'),
                                 report.bills
-                                    .where((t) => t.charges.gst > 0)
+                                    .where((t) => t.amounts.taxableItems)
                                     .fold<int>(
                                       0,
-                                      (s, t) => s + t.amounts.taxable,
+                                      (s, t) => s + t.amounts.taxableSales,
                                     ),
                               ),
                               if (report.bills.any((t) => t.amounts.igst > 0))

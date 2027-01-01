@@ -365,19 +365,22 @@ class FeePlan {
     ).toIso8601String().substring(0, 10);
     final terms = {...termDates};
     if (name == null) {
-      if (items.any((i) => i.period == 'term-$key'))
+      if (items.any((i) => i.period == 'term-$key')) {
         throw ArgumentError('An issued term cannot be removed.');
+      }
       terms.remove(key);
       if (terms.isEmpty &&
-          items.any((i) => i.period.toString().startsWith('term-')))
+          items.any((i) => i.period.toString().startsWith('term-'))) {
         throw ArgumentError('An issued term cannot be removed.');
+      }
     } else {
       final label = name.trim();
       if (label.isEmpty ||
           terms.entries.any(
             (e) => e.key != key && e.value.toLowerCase() == label.toLowerCase(),
-          ))
+          )) {
         throw ArgumentError('Use a unique term name, including the year.');
+      }
       terms[key] = label;
     }
     return _copy(termDates: terms);
@@ -811,8 +814,9 @@ class FeePlan {
                     i.period.toString().startsWith('AY') &&
                     i.dueDate.year == period.start.year &&
                     i.dueDate.month == period.start.month,
-              ))
+              )) {
             continue;
+          }
           final id = 'inst-$sid-${type.id}-${period.key}';
           if (plan.itemById(id) != null || newItems.any((i) => i.id == id)) {
             continue;

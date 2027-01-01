@@ -52,8 +52,9 @@ class PayMonth {
         paid < 0 ||
         paid > 9007199254740991 ||
         paid == prior ||
-        reason.trim().isEmpty)
+        reason.trim().isEmpty) {
       throw StateError('amount');
+    }
     final updated = {
       ...data,
       'paid': paid,

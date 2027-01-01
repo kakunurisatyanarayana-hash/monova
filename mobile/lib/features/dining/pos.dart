@@ -261,9 +261,10 @@ Widget _printButton(BuildContext context, String text, [String? code]) =>
             },
           );
         } catch (_) {
-          if (context.mounted)
+          if (context.mounted) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(tr('trade_retry'))));
+          }
         }
       },
     );

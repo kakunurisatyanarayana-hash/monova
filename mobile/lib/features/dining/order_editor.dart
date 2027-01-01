@@ -161,7 +161,14 @@ class _OrderEditorState extends State<_OrderEditor> {
     if (l.qty + delta < 1) {
       lines.removeAt(i);
     } else {
-      lines[i] = OrderLine(l.name, l.price, l.qty + delta);
+      lines[i] = OrderLine(
+        l.name,
+        l.price,
+        l.qty + delta,
+        code: l.code,
+        gst: l.gst,
+        discount: l.discount,
+      );
     }
   }
 
@@ -204,6 +211,54 @@ class _OrderEditorState extends State<_OrderEditor> {
     ],
   );
 
+  Future<void> lineSettings(int i) async {
+    final l = lines[i];
+    final m = await showFeeForm(
+      context,
+      title: l.name,
+      fields: [
+        FeeField('code', 'HSN / SAC', optional: true, initial: l.code),
+        FeeField(
+          'gst',
+          'GST %',
+          optional: true,
+          initial: l.gst == null
+              ? ''
+              : l.gst == 0
+              ? '0'
+              : _rate(l.gst!),
+        ),
+        FeeField(
+          'discount',
+          "${tr('fee_discount')} ₹ / 1",
+          optional: true,
+          number: true,
+          initial: l.discount == 0 ? '' : (l.discount / 100).toStringAsFixed(2),
+        ),
+      ],
+    );
+    if (m == null || !mounted) {
+      return;
+    }
+    final controller = TextEditingController(text: m['gst']);
+    final override = m['gst']!.isEmpty ? null : rate(controller) ?? -1;
+    controller.dispose();
+    final next = OrderLine(
+      l.name,
+      l.price,
+      l.qty,
+      code: m['code']!,
+      gst: override,
+      discount: rupeesToPaise(m['discount']!) ?? 0,
+    );
+    setState(() {
+      error = next.valid ? null : tr('trade_check');
+      if (next.valid) {
+        lines[i] = next;
+      }
+    });
+  }
+
   Future<void> finish(bool pay) async {
     if (name.text.trim().isNotEmpty || price.text.trim().isNotEmpty) {
       setState(() => error = tr('trade_add'));
@@ -225,8 +280,7 @@ class _OrderEditorState extends State<_OrderEditor> {
       return;
     }
     if (invalid || (!pay && charges.tip > 0)) return;
-    if (charges.on(lines.fold<int>(0, (v, l) => v + l.amount)).received >
-        9007199254740991) {
+    if (charges.forItems(lines).received > 9007199254740991) {
       setState(() => error = tr('trade_failed'));
       return;
     }
@@ -392,6 +446,14 @@ class _OrderEditorState extends State<_OrderEditor> {
                 icon: const Icon(Icons.add),
               ),
               Text(_money(l.amount)),
+              TextButton(
+                onPressed: () => lineSettings(i),
+                child: Text(
+                  _lineDetails(l).isEmpty
+                      ? "GST · ${tr('fee_discount')}"
+                      : _lineDetails(l),
+                ),
+              ),
             ],
           ),
         ],
@@ -404,7 +466,7 @@ class _OrderEditorState extends State<_OrderEditor> {
           children: [
             percent(ac, tr('trade_ac')),
             percent(gst, 'GST'),
-            if ((rate(gst) ?? 0) > 0) ...[
+            if ((rate(gst) ?? 0) > 0 || lines.any((l) => (l.gst ?? 0) > 0)) ...[
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -433,10 +495,7 @@ class _OrderEditorState extends State<_OrderEditor> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (!invalid)
-          for (final row in _breakdown(
-            charges.on(lines.fold<int>(0, (n, l) => n + l.amount)),
-            preview: true,
-          ))
+          for (final row in _breakdown(charges.forItems(lines), preview: true))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Text(

@@ -149,8 +149,9 @@ class _StaffState extends State<StaffScreen> {
     );
     if (fields == null || !mounted) return;
     final paid = rupeesToPaise(fields['paid']!)!;
-    if (paid != pay.recorded)
+    if (paid != pay.recorded) {
       await save(pay.correct(paid: paid, reason: fields['why']!));
+    }
   }
 
   Future<void> leave(PayMonth pay) async {

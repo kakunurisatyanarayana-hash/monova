@@ -93,8 +93,9 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
     if (fields == null || !mounted) return;
     final next = await runFeeChange(context, plan.id, (p) {
       if (key == null &&
-          p.termDates.containsKey(fields['day']!.substring(0, 10)))
+          p.termDates.containsKey(fields['day']!.substring(0, 10))) {
         throw ArgumentError(tr('bridge_duplicate'));
+      }
       return p.setTerm(
         DateTime.parse(key ?? fields['day']!),
         fields['action'] == 'remove' ? null : fields['name'],
