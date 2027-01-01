@@ -98,9 +98,19 @@ GoRoute shellPage({
   path: path,
   pageBuilder: (context, state) {
     final content = builder(context, state);
-    // Home cards subscribe independently. Search and open menus have no
-    // record cache. Older record screens still require a refresh on saves.
-    final live = const {'/home', '/services', '/staff'}.contains(path);
+    // Keep screens that refresh their own data mounted. Otherwise every save
+    // also discards search, filters and dates or replays a voice draft.
+    final live = const {
+      '/home',
+      '/services',
+      '/staff',
+      '/ledger',
+      '/ledger/:id',
+      '/entries',
+      '/monthly-review',
+      '/reminders',
+      '/notifications',
+    }.contains(path);
     return NoTransitionPage<dynamic>(
       key: state.pageKey,
       name: path,

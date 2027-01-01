@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../core/credit_ledger.dart';
@@ -108,6 +110,38 @@ class DriftLedgerRepository implements LedgerRepository {
     ];
   }
 
+  /// A null original inserts, a null replacement deletes. Refuse stale forms
+  /// and preserve other accounts changed while the editor was open.
+  Future<List<CreditAccount>?> changeAccount(
+    CreditAccount? original,
+    CreditAccount? replacement,
+  ) async {
+    final id = original?.id ?? replacement?.id;
+    if (id == null || (replacement != null && replacement.id != id)) {
+      throw ArgumentError('Invalid customer identity');
+    }
+    return db.transaction(() async {
+      final rows = await loadAll();
+      final index = rows.indexWhere((row) => row.id == id);
+      if (original == null) {
+        if (index >= 0) return null;
+        rows.add(replacement!);
+      } else {
+        if (index < 0 ||
+            jsonEncode(rows[index].toJson()) != jsonEncode(original.toJson())) {
+          return null;
+        }
+        if (replacement == null) {
+          rows.removeAt(index);
+        } else {
+          rows[index] = replacement;
+        }
+      }
+      await saveAll(rows);
+      return loadAll();
+    });
+  }
+
   @override
   Future<void> saveAll(List<CreditAccount> accounts) async {
     await db.transaction(() async {
@@ -169,12 +203,16 @@ class DriftLedgerRepository implements LedgerRepository {
                 ),
               );
           for (var i = 0; i < b.edits.length; i++) {
+            // Existing edits already have durable IDs. Re-inserting them
+            // with positional IDs duplicates history on unrelated saves.
+            final editId = editIds['bill|${b.id}|$i'];
+            if (editId == null) continue;
             final e = b.edits[i];
             await db
                 .into(db.edits)
                 .insertOnConflictUpdate(
                   EditsCompanion(
-                    id: Value(editIds['bill|${b.id}|$i'] ?? '${b.id}#$i'),
+                    id: Value(editId),
                     targetKind: const Value('bill'),
                     targetId: Value(b.id),
                     at: Value(e.at.toIso8601String()),
@@ -201,12 +239,16 @@ class DriftLedgerRepository implements LedgerRepository {
                 ),
               );
           for (var i = 0; i < p.edits.length; i++) {
+            // Existing edits already have durable IDs. Re-inserting them
+            // with positional IDs duplicates history on unrelated saves.
+            final editId = editIds['payment|${p.id}|$i'];
+            if (editId == null) continue;
             final e = p.edits[i];
             await db
                 .into(db.edits)
                 .insertOnConflictUpdate(
                   EditsCompanion(
-                    id: Value(editIds['payment|${p.id}|$i'] ?? '${p.id}#$i'),
+                    id: Value(editId),
                     targetKind: const Value('payment'),
                     targetId: Value(p.id),
                     at: Value(e.at.toIso8601String()),

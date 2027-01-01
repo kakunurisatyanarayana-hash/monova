@@ -72,57 +72,45 @@ class _LedgerScreenState extends State<LedgerScreen> {
   @override
   void initState() {
     super.initState();
-    dataRevision.addListener(_refreshQuietly);
-    _reload().then((_) {
-      if (!mounted || _loadError != null || widget.draftName == null) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-          _newCustomer(name: widget.draftName!, supplier: widget.supplier);
-        }
-      });
-    });
+    dataRevision.addListener(_reload);
+    _reload();
   }
 
   @override
   void dispose() {
     _search.dispose();
-    dataRevision.removeListener(_refreshQuietly);
+    dataRevision.removeListener(_reload);
     super.dispose();
   }
 
-  /// Reloads when data is saved anywhere (for example by voice), without the loading spinner.
-  Future<void> _refreshQuietly() async {
-    try {
-      final accounts = await widget.loadAccounts();
-      if (mounted) setState(() => _accounts = accounts);
-    } catch (_) {
-      // The list keeps what it showed; a failed background refresh must not hide it.
-    }
-  }
+  int _request = 0;
+  bool _draftHandled = false;
 
   Future<void> _reload() async {
-    if (mounted) {
-      setState(() {
-        _loadError = null;
-        _loaded = false;
-      });
-    }
+    if (!mounted) return;
+    final request = ++_request;
     try {
       final accounts = await widget.loadAccounts();
-      if (mounted) {
-        setState(() {
-          _accounts = accounts;
-          _loaded = true;
+      if (!mounted || request != _request) return;
+      setState(() {
+        _accounts = accounts;
+        _loaded = true;
+        _loadError = null;
+      });
+      if (!_draftHandled && widget.draftName != null) {
+        _draftHandled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            _newCustomer(name: widget.draftName!, supplier: widget.supplier);
+          }
         });
       }
-    } catch (e, stack) {
-      debugPrint('Customer book load failed: $e\n$stack');
-      if (mounted) {
-        setState(() {
-          _loadError = e;
-          _loaded = true;
-        });
-      }
+    } catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _loadError = e;
+        _loaded = true;
+      });
     }
   }
 
@@ -135,10 +123,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
         title: tr('ledger_led_add_title'),
         child: _AccountForm(name: name, supplier: supplier),
       );
-      if (account == null) return;
-      final updated = [...await CreditLedgerStore.load(), account];
-      await CreditLedgerStore.save(updated);
-      if (mounted) setState(() => _accounts = updated);
+      if (account == null || !mounted) return;
+      if (!await _commitCustomer(context, null, account)) {
+        await _reload();
+        return;
+      }
+      await _reload();
       await recordPersonAdded(
         id: 'ledger|${account.id}',
         name: account.name,
@@ -715,23 +705,34 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     super.dispose();
   }
 
+  int _request = 0;
+  Object? _loadError;
+
   Future<void> _reload() async {
-    final all = await widget.loadAccounts();
-    final matches = all.where((a) => a.id == widget.id).toList();
-    if (mounted) {
+    final request = ++_request;
+    try {
+      final all = await widget.loadAccounts();
+      if (!mounted || request != _request) return;
       setState(() {
-        _account = matches.isEmpty ? null : matches.first;
+        _account = all.where((a) => a.id == widget.id).firstOrNull;
+        _loadError = null;
+        _loaded = true;
+      });
+    } catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _account = null;
+        _loadError = e;
         _loaded = true;
       });
     }
   }
 
-  Future<void> _save(CreditAccount updated) async {
-    setState(() => _account = updated);
-    final all = await CreditLedgerStore.load();
-    await CreditLedgerStore.save([
-      for (final a in all) a.id == updated.id ? updated : a,
-    ]);
+  Future<bool> _save(CreditAccount original, CreditAccount updated) async {
+    if (!mounted) return false;
+    final saved = await _commitCustomer(context, original, updated);
+    if (mounted) await _reload();
+    return saved;
   }
 
   Future<void> _addBill() => _entry(() async {
@@ -748,7 +749,12 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       ),
     );
     if (bill == null) return;
-    await _save(account.copyWith(bills: [...account.bills, bill]));
+    if (!await _save(
+      account,
+      account.copyWith(bills: [...account.bills, bill]),
+    )) {
+      return;
+    }
     await LedgerActivityStore.add(
       LedgerActivity(
         at: DateTime.now(),
@@ -773,7 +779,12 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       child: _PaymentForm(bills: account.bills),
     );
     if (payment == null) return;
-    await _save(account.copyWith(payments: [...account.payments, payment]));
+    if (!await _save(
+      account,
+      account.copyWith(payments: [...account.payments, payment]),
+    )) {
+      return;
+    }
     await LedgerActivityStore.add(
       LedgerActivity(
         at: DateTime.now(),
@@ -796,7 +807,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       title: tr('ledger_led_edit_person'),
       child: _AccountForm(initial: account),
     );
-    if (updated != null) await _save(updated);
+    if (updated != null) await _save(account, updated);
   }
 
   Future<void> _deleteCustomer() async {
@@ -865,6 +876,8 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
             ),
       body: !_loaded
           ? const LoadingBox()
+          : _loadError != null
+          ? ErrorState(error: _loadError!, onRetry: _reload)
           : account == null
           ? EmptyState(
               icon: Icons.menu_book_rounded,
@@ -1464,12 +1477,11 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     );
   }
 
-  /// Asks for a reason, then deletes nothing itself: returns true when the owner confirms.
-  /// The deletion is written to the activity log with the reason, who did it, and when.
-  Future<bool> _confirmDelete(
+  Future<void> _deleteEntry(
     CreditAccount account,
     String kind,
     String label,
+    CreditAccount updated,
   ) async {
     final reason = await showDialog<String>(
       context: context,
@@ -1482,7 +1494,7 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         danger: true,
       ),
     );
-    if (reason == null) return false;
+    if (reason == null || !await _save(account, updated)) return;
     await LedgerActivityStore.add(
       LedgerActivity(
         at: DateTime.now(),
@@ -1494,7 +1506,6 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
         reason: reason,
       ),
     );
-    return true;
   }
 
   /// Edit a bill's date, biller, description, amount and notes, or delete it.
@@ -1506,8 +1517,10 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     );
     if (r == null) return;
     if (r == _deleteSignal) {
-      if (!await _confirmDelete(account, 'bill', _billLabel(bill))) return;
-      await _save(
+      await _deleteEntry(
+        account,
+        'bill',
+        _billLabel(bill),
         account.copyWith(
           bills: account.bills.where((b) => b.id != bill.id).toList(),
         ),
@@ -1515,6 +1528,14 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       return;
     }
     if (r is CreditBill) {
+      if (!await _save(
+        account,
+        account.copyWith(
+          bills: [for (final b in account.bills) b.id == bill.id ? r : b],
+        ),
+      )) {
+        return;
+      }
       await LedgerActivityStore.add(
         LedgerActivity(
           at: DateTime.now(),
@@ -1524,11 +1545,6 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           customer: account.name,
           label: _billLabel(r),
           reason: r.edits.isEmpty ? '' : r.edits.last.reason,
-        ),
-      );
-      await _save(
-        account.copyWith(
-          bills: [for (final b in account.bills) b.id == bill.id ? r : b],
         ),
       );
     }
@@ -1546,14 +1562,10 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     );
     if (r == null) return;
     if (r == _deleteSignal) {
-      if (!await _confirmDelete(
+      await _deleteEntry(
         account,
         'payment',
         'Payment ${money(payment.cents / 100)}',
-      )) {
-        return;
-      }
-      await _save(
         account.copyWith(
           payments: account.payments.where((p) => p.id != payment.id).toList(),
         ),
@@ -1561,6 +1573,16 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       return;
     }
     if (r is CreditPayment) {
+      if (!await _save(
+        account,
+        account.copyWith(
+          payments: [
+            for (final p in account.payments) p.id == payment.id ? r : p,
+          ],
+        ),
+      )) {
+        return;
+      }
       await LedgerActivityStore.add(
         LedgerActivity(
           at: DateTime.now(),
@@ -1570,13 +1592,6 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
           customer: account.name,
           label: 'Payment ${money(r.cents / 100)} on ${dayLabel(r.date)}',
           reason: r.edits.isEmpty ? '' : r.edits.last.reason,
-        ),
-      );
-      await _save(
-        account.copyWith(
-          payments: [
-            for (final p in account.payments) p.id == payment.id ? r : p,
-          ],
         ),
       );
     }
@@ -1650,7 +1665,12 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
       cents: total,
       note: 'Full settlement',
     );
-    await _save(account.copyWith(payments: [...account.payments, payment]));
+    if (!await _save(
+      account,
+      account.copyWith(payments: [...account.payments, payment]),
+    )) {
+      return;
+    }
     await LedgerActivityStore.add(
       LedgerActivity(
         at: DateTime.now(),
@@ -1686,8 +1706,10 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     if (action == 'edit') {
       await _editBill(account, bill);
     } else if (action == 'delete') {
-      if (!await _confirmDelete(account, 'bill', _billLabel(bill))) return;
-      await _save(
+      await _deleteEntry(
+        account,
+        'bill',
+        _billLabel(bill),
         account.copyWith(
           bills: account.bills.where((b) => b.id != bill.id).toList(),
         ),
@@ -1700,14 +1722,10 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
     CreditAccount account,
     CreditPayment payment,
   ) async {
-    if (!await _confirmDelete(
+    await _deleteEntry(
       account,
       'payment',
       'Payment ${money(payment.cents / 100)}',
-    )) {
-      return;
-    }
-    await _save(
       account.copyWith(
         payments: account.payments.where((p) => p.id != payment.id).toList(),
       ),
@@ -2428,7 +2446,26 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   }
 }
 
-/// Deletes a customer with all bills and payments, after a reason is given. The deletion is written to the activity log.
+/// Report conflicts without exposing customer data in diagnostics.
+Future<bool> _commitCustomer(
+  BuildContext context,
+  CreditAccount? original,
+  CreditAccount? updated,
+) async {
+  try {
+    if (await CreditLedgerStore.changeAccount(original, updated)) return true;
+  } catch (error) {
+    debugPrint('Customer save failed: ${error.runtimeType}');
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('ledger_check_record'))),
+    );
+  }
+  return false;
+}
+
+/// Ask for a reason and log the deletion only after saving it.
 Future<bool> confirmDeleteCustomer(
   BuildContext context,
   CreditAccount account,
@@ -2446,7 +2483,11 @@ Future<bool> confirmDeleteCustomer(
       danger: true,
     ),
   );
-  if (reason == null) return false;
+  if (reason == null || !context.mounted) return false;
+  if (!await _commitCustomer(context, account, null)) {
+    markDataChanged();
+    return false;
+  }
   await LedgerActivityStore.add(
     LedgerActivity(
       at: DateTime.now(),
@@ -2459,7 +2500,5 @@ Future<bool> confirmDeleteCustomer(
       reason: reason,
     ),
   );
-  final all = await CreditLedgerStore.load();
-  await CreditLedgerStore.save(all.where((a) => a.id != account.id).toList());
   return true;
 }

@@ -573,8 +573,23 @@ class CreditLedgerStore {
     return accounts;
   }
 
+  static Future<bool> changeAccount(
+    CreditAccount? original,
+    CreditAccount? replacement,
+  ) async {
+    final accounts = await DriftLedgerRepository(openMonovaDatabase())
+        .changeAccount(original, replacement);
+    if (accounts == null) return false;
+    await _afterSave(accounts);
+    return true;
+  }
+
   static Future<void> save(List<CreditAccount> accounts) async {
     await DriftLedgerRepository(openMonovaDatabase()).saveAll(accounts);
+    await _afterSave(accounts);
+  }
+
+  static Future<void> _afterSave(List<CreditAccount> accounts) async {
     markDataChanged();
     await syncCreditInterest(accounts);
     // Send the change to the server a few seconds later, without the owner pressing anything.

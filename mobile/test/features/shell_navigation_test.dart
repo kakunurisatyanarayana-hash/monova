@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:monova_app/core/credit_ledger.dart';
+import 'package:monova_app/features/ledger/ledger_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +17,64 @@ import 'package:monova_app/features/services/services_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('customer search survives saves and ignores stale reads', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 1200);
+    addTearDown(t.view.reset);
+    List<CreditAccount> records(String suffix) => [
+      for (final name in ['Ravi', 'Anu', 'Sai', 'Lisa'])
+        CreditAccount(
+          id: name,
+          name: '$name $suffix',
+          phone: '',
+          annualRatePercent: 0,
+          compound: false,
+          bills: [],
+          payments: [],
+        ),
+    ];
+    final old = Completer<List<CreditAccount>>();
+    var reads = 0;
+    final router = GoRouter(
+      initialLocation: '/ledger',
+      routes: [
+        shellPage(
+          path: '/ledger',
+          builder: (_, _) => LedgerScreen(
+            loadAccounts: () async {
+              reads++;
+              if (reads == 2) return old.future;
+              return records(reads == 1 ? 'start' : 'new');
+            },
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await t.pumpWidget(
+      MaterialApp.router(
+        theme: MonovaTheme.build(Brightness.light),
+        routerConfig: router,
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Ravi');
+    await t.pump();
+    dataRevision.value++;
+    await t.pump();
+    expect(find.text('Ravi start'), findsOneWidget);
+    dataRevision.value++;
+    await t.pumpAndSettle();
+    old.complete(records('old'));
+    await t.pumpAndSettle();
+    expect(find.text('Ravi new'), findsOneWidget);
+    expect(find.text('Anu new'), findsNothing);
+    expect(find.text('Ravi'), findsOneWidget);
+    expect(reads, 3);
+  });
+
   testWidgets(
     'one frame replaces the old page, preserves services query and dialog on save',
     (t) async {

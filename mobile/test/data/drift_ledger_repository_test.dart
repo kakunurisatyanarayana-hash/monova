@@ -53,6 +53,69 @@ void main() {
     await db.close();
   });
 
+  test('repeated saves never duplicate bill or payment history', () async {
+    final account = sample();
+    final payment = CreditPayment(
+      id: 'pay-2',
+      date: DateTime(2026, 1, 15),
+      cents: 500,
+      note: '',
+      edits: account.bills.single.edits,
+    );
+    await repo.saveAll([
+      account.copyWith(payments: [payment]),
+    ]);
+    for (var i = 0; i < 3; i++) {
+      await repo.saveAll(await repo.loadAll());
+    }
+    final saved = (await repo.loadAll()).single;
+    expect(saved.bills.single.edits, hasLength(1));
+    expect(saved.payments.single.edits, hasLength(1));
+    expect(await db.select(db.edits).get(), hasLength(2));
+  });
+
+  test(
+    'rejects a stale edit or deletion and preserves unrelated rows',
+    () async {
+      final initial = (await repo.changeAccount(null, sample()))!.single;
+      final other = CreditAccount(
+        id: 'cust-2',
+        name: 'Anu',
+        phone: '',
+        annualRatePercent: 0,
+        compound: false,
+        bills: [],
+        payments: [],
+      );
+      await repo.changeAccount(null, other);
+      expect(await repo.changeAccount(null, other), isNull);
+      final changed = await repo.changeAccount(
+        initial,
+        initial.copyWith(name: 'New'),
+      );
+      expect(changed!.map((a) => a.name), unorderedEquals(['Anu', 'New']));
+      expect(
+        await repo.changeAccount(initial, initial.copyWith(name: 'Old')),
+        isNull,
+      );
+      expect(await repo.changeAccount(initial, null), isNull);
+      final current = changed.firstWhere((a) => a.id == initial.id);
+      expect((await repo.changeAccount(current, null))!.single.name, 'Anu');
+      expect(await repo.changeAccount(current, current), isNull);
+      expect((await repo.loadAll()).single.name, 'Anu');
+    },
+  );
+
+  test('two edits from the same starting record cannot both win', () async {
+    final initial = (await repo.changeAccount(null, sample()))!.single;
+    final results = await Future.wait([
+      repo.changeAccount(initial, initial.copyWith(name: 'A')),
+      repo.changeAccount(initial, initial.copyWith(name: 'B')),
+    ]);
+    expect(results.whereType<List<CreditAccount>>(), hasLength(1));
+    expect((await repo.loadAll()).single.name, anyOf('A', 'B'));
+  });
+
   test(
     'a customer, its bills, payments and edits survive a save and reload',
     () async {
