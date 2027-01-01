@@ -77,6 +77,19 @@ void main() {
             ),
           );
           await t.pumpAndSettle();
+          if (size.width == 320) {
+            await t.tap(find.byIcon(Icons.more_vert));
+            await t.pumpAndSettle();
+            for (final key in [
+              'ledger_led_share',
+              'ledger_led_edit_terms_tip',
+              'ledger_led_del_person_tip',
+            ]) {
+              expect(find.text(tr(key)), findsWidgets);
+            }
+            await t.tapAt(const Offset(4, 550));
+            await t.pumpAndSettle();
+          }
           final screen = t.widget<Scaffold>(find.byType(Scaffold).first);
           expect(
             t.getBottomLeft(find.byWidget(screen.body!)).dy,

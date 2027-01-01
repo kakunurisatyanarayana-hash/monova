@@ -831,11 +831,36 @@ class _LedgerAccountScreenState extends State<LedgerAccountScreen> {
   Widget build(BuildContext context) {
     final c = context.monova;
     final account = _account;
+    final compact = MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(480);
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: compact ? 6 : null,
         title: MonovaPageTitle(account?.name ?? tr('ledger_led_person_default')),
         actions: [
-          if (account != null) ...[
+          if (account != null && compact)
+            PopupMenuButton<VoidCallback>(
+              icon: const Icon(Icons.more_vert),
+              onSelected: (action) => action(),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: () => _shareStatement(account),
+                  child: Text(tr('ledger_led_share')),
+                ),
+                PopupMenuItem(
+                  value: _editTerms,
+                  child: Text(tr('ledger_led_edit_terms_tip')),
+                ),
+                PopupMenuItem(
+                  value: _deleteCustomer,
+                  child: Text(
+                    tr('ledger_led_del_person_tip'),
+                    style: TextStyle(color: c.expense),
+                  ),
+                ),
+              ],
+            )
+          else if (account != null) ...[
             IconButton(
               tooltip: tr('ledger_led_share'),
               icon: const Icon(Icons.share_rounded),
