@@ -4,6 +4,7 @@ class _OrderEditor extends StatefulWidget {
   const _OrderEditor({
     required this.table,
     required this.shop,
+    this.team,
     required this.location,
     required this.refs,
     required this.pickup,
@@ -15,6 +16,7 @@ class _OrderEditor extends StatefulWidget {
   final String table, location;
   final Map<String, dynamic> shop;
   final Set<String> refs;
+  final DocumentReference<Map<String, dynamic>>? team;
   final bool live;
   final int? seats;
   final int pickup;
@@ -211,6 +213,42 @@ class _OrderEditorState extends State<_OrderEditor> {
     ],
   );
 
+  late Map<String, String> buyer = {...?widget.initial?.invoice};
+  Future<void> buyerDetails() async {
+    final m = await showFeeForm(
+      context,
+      title: tr('biz_buyer'),
+      fields: [
+        for (final key in ['buyer', 'addressBuyer', 'buyerGSTIN', 'place'])
+          FeeField(
+            key,
+            switch (key) {
+              'buyer' => tr('biz_buyer'),
+              'addressBuyer' => tr('biz_address'),
+              'place' => tr('biz_place'),
+              _ => 'GSTIN',
+            },
+            optional: true,
+            initial: buyer[key] ?? '',
+          ),
+      ],
+    );
+    if (!mounted || m == null) {
+      return;
+    }
+    final gst = m['buyerGSTIN']!.toUpperCase();
+    if (gst.isNotEmpty &&
+        !RegExp(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]Z[A-Z0-9]$')
+            .hasMatch(gst)) {
+      setState(() => error = tr('trade_check'));
+      return;
+    }
+    setState(() {
+      buyer = {...m, 'buyerGSTIN': gst};
+      error = null;
+    });
+  }
+
   Future<void> lineSettings(int i) async {
     final l = lines[i];
     final m = await showFeeForm(
@@ -259,6 +297,9 @@ class _OrderEditorState extends State<_OrderEditor> {
     });
   }
 
+  late final saleId =
+      widget.initial?.id ?? 'sale-${DateTime.now().microsecondsSinceEpoch}';
+  bool checking = false;
   Future<void> finish(bool pay) async {
     if (name.text.trim().isNotEmpty || price.text.trim().isNotEmpty) {
       setState(() => error = tr('trade_add'));
@@ -286,8 +327,13 @@ class _OrderEditorState extends State<_OrderEditor> {
     }
     final now = DateTime.now();
     final t = Ticket(
-      id: widget.initial?.id ?? 'sale-${now.microsecondsSinceEpoch}',
+      id: saleId,
       table: widget.table,
+      invoice: {
+        ...buyer,
+        'series': widget.shop['series'] ?? 'M',
+        'address': widget.shop['address'] ?? '',
+      },
       business: widget.shop['name'] ?? '',
       gstin: widget.shop['gstin'] ?? '',
       location: widget.location,
@@ -299,6 +345,72 @@ class _OrderEditorState extends State<_OrderEditor> {
       lines: lines,
     );
     if (pay && method == Tender.upi) {
+      if (checking) {
+        return;
+      }
+      final org = widget.team;
+      if (org != null) {
+        setState(() => checking = true);
+        try {
+          final request = org.collection('qrRequests').doc(t.id);
+          const server = GetOptions(source: Source.server);
+          final existing = await request.get(server);
+          final provider = await org
+              .collection('settings')
+              .doc('provider')
+              .get(server);
+          if (!mounted) {
+            return;
+          }
+          if (provider.exists || existing.exists) {
+            if (widget.initial == null ||
+                widget.initial!.total != t.amounts.received ||
+                jsonEncode(widget.initial!.json()['lines']) !=
+                    jsonEncode(t.json()['lines'])) {
+              setState(() => error = tr('biz_save_first'));
+              return;
+            }
+            if (!existing.exists) {
+              await request.set({
+                'actor': TeamSession.instance.module!.uid,
+                'state': 'new',
+                'amount': t.amounts.received,
+                'at': FieldValue.serverTimestamp(),
+              });
+            }
+            if (!mounted) {
+              return;
+            }
+            final data = await _providerDialog(context, request, t);
+            if (!mounted || data == null) {
+              return;
+            }
+            final paid = t.checkout(
+              Tender.upi,
+              DateTime.now(),
+              reference: data['rrn'],
+              account: 'Razorpay',
+            );
+            Navigator.pop(
+              context,
+              Ticket.read({...paid.json(), 'providerId': data['payment']}),
+            );
+            return;
+          }
+        } catch (_) {
+          if (mounted) {
+            setState(() => error = tr('bridge_retry'));
+          }
+          return;
+        } finally {
+          if (mounted) {
+            setState(() => checking = false);
+          }
+        }
+      }
+      if (!mounted) {
+        return;
+      }
       final ref = await _paymentDialog(context, t, widget.shop, widget.refs);
       if (!mounted || ref == null) return;
       Navigator.pop(
@@ -464,6 +576,15 @@ class _OrderEditorState extends State<_OrderEditor> {
           initiallyExpanded: charges.enabled,
           title: Text(tr('trade_extras')),
           children: [
+            TextButton.icon(
+              onPressed: buyerDetails,
+              icon: const Icon(Icons.receipt_long),
+              label: Text(
+                (buyer['buyer'] ?? '').isEmpty
+                    ? tr('biz_buyer')
+                    : buyer['buyer']!,
+              ),
+            ),
             percent(ac, tr('trade_ac')),
             percent(gst, 'GST'),
             if ((rate(gst) ?? 0) > 0 || lines.any((l) => (l.gst ?? 0) > 0)) ...[
@@ -541,7 +662,9 @@ class _OrderEditorState extends State<_OrderEditor> {
           Text(tr('trade_terms')),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: lines.isEmpty || invalid ? null : () => finish(true),
+          onPressed: checking || lines.isEmpty || invalid
+              ? null
+              : () => finish(true),
           child: Text(
             method == Tender.credit
                 ? tr('trade_issue')

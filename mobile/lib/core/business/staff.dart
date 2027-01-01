@@ -36,7 +36,7 @@ class PayMonth {
       throw StateError('amount');
     }
     if (settle) {
-      if (pay.net < 0) throw StateError('amount');
+      if (pay.pending.isNotEmpty || pay.net < 0) throw StateError('amount');
       next['paidAt'] = DateTime.now().toIso8601String();
       next['paid'] = pay.net;
     }
@@ -75,8 +75,76 @@ class PayMonth {
   }
 
   int get recorded => closed ? data['paid'] ?? net : net;
+  List<RowData> get requests => List<RowData>.from(data['requests'] ?? []);
+  Iterable<RowData> get pending =>
+      requests.where((r) => r['status'] == 'pending');
+  RowData request(
+    DateTime from,
+    DateTime to,
+    bool paid,
+    String reason,
+    String actor,
+  ) {
+    final days = <String>[];
+    if (monthKey(from) != key ||
+        monthKey(to) != key ||
+        to.isBefore(from) ||
+        reason.trim().isEmpty) {
+      throw StateError('date');
+    }
+    for (var i = from.day; i <= to.day; i++) {
+      final d = leaveDay(DateTime(from.year, from.month, i));
+      if (leave.containsKey(d) || pending.any((r) => r['days'].contains(d))) {
+        throw StateError('duplicate');
+      }
+      days.add(d);
+    }
+    return change({
+      'requests': [
+        ...requests,
+        {
+          'days': days,
+          'paid': paid,
+          'reason': reason.trim(),
+          'by': actor,
+          'status': 'pending',
+          'at': DateTime.now().toIso8601String(),
+        },
+      ],
+    });
+  }
+
+  RowData decide(int index, bool approved, String actor) {
+    final list = requests;
+    final r = list[index];
+    if (r['status'] != 'pending' ||
+        actor.isEmpty ||
+        (actor != 'local' && actor == r['by'])) {
+      throw StateError('stale');
+    }
+    final days = {...leave};
+    if (approved) {
+      for (final d in r['days']) {
+        if (days.containsKey(d)) {
+          throw StateError('duplicate');
+        }
+        days[d] = {'paid': r['paid'], 'note': r['reason'], 'approvedBy': actor};
+      }
+    }
+    list[index] = {
+      ...r,
+      'status': approved ? 'approved' : 'rejected',
+      'decisionBy': actor,
+      'decisionAt': DateTime.now().toIso8601String(),
+    };
+    return change({'requests': list, 'leave': days});
+  }
+
   RowData setLeave(DateTime day, {bool? paid, String note = ''}) {
     if (monthKey(day) != key) throw StateError('date');
+    if (pending.any((r) => r['days'].contains(leaveDay(day)))) {
+      throw StateError('duplicate');
+    }
     final days = {...leave};
     if (paid == null) {
       days.remove(leaveDay(day));

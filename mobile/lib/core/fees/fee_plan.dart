@@ -332,6 +332,7 @@ class FeePlan {
     this.depositRefunds = const [],
     this.academicYearStartMonth = 4,
     this.termDates = const {},
+    this.events = const {},
   });
 
   final String id;
@@ -357,6 +358,31 @@ class FeePlan {
   final int academicYearStartMonth;
   // ISO dates are local calendar days. Once used, a term cannot be silently reissued.
   final Map<String, String> termDates;
+  final Map<String, Map<String, String>> events;
+  FeePlan event(String id, Map<String, String>? value) {
+    final next = {...events};
+    if (value == null) {
+      next.remove(id);
+    } else {
+      final from = DateTime.parse(value['from']!),
+          to = DateTime.parse(value['to']!);
+      if (to.isBefore(from) ||
+          value['name']!.trim().isEmpty ||
+          next.entries.any(
+            (e) =>
+                e.key != id &&
+                e.value['from'] == value['from'] &&
+                e.value['name']!.toLowerCase() ==
+                    value['name']!.trim().toLowerCase() &&
+                e.value['group'] == value['group'],
+          )) {
+        throw ArgumentError('Check dates and duplicate events.');
+      }
+      next[id] = {...value};
+    }
+    return _copy(events: next);
+  }
+
   FeePlan setTerm(DateTime date, String? name) {
     final key = DateTime(
       date.year,
@@ -955,6 +981,7 @@ class FeePlan {
     List<FeeDepositRefund>? depositRefunds,
     int? academicYearStartMonth,
     Map<String, String>? termDates,
+    Map<String, Map<String, String>>? events,
   }) => FeePlan(
     id: id,
     name: name,
@@ -971,6 +998,7 @@ class FeePlan {
     depositDeductions: depositDeductions ?? this.depositDeductions,
     depositRefunds: depositRefunds ?? this.depositRefunds,
     termDates: termDates ?? this.termDates,
+    events: events ?? this.events,
     academicYearStartMonth:
         academicYearStartMonth ?? this.academicYearStartMonth,
   );
@@ -986,6 +1014,7 @@ class FeePlan {
     'creditUses': [for (final u in creditUses) u.toJson()],
     'academicYearStartMonth': academicYearStartMonth,
     if (termDates.isNotEmpty) 'termDates': termDates,
+    if (events.isNotEmpty) 'events': events,
     'feeTypes': [for (final t in feeTypes) t.toJson()],
     'schedules': [for (final s in schedules) s.toJson()],
     'assignments': [for (final a in assignments) a.toJson()],
@@ -1012,6 +1041,10 @@ class FeePlan {
       creditUses: [
         for (final m in maps('creditUses')) FeeCreditUse.fromJson(m),
       ],
+      events: {
+        for (final e in (j['events'] as Map? ?? {}).entries)
+          e.key: Map<String, String>.from(e.value),
+      },
       termDates: Map<String, String>.from(j['termDates'] ?? {}),
       academicYearStartMonth:
           (j['academicYearStartMonth'] as num?)?.toInt() ?? 4,

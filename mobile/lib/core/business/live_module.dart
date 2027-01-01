@@ -189,6 +189,51 @@ class LiveModule {
         final prior = (await tx.get(ref)).data();
         if (prior?['op'] == audit.id) return true;
         if ((prior?['version'] ?? 0) != next.number) return false;
+        if (next.desk == Desk.tables && prior != null) {
+          final old = ModuleVersion(
+            Desk.tables,
+            next.number,
+            prior['body'],
+          ).unpack()[diningKey]!;
+          final changed = {
+            for (final row in next.unpack()[diningKey]!) row['id']: row,
+          };
+          for (final row in old) {
+            final key = row['id'] as String;
+            if (row['closed'] != null ||
+                !RegExp(r'^sale-[0-9]{10,20}$').hasMatch(key) ||
+                jsonEncode(row) == jsonEncode(changed[key])) {
+              continue;
+            }
+            // Re-read the server-owned receipt in the same transaction that
+            // closes a saved order, including after another cashier's edit.
+            final state = (await tx.get(
+              store.org.collection('qrRequests').doc(key),
+            )).data();
+            final bill = changed[key] == null
+                ? null
+                : Ticket.read(changed[key]!);
+            if (state == null) {
+              if (bill != null && bill.providerId.isNotEmpty) {
+                throw StateError('payment');
+              }
+              continue;
+            }
+            if (state['state'] == 'review') {
+              continue;
+            }
+            if (bill == null ||
+                bill.open ||
+                bill.tender != Tender.upi ||
+                state['state'] != 'captured' ||
+                bill.amounts.received != state['amount'] ||
+                bill.paymentRef != state['rrn'] ||
+                bill.providerId != state['payment'] ||
+                bill.providerId.isEmpty) {
+              throw StateError('payment');
+            }
+          }
+        }
         final meta = {
           'version': next.number + 1,
           'actor': uid,

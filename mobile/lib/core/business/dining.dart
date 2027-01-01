@@ -164,12 +164,27 @@ class Ticket {
     this.closed,
     this.pending = false,
     this.paymentRef = '',
+    this.providerId = '',
     this.payee = '',
     this.business = '',
     this.gstin = '',
     this.location = '',
+    this.serial = '',
+    this.returnOf = '',
+    this.originalNumber = '',
+    this.reason = '',
+    this.returned = const {},
+    this.delta = const {},
+    this.invoice = const {},
     this.charges = const BillCharges(),
   });
+  final String serial, returnOf, originalNumber, reason;
+  final Map<String, int> returned, delta;
+  final Map<String, String> invoice;
+  bool get isReturn => returnOf.isNotEmpty;
+  int amount(String key, int fallback) =>
+      isReturn ? -(delta[key] ?? 0) : fallback;
+  final String providerId;
   final String paymentRef, payee, business, gstin, location;
   final String id, table, customer, customerId;
   final int guests;
@@ -180,7 +195,7 @@ class Ticket {
   final bool pending;
   final BillCharges charges;
   BillAmounts get amounts => charges.forItems(lines);
-  int get total => amounts.billed;
+  int get total => amount('billed', amounts.billed);
   bool get validCharges =>
       lines.every((l) => l.valid) &&
       charges.valid &&
@@ -215,6 +230,7 @@ class Ticket {
       customer: customer,
       customerId: customerId,
       tender: method,
+      invoice: invoice,
       paymentRef: reference,
       payee: account,
       business: business,
@@ -229,9 +245,19 @@ class Ticket {
   Map<String, dynamic> json() => {
     'id': id,
     'table': table,
+    if (providerId.isNotEmpty) 'providerId': providerId,
     if (paymentRef.isNotEmpty) 'paymentRef': paymentRef,
     if (payee.isNotEmpty) 'payee': payee,
     if (business.isNotEmpty) 'business': business,
+    if (serial.isNotEmpty) 'serial': serial,
+    if (invoice.isNotEmpty) 'invoice': invoice,
+    if (isReturn) ...{
+      'returnOf': returnOf,
+      'originalNumber': originalNumber,
+      'reason': reason,
+      'returned': returned,
+      'delta': delta,
+    },
     if (location.isNotEmpty) 'location': location,
     if (gstin.isNotEmpty) 'gstin': gstin,
     'guests': guests,
@@ -247,6 +273,14 @@ class Ticket {
   factory Ticket.read(Map j) => Ticket(
     id: j['id'],
     table: j['table'],
+    serial: j['serial'] ?? '',
+    invoice: Map<String, String>.from(j['invoice'] ?? {}),
+    returnOf: j['returnOf'] ?? '',
+    originalNumber: j['originalNumber'] ?? '',
+    reason: j['reason'] ?? '',
+    returned: Map<String, int>.from(j['returned'] ?? {}),
+    delta: Map<String, int>.from(j['delta'] ?? {}),
+    providerId: j['providerId'] ?? '',
     paymentRef: j['paymentRef'] ?? '',
     payee: j['payee'] ?? '',
     business: j['business'] ?? '',
@@ -292,8 +326,137 @@ class DiningStore {
       Ticket.read(j),
   ];
 
+  static String serialFor(
+    List<Ticket> all,
+    DateTime date,
+    String series,
+    bool credit,
+  ) {
+    if (!RegExp(r'^[A-Z0-9]{1,3}$').hasMatch(series)) {
+      throw StateError('series');
+    }
+    final year = date.month < 4 ? date.year - 1 : date.year;
+    final prefix = "$series-${credit ? 'C' : 'I'}$year-";
+    var n = 0;
+    for (final bill in all) {
+      if (bill.serial.startsWith(prefix)) {
+        final value = int.parse(bill.serial.substring(prefix.length));
+        if (value > n) {
+          n = value;
+        }
+      }
+    }
+    if (n >= 999999) {
+      throw StateError('series');
+    }
+    return '$prefix${(n + 1).toString().padLeft(6, '0')}';
+  }
+
+  static List<int> available(Ticket source, List<Ticket> all) {
+    final n = [for (final l in source.lines) l.qty];
+    for (final note in all.where((t) => t.returnOf == source.id)) {
+      note.returned.forEach((i, q) => n[int.parse(i)] -= q);
+    }
+    return n;
+  }
+
+  // Recalculate the remainder, so repeated partial returns cannot create
+  // additional rounding paise. Tips are voluntary and excluded.
+  static Future<void> refund(
+    String sourceId,
+    Map<String, int> quantities,
+    String reason,
+    DateTime now,
+  ) async {
+    final all = await load();
+    final source = all.singleWhere((t) => t.id == sourceId);
+    if (source.open ||
+        source.isReturn ||
+        source.pending ||
+        source.tender == Tender.credit ||
+        source.closed!.isAfter(now) ||
+        reason.trim().isEmpty ||
+        quantities.isEmpty) {
+      throw StateError('return');
+    }
+    final before = available(source, all);
+    final after = [...before];
+    for (final e in quantities.entries) {
+      final i = int.tryParse(e.key);
+      if (i == null ||
+          i < 0 ||
+          i >= before.length ||
+          i.toString() != e.key ||
+          e.value <= 0 ||
+          e.value > before[i]) {
+        throw StateError('quantity');
+      }
+      after[i] -= e.value;
+    }
+    List<OrderLine> items(List<int> qty) => [
+      for (final (i, q) in qty.indexed)
+        if (q > 0) OrderLine.read({...source.lines[i].json(), 'qty': q}),
+    ];
+    Map<String, int> amounts(List<int> qty) {
+      final a = source.charges.forItems(items(qty));
+      return {
+        'subtotal': a.subtotal,
+        'ac': a.ac,
+        'taxableSales': a.taxableSales,
+        'cgst': a.cgst,
+        'sgst': a.sgst,
+        'utgst': a.utgst,
+        'igst': a.igst,
+        'billed': a.billed,
+      };
+    }
+
+    final a = amounts(before), b = amounts(after);
+    final serial = serialFor(all, now, source.invoice['series'] ?? 'M', true);
+    final note = Ticket(
+      id: 'return-$serial',
+      table: '',
+      guests: 0,
+      lines: items([
+        for (var i = 0; i < before.length; i++) before[i] - after[i],
+      ]),
+      tender: source.tender,
+      closed: now,
+      invoice: source.invoice,
+      business: source.business,
+      gstin: source.gstin,
+      customer: source.customer,
+      serial: serial,
+      returnOf: source.id,
+      originalNumber:
+          "${source.serial.isEmpty ? source.id : source.serial} · ${source.closed!.toIso8601String().substring(0, 10)}",
+      reason: reason.trim(),
+      returned: quantities,
+      charges: BillCharges.read({...source.charges.json(), 'tip': 0}),
+      delta: {for (final k in a.keys) k: a[k]! - b[k]!},
+    );
+    if (note.total >= 0 || all.any((t) => t.id == note.id)) {
+      throw StateError('return');
+    }
+    await _write([note, ...all]);
+  }
+
   static Future<void> save(Ticket next) async {
     final all = await load();
+    if (next.isReturn) {
+      throw StateError('return');
+    }
+    if (!next.open) {
+      next = Ticket.read({
+        ...next.json(),
+        'serial': serialFor(
+          all,
+          next.closed!,
+          next.invoice['series'] ?? 'M',
+          false,
+        ),
+      });
+    }
     if (next.tender == Tender.upi &&
         (!validTransfer(next.paymentRef) ||
             all.any((t) => t.paymentRef == next.paymentRef))) {

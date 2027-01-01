@@ -39,6 +39,17 @@ extension _Pos on _DiningScreenState {
       title: 'UPI · GSTIN',
       fields: [
         FeeField('name', tr('staff_name'), initial: shop['name'] ?? ''),
+        FeeField(
+          'series',
+          '${tr('ledger_act_kind_bill')} # (A–Z, 0–9 · 1–3)',
+          initial: shop['series'] ?? 'M',
+        ),
+        FeeField(
+          'address',
+          tr('biz_address'),
+          initial: shop['address'] ?? '',
+          optional: true,
+        ),
         FeeField('upi', 'UPI ID', optional: true, initial: shop['upi'] ?? ''),
         FeeField(
           'gstin',
@@ -50,14 +61,19 @@ extension _Pos on _DiningScreenState {
     );
     if (fields == null || !mounted) return;
     final gst = fields['gstin']!.toUpperCase();
-    if ((fields['upi']!.isNotEmpty && !validPayee(fields['upi']!)) ||
+    if (!RegExp(r'^[A-Z0-9]{1,3}$').hasMatch(fields['series']!.toUpperCase()) ||
+        (fields['upi']!.isNotEmpty && !validPayee(fields['upi']!)) ||
         (gst.isNotEmpty &&
             !RegExp(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]Z[A-Z0-9]$')
                 .hasMatch(gst))) {
       _warn();
       return;
     }
-    final row = {...fields, 'gstin': gst};
+    final row = {
+      ...fields,
+      'gstin': gst,
+      'series': fields['series']!.toUpperCase(),
+    };
     try {
       if (team == null) {
         await (await LocalStore.open()).writeList(_profileKey, [row]);
@@ -164,6 +180,7 @@ Future<String?> _paymentDialog(
               ),
             ],
             Text(tr('biz_bank')),
+            const SizedBox(height: 16),
             TextField(
               decoration: InputDecoration(
                 labelText: 'UPI RRN · 12',
@@ -268,3 +285,58 @@ Widget _printButton(BuildContext context, String text, [String? code]) =>
         }
       },
     );
+
+Future<Map<String, dynamic>?> _providerDialog(
+  BuildContext context,
+  DocumentReference<Map<String, dynamic>> ref,
+  Ticket ticket,
+) {
+  final events = ref
+      .snapshots(includeMetadataChanges: true)
+      .where((s) => !s.metadata.hasPendingWrites && !s.metadata.isFromCache);
+  return showDialog<Map<String, dynamic>>(
+    context: context,
+    builder: (ctx) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: events,
+      builder: (_, s) {
+        final data = s.data?.data();
+        final valid = !s.hasError && data?['amount'] == ticket.amounts.received;
+        final paid =
+            valid &&
+            data?['state'] == 'captured' &&
+            validTransfer(data?['rrn'] ?? '') &&
+            (data?['payment'] ?? '').toString().startsWith('pay_');
+        return AlertDialog(
+          scrollable: true,
+          title: Text('Razorpay · ${_money(ticket.amounts.received)}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (valid &&
+                  data?['state'] == 'waiting' &&
+                  data?['image'] != null)
+                Image.memory(base64Decode(data!['image']), width: 240),
+              if (paid)
+                Text("${tr('fee_paid')} · ${data?['payment']}")
+              else if (s.hasError ||
+                  s.hasData && (!valid || data?['state'] == 'review'))
+                Text(tr('bridge_retry'))
+              else
+                Text(tr('biz_pending')),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(tr('common_cancel')),
+            ),
+            FilledButton(
+              onPressed: paid ? () => Navigator.pop(ctx, data) : null,
+              child: Text(tr('common_save')),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}

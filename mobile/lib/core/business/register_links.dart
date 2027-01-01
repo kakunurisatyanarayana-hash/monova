@@ -87,9 +87,9 @@ Future<List<SourceRow>> originals(Desk desk) async {
         add(
           [t.id],
           '${t.table} · #${t.id}',
-          t.amounts.received,
+          t.isReturn ? t.total : t.amounts.received,
           t.guests,
-          t.tender?.name ?? 'open',
+          t.isReturn ? 'return' : t.tender?.name ?? 'open',
         );
       }
   }

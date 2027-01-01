@@ -86,6 +86,37 @@ service cloud.firestore {
 
     // A separate private register. Ownership is the verified Firebase UID.
     // Only the owner can grant or revoke individual module access.
+    // Salary data has a separate, explicit trust boundary.
+    match /payrollBooks/{owner} {
+      function proprietor() { return verifiedOwner() && request.auth.uid == owner; }
+      function manager() {
+        return proprietor() || (verifiedOwner() &&
+          get(/databases/$(database)/documents/payrollBooks/$(owner)/managers/$(request.auth.uid)).data.enabled == true);
+      }
+      match /managers/{uid} {
+        allow read: if proprietor();
+        allow create,update: if proprietor() && uid != owner &&
+          request.resource.data.keys().hasOnly(['enabled']) && request.resource.data.enabled is bool;
+      }
+      match /staff/{code} {
+        function validPay(rev) {
+          let d=request.resource.data;
+          let audit=/databases/$(database)/documents/payrollBooks/$(owner)/staff/$(code)/history/$(d.op);
+          return manager() && d.keys().hasOnly(['body','rev','op','actor','at']) &&
+            d.actor == request.auth.uid && d.at == request.time && d.rev == rev && d.rev is int &&
+            d.body is string && d.body.size() <= 300000 && d.op is string &&
+            !exists(audit) && getAfter(audit).data == d;
+        }
+        allow read: if manager();
+        allow create: if validPay(1);
+        allow update: if validPay(resource.data.rev+1);
+        match /history/{op} {
+          allow read: if manager();
+          allow create: if manager() && request.resource.data.op==op &&
+            getAfter(/databases/$(database)/documents/payrollBooks/$(owner)/staff/$(code)).data==request.resource.data;
+        }
+      }
+    }
     match /businessDesks/{owner} {
       function owns() {
         return verifiedOwner() && request.auth.uid == owner;
@@ -107,10 +138,24 @@ service cloud.firestore {
           && request.resource.data.at == request.time;
       }
       // Full module access is separate from legacy summary access.
+      match /settings/provider {
+        allow get: if liveAccess('tables',true);
+      }
+      match /qrRequests/{bill} {
+        allow get: if liveAccess('tables',true);
+        allow create: if liveAccess('tables',true) && bill.matches('^sale-[0-9]{10,20}$')
+          && request.resource.data.keys().hasOnly(['state','amount','actor','at'])
+          && request.resource.data.actor==request.auth.uid && request.resource.data.at==request.time
+          && request.resource.data.state=='new' && request.resource.data.amount is int
+          && request.resource.data.amount>0 && request.resource.data.amount<=100000000
+          && get(/databases/$(database)/documents/businessDesks/$(owner)/settings/provider).data.activeUntil > request.time.toMillis();
+      }
       match /settings/restaurant {
         allow get: if liveAccess('tables',false);
         allow create, update: if owns()
-          && request.resource.data.keys().hasOnly(['name','upi','gstin'])
+          && request.resource.data.keys().hasOnly(['name','upi','gstin','series','address'])
+          && (!('series' in request.resource.data) || request.resource.data.series.matches('^[A-Z0-9]{1,3}$'))
+          && (!('address' in request.resource.data) || request.resource.data.address is string)
           && request.resource.data.name is string && request.resource.data.name.size() > 0
           && request.resource.data.upi is string && request.resource.data.gstin is string;
       }

@@ -1,5 +1,9 @@
 import '../desk/live_host.dart';
 
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -324,6 +328,7 @@ class _DiningScreenState extends State<DiningScreen> {
       child: _OrderEditor(
         pickup: pickup,
         shop: shop,
+        team: isLive(context) ? TeamSession.instance.module?.store.org : null,
         location: table.isEmpty ? '' : tableLabel(table),
         refs: all.map((e) => e.paymentRef).toSet(),
         table: table,
@@ -350,14 +355,91 @@ class _DiningScreenState extends State<DiningScreen> {
     }
   }
 
+  Future<void> _returnItems(Ticket ticket) async {
+    final left = DiningStore.available(ticket, all);
+    final m = await showFeeForm(
+      context,
+      title: tr('biz_credit'),
+      fields: [
+        for (final (i, q) in left.indexed)
+          if (q > 0)
+            FeeField(
+              '$i',
+              '${ticket.lines[i].name} · ${tr('trade_qty')} (1–$q)',
+              optional: true,
+            ),
+        FeeField('why', tr('fee_reason')),
+      ],
+    );
+    if (m == null || !mounted) {
+      return;
+    }
+    final quantities = <String, int>{
+      for (final e in m.entries)
+        if (e.key != 'why' && e.value.isNotEmpty)
+          e.key: int.tryParse(e.value) ?? 0,
+    };
+    if (quantities.isEmpty ||
+        quantities.entries.any(
+          (e) => e.value < 1 || e.value > left[int.parse(e.key)],
+        )) {
+      _warn();
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(tr('biz_credit')),
+        content: Text(
+          [
+            for (final e in quantities.entries)
+              '${ticket.lines[int.parse(e.key)].name} × ${e.value}',
+            tr('biz_refund'),
+          ].join('\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(tr('common_cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('common_save')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) {
+      return;
+    }
+    await _save(
+      () =>
+          DiningStore.refund(ticket.id, quantities, m['why']!, DateTime.now()),
+    );
+  }
+
   void _receipt(Ticket t) {
     final text = [
       if (t.business.isNotEmpty) t.business,
+      if ((t.invoice['address'] ?? '').isNotEmpty) t.invoice['address']!,
+      for (final key in ['buyer', 'addressBuyer', 'buyerGSTIN', 'place'])
+        if ((t.invoice[key] ?? '').isNotEmpty)
+          "${switch (key) {
+            'buyer' => tr('biz_buyer'),
+            'addressBuyer' => tr('biz_address'),
+            'place' => tr('biz_place'),
+            _ => 'GSTIN',
+          }} · ${t.invoice[key]}",
       if (t.gstin.isNotEmpty) 'GSTIN ${t.gstin}',
+      if (t.providerId.isNotEmpty) 'Razorpay · ${t.providerId}',
       if (t.paymentRef.isNotEmpty) 'UPI ${t.payee} · RRN ${t.paymentRef}',
-      '${tr('ledger_act_kind_bill')} #${t.id.replaceFirst('sale-', '')}',
+      "${tr(t.isReturn ? 'biz_credit' : 'ledger_act_kind_bill')} #${t.serial.isEmpty ? t.id.replaceFirst('sale-', '') : t.serial}",
+      if (t.isReturn) ...[t.originalNumber, t.reason],
       _time(t.closed!),
-      if (t.pickup > 0)
+      if (t.isReturn)
+        tr('biz_credit')
+      else if (t.pickup > 0)
         _place(t, tableLabel(t.table))
       else
         '${_place(t, t.location.isEmpty ? tableLabel(t.table) : t.location)} · ${tr('trade_guests')} ${t.guests}',
@@ -366,10 +448,18 @@ class _DiningScreenState extends State<DiningScreen> {
       for (final l in t.lines)
         '${l.name} ${_lineDetails(l)}\n${l.qty} × ${_money(l.price)}    ${_money(l.amount)}',
       '',
-      ..._breakdown(t.amounts),
-      t.tender == Tender.credit
-          ? tr('trade_credit')
-          : '${tr('fee_paid')} · ${_method(t.tender!)}',
+      if (t.isReturn) ...[
+        for (final k in ['cgst', 'sgst', 'utgst', 'igst'])
+          if (t.delta[k] != 0) '${k.toUpperCase()} ${_money(-t.delta[k]!)}',
+        "${tr('trade_taxable')} ${_money(-t.delta['taxableSales']!)}",
+        "${tr('fin_lc_total')} ${_money(t.total)}",
+        _method(t.tender!),
+      ] else
+        ..._breakdown(t.amounts),
+      if (!t.isReturn)
+        t.tender == Tender.credit
+            ? tr('trade_credit')
+            : '${tr('fee_paid')} · ${_method(t.tender!)}',
     ].join('\n');
     FormSheet.show<void>(
       context,
@@ -379,6 +469,18 @@ class _DiningScreenState extends State<DiningScreen> {
         children: [
           SelectableText(text),
           _printButton(context, text),
+          if (!t.isReturn &&
+              t.tender != Tender.credit &&
+              DiningStore.available(t, all).any((q) => q > 0))
+            Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _returnItems(t);
+                },
+                child: Text(tr('biz_credit')),
+              ),
+            ),
           const SizedBox(height: 16),
           FilledButton.icon(
             icon: const Icon(Icons.share_outlined),
@@ -655,7 +757,10 @@ class _DiningScreenState extends State<DiningScreen> {
                           ),
                         ],
                         if (report.bills.any(
-                          (t) => t.charges.enabled || t.amounts.taxableItems,
+                          (t) =>
+                              t.isReturn ||
+                              t.charges.enabled ||
+                              t.amounts.taxableItems,
                         ))
                           ExpansionTile(
                             tilePadding: EdgeInsets.zero,
@@ -665,53 +770,71 @@ class _DiningScreenState extends State<DiningScreen> {
                                 tr('trade_base'),
                                 report.bills.fold<int>(
                                   0,
-                                  (v, t) => v + t.amounts.subtotal,
+                                  (v, t) =>
+                                      v +
+                                      t.amount('subtotal', t.amounts.subtotal),
                                 ),
                               ),
                               total(
                                 tr('trade_ac'),
                                 report.bills.fold<int>(
                                   0,
-                                  (v, t) => v + t.amounts.ac,
+                                  (v, t) => v + t.amount('ac', t.amounts.ac),
                                 ),
                               ),
                               total(
                                 tr('trade_taxable'),
                                 report.bills
-                                    .where((t) => t.amounts.taxableItems)
+                                    .where(
+                                      (t) =>
+                                          t.isReturn || t.amounts.taxableItems,
+                                    )
                                     .fold<int>(
                                       0,
-                                      (s, t) => s + t.amounts.taxableSales,
+                                      (s, t) =>
+                                          s +
+                                          t.amount(
+                                            'taxableSales',
+                                            t.amounts.taxableSales,
+                                          ),
                                     ),
                               ),
-                              if (report.bills.any((t) => t.amounts.igst > 0))
+                              if (report.bills.any(
+                                (t) => t.amount('igst', t.amounts.igst) != 0,
+                              ))
                                 total(
                                   'IGST',
                                   report.bills.fold<int>(
                                     0,
-                                    (s, t) => s + t.amounts.igst,
+                                    (s, t) =>
+                                        s + t.amount('igst', t.amounts.igst),
                                   ),
                                 ),
-                              if (report.bills.any((t) => t.amounts.utgst > 0))
+                              if (report.bills.any(
+                                (t) => t.amount('utgst', t.amounts.utgst) != 0,
+                              ))
                                 total(
                                   'UTGST',
                                   report.bills.fold<int>(
                                     0,
-                                    (s, t) => s + t.amounts.utgst,
+                                    (s, t) =>
+                                        s + t.amount('utgst', t.amounts.utgst),
                                   ),
                                 ),
                               total(
                                 'CGST',
                                 report.bills.fold<int>(
                                   0,
-                                  (v, t) => v + t.amounts.cgst,
+                                  (v, t) =>
+                                      v + t.amount('cgst', t.amounts.cgst),
                                 ),
                               ),
                               total(
                                 'SGST',
                                 report.bills.fold<int>(
                                   0,
-                                  (v, t) => v + t.amounts.sgst,
+                                  (v, t) =>
+                                      v + t.amount('sgst', t.amounts.sgst),
                                 ),
                               ),
                             ],
@@ -723,7 +846,7 @@ class _DiningScreenState extends State<DiningScreen> {
                     ListTile(
                       onTap: () => _receipt(t),
                       title: Text(
-                        '${_place(t, tableLabel(t.table))} · ${_money(t.total)}',
+                        '${t.isReturn ? tr('biz_credit') : _place(t, tableLabel(t.table))} ${t.serial} · ${_money(t.total)}',
                       ),
                       subtitle: Text(
                         '${_method(t.tender!)} · ${_time(t.closed!)}${t.customer.isEmpty ? '' : ' · ${t.customer}'}',

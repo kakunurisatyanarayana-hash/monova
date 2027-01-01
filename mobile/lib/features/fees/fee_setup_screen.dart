@@ -75,6 +75,59 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
   }
 
   /// Shows the plan a flow saved. A cancelled or refused change leaves the screen as it was.
+  Future<void> _event(FeePlan plan, [String? id]) async {
+    final old = plan.events[id] ?? {};
+    final m = await showFeeForm(
+      context,
+      title: tr('biz_event'),
+      fields: [
+        FeeField('name', tr('staff_name'), initial: old['name'] ?? ''),
+        FeeField(
+          'kind',
+          tr('biz_event'),
+          choices: {
+            for (final k in ['biz_holiday', 'biz_exam', 'biz_event']) k: tr(k),
+          },
+          initial: old['kind'] ?? 'biz_event',
+        ),
+        FeeField(
+          'from',
+          tr('biz_from'),
+          date: true,
+          initial: old['from'] ?? '',
+        ),
+        FeeField('to', tr('biz_to'), date: true, initial: old['to'] ?? ''),
+        FeeField(
+          'group',
+          tr('fee_group_class'),
+          optional: true,
+          initial: old['group'] ?? '',
+        ),
+        if (id != null)
+          FeeField(
+            'action',
+            tr('voice_edit'),
+            choices: {'keep': tr('voice_edit'), 'remove': tr('ledger_remove')},
+            initial: 'keep',
+          ),
+      ],
+    );
+    if (m == null || !mounted) {
+      return;
+    }
+    final result = await runFeeChange(
+      context,
+      plan.id,
+      (p) => p.event(
+        id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        m['action'] == 'remove' ? null : m,
+      ),
+    );
+    if (mounted) {
+      _applied(result);
+    }
+  }
+
   Future<void> _term(FeePlan plan, [String? key]) async {
     final fields = await showFeeForm(
       context,
@@ -138,6 +191,24 @@ class _FeeSetupScreenState extends State<FeeSetupScreen> {
                 _TotalsCard(plan: plan),
                 const SizedBox(height: 20),
                 SectionTitle(tr('fee_academic_year')),
+                OutlinedButton.icon(
+                  onPressed: () => _event(plan),
+                  icon: const Icon(Icons.event_available),
+                  label: Text(tr('biz_event')),
+                ),
+                for (final e
+                    in plan.events.entries.toList()..sort(
+                      (a, b) => a.value['from']!.compareTo(b.value['from']!),
+                    ))
+                  ListTile(
+                    title: Text(
+                      "${e.value['name']} · ${tr(e.value['kind']!)} ${e.value['group'] ?? ''}",
+                    ),
+                    subtitle: Text("${e.value['from']} – ${e.value['to']}"),
+                    onTap: () => _event(plan, e.key),
+                    trailing: const Icon(Icons.edit_calendar),
+                  ),
+
                 OutlinedButton.icon(
                   onPressed: () => _term(plan),
                   icon: const Icon(Icons.add),

@@ -1,3 +1,11 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/cloud.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/business/staff.dart';
@@ -8,21 +16,27 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../fees/fee_forms.dart';
 
+part 'payroll_team.dart';
+
 String _rupees(int n) => money(n / 100);
 String _field(int n) => n == 0 ? '' : (n / 100).toStringAsFixed(2);
 
 class StaffScreen extends StatefulWidget {
-  const StaffScreen({super.key});
+  const StaffScreen({super.key, this.book});
+  final PayrollBook? book;
   @override
   State<StaffScreen> createState() => _StaffState();
 }
 
 class _StaffState extends State<StaffScreen> {
   DateTime date = DateTime.now();
-  late Future<List<RowData>> records = StaffStore.load();
+  Stream<List<RowData>> load() =>
+      widget.book?.watch() ?? StaffStore.load().asStream();
+  late Stream<List<RowData>> records = load();
+  String get actor => widget.book?.uid ?? 'local';
   String query = '';
   void reload() => setState(() {
-    records = StaffStore.load();
+    records = load();
   });
   void message(String key) {
     if (mounted) {
@@ -33,7 +47,11 @@ class _StaffState extends State<StaffScreen> {
 
   Future<void> save(RowData row) async {
     try {
-      await StaffStore.save(row);
+      if (widget.book == null) {
+        await StaffStore.save(row);
+      } else {
+        await widget.book!.save(row);
+      }
     } catch (e) {
       message(
         e is StateError && e.message == 'duplicate'
@@ -50,7 +68,8 @@ class _StaffState extends State<StaffScreen> {
       title: row == null ? tr('staff_add') : tr('voice_edit'),
       fields: [
         FeeField('name', tr('staff_name'), initial: row?['name'] ?? ''),
-        FeeField('code', tr('staff_code'), initial: row?['code'] ?? ''),
+        if (row == null || widget.book == null)
+          FeeField('code', tr('staff_code'), initial: row?['code'] ?? ''),
         FeeField('job', tr('prop_person_role'), initial: row?['job'] ?? ''),
         FeeField(
           'dept',
@@ -154,6 +173,44 @@ class _StaffState extends State<StaffScreen> {
     }
   }
 
+  Future<void> request(PayMonth pay) async {
+    final m = await showFeeForm(
+      context,
+      title: tr('biz_request'),
+      fields: [
+        FeeField(
+          'from',
+          tr('biz_from'),
+          date: true,
+          initial: leaveDay(pay.date),
+        ),
+        FeeField('to', tr('biz_to'), date: true, initial: leaveDay(pay.date)),
+        FeeField(
+          'kind',
+          tr('staff_leave'),
+          choices: {'paid': tr('staff_paid'), 'unpaid': tr('staff_unpaid')},
+        ),
+        FeeField('reason', tr('fee_reason')),
+      ],
+    );
+    if (!mounted || m == null) {
+      return;
+    }
+    try {
+      await save(
+        pay.request(
+          DateTime.parse(m['from']!),
+          DateTime.parse(m['to']!),
+          m['kind'] == 'paid',
+          m['reason']!,
+          actor,
+        ),
+      );
+    } on StateError catch (e) {
+      message(e.message == 'date' ? 'biz_month' : 'bridge_duplicate');
+    }
+  }
+
   Future<void> leave(PayMonth pay) async {
     final first = DateTime(date.year, date.month);
     final day = await showDatePicker(
@@ -163,6 +220,10 @@ class _StaffState extends State<StaffScreen> {
       lastDate: DateTime(date.year, date.month + 1, 0),
     );
     if (!mounted || day == null) return;
+    if (pay.pending.any((r) => r['days'].contains(leaveDay(day)))) {
+      message('bridge_duplicate');
+      return;
+    }
     final old = pay.leave[leaveDay(day)];
     final m = await showFeeForm(
       context,
@@ -248,9 +309,19 @@ class _StaffState extends State<StaffScreen> {
   );
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: MonovaPageTitle(tr('staff_title'))),
-    body: FutureBuilder<List<RowData>>(
-      future: records,
+    appBar: AppBar(
+      title: MonovaPageTitle(tr('staff_title')),
+      actions: [
+        if (widget.book == null)
+          IconButton(
+            tooltip: tr('desk_team'),
+            icon: const Icon(Icons.groups_outlined),
+            onPressed: () => _payrollAccess(context),
+          ),
+      ],
+    ),
+    body: StreamBuilder<List<RowData>>(
+      stream: records,
       builder: (ctx, s) {
         if (s.hasError) return ErrorState(error: s.error!, onRetry: reload);
         if (!s.hasData) return const LoadingBox();
@@ -268,7 +339,8 @@ class _StaffState extends State<StaffScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(tr('desk_local')),
+            Text(tr(widget.book == null ? 'desk_local' : 'bridge_shared')),
+            if (widget.book != null) SelectableText(widget.book!.owner),
             Row(
               children: [
                 IconButton(
@@ -330,6 +402,27 @@ class _StaffState extends State<StaffScreen> {
                   childrenPadding: const EdgeInsets.all(12),
                   children: [
                     summary(p),
+                    for (final (i, r) in p.requests.indexed) ...[
+                      const Divider(),
+                      Text(
+                        "${r['days'].first} – ${r['days'].last} · ${tr(r['paid'] ? 'staff_paid' : 'staff_unpaid')} · ${r['reason']}",
+                      ),
+                      Text(tr('biz_${r['status']}')),
+                      if (r['status'] == 'pending' &&
+                          !p.closed &&
+                          (widget.book == null || r['by'] != actor))
+                        Wrap(
+                          children: [
+                            for (final yes in [true, false])
+                              TextButton(
+                                onPressed: () => save(p.decide(i, yes, actor)),
+                                child: Text(
+                                  tr(yes ? 'biz_approve' : 'biz_reject'),
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
                     const SizedBox(height: 10),
                     for (final d in p.leave.keys.toList()..sort())
                       Text(
@@ -345,15 +438,22 @@ class _StaffState extends State<StaffScreen> {
                         ),
                         if (!p.closed) ...[
                           OutlinedButton(
-                            onPressed: () => leave(p),
-                            child: Text(tr('staff_leave')),
+                            onPressed: () => request(p),
+                            child: Text(tr('biz_request')),
                           ),
+                          if (widget.book == null)
+                            OutlinedButton(
+                              onPressed: () => leave(p),
+                              child: Text(tr('staff_leave')),
+                            ),
                           OutlinedButton(
                             onPressed: () => adjust(p),
                             child: Text(tr('staff_adjust')),
                           ),
                           FilledButton(
-                            onPressed: p.net < 0 ? null : () => settle(p),
+                            onPressed: p.net < 0 || p.pending.isNotEmpty
+                                ? null
+                                : () => settle(p),
                             child: Text(tr('ledger_sip_mark_paid')),
                           ),
                         ] else ...[
