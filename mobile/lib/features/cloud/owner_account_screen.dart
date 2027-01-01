@@ -275,7 +275,7 @@ class _OwnerAccountScreenState extends ConsumerState<OwnerAccountScreen> {
                   } catch (_) {
                     // Keep the copyable support address available offline.
                   }
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('ourmonova@gmail.com')),
                     );
@@ -283,7 +283,7 @@ class _OwnerAccountScreenState extends ConsumerState<OwnerAccountScreen> {
                 },
               ),
             ],
-          ],
+          ),
         ],
       ),
     );
