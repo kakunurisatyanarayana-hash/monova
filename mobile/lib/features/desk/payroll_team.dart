@@ -37,14 +37,17 @@ class PayrollBook {
     }
     final ref = staff.doc(key);
     final audit = ref.collection('history').doc();
-    await FirebaseFirestore.instance.runTransaction((t) async {
-      check();
+    // Return expected conflicts across the web SDK boundary as plain values.
+    final failure = await FirebaseFirestore.instance.runTransaction<String>((
+      t,
+    ) async {
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return 'account';
       final old = (await t.get(ref)).data();
       if (old?['op'] == audit.id) {
-        return;
+        return '';
       }
       if ((old?['rev'] ?? 0) != (row['rev'] ?? 0)) {
-        throw StateError(row['id'] == null ? 'duplicate' : 'stale');
+        return row['id'] == null ? 'duplicate' : 'stale';
       }
       final body = {...row}
         ..remove('id')
@@ -58,7 +61,9 @@ class PayrollBook {
       };
       t.set(ref, data);
       t.set(audit, data);
+      return '';
     });
+    if (failure.isNotEmpty) throw StateError(failure);
   }
 }
 

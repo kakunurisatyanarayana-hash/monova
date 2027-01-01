@@ -185,10 +185,10 @@ class LiveModule {
       if (uid != FirebaseAuth.instance.currentUser?.uid) {
         throw StateError('account');
       }
-      final applied = await store.db.runTransaction<bool>((tx) async {
+      final failure = await store.db.runTransaction<String>((tx) async {
         final prior = (await tx.get(ref)).data();
-        if (prior?['op'] == audit.id) return true;
-        if ((prior?['version'] ?? 0) != next.number) return false;
+        if (prior?['op'] == audit.id) return '';
+        if ((prior?['version'] ?? 0) != next.number) return 'stale';
         if (next.desk == Desk.tables && prior != null) {
           final old = ModuleVersion(
             Desk.tables,
@@ -215,7 +215,7 @@ class LiveModule {
                 : Ticket.read(changed[key]!);
             if (state == null) {
               if (bill != null && bill.providerId.isNotEmpty) {
-                throw StateError('payment');
+                return 'payment';
               }
               continue;
             }
@@ -230,7 +230,7 @@ class LiveModule {
                 bill.paymentRef != state['rrn'] ||
                 bill.providerId != state['payment'] ||
                 bill.providerId.isEmpty) {
-              throw StateError('payment');
+              return 'payment';
             }
           }
         }
@@ -241,9 +241,9 @@ class LiveModule {
         };
         tx.set(ref, {...meta, 'op': audit.id, 'body': next.body});
         tx.set(audit, meta);
-        return true;
+        return '';
       });
-      if (!applied) throw StateError('stale');
+      if (failure.isNotEmpty) throw StateError(failure);
     });
   }
 }
