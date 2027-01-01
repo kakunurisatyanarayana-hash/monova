@@ -98,8 +98,9 @@ class LiveModule {
       .distinct();
 
   static String? memberRole(RowData? grant, Desk desk) {
-    if (grant == null || grant['live'] != true || grant['section'] != desk.name)
+    if (grant == null || grant['live'] != true || grant['section'] != desk.name) {
       return null;
+    }
     return switch (grant['role']) {
       'operator' => 'operator',
       'viewer' => 'viewer',
