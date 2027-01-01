@@ -9,6 +9,7 @@ import '../../core/cloud.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/business/staff.dart';
+import '../../core/business/salary_tax.dart';
 import '../../core/business/operations.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -105,6 +106,128 @@ class _StaffState extends State<StaffScreen> {
     });
   }
 
+  Future<void> annualTax(PayMonth pay) async {
+    final plan = pay.taxPlan;
+    final fy = pay.taxYear;
+    final m = await showFeeForm(
+      context,
+      title: 'TDS · $fy–${fy + 1}',
+      fields: [
+        FeeField(
+          'mode',
+          tr('tax_mode'),
+          initial: plan['mode'] ?? 'off',
+          choices: {
+            'off': tr('tax_manual'),
+            if ([2025, 2026].contains(fy)) ...{
+              'new': tr('tax_new'),
+              'old': tr('tax_old'),
+            },
+            'fixed': tr('tax_total'),
+          },
+        ),
+        for (final k in ['salary', 'relief', 'annual', 'outside'])
+          FeeField(
+            k,
+            tr('tax_$k'),
+            visible: (c) => switch (k) {
+              'salary' => c['mode'] == 'new' || c['mode'] == 'old',
+              'relief' => c['mode'] == 'old',
+              'annual' => c['mode'] == 'fixed',
+              _ => c['mode'] != 'off',
+            },
+            number: true,
+            optional: true,
+            initial: _field(
+              k == 'annual' && plan['mode'] != 'fixed' ? 0 : plan[k] ?? 0,
+            ),
+          ),
+      ],
+    );
+    if (!mounted || m == null) return;
+    final rules = {...pay.policy}..remove('tax');
+    int amount(String k) => rupeesToPaise(m[k] ?? '') ?? 0;
+    final mode = m['mode'];
+    if (mode != 'off') {
+      final fixed = mode == 'fixed';
+      final salary = amount('salary'), relief = amount('relief');
+      if (pay.wage('tds', 0) > 0 ||
+          pay.laterPaid ||
+          fixed && (amount('annual') == 0 || salary > 0 || relief > 0) ||
+          !fixed && amount('annual') > 0) {
+        message('bridge_check');
+        return;
+      }
+      try {
+        rules['tax'] = {
+          'mode': mode,
+          'year': fy,
+          'outside': amount('outside'),
+          'salary': salary,
+          'relief': relief,
+          'annual': fixed
+              ? amount('annual')
+              : SalaryTax.calculate(
+                  salary,
+                  old: mode == 'old',
+                  relief: relief,
+                  year: fy,
+                ),
+        };
+      } on ArgumentError {
+        message('bridge_check');
+        return;
+      }
+    }
+    await previewRules(
+      pay,
+      pay.configure(rules, pay.data['wages'] ?? <String, dynamic>{}),
+    );
+  }
+
+  Map<String, String> get pfOptions => {
+    'off': '—',
+    '12': '12% · ≤ ₹15,000',
+    '10': '10% · ≤ ₹15,000',
+    '12full': '12% · ${tr('pay_full')}',
+    '10full': '10% · ${tr('pay_full')}',
+  };
+
+  Future<void> company(PayMonth pay) async {
+    final m = await showFeeForm(
+      context,
+      title: "${tr('tax_company')} · ${pay.key}",
+      fields: [
+        FeeField(
+          'companyPf',
+          "EPF + EPS · ${tr('pay_from')}",
+          initial: pay.policy['companyPf'] ?? 'off',
+          choices: pfOptions,
+        ),
+        FeeField(
+          'insurance',
+          "EDLI · ${tr('pay_from')}",
+          initial: pay.policy['insurance'] ?? 'off',
+          choices: {'off': '—', 'yes': '0.5% · ≤ ₹15,000'},
+        ),
+        FeeField(
+          'companyEsi',
+          "ESI · ${tr('pay_from')}",
+          initial: pay.policy['companyEsi'] ?? 'off',
+          choices: {'off': '—', 'yes': '3.25%'},
+        ),
+      ],
+    );
+    if (!mounted || m == null) return;
+    await previewRules(
+      pay,
+      pay.configure({
+        ...pay.policy,
+        ...m,
+      }, pay.data['wages'] ?? <String, dynamic>{}),
+    );
+  }
+
   Future<void> deductions(PayMonth pay) async {
     final rules = pay.policy;
     final wages = pay.data['wages'] ?? {};
@@ -116,13 +239,7 @@ class _StaffState extends State<StaffScreen> {
           'pf',
           "EPF · ${tr('pay_from')}",
           initial: rules['pf'] ?? 'off',
-          choices: {
-            'off': '—',
-            '12': '12% · ≤ ₹15,000',
-            '10': '10% · ≤ ₹15,000',
-            '12full': '12% · ${tr('pay_full')}',
-            '10full': '10% · ${tr('pay_full')}',
-          },
+          choices: pfOptions,
         ),
         FeeField(
           'esi',
@@ -138,7 +255,15 @@ class _StaffState extends State<StaffScreen> {
           'pt',
           "PT · ${tr('pay_from')}",
           initial: rules['pt'] ?? 'off',
-          choices: {'off': '—', 'tg': 'Telangana'},
+          choices: {
+            'off': '—',
+            'tg': 'Telangana',
+            'ap': 'Andhra Pradesh',
+            'ka': 'Karnataka',
+            'mhMen': 'Maharashtra (M)',
+            'mhWomen': 'Maharashtra (F)',
+            'gj': 'Gujarat',
+          },
         ),
         for (final k in ['pf', 'esi', 'pt', 'manual', 'tds'])
           FeeField(
@@ -155,7 +280,8 @@ class _StaffState extends State<StaffScreen> {
       ],
     );
     if (fields == null || !mounted) return;
-    if (fields['pt'] == 'tg' && fields['w_manual']!.isNotEmpty) {
+    if (fields['pt'] != 'off' && fields['w_manual']!.isNotEmpty ||
+        pay.automatic && fields['w_tds']!.isNotEmpty) {
       message('bridge_check');
       return;
     }
@@ -164,8 +290,13 @@ class _StaffState extends State<StaffScreen> {
         if (fields['w_$k']!.isNotEmpty) k: rupeesToPaise(fields['w_$k']!)!,
     };
     final updated = pay.configure({
+      ...pay.policy,
       for (final k in ['pf', 'esi', 'pt']) k: fields[k],
     }, amounts);
+    await previewRules(pay, updated);
+  }
+
+  Future<void> previewRules(PayMonth pay, RowData updated) async {
     final preview = PayMonth(updated, pay.date);
     final yes = await FormSheet.show<bool>(
       context,
@@ -392,13 +523,18 @@ class _StaffState extends State<StaffScreen> {
       ),
       for (final line in p.lines.entries)
         Text('${line.key}   ${_rupees(line.value)}'),
+      if (p.automatic)
+        Text(
+          "${tr('tax_total')} ${_rupees(p.taxPlan['annual'])} · ${tr('tax_prior')} ${_rupees(p.withheld)}",
+        ),
+      if (p.needsReview) Text("TDS · ${tr('bridge_check')} · ${p.taxYear}"),
       if (!p.closed && p.lines.isNotEmpty)
         Text(
           [
             for (final k in ['EPF', 'ESI', 'PT'])
               if (p.lines.containsKey(k) &&
-                  (k != 'PT' || p.policy['pt'] == 'tg'))
-                '$k · ${_rupees(p.wage(k == 'EPF' ? 'pf' : k.toLowerCase(), k == 'EPF' ? p.earned : p.gross))}',
+                  (k != 'PT' || (p.policy['pt'] ?? 'off') != 'off'))
+                '$k (${tr('pay_basis')}) · ${_rupees(p.wage(k == 'EPF' ? 'pf' : k.toLowerCase(), k == 'EPF' ? p.earned : p.gross))}',
           ].join(' / '),
         ),
       if ((p.data['note'] ?? '').isNotEmpty) Text(p.data['note']),
@@ -406,6 +542,15 @@ class _StaffState extends State<StaffScreen> {
         "${tr('staff_net')} ${_rupees(p.net)}",
         style: Theme.of(context).textTheme.titleMedium,
       ),
+      if (p.employer.isNotEmpty) ...[
+        const Divider(),
+        Text(
+          "${tr('tax_company')} · ${_rupees(p.companyTotal)}",
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        for (final line in p.employer.entries)
+          Text('${line.key}   ${_rupees(line.value)}'),
+      ],
     ],
   );
   @override
@@ -474,6 +619,10 @@ class _StaffState extends State<StaffScreen> {
               "${tr('fee_paid')} ${_rupees(amount(true))} / ${tr('fin_loans_due')} ${_rupees(amount(false))}",
               style: Theme.of(context).textTheme.titleMedium,
             ),
+            if (all.any((p) => p.employer.isNotEmpty))
+              Text(
+                "${tr('tax_company')} · ${_rupees(all.fold<int>(0, (acc, p) => acc + p.companyTotal))}",
+              ),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => profile(),
@@ -544,6 +693,14 @@ class _StaffState extends State<StaffScreen> {
                         ),
                         if (!p.closed) ...[
                           OutlinedButton(
+                            onPressed: () => annualTax(p),
+                            child: Text('TDS · ${p.taxYear}–${p.taxYear + 1}'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => company(p),
+                            child: Text(tr('tax_company')),
+                          ),
+                          OutlinedButton(
                             onPressed: () => deductions(p),
                             child: Text(tr('pay_law')),
                           ),
@@ -561,7 +718,10 @@ class _StaffState extends State<StaffScreen> {
                             child: Text(tr('staff_adjust')),
                           ),
                           FilledButton(
-                            onPressed: p.net < 0 || p.pending.isNotEmpty
+                            onPressed:
+                                p.needsReview ||
+                                    p.net < 0 ||
+                                    p.pending.isNotEmpty
                                 ? null
                                 : () => settle(p),
                             child: Text(tr('ledger_sip_mark_paid')),

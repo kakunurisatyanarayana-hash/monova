@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../local_store.dart';
 import 'operations.dart';
+import 'salary_tax.dart';
 
 const staffKey = 'monova.staff.v1';
 String monthKey(DateTime day) =>
@@ -71,17 +72,76 @@ class PayMonth {
       if (policy['esi'] == 'yes')
         'ESI': contribution(wage('esi', gross), 75, 999999),
       if (policy['esi'] == 'exempt') 'ESI': 0,
-      if (policy['pt'] == 'tg')
-        'PT': pt <= 1500000
-            ? 0
-            : pt <= 2000000
-            ? 15000
-            : 20000,
-      if (policy['pt'] != 'tg' && wage('manual', 0) > 0)
+      if ((policy['pt'] ?? 'off') != 'off')
+        'PT': SalaryTax.profession(policy['pt'], pt, date)
+      else if (wage('manual', 0) > 0)
         'PT': wage('manual', 0),
-      if (wage('tds', 0) > 0) 'TDS': wage('tds', 0),
+      if (automatic)
+        'TDS': SalaryTax.installment(
+          taxPlan['annual'],
+          withheld,
+          SalaryTax.months(date),
+        )
+      else if (wage('tds', 0) > 0)
+        'TDS': wage('tds', 0),
     };
   }
+
+  int get taxYear => SalaryTax.year(date);
+  RowData get taxPlan =>
+      policy['tax']?['year'] == taxYear ? policy['tax'] : <String, dynamic>{};
+  int get withheld {
+    if (data['priorTax'] != null) return data['priorTax'];
+    int total = taxPlan['outside'] ?? 0;
+    for (final item in Map<String, dynamic>.from(
+      staff['months'] ?? {},
+    ).entries) {
+      if (item.key.compareTo(key) < 0 &&
+          item.value['paidAt'] != null &&
+          SalaryTax.year(DateTime.parse('${item.key}-01')) == taxYear) {
+        total +=
+            (item.value['statutory']?['TDS'] ??
+                    item.value['wages']?['tds'] ??
+                    0)
+                as int;
+      }
+    }
+    return total;
+  }
+
+  bool get automatic => taxPlan['annual'] != null;
+  bool get expired => policy['tax'] != null && !automatic;
+  bool get laterPaid =>
+      Map<String, dynamic>.from(staff['months'] ?? {}).entries.any(
+        (e) =>
+            e.key.compareTo(key) > 0 &&
+            e.value['paidAt'] != null &&
+            SalaryTax.year(DateTime.parse('${e.key}-01')) == taxYear,
+      );
+  bool get needsReview =>
+      !closed && (expired || automatic && (laterPaid || wage('tds', 0) > 0));
+  Map<String, int> get employer {
+    if (data['employer'] != null) {
+      return Map<String, int>.from(data['employer']);
+    }
+    if (closed) return {};
+    final pf = policy['companyPf'] ?? 'off';
+    final basis = wage('pf', earned);
+    return {
+      if (pf != 'off')
+        'EPF + EPS': contribution(
+          pf == '10' || pf == '12' ? min(1500000, basis) : basis,
+          pf == '10' || pf == '10full' ? 1000 : 1200,
+          500000,
+        ),
+      if (policy['insurance'] == 'yes')
+        'EDLI': contribution(min(1500000, basis), 50, 500000),
+      if (policy['companyEsi'] == 'yes')
+        'ESI': contribution(wage('esi', gross), 325, 999999),
+    };
+  }
+
+  int get companyTotal => employer.values.fold<int>(0, (a, b) => a + b);
 
   int get deduction =>
       cut + rate * unpaid + lines.values.fold<int>(0, (a, b) => a + b);
@@ -108,7 +168,11 @@ class PayMonth {
       throw StateError('amount');
     }
     if (settle) {
-      if (pay.pending.isNotEmpty || pay.net < 0) throw StateError('amount');
+      if (pay.needsReview || pay.pending.isNotEmpty || pay.net < 0) {
+        throw StateError('amount');
+      }
+      next['employer'] = pay.employer;
+      next['priorTax'] = pay.withheld;
       next['policy'] = pay.policy;
       next['statutory'] = pay.lines;
       next['paidAt'] = DateTime.now().toIso8601String();

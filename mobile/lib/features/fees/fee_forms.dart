@@ -15,6 +15,7 @@ class FeeField {
   const FeeField(
     this.key,
     this.label, {
+    this.visible,
     this.number = false,
     this.maxPaise,
     this.date = false,
@@ -23,6 +24,7 @@ class FeeField {
     this.choices = const {},
   });
 
+  final bool Function(Map<String, String> choices)? visible;
   final String key;
   final String label;
 
@@ -111,6 +113,7 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
   void _save() {
     final out = <String, String>{};
     for (final f in widget.fields) {
+      if (f.visible?.call(_choice) == false) continue;
       if (_choice.containsKey('schedule') &&
           ['from', 'months', 'day'].contains(f.key)) {
         if (_choice['schedule'] == '') continue;
@@ -157,8 +160,9 @@ class _FeeFormBodyState extends State<_FeeFormBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final f in widget.fields)
-          if (_choice['schedule'] != '' ||
-              !['from', 'months', 'day'].contains(f.key))
+          if (f.visible?.call(_choice) != false &&
+              (_choice['schedule'] != '' ||
+                  !['from', 'months', 'day'].contains(f.key)))
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Column(

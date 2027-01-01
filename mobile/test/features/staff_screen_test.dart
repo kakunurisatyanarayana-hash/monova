@@ -93,6 +93,20 @@ void main() {
         await t.tap(find.byType(ExpansionTile));
         await t.pumpAndSettle();
         expect(find.text(tr('voice_edit')), findsOneWidget);
+        for (final action in [
+          tr('tax_company'),
+          'TDS · ${DateTime.now().month < 4 ? DateTime.now().year - 1 : DateTime.now().year}',
+        ]) {
+          final target = find.textContaining(action).first;
+          await t.ensureVisible(target);
+          await t.pumpAndSettle();
+          await t.tap(target);
+          await t.pumpAndSettle();
+          expect(find.text(tr('fee_save')), findsWidgets);
+          expect(t.takeException(), isNull, reason: lang.name);
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
         final law = find.text(tr('pay_law'));
         await t.ensureVisible(law);
         await t.pumpAndSettle();
