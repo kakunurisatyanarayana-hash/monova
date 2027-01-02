@@ -11,6 +11,7 @@ import 'package:monova_app/core/widgets.dart' show FormSheet;
 import 'package:go_router/go_router.dart';
 import 'package:monova_app/core/credit_ledger.dart';
 import 'package:monova_app/core/i18n.dart';
+import 'package:monova_app/core/local_store.dart';
 import 'package:monova_app/core/fees/fee_plan.dart';
 import 'package:monova_app/core/fees/fee_store.dart';
 import 'package:monova_app/core/format.dart';
@@ -553,6 +554,26 @@ void main() {
     },
   );
 
+  testWidgets('seat a party and prefill the order with its guest count', (t) async {
+    await (await LocalStore.open()).writeList('monova.dining.tables',[
+      {'id':'1','name':'Garden','seats':4},
+      {'id':'2','name':'Patio','seats':2},
+    ]);
+    await show(t,const DiningScreen(tables:true));
+    final party=find.text(tr('trade_find_table'));
+    await t.ensureVisible(party);
+    await t.tap(party);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first,'3');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton,tr('trade_find_table')).last);
+    await t.pumpAndSettle();
+    expect(find.text('Patio'), findsNothing);
+    await t.tap(find.text('Garden').last);
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(TextField,'3'),findsOneWidget);
+  });
+
   testWidgets('find a student across plans with the same roll number', (
     t,
   ) async {
@@ -568,6 +589,14 @@ void main() {
         ),
     ]);
     await show(t, const FeePlansScreen());
+    await t.tap(find.text(tr('fee_group')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Term B · B'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Meena'),findsOneWidget);
+    expect(find.textContaining('Latha'),findsNothing);
+    await t.tap(find.byIcon(Icons.close).first);
+    await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).first, '27');
     await t.pumpAndSettle();
     expect(find.textContaining('Meena'), findsOneWidget);

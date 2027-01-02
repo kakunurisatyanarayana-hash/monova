@@ -3,6 +3,7 @@ part of 'dining_screen.dart';
 class _OrderEditor extends StatefulWidget {
   const _OrderEditor({
     required this.table,
+    required this.partySize,
     required this.shop,
     this.team,
     required this.location,
@@ -19,7 +20,7 @@ class _OrderEditor extends StatefulWidget {
   final DocumentReference<Map<String, dynamic>>? team;
   final bool live;
   final int? seats;
-  final int pickup;
+  final int pickup, partySize;
   final Ticket? initial;
   final List<OrderLine> menu;
   @override
@@ -28,7 +29,7 @@ class _OrderEditor extends StatefulWidget {
 
 class _OrderEditorState extends State<_OrderEditor> {
   late final guests = TextEditingController(
-    text: (widget.initial?.guests ?? 1).toString(),
+    text: (widget.initial?.guests ?? widget.partySize).toString(),
   );
   final name = TextEditingController(), price = TextEditingController();
   late final lines = [...?widget.initial?.lines];

@@ -1,8 +1,10 @@
 import '../desk/live_host.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/fees/fee_plan.dart';
+import '../../core/business/work_suggestions.dart';
 import '../../core/fees/fee_store.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -24,6 +26,9 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
   bool _loaded = false;
   final _search = TextEditingController();
   bool _overdue = false;
+  Cohort? _group;
+  Map<Cohort, ({String label, FeeTotals totals})> _groups = {};
+
   DateTime? _summaryDay;
   Map<String, Map<String, FeeStudentSummary>> _summaries = const {};
 
@@ -72,7 +77,11 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     if (!mounted || name.isEmpty) return;
     final plan = FeePlan(id: FeeStore.newId('plan'), name: name);
     try {
-      await inModule(context, () => FeeStore.savePlans([..._plans, plan]), write: true);
+      await inModule(
+        context,
+        () => FeeStore.savePlans([..._plans, plan]),
+        write: true,
+      );
     } catch (_) {
       if (mounted) await _reload();
       return;
@@ -102,22 +111,37 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
     // Do not reallocate the entire school's payments on each search keystroke.
     if (!DateUtils.isSameDay(today, _summaryDay)) {
       _summaries = {for (final p in _plans) p.id: p.summariesFor(today)};
+      _groups = feeGroups(_plans, _summaries);
+      if (!_groups.containsKey(_group)) _group = null;
       _summaryDay = today;
     }
     final summaries = _summaries;
     final byPlan = {for (final p in _plans) p.id: summaries[p.id]!.values};
     final query = _search.text.trim().toLowerCase();
-    final filtering = query.isNotEmpty || _overdue;
+    final filtering = query.isNotEmpty || _overdue || _group != null;
     final matches = [
       if (filtering)
         for (final p in _plans)
           for (final s in p.students)
-            if ((!_overdue || summaries[p.id]![s.id]!.overduePaise > 0) &&
+            if ((_group == null || _group == cohortOf(p, s)) &&
+                (!_overdue || summaries[p.id]![s.id]!.overduePaise > 0) &&
                 '${s.displayName} ${s.contact} ${p.name}'
                     .toLowerCase()
                     .contains(query))
               (plan: p, student: s, summary: summaries[p.id]![s.id]!),
     ];
+    if (_overdue || _group != null) {
+      matches.sort((a, b) {
+        final byLate = b.summary.overduePaise.compareTo(a.summary.overduePaise);
+        if (byLate != 0) return byLate;
+        final byAmount = b.summary.outstandingPaise.compareTo(
+          a.summary.outstandingPaise,
+        );
+        return byAmount != 0
+            ? byAmount
+            : a.student.displayName.compareTo(b.student.displayName);
+      });
+    }
     final balances = {
       for (final entry in byPlan.entries)
         entry.key: FeeTotals(entry.value).remaining,
@@ -126,7 +150,19 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        actions: [if(!isLive(context)) IconButton(tooltip:tr('staff_title'),icon:const Icon(Icons.badge_outlined),onPressed:()=>context.push('/staff')),IconButton(tooltip: tr('desk_title'), icon: const Icon(Icons.point_of_sale_outlined), onPressed: () => context.push('/register?desk=fees'))],
+        actions: [
+          if (!isLive(context))
+            IconButton(
+              tooltip: tr('staff_title'),
+              icon: const Icon(Icons.badge_outlined),
+              onPressed: () => context.push('/staff'),
+            ),
+          IconButton(
+            tooltip: tr('desk_title'),
+            icon: const Icon(Icons.point_of_sale_outlined),
+            onPressed: () => context.push('/register?desk=fees'),
+          ),
+        ],
         title: MonovaPageTitle(tr('fee_title_plans')),
       ),
       bottomNavigationBar: _loaded && _plans.isNotEmpty && _error == null
@@ -172,6 +208,76 @@ class _FeePlansScreenState extends State<FeePlansScreen> {
                           ),
                           onChanged: (_) => setState(() {}),
                         ),
+                        if (_groups.isNotEmpty)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.groups_outlined),
+                            title: Text(
+                              _groups[_group]?.label ?? tr('fee_group'),
+                            ),
+                            trailing: _group == null
+                                ? const Icon(Icons.expand_more)
+                                : IconButton(
+                                    tooltip: tr('common_cancel'),
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () =>
+                                        setState(() => _group = null),
+                                  ),
+                            onTap: () async {
+                              final ranked = _groups.entries.toList()
+                                ..sort((a, b) {
+                                  final late = b.value.totals.overdue.compareTo(
+                                    a.value.totals.overdue,
+                                  );
+                                  return late != 0
+                                      ? late
+                                      : a.value.label.compareTo(b.value.label);
+                                });
+                              final picked = await FormSheet.show<Cohort>(
+                                context,
+                                title: tr('fee_group'),
+                                child: Builder(
+                                  builder: (sheet) => Column(
+                                    children: [
+                                      for (final row in ranked)
+                                        ListTile(
+                                          title: Text(row.value.label),
+                                          subtitle: Text(
+                                            [
+                                              "${tr('fee_paid')} · ${money(row.value.totals.paid / 100)}",
+                                              trf('fee_outstanding', {
+                                                'amount': money(
+                                                  row.value.totals.remaining /
+                                                      100,
+                                                ),
+                                              }),
+                                              if (row.value.totals.overdue > 0)
+                                                trf('fee_overdue_part', {
+                                                  'amount': money(
+                                                    row.value.totals.overdue /
+                                                        100,
+                                                  ),
+                                                }),
+                                            ].join(' · '),
+                                          ),
+                                          onTap: () =>
+                                              Navigator.pop(sheet, row.key),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                              if (mounted &&
+                                  picked != null &&
+                                  _groups.containsKey(picked)) {
+                                setState(() {
+                                  _group = picked;
+                                  _search.clear();
+                                  _overdue = false;
+                                });
+                              }
+                            },
+                          ),
                         FilterChip(
                           label: Text(tr('fee_overdue')),
                           selected: _overdue,

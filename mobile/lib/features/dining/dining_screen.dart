@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/business/dining.dart';
+import '../../core/business/work_suggestions.dart';
 import '../../core/business/menu.dart';
 import 'food_menu_screen.dart';
 import '../../core/credit_ledger.dart';
@@ -297,10 +298,90 @@ class _DiningScreenState extends State<DiningScreen> {
     );
   }
 
+  Future<void> _seatParty() async {
+    int? guests;
+    final size = await FormSheet.show<int>(
+      context,
+      title: tr('trade_tables'),
+      child: StatefulBuilder(
+        builder: (sheet, refresh) => Column(
+          children: [
+            TextField(
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 3,
+              decoration: InputDecoration(labelText: tr('trade_guests')),
+              onChanged: (value) =>
+                  refresh(() => guests = int.tryParse(value.trim())),
+              onSubmitted: (_) {
+                if ((guests ?? 0) > 0) Navigator.pop(sheet, guests);
+              },
+            ),
+            FilledButton(
+              onPressed: (guests ?? 0) > 0
+                  ? () => Navigator.pop(sheet, guests)
+                  : null,
+              child: Text(tr('trade_find_table')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (size == null || !mounted) return;
+    final options = fittingTables(settings, {
+      for (final t in all)
+        if (t.open || t.pending) t.table,
+    }, size);
+    if (options.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            "${tr('trade_free')} · ${tr('staff_seats')} ≥ $size · 0",
+          ),
+        ),
+      );
+      return;
+    }
+    final picked = await FormSheet.show<String>(
+      context,
+      title: "${tr('trade_guests')} · $size",
+      child: Builder(
+        builder: (sheet) => Column(
+          children: [
+            for (final id in options)
+              ListTile(
+                leading: Icon(
+                  id == options.first
+                      ? Icons.star_outline
+                      : Icons.table_restaurant_outlined,
+                ),
+                title: Text(tableLabel(id)),
+                subtitle: Text(
+                  "${tr('staff_seats')} · ${settings[id]!['seats']}",
+                ),
+                onTap: () => Navigator.pop(sheet, id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+    if (!fittingTables(settings, {
+      for (final t in all)
+        if (t.open || t.pending) t.table,
+    }, size).contains(picked)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('trade_retry'))));
+      return;
+    }
+    await _order(picked, null, false, size);
+  }
+
   Future<void> _order(
     String table, [
     Ticket? ticket,
     bool takeaway = false,
+    int partySize = 1,
   ]) async {
     final pickup =
         ticket?.pickup ??
@@ -326,6 +407,7 @@ class _DiningScreenState extends State<DiningScreen> {
           ? tr('trade_new')
           : '${tr('trade_table')} ${tableLabel(table)}',
       child: _OrderEditor(
+        partySize: partySize,
         pickup: pickup,
         shop: shop,
         team: isLive(context) ? TeamSession.instance.module?.store.org : null,
@@ -600,6 +682,14 @@ class _DiningScreenState extends State<DiningScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  if (settings.values.any((row) => row['seats'] is int))
+                    OutlinedButton.icon(
+                      onPressed: _seatParty,
+                      icon: const Icon(Icons.group_outlined),
+                      label: Text(
+                        tr('trade_find_table'),
+                      ),
+                    ),
                   if (tables.isNotEmpty && occupied.length < tables.length)
                     Text(tr('trade_choose')),
                   LayoutBuilder(

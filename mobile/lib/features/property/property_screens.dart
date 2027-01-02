@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/complaint_store.dart';
+import '../../core/business/work_suggestions.dart';
 import '../../core/complaints.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -403,24 +404,29 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('cprop_err_checkout_after'))));
       return;
     }
-    final choices = [
-      for (final s in rooms)
-        for (final bed in bedsForStay(s.room, _book.tenancies, dates.start, dates.end))
-          (room: s.room, bed: bed),
-    ];
-    if (choices.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('prop_no_room_match'))));
+    final inventory=rooms.map((s)=>s.room);
+    var choices=stayOptions(inventory,_book.tenancies,dates.start,dates.end);
+    final alternatives=choices.isEmpty;
+    if(alternatives){
+      choices=stayOptions(inventory,_book.tenancies,dates.start,dates.end,alternatives:true);
+    }
+    if(choices.isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('prop_no_room_match'))));
       return;
     }
-    final choice = await FormSheet.show<({Room room, int bed})>(context,
-      title: '${dayLabel(dates.start)} – ${dayLabel(dates.end)}',
-      child: Builder(builder: (sheet) => Column(children: [
-        for (final option in choices)
+    final choice=await FormSheet.show<StayOption>(context,
+      title:alternatives?tr('stay_later_dates'):'${dayLabel(dates.start)} – ${dayLabel(dates.end)}',
+      child:Builder(builder:(sheet)=>Column(children:[
+        for(final option in choices)
           ListTile(
             title: Text(option.bed == 0 ? trf('prop_room_n', {'n': option.room.number}) :
               trf('prop_room_bed', {'n': option.room.number, 'b': option.bed})),
-            subtitle: Text('${floorLabel(option.room.floor)} · ${propLabel(option.room.billing)} · ${money(option.room.rentCents/100)}'),
-            onTap: () => Navigator.pop(sheet, option),
+            subtitle:Text([
+              if(alternatives)'${dayLabel(option.start)} – ${dayLabel(option.end)}',
+              '${floorLabel(option.room.floor)} · ${propLabel(option.room.billing)} · ${money(option.room.rentCents/100)}',
+              if(option.room.billing=='Daily') "${tr('stay_nights')} · $nights · ${money(nights*option.room.rentCents/100)}",
+            ].join('\n')),
+            onTap:()=>Navigator.pop(sheet,option),
           ),
       ])));
     if (!mounted || choice == null) return;
@@ -430,7 +436,7 @@ class _PropertyDashboardScreenState extends State<PropertyDashboardScreen> {
     final stay = await FormSheet.show<Tenancy>(context,
       title: trf('prop_checkin_name', {'name': person.name}),
       child: _CheckInForm(room: choice.room, tenancies: _book.tenancies,
-        person: person, initialBed: choice.bed, dates: dates));
+        person: person, initialBed: choice.bed, dates: DateTimeRange(start:choice.start,end:choice.end)));
     if (!mounted || stay == null) return;
     await _apply(withPerson(_book, person).copyWith(tenancies: [..._book.tenancies, stay]));
   }
