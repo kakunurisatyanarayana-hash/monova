@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/backup_restore.dart';
@@ -43,7 +42,8 @@ class BookPicker extends ConsumerWidget {
                   }),
                   title: Text(bookLabel(book)),
                   trailing: book == current ? const Icon(Icons.check) : null,
-                  onTap: () => Navigator.pop(context, book),
+                  onTap: () =>
+                      Navigator.of(context, rootNavigator: true).pop(book),
                 ),
               Text(
                 tr('book_local'),
@@ -68,7 +68,10 @@ class BookPicker extends ConsumerWidget {
                     if (option != BusinessKind.personal)
                       ListTile(
                         title: Text(businessKindLabel(option)),
-                        onTap: () => Navigator.pop(context, option),
+                        onTap: () => Navigator.of(
+                          context,
+                          rootNavigator: true,
+                        ).pop(option),
                       ),
                 ],
               ),
@@ -84,7 +87,6 @@ class BookPicker extends ConsumerWidget {
           ref.invalidate(workspaceKeyProvider);
           ref.invalidate(workspaceProvider);
           ref.invalidate(homeKindProvider);
-          GoRouter.maybeOf(context)?.go('/home');
         } catch (_) {
           if (context.mounted) {
             ScaffoldMessenger.of(context)

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monova_app/core/business/business_profile.dart';
 import 'package:monova_app/core/entry_store.dart';
@@ -38,14 +39,26 @@ void main() {
         }
       }
 
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          ShellRoute(
+            builder: (context, state, child) => Scaffold(body: child),
+            routes: [
+              GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             dashboardAccountsProvider.overrideWithValue(() async => []),
           ],
-          child: MaterialApp(
+          child: MaterialApp.router(
             theme: MonovaTheme.build(Brightness.light),
-            home: const Scaffold(body: HomeScreen()),
+            routerConfig: router,
           ),
         ),
       );
@@ -87,6 +100,8 @@ void main() {
           await render();
         }
         expect(RecordBook.current, target);
+        expect(find.byType(BookPicker), findsOneWidget);
+        expect(find.text(tr('book_pick')), findsNothing);
         expect(
           find.text(money(125)),
           target == RecordBook.original ? findsWidgets : findsNothing,
