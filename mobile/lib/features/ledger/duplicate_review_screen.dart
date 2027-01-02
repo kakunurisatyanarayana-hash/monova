@@ -59,44 +59,58 @@ class _DuplicateReviewScreenState extends State<DuplicateReviewScreen> {
                 ),
                 const SizedBox(height: 12),
                 for (final s in sections)
-                  Card(
-                    child: ExpansionTile(
-                      tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-                      enabled: s.groups.isNotEmpty,
-                      leading: compact
-                          ? null
-                          : Icon(
-                              s.failed
-                                  ? Icons.error_outline
-                                  : s.groups.isEmpty
-                                  ? Icons.check_circle_outline
-                                  : Icons.content_copy,
+                  if (s.groups.isEmpty)
+                    Card(
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                        ),
+                        leading: compact && !s.failed
+                            ? null
+                            : Icon(
+                                s.failed
+                                    ? Icons.error_outline
+                                    : Icons.check_circle_outline,
+                                color: s.failed
+                                    ? Theme.of(context).colorScheme.error
+                                    : context.monova.accentStart,
+                              ),
+                        title: Text(
+                          tr(s.title),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        subtitle: Text(
+                          s.failed
+                              ? tr('ux_load_failed')
+                              : '${tr('review_checked')} ${s.checked} · ${tr('review_matches')} 0',
+                          style: TextStyle(color: context.monova.ink),
+                        ),
+                      ),
+                    )
+                  else
+                    Card(
+                      child: ExpansionTile(
+                        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+                        leading: compact
+                            ? null
+                            : const Icon(Icons.content_copy),
+                        title: Text(
+                          tr(s.title),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        subtitle: Text(
+                          '${tr('review_checked')} ${s.checked} · ${tr('review_matches')} ${s.groups.length}',
+                          style: TextStyle(color: context.monova.ink),
+                        ),
+                        children: [
+                          for (final group in s.groups.values)
+                            ListTile(
+                              title: Text(group.toSet().join('\n')),
+                              subtitle: Text('× ${group.length}'),
                             ),
-                      title: Text(
-                        tr(s.title),
-                        style: Theme.of(context).textTheme.titleSmall,
+                        ],
                       ),
-                      subtitle: Text(
-                        s.failed
-                            ? tr('ux_load_failed')
-                            : '${tr('review_checked')} ${s.checked} · ${tr('review_matches')} ${s.groups.length}',
-                      ),
-                      showTrailingIcon: s.groups.isNotEmpty,
-                      trailing: s.failed
-                          ? Icon(
-                              Icons.error_outline,
-                              color: Theme.of(context).colorScheme.error,
-                            )
-                          : null,
-                      children: [
-                        for (final group in s.groups.values)
-                          ListTile(
-                            title: Text(group.toSet().join('\n')),
-                            subtitle: Text('× ${group.length}'),
-                          ),
-                      ],
                     ),
-                  ),
               ],
             ),
           ),

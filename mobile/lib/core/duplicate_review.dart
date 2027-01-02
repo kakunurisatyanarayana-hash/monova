@@ -230,7 +230,7 @@ Future<List<ReviewSection>> reviewLocalRecords({
       if (code.isNotEmpty) r.check([code], '${row['name']} · ${row['code']}');
     }
   });
-  await section('desk_team', (r) async {
+  await section('desk_title', (r) async {
     final store = await LocalStore.open();
     for (final raw in store.readList(operationsKey, strict: true)) {
       final e = DeskEvent(raw);

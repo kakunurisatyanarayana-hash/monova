@@ -15,6 +15,7 @@
             "/money",
             "/entries",
             "/ledger",
+            "/duplicates",
             "/ledger-activity",
             "/credit-manager",
             "/insights",
