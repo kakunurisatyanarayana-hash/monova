@@ -2,6 +2,14 @@ package com.monova.monova_app
 
 import android.Manifest
 import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.util.Size
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import java.util.concurrent.Executors
 import java.io.ByteArrayOutputStream
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,6 +33,13 @@ import org.json.JSONArray
 /** Read the visible frame on demand. Only card scans return a photo, entirely in memory. */
 class BillCameraActivity : ComponentActivity() {
     private lateinit var preview: PreviewView
+    private val decoder = Executors.newSingleThreadExecutor()
+    private val capture = ImageCapture.Builder()
+        .setResolutionSelector(ResolutionSelector.Builder()
+            .setResolutionStrategy(ResolutionStrategy(Size(1600, 1200),
+                ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+            .build())
+        .build()
     private lateinit var scan: Button
     private lateinit var message: TextView
     private val reader by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
@@ -82,7 +97,7 @@ class BillCameraActivity : ComponentActivity() {
                         CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
                     val stream = Preview.Builder().build()
                     stream.setSurfaceProvider(preview.surfaceProvider)
-                    provider.bindToLifecycle(this, selector, stream)
+                    provider.bindToLifecycle(this, selector, stream, capture)
                     preview.postDelayed({
                         if (!isFinishing && !isDestroyed && !processing &&
                             preview.previewStreamState.value != PreviewView.StreamState.STREAMING) unavailable()
@@ -101,10 +116,46 @@ class BillCameraActivity : ComponentActivity() {
 
     private fun recognize() {
         if (processing) return
-        val frame = preview.bitmap ?: return unavailable()
         processing = true
         scan.isEnabled = false
         message.text = ""
+        // Use camera pixels, independent of the size of the on-screen preview.
+        capture.targetRotation = preview.display.rotation
+        capture.takePicture(decoder, object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                val frame = try {
+                    val degrees = image.imageInfo.rotationDegrees
+                    val raw = image.toBitmap()
+                    if (degrees == 0) raw else {
+                        val rotation = Matrix().apply { postRotate(degrees.toFloat()) }
+                        Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, rotation, true)
+                            .also { if (it !== raw) raw.recycle() }
+                    }
+                } catch (_: RuntimeException) {
+                    null
+                } finally {
+                    image.close()
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) frame?.recycle()
+                    else if (frame == null) retryCapture()
+                    else readFrame(frame)
+                }
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                runOnUiThread { if (!isFinishing && !isDestroyed) retryCapture() }
+            }
+        })
+    }
+
+    private fun retryCapture() {
+        processing = false
+        message.text = intent.getStringExtra("retry")
+        scan.isEnabled = preview.previewStreamState.value == PreviewView.StreamState.STREAMING
+    }
+
+    private fun readFrame(frame: Bitmap) {
         reader.process(InputImage.fromBitmap(frame, 0)).addOnCompleteListener { task ->
             if (isFinishing || isDestroyed) {
                 frame.recycle()
@@ -171,6 +222,7 @@ class BillCameraActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        decoder.shutdown()
         reader.close()
         super.onDestroy()
     }
