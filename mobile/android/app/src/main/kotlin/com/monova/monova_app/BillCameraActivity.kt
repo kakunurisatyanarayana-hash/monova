@@ -4,9 +4,7 @@ import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.util.Size
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
-import androidx.camera.core.ImageProxy
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import java.util.concurrent.Executors
@@ -34,7 +32,8 @@ import org.json.JSONArray
 class BillCameraActivity : ComponentActivity() {
     private lateinit var preview: PreviewView
     private val decoder = Executors.newSingleThreadExecutor()
-    private val capture = ImageCapture.Builder()
+    private val capture = ImageAnalysis.Builder()
+        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
         .setResolutionSelector(ResolutionSelector.Builder()
             .setResolutionStrategy(ResolutionStrategy(Size(1600, 1200),
                 ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
@@ -121,32 +120,41 @@ class BillCameraActivity : ComponentActivity() {
         message.text = ""
         // Use camera pixels, independent of the size of the on-screen preview.
         capture.targetRotation = preview.display.rotation
-        capture.takePicture(decoder, object : ImageCapture.OnImageCapturedCallback() {
-            override fun onCaptureSuccess(image: ImageProxy) {
-                val frame = try {
-                    val degrees = image.imageInfo.rotationDegrees
-                    val raw = image.toBitmap()
-                    if (degrees == 0) raw else {
-                        val rotation = Matrix().apply { postRotate(degrees.toFloat()) }
-                        Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, rotation, true)
-                            .also { if (it !== raw) raw.recycle() }
-                    }
-                } catch (_: RuntimeException) {
-                    null
-                } finally {
-                    image.close()
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) frame?.recycle()
-                    else if (frame == null) retryCapture()
-                    else readFrame(frame)
-                }
+        val requested = java.util.concurrent.atomic.AtomicBoolean(true)
+        val timeout = Runnable {
+            if (requested.getAndSet(false) && !isFinishing && !isDestroyed) {
+                capture.clearAnalyzer()
+                retryCapture()
             }
-
-            override fun onError(exception: ImageCaptureException) {
-                runOnUiThread { if (!isFinishing && !isDestroyed) retryCapture() }
+        }
+        preview.postDelayed(timeout, 8000)
+        // Analyze one YUV frame on demand. Some cameras never deliver a still JPEG.
+        capture.setAnalyzer(decoder) { image ->
+            if (!requested.getAndSet(false)) {
+                image.close()
+                return@setAnalyzer
             }
-        })
+            val frame = try {
+                val degrees = image.imageInfo.rotationDegrees
+                val raw = image.toBitmap()
+                if (degrees == 0) raw else {
+                    val rotation = Matrix().apply { postRotate(degrees.toFloat()) }
+                    Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, rotation, true)
+                        .also { if (it !== raw) raw.recycle() }
+                }
+            } catch (_: RuntimeException) {
+                null
+            } finally {
+                image.close()
+            }
+            runOnUiThread {
+                preview.removeCallbacks(timeout)
+                capture.clearAnalyzer()
+                if (isFinishing || isDestroyed) frame?.recycle()
+                else if (frame == null) retryCapture()
+                else readFrame(frame)
+            }
+        }
     }
 
     private fun retryCapture() {
@@ -222,6 +230,7 @@ class BillCameraActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        capture.clearAnalyzer()
         decoder.shutdown()
         reader.close()
         super.onDestroy()
