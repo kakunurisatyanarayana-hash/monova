@@ -38,6 +38,44 @@ void main() {
     charges: const BillCharges(gst: 500),
     business: 'A & B',
   );
+  test('only complete captured receipts match the bill', () {
+    const receipt = <String, dynamic>{
+      'state': 'captured',
+      'amount': 12963,
+      'rrn': '123456789012',
+      'payment': 'pay_A12',
+    };
+    expect(capturedForBill(receipt, 12963), isTrue);
+    expect(capturedForBill(receipt, 12962), isFalse);
+    expect(capturedForBill(null, 12963), isFalse);
+    for (final change in [
+      {'state': 'review'},
+      {'rrn': 123456789012},
+      {'payment': 'pay_'},
+      {'payment': null},
+      {'amount': '12963'},
+    ]) {
+      expect(capturedForBill({...receipt, ...change}, 12963), isFalse);
+    }
+  });
+  test(
+    'a second bill cannot reuse a provider payment with a new RRN',
+    () async {
+      final paid = bill(
+        'sale-1',
+        '1',
+      ).checkout(Tender.upi, DateTime.now(), reference: '123456789012');
+      final row = {...paid.json(), 'providerId': 'pay_A12'};
+      await DiningStore.save(Ticket.read(row));
+      await expectLater(
+        DiningStore.save(
+          Ticket.read({...row, 'id': 'sale-2', 'paymentRef': '123456789013'}),
+        ),
+        throwsStateError,
+      );
+      expect((await DiningStore.load()).length, 1);
+    },
+  );
   test(
     'amount and merchant survive QR encoding, duplicate RRN rejected',
     () async {

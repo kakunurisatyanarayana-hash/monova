@@ -301,11 +301,22 @@ Future<Map<String, dynamic>?> _providerDialog(
       builder: (_, s) {
         final data = s.data?.data();
         final valid = !s.hasError && data?['amount'] == ticket.amounts.received;
-        final paid =
-            valid &&
-            data?['state'] == 'captured' &&
-            validTransfer(data?['rrn'] ?? '') &&
-            (data?['payment'] ?? '').toString().startsWith('pay_');
+        final paid = valid && capturedForBill(data, ticket.amounts.received);
+        Widget qrImage(Object? encoded) {
+          if (encoded is String && encoded.isNotEmpty) {
+            try {
+              return Image.memory(
+                base64Decode(encoded),
+                width: 240,
+                errorBuilder: (_, _, _) => Text(tr('bridge_retry')),
+              );
+            } on FormatException {
+              return Text(tr('bridge_retry'));
+            }
+          }
+          return Text(tr('bridge_retry'));
+        }
+
         return AlertDialog(
           scrollable: true,
           title: Text('Razorpay · ${_money(ticket.amounts.received)}'),
@@ -315,11 +326,14 @@ Future<Map<String, dynamic>?> _providerDialog(
               if (valid &&
                   data?['state'] == 'waiting' &&
                   data?['image'] != null)
-                Image.memory(base64Decode(data!['image']), width: 240),
+                qrImage(data!['image']),
               if (paid)
                 Text("${tr('fee_paid')} · ${data?['payment']}")
               else if (s.hasError ||
-                  s.hasData && (!valid || data?['state'] == 'review'))
+                  s.hasData &&
+                      (!valid ||
+                          data?['state'] == 'review' ||
+                          data?['state'] == 'captured'))
                 Text(tr('bridge_retry'))
               else
                 Text(tr('biz_pending')),

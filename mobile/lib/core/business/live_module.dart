@@ -213,23 +213,18 @@ class LiveModule {
             final bill = changed[key] == null
                 ? null
                 : Ticket.read(changed[key]!);
-            if (state == null) {
+            if (state == null || state['state'] == 'review') {
               if (bill != null && bill.providerId.isNotEmpty) {
                 return 'payment';
               }
               continue;
             }
-            if (state['state'] == 'review') {
-              continue;
-            }
             if (bill == null ||
                 bill.open ||
                 bill.tender != Tender.upi ||
-                state['state'] != 'captured' ||
-                bill.amounts.received != state['amount'] ||
+                !capturedForBill(state, bill.amounts.received) ||
                 bill.paymentRef != state['rrn'] ||
-                bill.providerId != state['payment'] ||
-                bill.providerId.isEmpty) {
+                bill.providerId != state['payment']) {
               return 'payment';
             }
           }

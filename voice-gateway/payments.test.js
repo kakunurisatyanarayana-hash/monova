@@ -25,3 +25,44 @@ test('refuse mismatched ticket and a reused payment, commit valid capture once',
  state.state='waiting';
  await assert.rejects(processRequest(db,'owner',ref,api),/already used/);
 });
+test('reject ambiguous captures and non-string bank references',()=>{
+ assert.equal(captured(qr,{items:[paid,{...paid,id:'pay_other',amount:1}]},15000),null);
+ assert.equal(captured(qr,{items:[{...paid,acquirer_data:{rrn:123456789012}}]},15000),null);
+ assert.equal(captured(qr,{items:[{status:'failed',captured:false},paid]},15000),paid);
+});
+test('closed QR requires confirmed zero receipts and cannot downgrade a concurrent capture',async()=>{
+ const ref={id:'sale-123'};
+ const closed={...qr,status:'closed',payments_count_received:0,payments_amount_received:0};
+ let state;
+ const db={runTransaction:fn=>fn({get:async()=>({data:()=>({...state})}),
+   update:(_,patch)=>Object.assign(state,patch)})};
+ async function poll(response,items,late=false){
+   state={state:'waiting',amount:15000,qr:qr.id};
+   await processRequest(db,'owner',ref,async path=>{
+     if(!path.endsWith('/payments'))return response;
+     if(late)state.state='captured';
+     return {items};
+   });
+   return state.state;
+ }
+ assert.equal(await poll(closed,[]),'review');
+ assert.equal(await poll(closed,[],true),'captured');
+ assert.equal(await poll({...closed,payments_amount_received:undefined},[]),'waiting');
+ assert.equal(await poll(closed,[{...paid,status:'authorized',captured:false}]),'waiting');
+ await assert.rejects(poll({...closed,payment_amount:2},[]),/wrong order/);
+});
+test('creation binds one fixed QR to the original ticket and amount',async()=>{
+ const ref={id:'sale-123'};
+ let state={state:'new',amount:15000},calls=0;
+ const db={runTransaction:fn=>fn({get:async()=>({data:()=>({...state})}),
+   update:(_,patch)=>Object.assign(state,patch)})};
+ await processRequest(db,'owner',ref,async (_,body)=>{
+   calls++;
+   assert.equal(body.notes.ticket,ref.id);
+   assert.equal(body.payment_amount,15000);
+   return {...qr,image_url:'https://rzp.io/i/test'};
+ });
+ assert.equal(calls,1);
+ assert.equal(state.state,'waiting');
+ assert.equal(state.qr,qr.id);
+});

@@ -457,6 +457,13 @@ class DiningStore {
         ),
       });
     }
+    if (next.providerId.isNotEmpty &&
+        (next.open ||
+            next.tender != Tender.upi ||
+            !validProviderPayment(next.providerId) ||
+            all.any((t) => t.providerId == next.providerId))) {
+      throw StateError('payment reference');
+    }
     if (next.tender == Tender.upi &&
         (!validTransfer(next.paymentRef) ||
             all.any((t) => t.paymentRef == next.paymentRef))) {
@@ -527,6 +534,19 @@ class DiningStore {
     await _write(all);
   }
 }
+
+bool validProviderPayment(Object? id) =>
+    id is String && RegExp(r'^pay_[a-zA-Z0-9]+$').hasMatch(id);
+
+bool capturedForBill(Map<String, dynamic>? data, int amount) =>
+    amount > 0 &&
+    data != null &&
+    data['state'] == 'captured' &&
+    data['amount'] is int &&
+    data['amount'] == amount &&
+    data['rrn'] is String &&
+    validTransfer(data['rrn'] as String) &&
+    validProviderPayment(data['payment']);
 
 bool validTransfer(String value) => RegExp(r'^[0-9]{12}$').hasMatch(value);
 bool validPayee(String value) =>
