@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/record_book.dart';
 import 'core/auto_alerts.dart';
 import 'core/data_revision.dart';
 import 'core/automatic_backup.dart';
@@ -28,6 +29,7 @@ bool _isPublicPage() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await RecordBook.initialize();
   final container = ProviderContainer();
   // Cloud sync is optional and starts in the background, so the first screen is not held up by it.
   // If Firebase cannot start, the app runs offline as before.

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../core/i18n.dart';
@@ -5,6 +6,9 @@ import '../../core/i18n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'business_tools_card.dart';
+import 'work_summary.dart';
+import '../../core/business/business_profile.dart';
 import '../entries/entries_screens.dart';
 import '../../core/bill_store.dart';
 import '../../core/credit_ledger.dart';
@@ -15,16 +19,23 @@ import '../../core/position.dart';
 import '../../core/theme.dart';
 import '../../core/ui/monova_components.dart';
 
+final dashboardAccountsProvider =
+    Provider<Future<List<CreditAccount>> Function()>(
+      (ref) => CreditLedgerStore.load,
+    );
+
 /// The dashboard: quick actions, net position, money position, spending trend and split balances.
 /// Every figure is worked out from the saved entries, credit and split bills. Lays out in two columns when wide.
-class DashboardView extends StatefulWidget {
-  const DashboardView({super.key});
+class DashboardView extends ConsumerStatefulWidget {
+  const DashboardView({super.key, this.kind = BusinessKind.personal});
+  final BusinessKind kind;
 
   @override
-  State<DashboardView> createState() => _DashboardViewState();
+  ConsumerState<DashboardView> createState() => _DashboardViewState();
 }
 
-class _DashboardViewState extends State<DashboardView> {
+class _DashboardViewState extends ConsumerState<DashboardView> {
+  bool _failed = false;
   int _readId = 0;
   PositionSummary? _position;
   List<int> _dailySpend = const [];
@@ -45,10 +56,19 @@ class _DashboardViewState extends State<DashboardView> {
 
   Future<void> _load() async {
     final request = ++_readId;
+    try {
+      await _read(request);
+    } catch (_) {
+      if (mounted && request == _readId) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _read(int request) async {
+    final loadAccounts = ref.read(dashboardAccountsProvider);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final entries = await EntryStore.loadEntries();
-    final accounts = await CreditLedgerStore.load();
+    final accounts = await loadAccounts();
     final bills = await BillStore.load();
 
     // Spending for each day of this month, for the trend line.
@@ -63,6 +83,7 @@ class _DashboardViewState extends State<DashboardView> {
 
     if (mounted && request == _readId) {
       setState(() {
+        _failed = false;
         _position = buildPosition(
           entries: entries,
           accounts: accounts,
@@ -77,10 +98,29 @@ class _DashboardViewState extends State<DashboardView> {
   @override
   Widget build(BuildContext context) {
     final p = _position;
-    if (p == null) {
-      return const Column(
+    if (_failed) {
+      return Column(
         children: [
-          DashboardQuickActions(),
+          DashboardQuickActions(kind: widget.kind, primaryOnly: true),
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _failed = false;
+                _position = null;
+              });
+              _load();
+            },
+            icon: const Icon(Icons.refresh),
+            label: Text('${tr('trade_load')} ${tr('trade_retry')}'),
+          ),
+          DashboardQuickActions(kind: widget.kind, primaryOnly: false),
+        ],
+      );
+    }
+    if (p == null) {
+      return Column(
+        children: [
+          DashboardQuickActions(kind: widget.kind, primaryOnly: true),
           SizedBox(height: 24),
           LinearProgressIndicator(),
         ],
@@ -198,12 +238,26 @@ class _DashboardViewState extends State<DashboardView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const DashboardQuickActions(),
+            DashboardQuickActions(kind: widget.kind, primaryOnly: true),
             const SizedBox(height: 14),
-            net,
+            if (widget.kind == BusinessKind.personal)
+              net
+            else
+              WorkSummary(widget.kind, key: ValueKey(widget.kind)),
             const SizedBox(height: 10),
+            DashboardQuickActions(kind: widget.kind, primaryOnly: false),
+            const SizedBox(height: 14),
+            Text(
+              tr('money_this_month'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
             flow,
             const SizedBox(height: 12),
+            if (widget.kind != BusinessKind.personal) ...[
+              net,
+              const SizedBox(height: 12),
+            ],
             ...pairs,
           ],
         );
@@ -312,7 +366,13 @@ class _DashboardViewState extends State<DashboardView> {
 }
 
 class DashboardQuickActions extends StatelessWidget {
-  const DashboardQuickActions({super.key});
+  const DashboardQuickActions({
+    super.key,
+    this.kind = BusinessKind.personal,
+    this.primaryOnly,
+  });
+  final BusinessKind kind;
+  final bool? primaryOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -364,34 +424,70 @@ class DashboardQuickActions extends StatelessWidget {
       );
     }
 
+    final primary = kind == BusinessKind.personal
+        ? [
+            action(
+              Icons.north_east_rounded,
+              tr('shell_record_spending'),
+              '/entries',
+              primary: true,
+              onPressed: () => showLocalMoneyEntry(context, income: false),
+            ),
+            action(
+              Icons.south_west_rounded,
+              tr('shell_record_income'),
+              '/entries',
+              onPressed: () => showLocalMoneyEntry(context, income: true),
+            ),
+          ]
+        : [
+            for (final (index, m) in visibleModulesFor(kind).take(2).indexed)
+              action(
+                businessModuleIcon(m),
+                businessModuleLabel(m),
+                m.routePrefix!,
+                primary: index == 0,
+              ),
+          ];
     final actions = [
-      action(
-        Icons.north_east_rounded,
-        tr('shell_record_spending'),
-        '/entries',
-        primary: true,
-        onPressed: () => showLocalMoneyEntry(context, income: false),
-      ),
-      action(
-        Icons.south_west_rounded,
-        tr('shell_record_income'),
-        '/entries',
-        onPressed: () => showLocalMoneyEntry(context, income: true),
-      ),
-      action(Icons.people_outline_rounded, tr('ux_people'), '/ledger'),
-      action(
-        Icons.notifications_active_outlined,
-        tr('reminders_title'),
-        '/reminders',
-      ),
-      action(Icons.grid_view_rounded, tr('nav_all_services'), '/services'),
-      action(Icons.bar_chart_rounded, tr('shell_history'), '/monthly-review'),
+      if (primaryOnly != false) ...primary,
+      if (primaryOnly != true) ...[
+        if (kind == BusinessKind.personal) ...[
+          action(Icons.people_outline_rounded, tr('ux_people'), '/ledger'),
+          action(
+            Icons.notifications_active_outlined,
+            tr('reminders_title'),
+            '/reminders',
+          ),
+        ] else ...[
+          if (visibleModulesFor(kind).take(2).contains(AppModule.ledger))
+            action(
+              Icons.notifications_active_outlined,
+              tr('reminders_title'),
+              '/reminders',
+            )
+          else
+            action(Icons.people_outline_rounded, tr('ux_people'), '/ledger'),
+          action(
+            Icons.groups_outlined,
+            tr('desk_team'),
+            '/register?desk=${switch (kind) {
+              BusinessKind.organisation => 'fees',
+              BusinessKind.hotel || BusinessKind.propertyOwner => 'rooms',
+              BusinessKind.restaurant => 'tables',
+              _ => 'stock',
+            }}',
+          ),
+        ],
+        action(Icons.bar_chart_rounded, tr('shell_history'), '/monthly-review'),
+        action(Icons.grid_view_rounded, tr('nav_all_services'), '/services'),
+      ],
     ];
     return LayoutBuilder(
       builder: (context, bounds) {
         final scale = MediaQuery.textScalerOf(context);
         final columns = bounds.maxWidth >= scale.scale(720)
-            ? 3
+            ? actions.length
             : bounds.maxWidth >= scale.scale(280)
             ? 2
             : 1;

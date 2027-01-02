@@ -4,9 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/providers.dart';
+import 'business/business_profile.dart';
 import 'cloud.dart';
+import 'record_book.dart';
 import 'cloud_status.dart';
 import 'i18n.dart';
+
+final homeKindProvider = FutureProvider.autoDispose<BusinessKind>(
+  (ref) => BusinessProfileStore.load(),
+);
 
 enum Workspace {
   personal('Personal', Icons.person_outline),
@@ -39,7 +45,7 @@ final workspaceKeyProvider = Provider<String>((ref) {
   ref.watch(cloudStatusProvider);
   final cloudUser = cloudReady ? ref.watch(_cloudOwner).asData?.value ?? FirebaseAuth.instance.currentUser : null;
   final owner = account != null ? 'api.${account.id}' : cloudUser != null ? 'cloud.${cloudUser.uid}' : 'local';
-  return 'monova.workspace.$owner';
+  return RecordBook.current.key('monova.workspace.$owner');
 });
 
 final workspaceProvider = FutureProvider<Workspace>((ref) async {

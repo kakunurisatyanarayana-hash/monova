@@ -8,6 +8,7 @@ import '../../core/ui/monova_components.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/entry_store.dart';
+import '../../core/record_book.dart';
 import '../../core/data_revision.dart';
 import '../../core/format.dart';
 import '../../core/i18n.dart';
@@ -140,16 +141,21 @@ Future<void> showLocalMoneyEntry(
   required bool income,
   MoneyEntry? template,
 }) async {
+  final book=RecordBook.current;
   final messenger = ScaffoldMessenger.of(context);
   final entry = await FormSheet.show<MoneyEntry>(
     context,
-    title: tr('ledger_ent_add_title'),
+    title: book == RecordBook.original
+      ? tr('ledger_ent_add_title')
+      : "${tr('ledger_ent_add_title')} · ${tr(book == RecordBook.personal ? 'ws_personal' : 'book_business')}",
     child: _EntryForm(income: income, template: template),
   );
   if (entry == null) return;
   try {
-    final entries = await EntryStore.loadEntries();
-    await EntryStore.saveEntries([...entries, entry]);
+    await book.run(() async {
+      final entries = await EntryStore.loadEntries();
+      await EntryStore.saveEntries([...entries, entry]);
+    });
     if (messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(tr('ledger_ent_saved'))));
     }
@@ -506,6 +512,7 @@ class _EntryForm extends StatefulWidget {
 
 class _EntryFormState extends State<_EntryForm> {
   late bool _income = widget.initial?.income ?? widget.income;
+  late final _recent = EntryStore.loadEntries();
   late DateTime _date = widget.initial?.date ?? DateTime.now();
   late final _title = TextEditingController(text: widget.initial?.title ?? widget.template?.title ?? '');
   late final _amount = TextEditingController(
@@ -582,6 +589,31 @@ class _EntryFormState extends State<_EntryForm> {
           selected: {_income},
           onSelectionChanged: (s) => _setType(s.first),
         ),
+        if(widget.initial==null && widget.template==null)
+          FutureBuilder<List<MoneyEntry>>(
+            future:_recent,
+            builder:(context,state){
+              final names=<String>{};
+              final recent=(state.data??const <MoneyEntry>[]).where((e)=>
+                e.income==_income && categories.contains(e.category) &&
+                RegExp(r'^[0-9]+$').hasMatch(e.id) &&
+                names.add(e.title.toLowerCase())).take(3).toList();
+              if(recent.isEmpty) return const SizedBox.shrink();
+              return ExpansionTile(
+                tilePadding:EdgeInsets.zero,
+                title:Text(tr('trade_recent')),
+                children:[for(final e in recent)
+                  ListTile(title:Text(e.title),subtitle:Text('${entryCategoryLabel(e.category)} · ${money(e.cents/100)}'),
+                    onTap:()=>setState((){
+                      _amount.text=(e.cents/100).toStringAsFixed(2);
+                      _title.text=e.title;
+                      _category=e.category;
+                      _error=null;
+                    })),
+                ],
+              );
+            },
+          ),
         const SizedBox(height: 14),
         TextField(onChanged: (_) => _clearError(), 
           controller: _amount,
@@ -597,10 +629,10 @@ class _EntryFormState extends State<_EntryForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
-          key: ValueKey('cat-$_income'),
           isDense: false,
           itemHeight: null,
           isExpanded: true,
+          key: ValueKey((_income,_category)),
           initialValue: categories.contains(_category)
               ? _category
               : categories.first,

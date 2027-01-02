@@ -2,6 +2,7 @@ import '../data/db/drift_ledger_repository.dart';
 import 'sync/sync_config.dart';
 import '../data/db/open_db.dart';
 import 'entry_store.dart';
+import 'record_book.dart';
 import 'data_revision.dart';
 import 'i18n.dart' show tr;
 
@@ -565,7 +566,7 @@ class CreditLedgerStore {
 
   /// The customer book, read from the SQLite database on every platform (phone and web).
   static Future<List<CreditAccount>> load() async {
-    final accounts = await DriftLedgerRepository(openMonovaDatabase())
+    final accounts = await DriftLedgerRepository(openMonovaDatabase(RecordBook.current))
         .loadAll();
     accounts.sort(
       (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
@@ -577,23 +578,25 @@ class CreditLedgerStore {
     CreditAccount? original,
     CreditAccount? replacement,
   ) async {
-    final accounts = await DriftLedgerRepository(openMonovaDatabase())
+    final book = RecordBook.current;
+    final accounts = await DriftLedgerRepository(openMonovaDatabase(book))
         .changeAccount(original, replacement);
     if (accounts == null) return false;
-    await _afterSave(accounts);
+    await book.run(() => _afterSave(accounts));
     return true;
   }
 
   static Future<void> save(List<CreditAccount> accounts) async {
-    await DriftLedgerRepository(openMonovaDatabase()).saveAll(accounts);
-    await _afterSave(accounts);
+    final book = RecordBook.current;
+    await DriftLedgerRepository(openMonovaDatabase(book)).saveAll(accounts);
+    await book.run(() => _afterSave(accounts));
   }
 
   static Future<void> _afterSave(List<CreditAccount> accounts) async {
     markDataChanged();
     await syncCreditInterest(accounts);
     // Send the change to the server a few seconds later, without the owner pressing anything.
-    scheduleSync();
+    if (RecordBook.current == RecordBook.original) scheduleSync();
   }
 }
 

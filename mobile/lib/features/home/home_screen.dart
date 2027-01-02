@@ -5,10 +5,14 @@ import '../../core/i18n.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../core/workspace.dart';
+import '../../core/record_book.dart';
+import 'book_picker.dart';
+import 'work_summary.dart';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../entries/entries_screens.dart';
+import '../../core/business/business_profile.dart';
+import '../settings/business_type_row.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,7 +25,6 @@ import '../../core/format.dart';
 import '../../core/profile_store.dart';
 import '../../core/ui/profile_avatar.dart';
 import '../../core/theme.dart';
-import '../../core/ui/monova_components.dart';
 import 'dashboard_view.dart';
 import 'workspace_dashboard.dart';
 import 'position_card.dart';
@@ -29,7 +32,6 @@ import 'separate_section_card.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
-import 'business_tools_card.dart';
 import 'recent_activity_card.dart';
 import '../tools/tools_screens.dart';
 
@@ -41,26 +43,82 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(workspaceProvider).asData?.value;
-    if (role == null) return const Center(child: CircularProgressIndicator());
+    final profile = ref.watch(homeKindProvider);
+    if (role == null || (profile.isLoading && !profile.hasValue)) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final kind = profile.asData?.value ?? BusinessKind.personal;
+    final standard = role == Workspace.personal;
     return Column(
+      key: ValueKey(RecordBook.current),
       children: [
-        ListTile(
-          leading: Icon(role.icon),
-          title: Text(trf('home_dashboard_of', {'role': role.text})),
-          trailing: PopupMenuButton<Workspace>(
-            tooltip: tr('home_change_dashboard'),
-            icon: const Icon(Icons.tune),
-            initialValue: role,
-            onSelected: (role) => selectWorkspace(ref, role),
-            itemBuilder: (_) => [
-              for (final option in Workspace.values)
-                PopupMenuItem(value: option, child: Text(option.text)),
-            ],
-          ),
+        const BookPicker(),
+        Row(
+          children: [
+            Expanded(
+              child: PopupMenuButton<Object>(
+                tooltip: tr('home_change_dashboard'),
+                initialValue: standard ? kind : role,
+                onSelected: (choice) async {
+                  if (choice is BusinessKind) {
+                    await BusinessProfileStore.save(choice);
+                    if (!context.mounted) return;
+                    ref.invalidate(homeKindProvider);
+                    if (!standard) {
+                      await selectWorkspace(ref, Workspace.personal);
+                    }
+                  } else if (choice is Workspace) {
+                    await selectWorkspace(ref, choice);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem<Object>(
+                    enabled: false,
+                    child: Text(
+                      tr('bp_pick_sub'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  for (final option in BusinessKind.values)
+                    PopupMenuItem(
+                      value: option,
+                      child: Text(businessKindLabel(option)),
+                    ),
+                  const PopupMenuDivider(),
+                  for (final option in Workspace.values)
+                    if (option != Workspace.personal)
+                      PopupMenuItem(value: option, child: Text(option.text)),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          standard ? businessKindLabel(kind) : role.text,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      const Icon(Icons.expand_more),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: tr('prop_map_search'),
+              icon: const Icon(Icons.manage_search),
+              onPressed: () => context.push('/voice-search'),
+            ),
+            const SizedBox(width: 6),
+          ],
         ),
         Expanded(
           child: role == Workspace.personal
-              ? const _PersonalHome()
+              ? _PersonalHome(kind)
               : WorkspaceDashboard(role: role),
         ),
       ],
@@ -69,11 +127,15 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _PersonalHome extends ConsumerWidget {
-  const _PersonalHome();
+  const _PersonalHome(this.kind);
+  final BusinessKind kind;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(sessionProvider).isSignedIn) return const _GuestHome();
+    if (!ref.watch(sessionProvider).isSignedIn ||
+        RecordBook.current != RecordBook.original) {
+      return _GuestHome(kind);
+    }
     final dashboard = ref.watch(dashboardProvider);
     final user = ref.watch(sessionProvider).user;
     final c = context.monova;
@@ -92,29 +154,13 @@ class _PersonalHome extends ConsumerWidget {
             children: [
               _Header(name: user?.displayName ?? tr('home_name_fallback')),
               const SizedBox(height: 16),
-              const BusinessToolsCard(),
+              DashboardQuickActions(kind: kind, primaryOnly: true),
               const SizedBox(height: 12),
-              MonovaActionRow(
-                primary: MonovaAction(
-                  label: tr('shell_record_spending'),
-                  icon: Icons.north_east_rounded,
-                  onPressed: () => showLocalMoneyEntry(context, income: false),
-                ),
-                secondary: [
-                  MonovaAction(
-                    label: tr('shell_record_income'),
-                    icon: Icons.south_west_rounded,
-                    onPressed: () => showLocalMoneyEntry(context, income: true),
-                  ),
-                  MonovaAction(
-                    label: tr('shell_history'),
-                    icon: Icons.bar_chart_rounded,
-                    onPressed: () => context.push('/monthly-review'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
+              if (kind != BusinessKind.personal)
+                WorkSummary(kind, key: ValueKey(kind)),
               const PositionCard(),
+              const SizedBox(height: 12),
+              DashboardQuickActions(kind: kind, primaryOnly: false),
               const SizedBox(height: 16),
               const SeparateSectionCard(),
               const SizedBox(height: 16),
@@ -808,7 +854,8 @@ class _BudgetCard extends StatelessWidget {
 
 /// Home for guests: the free tools are front and centre, and signing in is an invitation, not a gate.
 class _GuestHome extends StatelessWidget {
-  const _GuestHome();
+  const _GuestHome(this.kind);
+  final BusinessKind kind;
 
   @override
   Widget build(BuildContext context) {
@@ -818,9 +865,7 @@ class _GuestHome extends StatelessWidget {
         children: [
           const _HomeHero(),
           const SizedBox(height: 16),
-          const BusinessToolsCard(hasQuickActions: true),
-          const SizedBox(height: 16),
-          const DashboardView(),
+          DashboardView(kind: kind),
           const SizedBox(height: 16),
           const SeparateSectionCard(),
           const SizedBox(height: 20),
@@ -829,7 +874,7 @@ class _GuestHome extends StatelessWidget {
           const RecentActivityCard(),
           const SizedBox(height: 22),
           // The offline build has no accounts, so the sign-in prompt is hidden there.
-          if (!ApiConfig.offline)
+          if (!ApiConfig.offline && RecordBook.current == RecordBook.original)
             SignInGate(
               title: tr('home_track_title'),
               message: tr('home_track_msg'),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'record_book.dart';
 
 import 'reminder_feed.dart';
 import 'format.dart';
@@ -66,6 +67,13 @@ List<Reminder> autoAlertsFor(
 Future<void> syncAutoAlerts({DateTime? now}) async {
   if (!reminderAlertsSupported) return;
   final t = now ?? DateTime.now();
+  for (final book in RecordBook.values) {
+    await book.run(() => _refreshBookAlerts(t));
+  }
+}
+
+Future<void> _refreshBookAlerts(DateTime t) async {
+  final scheduledKey = RecordBook.current.key(_scheduledAlertsKey);
   try {
     final feed = await loadReminderFeed(now: t);
     // Past dates stay visible in-app; do not repeatedly notify after each save.
@@ -86,13 +94,13 @@ Future<void> syncAutoAlerts({DateTime? now}) async {
     final store = await LocalStore.open();
     final wanted = {for (final r in alerts) r.id};
     final previous = [
-      for (final m in store.readList(_scheduledAlertsKey)) m['id'] as String,
+      for (final m in store.readList(scheduledKey)) m['id'] as String,
     ];
     for (final id in previous) {
       if (!wanted.contains(id)) await cancelReminderAlertById(id);
     }
     await store.writeText(
-      _scheduledAlertsKey,
+      scheduledKey,
       jsonEncode([
         for (final id in wanted) {'id': id},
       ]),

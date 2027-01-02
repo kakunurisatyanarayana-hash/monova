@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/attention.dart';
+import '../../core/record_book.dart';
 import '../../core/complaint_store.dart';
+import '../../core/complaints.dart';
 import '../../core/data_revision.dart';
 import '../../core/i18n.dart';
 import '../../core/intelligence/home_insights.dart';
@@ -40,13 +42,15 @@ class _AttentionCardState extends State<AttentionCard> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => RecordBook.current.run(_loadForBook);
+
+  Future<void> _loadForBook() async {
     try {
       final (book, _) = await PropertyStore.loadWithRetention(DateTime.now());
       final now = DateTime.now();
       await PlansStore.runRecurring(now);
       final reminders = (await loadReminderFeed(now: now)).all;
-      final complaints = await ComplaintStore.loadComplaints();
+      final complaints = RecordBook.current == RecordBook.original ? await ComplaintStore.loadComplaints() : <Complaint>[];
       // Insights are isolated: a problem reading the ledger must not hide the other items.
       var insightItems = <AttentionItem>[];
       try {

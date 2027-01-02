@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'backup_codec.dart';
+import 'record_book.dart';
 import 'backup_snapshot.dart';
 import 'backup_run_lock.dart';
 import 'card_store.dart';
@@ -43,6 +44,12 @@ class BackupRestore {
       await CardStore.save(result.merged.cards);
       await writeRecords(result.merged.records);
       await writeCustomerBook(result.merged.customerBook);
+      for (final book in RecordBook.separate) {
+        final customers = result.merged.records[book.customersKey];
+        if (customers != null && customers.isNotEmpty) {
+          await writeCustomerBook(customers, book);
+        }
+      }
       await writeFarmRecords(result.merged.farm);
       return result;
     } on BackupException {

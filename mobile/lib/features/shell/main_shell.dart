@@ -1,5 +1,6 @@
 import '../../core/workspace.dart';
 
+import '../../core/record_book.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/services_screen.dart';
@@ -138,7 +139,7 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
-    final signedIn = session.isSignedIn;
+    final signedIn = session.isSignedIn && RecordBook.current == RecordBook.original;
     final role =
         ref.watch(workspaceProvider).asData?.value ?? Workspace.personal;
     // A pushed screen can leave the shell URI pointing to the page below it.

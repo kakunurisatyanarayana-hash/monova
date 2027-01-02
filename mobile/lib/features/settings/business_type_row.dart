@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/workspace.dart';
 import '../../core/business/business_profile.dart';
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -42,6 +44,7 @@ class _BusinessTypeRowState extends State<BusinessTypeRow> {
     if (picked == null) return;
     await BusinessProfileStore.save(picked);
     if (!mounted) return;
+    ProviderScope.containerOf(context, listen: false).invalidate(homeKindProvider);
     setState(() => _kind = picked);
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('bp_saved'))));
   }

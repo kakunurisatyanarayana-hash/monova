@@ -1,4 +1,5 @@
 import '../local_store.dart';
+import '../record_book.dart';
 
 /// Who is using this phone. Changes only which modules are shown first; no data is moved or removed.
 /// See docs/BUSINESS_PROFILE_DESIGN.md.
@@ -52,16 +53,16 @@ List<AppModule> visibleModulesFor(BusinessKind kind) => [for (final m in modules
 class BusinessProfileStore {
   BusinessProfileStore._();
 
-  static const _key = 'monova.business_kind';
+  static String get _key => RecordBook.current.key('monova.business_kind');
 
-  /// Personal until the user picks something else, so existing users see no change.
+  /// Original installations keep their existing choice. Business setup asks for a profile.
   static Future<BusinessKind> load() async {
     final store = await LocalStore.open();
     final saved = store.readText(_key);
     for (final k in BusinessKind.values) {
       if (k.name == saved) return k;
     }
-    return BusinessKind.personal;
+    return RecordBook.current == RecordBook.business ? BusinessKind.shop : BusinessKind.personal;
   }
 
   /// False until the user has picked a type, so Home can invite them to pick one.

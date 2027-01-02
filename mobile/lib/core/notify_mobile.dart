@@ -3,6 +3,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'reminders.dart';
+import 'record_book.dart';
 
 const _channelId = 'monova_reminders';
 const _channelName = 'Reminders';
@@ -32,7 +33,7 @@ Future<bool> requestReminderAlertPermission() async {
   return (await android?.requestNotificationsPermission()) ?? false;
 }
 
-int _notificationId(String reminderId) => reminderNotificationId(reminderId);
+int _notificationId(String reminderId) => reminderNotificationId(RecordBook.current.key(reminderId));
 
 Future<void> cancelReminderAlert(Reminder r) => cancelReminderAlertById(r.id);
 
@@ -41,6 +42,7 @@ Future<void> cancelReminderAlertById(String id) async {
   await initReminderAlerts();
   await _plugin.cancel(id: _notificationId(id));
   // Clean up alerts scheduled by older builds while moving to stable IDs.
+  if (RecordBook.current != RecordBook.original) return;
   final legacyId = id.hashCode & 0x7fffffff;
   if (legacyId != _notificationId(id)) await _plugin.cancel(id: legacyId);
 

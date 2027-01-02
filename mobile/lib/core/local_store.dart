@@ -1,4 +1,6 @@
 import 'data_revision.dart';
+import 'record_backup.dart' show bookKeys;
+import 'record_book.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -8,7 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Keeps small lists of records on the device (saved loan scenarios, calculator history).
 /// Nothing is sent to a server. Data stays on this phone until the app data is cleared or the app is uninstalled.
 class LocalStore {
-  LocalStore(this._prefs);
+  LocalStore(this._prefs) : _book = RecordBook.current;
+  final RecordBook _book;
 
   final SharedPreferences _prefs;
 
@@ -24,9 +27,10 @@ class LocalStore {
   /// The text is compared on every read, so a save from any path (including direct writes) is always seen.
   static final Map<String, ({String raw, List<Map<String, dynamic>> items})> _decodedCache = {};
 
-  List<Map<String, dynamic>> readList(String key, {bool strict = false}) {
+  List<Map<String, dynamic>> readList(String key, {bool strict = false, bool rawKey = false}) {
     final rows = Zone.current[_scope] as Map<String,List<Map<String,dynamic>>>?;
     if (rows!=null) return _copyList(rows[key]??(throw StateError('scope')));
+    if (!rawKey && bookKeys.contains(key)) key = _book.key(key);
     final raw = _prefs.getString(key);
     if (raw == null) return [];
     final cached = _decodedCache[key];
@@ -53,13 +57,14 @@ class LocalStore {
     return v;
   }
 
-  Future<void> writeList(String key, List<Map<String, dynamic>> items, {bool notify = true}) async {
+  Future<void> writeList(String key, List<Map<String, dynamic>> items, {bool notify = true, bool rawKey = false}) async {
     final rows = Zone.current[_scope] as Map<String,List<Map<String,dynamic>>>?;
     if (rows!=null) {
       if(!rows.containsKey(key)) throw StateError('scope');
       rows[key]=_copyList(items);
       return;
     }
+    if (!rawKey && bookKeys.contains(key)) key = _book.key(key);
     if (!await _prefs.setString(key, jsonEncode(items))) {
       throw StateError('Could not save $key');
     }

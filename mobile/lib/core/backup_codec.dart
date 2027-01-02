@@ -1,4 +1,5 @@
 import 'customer_book_backup.dart';
+import 'record_book.dart';
 import 'record_backup.dart';
 
 import 'dart:convert';
@@ -52,7 +53,7 @@ class BackupContents {
 
   Map<String, dynamic> toJson() => {
     'format': 'monova-backup',
-    'version': 5,
+    'version': 6,
     'createdAt': DateTime.now().toUtc().toIso8601String(),
     'vault': vault.map((e) => e.toJson()).toList(),
     'loanScenarios': loanScenarios,
@@ -67,7 +68,7 @@ class BackupContents {
     if (j['format'] != 'monova-backup') {
       throw const BackupException('This is not a MONOVA backup.');
     }
-    if (j['version'] is num && (j['version'] as num) > 5) {
+    if (j['version'] is num && (j['version'] as num) > 6) {
       throw const BackupException(
         'Update MONOVA before restoring this newer backup.',
       );
@@ -191,10 +192,26 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
   final cards = cardById.values.toList()
     ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-  final (records, recordsAdded) = mergeRecordLists(
-    current.records,
-    incoming.records,
-  );
+  final extra = {...incoming.records};
+  final separated = <String, List<Map<String, dynamic>>>{};
+  var bookAdded = 0;
+  for (final book in RecordBook.separate) {
+    final key = book.customersKey;
+    final rows = extra.remove(key);
+    if (rows == null || rows.isEmpty) continue;
+    final (accounts, count) = mergeCustomerBooks(
+      [
+        for (final row
+            in current.records[key] ?? const <Map<String, dynamic>>[])
+          CreditAccount.fromJson(row),
+      ],
+      [for (final row in rows) CreditAccount.fromJson(row)],
+    );
+    separated[key] = [for (final account in accounts) account.toJson()];
+    bookAdded += count;
+  }
+  final (records, recordsAdded) = mergeRecordLists(current.records, extra);
+  records.addAll(separated);
   final (farm, farmAdded) = mergeRecordLists(current.farm, incoming.farm);
   final (customers, customersAdded) = mergeCustomerBooks(
     [for (final m in current.customerBook) CreditAccount.fromJson(m)],
@@ -217,7 +234,7 @@ MergeResult mergeBackups(BackupContents current, BackupContents incoming) {
     historyAdded: counts[1],
     cardsAdded: cardsAdded,
     recordsAdded: recordsAdded + farmAdded,
-    customersAdded: customersAdded,
+    customersAdded: customersAdded + bookAdded,
   );
 }
 

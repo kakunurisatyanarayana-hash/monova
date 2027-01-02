@@ -1,4 +1,6 @@
+import 'record_book.dart';
 import 'fees/fee_store.dart';
+
 import 'dart:convert';
 
 import '../data/db/drift_ledger_repository.dart';
@@ -25,10 +27,10 @@ import 'qr_store.dart';
 import 'reminders.dart';
 import 'sip.dart';
 
-/// Every record kept in local storage that a backup must include. The customer book is kept in SQLite and is
+/// Lists isolated per book. The customer book is kept in SQLite and is
 /// backed up separately (see [readCustomerBook]). Passwords, cards and the PIN are backed up separately or not at all.
 /// Caches of market prices and notifications are left out: they are fetched again.
-const recordKeys = <String>[
+const bookKeys = <String>[
   // Finance, purchases, plans and reminders.
   entriesKey,
   FeeStore.storageKey,
@@ -59,11 +61,15 @@ const recordKeys = <String>[
   tenanciesKey,
   personsKey,
   paymentsKey,
-  complaintsKey,
-  feedbackKey,
+
   // Money accounts and their monthly net-worth history (entered by hand).
   'monova.money_accounts',
   'monova.net_worth_months',
+  attachmentsKey,
+];
+const recordKeys = <String>[
+  ...bookKeys,
+  complaintsKey, feedbackKey,
   // Birthdays for the morning digest.
   'birthdays',
   // Jeweller quotes entered in Live Market.
@@ -77,7 +83,6 @@ const recordKeys = <String>[
   cloudPendingKey,
   invitationsKey,
   guestsKey,
-  attachmentsKey,
   profileKey,
   outboxKey,
 ];
@@ -89,7 +94,15 @@ String recordIdentity(Map<String, dynamic> r) =>
 /// Reads every record list from this device, keyed by storage key.
 Future<Map<String, List<Map<String, dynamic>>>> readRecords() async {
   final store = await LocalStore.open();
-  return {for (final key in recordKeys) key: store.readList(key, strict: true)};
+  return {
+    for (final book in RecordBook.values)
+      for (final key in book == RecordBook.original ? recordKeys : bookKeys)
+        book.key(key): store.readList(
+          book.key(key),
+          strict: true,
+          rawKey: true,
+        ),
+  };
 }
 
 /// Farm records. On phones they live in secure storage, not in the records above, so they are backed up separately.
@@ -145,22 +158,33 @@ Future<void> writeRecords(
   Map<String, List<Map<String, dynamic>>> records,
 ) async {
   final store = await LocalStore.open();
-  for (final key in recordKeys) {
-    final list = records[key];
-    if (list != null) await store.writeList(key, list);
+  for (final book in RecordBook.values) {
+    for (final key in book == RecordBook.original ? recordKeys : bookKeys) {
+      final raw = book.key(key);
+      final list = records[raw];
+      if (list != null && list.isNotEmpty) {
+        await store.writeList(raw, list, rawKey: true);
+      }
+    }
   }
 }
 
 /// The customer book (customers, bills, payments and their edit history) from the SQLite database, as plain maps.
-Future<List<Map<String, dynamic>>> readCustomerBook() async {
-  final accounts = await DriftLedgerRepository(openMonovaDatabase()).loadAll();
+Future<List<Map<String, dynamic>>> readCustomerBook([
+  RecordBook book = RecordBook.original,
+]) async {
+  final accounts = await DriftLedgerRepository(openMonovaDatabase(book))
+      .loadAll();
   return [for (final a in accounts) a.toJson()];
 }
 
 /// Writes a merged customer book to the SQLite database. Pass the full list, existing records included.
-Future<void> writeCustomerBook(List<Map<String, dynamic>> book) async {
+Future<void> writeCustomerBook(
+  List<Map<String, dynamic>> book, [
+  RecordBook target = RecordBook.original,
+]) async {
   final accounts = [for (final m in book) CreditAccount.fromJson(m)];
-  await DriftLedgerRepository(openMonovaDatabase()).saveAll(accounts);
+  await DriftLedgerRepository(openMonovaDatabase(target)).saveAll(accounts);
 }
 
 /// Adds the records in [incoming] that this device does not have yet. Nothing on this device is changed or removed.
